@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, MessageSquare } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { MESSAGE_EVENT } from '../hooks/MessageNotifications'
-import { fetchMessages, fetchPresence, groupThreads, presenceLabel, type Message } from '../lib/messages'
+import { fetchMessages, fetchPeerInfo, groupThreads, presenceLabel, type Message, type PeerInfo } from '../lib/messages'
 import { cn, formatDate, initials } from '../lib/utils'
 
 const KIND_PATH: Record<string, string> = {
@@ -17,7 +17,7 @@ export function MessagesPage() {
   const { user, loading } = useAuth()
   const [items, setItems] = useState<Message[] | null>(null)
   const [tab, setTab] = useState<'inbox' | 'sent'>('inbox')
-  const [presence, setPresence] = useState<Record<string, string | null>>({})
+  const [peers, setPeers] = useState<Record<string, PeerInfo>>({})
 
   useEffect(() => {
     if (!user) {
@@ -59,8 +59,8 @@ export function MessagesPage() {
     if (!user || !peerIds.length) return
     let active = true
     const load = () =>
-      fetchPresence(peerIds).then((map) => {
-        if (active) setPresence(map)
+      fetchPeerInfo(peerIds).then((map) => {
+        if (active) setPeers(map)
       })
     void load()
     const timer = window.setInterval(load, 60_000)
@@ -140,7 +140,9 @@ export function MessagesPage() {
         )}
 
         {visible.map((thread) => {
-          const state = presenceLabel(presence[thread.peerId])
+          const info = peers[thread.peerId]
+          const state = presenceLabel(info?.lastSeen)
+          const peerName = info?.name || thread.peerName
           const mine = thread.last.from_user === user.id
           return (
             <button
@@ -154,12 +156,16 @@ export function MessagesPage() {
               className="block w-full rounded-2xl bg-white p-3.5 text-left shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.995]"
             >
               <div className="flex items-center gap-2.5">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">
-                  {initials(thread.peerName, null)}
+                <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">
+                  {info?.avatarUrl ? (
+                    <img src={info.avatarUrl} alt={peerName || ''} className="h-9 w-9 object-cover" />
+                  ) : (
+                    initials(peerName, null)
+                  )}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate text-[13.5px] font-semibold text-slate-800">
-                    {thread.peerName || (mine ? 'Получатель' : 'Пользователь')}
+                    {peerName || (mine ? 'Получатель' : 'Пользователь')}
                     {!mine && (
                       <span className="flex items-center gap-1 text-[11px] font-medium text-slate-400">
                         <span

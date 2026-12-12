@@ -29,13 +29,18 @@ export async function sendMessage(input: {
   const { data: userData } = await client.auth.getUser()
   const user = userData.user
   if (!user) return { error: 'auth' }
+  let fromName = input.fromName || null
+  if (!fromName) {
+    const { data: own } = await client.from('profiles').select('full_name').eq('id', user.id).maybeSingle()
+    fromName = (own?.full_name as string | null) || null
+  }
   const { error } = await client.from('messages').insert({
     listing_kind: input.kind,
     listing_id: input.id,
     listing_title: input.title,
     to_user: input.toUser,
     from_user: user.id,
-    from_name: input.fromName || null,
+    from_name: fromName,
     from_contact: input.fromContact || null,
     body: input.body.trim().slice(0, 2000),
   })
@@ -71,6 +76,25 @@ export async function fetchPresence(ids: string[]): Promise<Record<string, strin
   const map: Record<string, string | null> = {}
   for (const row of data as Array<{ id: string; last_seen_at: string | null }>) {
     map[row.id] = row.last_seen_at
+  }
+  return map
+}
+
+export interface PeerInfo {
+  name: string | null
+  avatarUrl: string | null
+  lastSeen: string | null
+}
+
+export async function fetchPeerInfo(ids: string[]): Promise<Record<string, PeerInfo>> {
+  const unique = Array.from(new Set(ids.filter(Boolean)))
+  if (!unique.length) return {}
+  const client = getSupabase()
+  const { data, error } = await client.rpc('get_peer_info', { ids: unique })
+  if (error || !data) return {}
+  const map: Record<string, PeerInfo> = {}
+  for (const row of data as Array<{ id: string; full_name: string | null; avatar_url: string | null; last_seen_at: string | null }>) {
+    map[row.id] = { name: row.full_name, avatarUrl: row.avatar_url, lastSeen: row.last_seen_at }
   }
   return map
 }

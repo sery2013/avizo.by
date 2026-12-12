@@ -166,4 +166,8 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   ссылкой `<Link to="/profile/messages/:kind/:listingId/:fromUser">`, а не toast: раньше прозрачный
   toast пропускал тап сквозь себя в карточку объявления. Звук — `playChime()` (две пары нот,
   компрессор) + `vibrateAlert()`.
+- Имена в переписке: `profiles` читается только своим владельцем/админом, поэтому имя собеседника
+  берётся через RPC `get_peer_info(uuid[])` (security definer, отдаёт id, full_name, avatar_url, last_seen_at).
+  `sendMessage()` сам подставляет `from_name` из профиля отправителя. Имя меняется в профиле
+  (блок «Ваше имя в объявлениях и переписке»).
 

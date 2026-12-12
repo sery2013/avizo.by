@@ -60,6 +60,27 @@ export function ProfilePage() {
   const { show } = useToast()
   const [authOpen, setAuthOpen] = useState(false)
   const [myCount, setMyCount] = useState<number | null>(null)
+  const [nameOpen, setNameOpen] = useState(false)
+  const [nameDraft, setNameDraft] = useState('')
+  const [nameBusy, setNameBusy] = useState(false)
+
+  const saveName = async () => {
+    const value = nameDraft.trim().slice(0, 60)
+    if (!value) {
+      show('Введите имя', 'error')
+      return
+    }
+    setNameBusy(true)
+    try {
+      await updateProfile({ full_name: value })
+      setNameOpen(false)
+      show('Имя сохранено', 'success')
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setNameBusy(false)
+    }
+  }
 
   useEffect(() => {
     if (!user) {
@@ -225,6 +246,64 @@ export function ProfilePage() {
             <p className="text-[11px] text-slate-500">в избранном</p>
           </div>
         </div>
+      </div>
+
+      <div className="mt-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5">
+        {!nameOpen ? (
+          <button
+            type="button"
+            onClick={() => {
+              setNameDraft(displayName === 'Пользователь' ? '' : displayName)
+              setNameOpen(true)
+            }}
+            className="flex w-full items-center gap-3 text-left"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-50 text-slate-500">
+              <UserIcon size={16} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11.5px] font-medium text-slate-400">Ваше имя в объявлениях и переписке</span>
+              <span className="block truncate text-[14px] font-semibold text-slate-900">{displayName}</span>
+            </span>
+            <Pencil size={15} className="shrink-0 text-slate-400" />
+          </button>
+        ) : (
+          <div>
+            <label className="block text-[11.5px] font-medium text-slate-400">Ваше имя</label>
+            <input
+              value={nameDraft}
+              onChange={(event) => setNameDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') void saveName()
+                if (event.key === 'Escape') setNameOpen(false)
+              }}
+              maxLength={60}
+              autoFocus
+              placeholder="Например: Сергей"
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] font-semibold text-slate-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+            />
+            <div className="mt-2 flex gap-2">
+              <button
+                type="button"
+                onClick={() => void saveName()}
+                disabled={nameBusy}
+                className="btn-primary flex-1 px-4 py-2 text-[13px]"
+              >
+                {nameBusy ? 'Сохраняем…' : 'Сохранить'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setNameOpen(false)}
+                className="rounded-xl bg-slate-100 px-4 py-2 text-[13px] font-semibold text-slate-600"
+              >
+                Отмена
+              </button>
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-400">
+              Это имя увидят те, кому вы пишете, и кто пишет вам.
+            </p>
+          </div>
+        )}
       </div>
 
       <button

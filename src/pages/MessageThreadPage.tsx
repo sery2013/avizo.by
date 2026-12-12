@@ -4,7 +4,7 @@ import { ArrowLeft, ExternalLink, Loader2, Send } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { MESSAGE_EVENT } from '../hooks/MessageNotifications'
 import {
-  fetchPresence,
+  fetchPeerInfo,
   fetchThread,
   markThreadRead,
   presenceLabel,
@@ -12,7 +12,7 @@ import {
   type Message,
   type MessageKind,
 } from '../lib/messages'
-import { cn } from '../lib/utils'
+import { cn, initials } from '../lib/utils'
 
 const KIND_PATH: Record<string, string> = {
   apartment: 'apartment',
@@ -46,6 +46,10 @@ export function MessageThreadPage() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [peer, setPeer] = useState<{ online: boolean; text: string }>({ online: false, text: '' })
+  const [peerInfo, setPeerInfo] = useState<{ name: string | null; avatarUrl: string | null }>({
+    name: null,
+    avatarUrl: null,
+  })
   const bottomRef = useRef<HTMLDivElement | null>(null)
 
   const load = useCallback(async () => {
@@ -69,8 +73,11 @@ export function MessageThreadPage() {
     if (!peerId) return
     let active = true
     const update = () =>
-      fetchPresence([peerId]).then((map) => {
-        if (active) setPeer(presenceLabel(map[peerId]))
+      fetchPeerInfo([peerId]).then((map) => {
+        if (!active) return
+        const info = map[peerId]
+        setPeer(presenceLabel(info?.lastSeen))
+        setPeerInfo({ name: info?.name ?? null, avatarUrl: info?.avatarUrl ?? null })
       })
     void update()
     const timer = window.setInterval(update, 60_000)
@@ -97,9 +104,10 @@ export function MessageThreadPage() {
 
   const title = messages?.[0]?.listing_title || 'Объявление'
   const peerName = useMemo(() => {
+    if (peerInfo.name) return peerInfo.name
     const incoming = messages?.find((message) => message.from_user === peerId && message.from_name)
     return incoming?.from_name || 'Пользователь'
-  }, [messages, peerId])
+  }, [messages, peerId, peerInfo.name])
 
   const submit = async () => {
     if (!kind || !user || !text.trim() || sending) return
@@ -146,6 +154,13 @@ export function MessageThreadPage() {
         >
           <ArrowLeft size={18} />
         </button>
+        <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">
+          {peerInfo.avatarUrl ? (
+            <img src={peerInfo.avatarUrl} alt={peerName} className="h-9 w-9 object-cover" />
+          ) : (
+            initials(peerName, null)
+          )}
+        </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-extrabold leading-tight text-slate-900">{peerName}</p>
           <p className="flex items-center gap-1 text-[11px] text-slate-400">
@@ -164,12 +179,9 @@ export function MessageThreadPage() {
         )}
       </div>
 
-      <Link
-        to={kind ? `/listing/${KIND_PATH[kind]}/${listingId}` : '/profile/messages'}
-        className="mt-2.5 truncate rounded-xl bg-brand-50/70 px-3 py-2 text-[11.5px] font-semibold text-brand-700"
-      >
-        {title}
-      </Link>
+      <div className="mt-2.5 flex items-center gap-1.5 rounded-xl bg-brand-50/70 px-3 py-2 text-[11.5px] font-semibold text-brand-700">
+        <span className="truncate">{title}</span>
+      </div>
 
       <div className="mt-3 max-h-[calc(100dvh-330px)] min-h-[220px] flex-1 space-y-1.5 overflow-y-auto pr-1">
         {messages === null && (
