@@ -64,9 +64,11 @@ Supabase is the only backend and is called directly from the browser.
   Realt.by (`__NEXT_DATA__` JSON, owner-only, skips agencies), Telegram (`t.me/s/<channel>`),
   VK (`groups.search` + `wall.get`, needs `vk_service_token`), Kufar (public search API,
   currently 403 for bots — collector degrades gracefully).
-- LLM step via OpenRouter returns strict JSON and rejects realtors, daily rent, spam and
-  listings without contacts. Without a key the script falls back to heuristics and only
-  publishes Onliner/Realt items; text-only sources are skipped on purpose.
+- Daily rent (посуточно) is allowed and published with `price_unit = 'day'` (UI already
+  renders «BYN/сутки» and «Посуточно»). Rejected: realtors/agencies, spam, «сниму»/demand
+  posts and listings without contacts.
+- LLM step via OpenRouter returns strict JSON. Without a key the script falls back to
+  heuristics and only publishes Onliner/Realt items; text-only sources are skipped on purpose.
 - Dedupe: `(source, source_id)` unique index, then `contact_phone`; a repeat bumps
   `created_at` instead of inserting. Cleanup deletes only rows with `source is not null`
   (10 days for apartments, 30 for services/deals), so user listings are never touched.

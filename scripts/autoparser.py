@@ -156,6 +156,7 @@ REALTOR_MARKERS = (
     "база квартир",
     "много вариантов",
 )
+DEMAND_MARKERS = ("сниму", "снимем", "ищу квартиру", "ищу комнату", "снять квартиру", "кто сдаёт", "кто сдает")
 DAILY_RENT_MARKERS = ("посуточно", "на сутки", "на ночь", "почасово", "на часы")
 
 PHONE_RE = re.compile(r"(?:\+?375|80)\s*[\(\- ]?\s*(?:17|25|29|33|44)\s*[\)\- ]?\s*\d{3}[\- ]?\d{2}[\- ]?\d{2}")
@@ -240,6 +241,14 @@ def clamp(value: str, low: int, high: int) -> str:
     return text
 
 
+def shorten(value: str, limit: int = 90) -> str:
+    text = (value or "").strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0]
+    return cut.rstrip(" ,.-—:;") + "…"
+
+
 def to_float(value: Any) -> float | None:
     if value is None:
         return None
@@ -269,9 +278,9 @@ def resolve_city(value: str | None) -> str | None:
 
 def city_from_text(text: str) -> str | None:
     low = (text or "").lower()
-    for alias, city in CITY_ALIASES.items():
-        if re.search(rf"\b{re.escape(alias)}\b", low):
-            return city
+    for alias in sorted(CITY_ALIASES, key=len, reverse=True):
+        if alias in low:
+            return CITY_ALIASES[alias]
     return None
 
 
@@ -812,18 +821,18 @@ SYSTEM_PROMPT = """Ты — редактор-классификатор объя
 
 ОТКЛОНЯЙ (keep=false, reason):
 - риелторов и агентства: слова «агентство», «риэлтор», «комиссия», «УНП», «лицензия», «ООО», «подбор квартир», «база квартир», несколько вариантов в одном посте;
-- посуточную аренду: «посуточно», «на сутки», «на ночь», «почасово»;
 - спам, рекламу каналов, розыгрыши, вакансии, объявления без контактов;
 - объявления не про Беларусь или не про один из городов: Минск, Гродно, Брест, Витебск, Гомель, Могилёв, Барановичи, Бобруйск, Пинск, Лида, Солигорск, Новополоцк, Орша, Мозырь.
 
 ТИП (type):
-- apartment — долгосрочная аренда квартиры от собственника;
+- apartment — аренда квартиры от собственника: долгосрочная или посуточная;
 - repair — мастер ремонта/стройки/сантехник/электрик/плиточник/мебельщик;
 - service — прочие услуги: авто, красота, грузоперевозки, уборка, репетиторы, праздники, питомцы;
 - deal — акция или скидка заведения города.
 
 ПОЛЯ:
 title — 20–90 символов, по-русски, без КАПСА и эмодзи, без слов «срочно», «торг»;
+          для посуточной аренды добавь слово «посуточно»;
 description — 1–3 предложения по существу (что предлагается, условия, район), без ссылок на другие сайты и без телефона внутри текста;
 city — строго одно из названий городов выше;
 district — район города или null;
@@ -831,8 +840,8 @@ address — улица и дом, если есть, иначе null;
 rooms — число комнат (0 для студии), только для квартир;
 area — площадь м² числом, только для квартир;
 floor, total_floors — этаж и этажность, только для квартир;
-price — число в BYN (для квартир — за месяц, для услуг — за час/работу/выезд, для акции — null);
-price_unit — month | hour | m2 | job | visit | day;
+price — число в BYN (для квартир за месяц или за сутки, для услуг за час/работу/выезд, для акции null);
+price_unit — month | day | hour | m2 | job | visit (day — только для посуточной аренды квартир);
 category — для repair одно из: remont, santehnika, elektrika, stroyka, mebel, plitka, okna, kondicionery;
            для service одно из: auto, beauty, cargo, tutors, cleaning, pets, events, other;
            для deal одно из: food, beauty, fitness, shops, kids, services;
@@ -934,8 +943,9 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
         return {"keep": False, "reason": "llm key required for text sources"}
     if any(marker in low for marker in REALTOR_MARKERS):
         return {"keep": False, "reason": "realtor"}
-    if any(marker in low for marker in DAILY_RENT_MARKERS):
-        return {"keep": False, "reason": "daily rent"}
+    daily = any(marker in low for marker in DAILY_RENT_MARKERS)
+    if any(marker in low for marker in DEMAND_MARKERS):
+        return {"keep": False, "reason": "demand, not an offer"}
     phone = item.phone or find_phone(text)
     telegram = find_telegram(text)
     if not phone and not telegram:
@@ -944,7 +954,11 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
     if not city:
         return {"keep": False, "reason": "unknown city"}
     forced = item.extra.get("type")
-    if forced == "apartment":
+    rental = bool(
+        re.search(r"сдам|сдаётся|сдается|сдают|аренд|посуточно|на сутки|за месяц|в месяц", low)
+        and re.search(r"квартир|студи|комнат|жиль", low)
+    )
+    if forced == "apartment" or rental:
         kind = "apartment"
     elif re.search(r"ремонт|сантехник|электрик|плитк|мебел|окн|кондиционер|строит", low):
         kind = "repair"
@@ -953,12 +967,24 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
     else:
         kind = "service"
     first_line = next((line.strip() for line in text.splitlines() if len(line.strip()) > 12), "")
-    if forced == "apartment":
-        rooms_label = item.extra.get("rooms")
-        address = str(item.extra.get("address") or "").strip()
-        first_line = (
-            f"{rooms_label}-комнатная квартира" if rooms_label else "Квартира"
-        ) + (f", {address}" if address else f", {city}")
+    if not (item.extra.get("rooms") or item.extra.get("address")):
+        headline = re.sub(r"\+?375[\d\s\-()]{7,}", "", first_line)
+        headline = re.sub(r"(https?://\S+|t\.me/\S+|@\w+)", "", headline)
+        first_line = re.sub(r"[^\w\s.,:;!?()\-+/№%«»\"']", "", headline)
+        first_line = re.sub(r"^\s*срочно[!,.\s]*", "", first_line, flags=re.I)
+        first_line = shorten(re.sub(r"\s{2,}", " ", first_line).strip(" ,-—") or headline)
+        first_line = first_line[:1].upper() + first_line[1:]
+    rooms_label = item.extra.get("rooms")
+    address = str(item.extra.get("address") or "").strip()
+    if forced == "apartment" or rental:
+        if rooms_label or address:
+            first_line = (
+                (f"{rooms_label}-комнатная квартира" if rooms_label else "Квартира")
+                + (" посуточно" if daily else "")
+                + (f", {address}" if address else f", {city}")
+            )
+        else:
+            first_line = clamp(shorten(first_line), 5, 120)
     price = to_float(item.extra.get("price")) or (
         to_float(PRICE_RE.search(text).group(1)) if PRICE_RE.search(text) else None
     )
@@ -969,7 +995,11 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
     if area is None and (match := AREA_RE.search(text)):
         area = to_float(match.group(1))
     description = text
-    if kind == "apartment":
+    if kind == "apartment" and not (item.extra.get("rooms") or item.extra.get("address")):
+        stripped = re.sub(r"\+?375[\d\s\-()]{7,}", "", text)
+        stripped = re.sub(r"(https?://\S+|@\w+|t\.me/\S+)", "", stripped)
+        description = clamp(re.sub(r"\s{2,}", " ", stripped).strip(), 0, 600)
+    elif kind == "apartment":
         rooms_label = item.extra.get("rooms")
         address = str(item.extra.get("address") or "").strip()
         head = (
@@ -977,6 +1007,8 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
             if rooms_label
             else f"Сдаётся квартира в {CITY_IN.get(city, city)}"
         )
+        if daily:
+            head += " посуточно"
         if address:
             head += f", {address}"
         sentences = [head + "."]
@@ -984,7 +1016,8 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
         if amenities:
             sentences.append(f"В квартире: {amenities}.")
         if price:
-            sentences.append(f"Цена: {price:.0f} BYN в месяц.")
+            period = "в сутки" if daily else "в месяц"
+            sentences.append(f"Цена: {price:.0f} BYN {period}.")
         description = " ".join(sentences)
     return {
         "keep": True,
@@ -997,7 +1030,7 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
         "floor": item.extra.get("floor"),
         "total_floors": item.extra.get("total_floors"),
         "price": price,
-        "price_unit": "month" if kind == "apartment" else "job",
+        "price_unit": ("day" if daily else "month") if kind == "apartment" else "job",
         "category": "remont" if kind == "repair" else ("services" if kind == "deal" else "other"),
         "contact_phone": phone,
         "contact_telegram": telegram,
@@ -1048,10 +1081,11 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
         if rooms is not None:
             rooms = max(0, min(10, rooms))
         area = to_float(parsed.get("area"))
+        unit = str(parsed.get("price_unit") or "month").strip()
         row = {
             **common,
             "price": price,
-            "price_unit": "month",
+            "price_unit": "day" if unit == "day" else "month",
             "rooms": rooms,
             "area": area if area and 5 <= area <= 500 else None,
             "floor": to_int(parsed.get("floor")),
