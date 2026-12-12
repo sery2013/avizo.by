@@ -973,13 +973,6 @@ def kufar_time(value: Any) -> str | None:
 
 
 def collect_kufar(session: requests.Session, limit: int = 30) -> list[RawItem]:
-    debug = http_get(session, "https://api.kufar.by/search-api/v2/categories", headers={"Referer": "https://www.kufar.by/"})
-    if debug is not None:
-        log(f"  kufar categories: {debug.text[:1200]}")
-    for cat in (4000, 1050, 4020):
-        probe = http_get(session, "https://api.kufar.by/search-api/v2/search/rendered-paginated",
-                         params={"cat": cat, "size": 3, "lang": "ru"}, headers={"Referer": "https://www.kufar.by/"})
-        log(f"  kufar probe cat={cat}: {probe.text[:400] if probe is not None else 'none'}")
     url = "https://api.kufar.by/search-api/v2/search/rendered-paginated"
     params = {"cat": "1010", "size": limit, "lang": "ru", "sort": "lst.d"}
     response = http_get(session, url, params=params, headers={"Referer": "https://www.kufar.by/"})
