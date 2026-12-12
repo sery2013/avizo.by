@@ -26,6 +26,12 @@ function sessionId(): string {
   }
 }
 
+function normalizePath(path: string): string {
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '')
+  const clean = base && path.startsWith(base) ? path.slice(base.length) : path
+  return clean.startsWith('/') ? clean : `/${clean}`
+}
+
 export function trackEvent(
   event: TrackedEvent,
   payload: { path?: string; kind?: string; id?: string; city?: string } = {},
@@ -36,7 +42,7 @@ export function trackEvent(
     void getSupabase()
       .rpc('track_event', {
         p_event: event,
-        p_path: payload.path ?? window.location.pathname,
+        p_path: normalizePath(payload.path ?? window.location.pathname),
         p_kind: payload.kind ?? null,
         p_id: payload.id ?? null,
         p_city: payload.city ?? null,
