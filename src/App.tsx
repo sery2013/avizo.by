@@ -12,6 +12,7 @@ import { FeedPage } from './pages/FeedPage'
 import { HomePage } from './pages/Home'
 import { ProfilePage, BookmarksPage, MyListingsPage } from './pages/Profile'
 import { ListingPage } from './pages/ListingPage'
+import { MessagesPage } from './pages/MessagesPage'
 import { SetupNotice } from './pages/SetupNotice'
 import { isSupabaseConfigured } from './lib/supabase'
 import { SearchX } from 'lucide-react'
@@ -56,6 +57,7 @@ function AppShell() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/bookmarks" element={<BookmarksPage />} />
             <Route path="/profile/listings" element={<MyListingsPage />} />
+            <Route path="/profile/messages" element={<MessagesPage />} />
             <Route path="/new" element={<ListingEditor />} />
             <Route path="/edit/:kind/:id" element={<ListingEditor />} />
             <Route path="/listing/:kind/:id" element={<ListingPage />} />

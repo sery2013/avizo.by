@@ -17,6 +17,8 @@ import {
   Wrench,
 } from 'lucide-react'
 import { Sheet } from './ui/Sheet'
+import { useAuth } from '../hooks/useAuth'
+import { sendMessage } from '../lib/messages'
 import { RatingStars } from './ui/RatingStars'
 import { ReviewsSection } from './ReviewsSection'
 import { MasterWorks } from './MasterWorks'
@@ -72,6 +74,40 @@ export function DetailContent({
   const vip = isPromoted(item)
   const photos = item.photos?.length ? item.photos : []
   const saved = isSaved(type, item.id)
+  const { user } = useAuth()
+  const [messageOpen, setMessageOpen] = useState(false)
+  const [messageText, setMessageText] = useState('')
+  const [messageState, setMessageState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const canMessage = Boolean(item.owner_id) && !item.source && item.owner_id !== user?.id
+
+  const submitMessage = async () => {
+    if (!messageText.trim()) return
+    if (!user) {
+      setMessageOpen(false)
+      onAuthRequired()
+      return
+    }
+    setMessageState('sending')
+    const result = await sendMessage({
+      kind: type,
+      id: item.id,
+      title: item.title,
+      toUser: item.owner_id,
+      body: messageText,
+    })
+    if (result.error === 'auth') {
+      setMessageState('idle')
+      setMessageOpen(false)
+      onAuthRequired()
+      return
+    }
+    if (result.error) {
+      setMessageState('error')
+      return
+    }
+    setMessageState('sent')
+    setMessageText('')
+  }
 
   const contacts = [
     { key: 'phone', label: 'Позвонить', icon: Phone, href: telHref(item.contact_phone), tone: 'bg-brand-600 text-white' },
@@ -234,6 +270,60 @@ export function DetailContent({
             </p>
           )}
         </section>
+
+        {canMessage && (
+          <div className="mt-2.5">
+            {messageOpen ? (
+              <div className="rounded-xl bg-slate-50 p-3">
+                <textarea
+                  value={messageText}
+                  onChange={(event) => setMessageText(event.target.value)}
+                  rows={4}
+                  maxLength={2000}
+                  placeholder="Здравствуйте! Объявление ещё актуально?"
+                  className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13.5px] text-slate-700 outline-none focus:border-brand-400"
+                />
+                {messageState === 'error' && (
+                  <p className="mt-1.5 text-[12px] text-rose-600">Не удалось отправить. Попробуйте ещё раз.</p>
+                )}
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void submitMessage()}
+                    disabled={messageState === 'sending' || !messageText.trim()}
+                    className="btn-primary flex-1 py-2.5 text-[13.5px] disabled:opacity-60"
+                  >
+                    {messageState === 'sending' ? 'Отправляем…' : 'Отправить'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMessageOpen(false)}
+                    className="rounded-xl bg-white px-4 py-2.5 text-[13.5px] font-semibold text-slate-500 ring-1 ring-slate-200"
+                  >
+                    Отмена
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setMessageState('idle')
+                  setMessageOpen(true)
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+              >
+                <Send size={16} />
+                Написать сообщение
+              </button>
+            )}
+            {messageState === 'sent' && (
+              <p className="mt-1.5 text-[12.5px] text-emerald-600">
+                Сообщение отправлено. Автор увидит его в разделе «Сообщения».
+              </p>
+            )}
+          </div>
+        )}
 
         {(entry.kind === 'service' || entry.kind === 'deal') && (
           <ReviewsSection

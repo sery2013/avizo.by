@@ -12,6 +12,7 @@ import {
   Loader2,
   LogOut,
   MailWarning,
+  MessageSquare,
   Pencil,
   Plus,
   ShieldCheck,
@@ -253,6 +254,12 @@ export function ProfilePage() {
           label="Избранное"
           value={bookmarksCount}
           onClick={() => navigate('/profile/bookmarks')}
+        />
+        <MenuRow
+          icon={<MessageSquare size={18} />}
+          label="Сообщения"
+          hint="Переписка по объявлениям"
+          onClick={() => navigate('/profile/messages')}
         />
         {isAdmin && (
           <MenuRow
