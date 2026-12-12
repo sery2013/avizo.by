@@ -167,6 +167,18 @@ ROOMS_RE = re.compile(r"(\d)\s*[- ]?\s*комн", re.I)
 AREA_RE = re.compile(r"(\d{2,3}(?:[.,]\d)?)\s*(?:м2|м²|кв\.?\s?м)", re.I)
 
 
+OWNER_SAFE_MARKERS = ("без агент", "без комисси", "собственник", "хозяин")
+
+
+def looks_like_noise(text: str) -> bool:
+    low = text.lower()
+    if any(marker in low for marker in OWNER_SAFE_MARKERS):
+        return False
+    if any(marker in low for marker in REALTOR_MARKERS):
+        return True
+    return any(marker in low for marker in DEMAND_MARKERS)
+
+
 def log(message: str) -> None:
     stamp = datetime.now(timezone.utc).strftime("%H:%M:%S")
     print(f"[{stamp}] {message}", flush=True)
@@ -1622,6 +1634,17 @@ def main() -> int:
         add("kufar", lambda: collect_kufar(session))
     if "anika" in selected:
         add("anika", lambda: collect_anika(session))
+
+    before = len(raw)
+    seen: set[str] = set()
+    unique: list[RawItem] = []
+    for entry in raw:
+        if entry.source_id in seen or looks_like_noise(entry.text or ""):
+            continue
+        seen.add(entry.source_id)
+        unique.append(entry)
+    raw = unique
+    log(f"prefilter: dropped {before - len(raw)} of {before} (dupes, realtors, demand ads)")
 
     # freshest first, then cap
     raw.sort(key=lambda entry: entry.posted_at or "", reverse=True)
