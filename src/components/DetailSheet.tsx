@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BadgeCheck,
   Building2,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Heart,
   Instagram,
@@ -351,6 +353,25 @@ function Gallery({ photos, title, kind }: { photos: string[]; title: string; kin
     if (ref.current) ref.current.scrollLeft = 0
   }, [title])
 
+  const go = useCallback(
+    (delta: number) => {
+      const element = ref.current
+      if (!element) return
+      element.scrollBy({ left: delta * element.clientWidth, behavior: 'smooth' })
+    },
+    [],
+  )
+
+  useEffect(() => {
+    if (photos.length < 2) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft') go(-1)
+      if (event.key === 'ArrowRight') go(1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [go, photos.length])
+
   const onScroll = useMemo(
     () => () => {
       const element = ref.current
@@ -394,10 +415,37 @@ function Gallery({ photos, title, kind }: { photos: string[]; title: string; kin
 
       {photos.length > 1 && (
         <>
+          {index > 0 && (
+            <button
+              type="button"
+              aria-label="Предыдущее фото"
+              onClick={() => go(-1)}
+              className="absolute left-2.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-slate-900/45 text-white backdrop-blur transition hover:bg-slate-900/70"
+            >
+              <ChevronLeft size={20} />
+            </button>
+          )}
+          {index < photos.length - 1 && (
+            <button
+              type="button"
+              aria-label="Следующее фото"
+              onClick={() => go(1)}
+              className="absolute right-2.5 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-slate-900/45 text-white backdrop-blur transition hover:bg-slate-900/70"
+            >
+              <ChevronRight size={20} />
+            </button>
+          )}
           <div className="absolute inset-x-0 bottom-7 flex justify-center gap-1.5">
             {photos.map((photo, photoIndex) => (
-              <span
+              <button
                 key={photo + photoIndex}
+                type="button"
+                aria-label={`Фото ${photoIndex + 1}`}
+                onClick={() => {
+                  const element = ref.current
+                  if (!element) return
+                  element.scrollTo({ left: photoIndex * element.clientWidth, behavior: 'smooth' })
+                }}
                 className={cn(
                   'h-1.5 rounded-full transition-all',
                   photoIndex === index ? 'w-5 bg-white' : 'w-1.5 bg-white/60',
