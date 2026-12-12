@@ -1,8 +1,17 @@
+import { useEffect, useState } from 'react'
 import { ChevronDown, MapPin } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useCity } from '../hooks/useCity'
 import { TABS } from '../lib/constants'
+import { fetchListingCounts, type ListingCounts } from '../lib/queries'
 import { cn } from '../lib/utils'
+
+const COUNT_BY_KEY: Record<string, keyof ListingCounts> = {
+  home: 'apartments',
+  masters: 'masters',
+  services: 'services',
+  deals: 'deals',
+}
 
 const DESKTOP_ITEMS = [
   { key: 'index', label: 'Главная', path: '/' },
@@ -12,6 +21,19 @@ const DESKTOP_ITEMS = [
 
 export function Header({ onOpenCity }: { onOpenCity: () => void }) {
   const { city } = useCity()
+  const [counts, setCounts] = useState<ListingCounts | null>(null)
+
+  useEffect(() => {
+    let active = true
+    void fetchListingCounts()
+      .then((value) => {
+        if (active) setCounts(value)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [])
 
   return (
     <div className="flex items-center gap-3 px-4 pb-2 pt-3 lg:px-6">
@@ -46,7 +68,21 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
               )
             }
           >
-            {item.label}
+            {({ isActive }) => (
+              <>
+                {item.label}
+                {counts && COUNT_BY_KEY[item.key] && counts[COUNT_BY_KEY[item.key]] > 0 && (
+                  <span
+                    className={cn(
+                      'ml-1.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums',
+                      isActive ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-500',
+                    )}
+                  >
+                    {counts[COUNT_BY_KEY[item.key]]}
+                  </span>
+                )}
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

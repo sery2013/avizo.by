@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { Briefcase, Building2, Home, Percent, User, Wrench } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
+import { fetchListingCounts, type ListingCounts } from '../lib/queries'
 import { cn } from '../lib/utils'
 
 const ITEMS = [
@@ -11,7 +13,26 @@ const ITEMS = [
   { to: '/profile', label: 'Профиль', icon: User, end: false },
 ]
 
+const COUNT_BY_PATH: Record<string, keyof ListingCounts> = {
+  '/apartments': 'apartments',
+  '/masters': 'masters',
+  '/services': 'services',
+  '/deals': 'deals',
+}
+
 export function BottomNav() {
+  const [counts, setCounts] = useState<ListingCounts | null>(null)
+  useEffect(() => {
+    let active = true
+    void fetchListingCounts()
+      .then((value) => {
+        if (active) setCounts(value)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [])
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[480px] border-t border-slate-200/80 bg-white/95 backdrop-blur-xl sm:max-w-[620px] md:max-w-[780px] lg:hidden">
       <div className="grid grid-cols-6 pb-safe pt-1.5">
@@ -31,11 +52,16 @@ export function BottomNav() {
               <>
                 <span
                   className={cn(
-                    'grid h-8 w-10 place-items-center rounded-full transition-colors',
+                    'relative grid h-8 w-10 place-items-center rounded-full transition-colors',
                     isActive && 'bg-brand-50',
                   )}
                 >
                   <Icon size={19} strokeWidth={isActive ? 2.4 : 2} />
+                  {counts && COUNT_BY_PATH[to] && counts[COUNT_BY_PATH[to]] > 0 && (
+                    <span className="absolute -right-0.5 -top-1 rounded-full bg-slate-900 px-1 py-px text-[9px] font-bold leading-none text-white">
+                      {counts[COUNT_BY_PATH[to]]}
+                    </span>
+                  )}
                 </span>
                 <span className={cn(isActive && 'font-semibold')}>{label}</span>
               </>
