@@ -128,3 +128,16 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   `deploy.yml` with the parser silently killed Pages deploys. Keep `deploy.yml` (Pages) and
   `parser.yml` (Autoparser) as separate files; both must be uploaded through the GitHub UI because
   the automation token has no `workflow` scope.
+- Просмотры и поднятие: у `apartments`, `services`, `local_deals` есть `views`, `bumped_at` и
+  `sort_at`. `sort_at = greatest(created_at, bumped_at)` поддерживается триггером
+  `<table>_sort_at`; лента сортируется `is_promoted desc, sort_at desc` (и на сервере, и в
+  `sortEntries`). `bumpListing(kind, id)` ставит `bumped_at = now()`; триггер `guard_listing_bump`
+  разрешает админу в любой момент, автору — раз в 12 часов.
+- Аналитика своя, без внешних сервисов: таблица `public.analytics_events` (page_view,
+  listing_view, contact_click), RPC `track_event(...)` (пишет событие, для `listing_view`
+  инкрементит `views`, дедуп 30 минут по `session_id`, лимит 400 событий/час) и RPC
+  `analytics_summary(p_from, p_to, p_bucket)` для Admin → Статистика. Клиент: `src/lib/analytics.ts`
+  (сессия в `sessionStorage`, `navigator.webdriver` не трекается). События пишутся от анонима,
+  читать может только админ (RLS).
+- Миграции лежат в `db/migrations/*.sql` и применяются вручную через Supabase Management API
+  (`POST /v1/projects/<ref>/database/query`), CLI-миграций в репозитории нет.
