@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -56,6 +56,7 @@ import {
   toggleAd,
   uploadListingImage,
   type AdminStats,
+  type AnalyticsPoint,
   type AnalyticsSummary,
   type ListingKind,
 } from '../lib/queries'
@@ -784,7 +785,9 @@ function StatsAdmin() {
 
   return (
     <div>
-      <AnalyticsBlock />
+      <AnalyticsBoundary>
+        <AnalyticsBlock />
+      </AnalyticsBoundary>
 
       <div className="grid grid-cols-2 gap-2.5">
         <BigStat label="Объявления" value={totalListings} icon={<Building2 size={16} />} tone="bg-brand-50 text-brand-600" />
@@ -894,6 +897,25 @@ function bucketLabel(value: string, bucket: 'day' | 'week' | 'month'): string {
   return date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
 }
 
+class AnalyticsBoundary extends Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <div className="card p-4 text-[12px] text-slate-500">
+          Не удалось показать аналитику. Остальная статистика ниже работает.
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
 function AnalyticsBlock() {
   const { show } = useToast()
   const [period, setPeriod] = useState('30')
@@ -925,7 +947,29 @@ function AnalyticsBlock() {
   }, [period, show])
 
   const totals = data?.totals
-  const series = data?.series ?? []
+  const series = useMemo<AnalyticsPoint[]>(() => {
+    if (!data) return []
+    if (data.bucket !== 'day') return data.series
+    const byDay = new Map(data.series.map((point) => [point.bucket.slice(0, 10), point]))
+    const start = new Date(data.from)
+    const end = new Date(data.to)
+    const first = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())
+    const last = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
+    const filled: AnalyticsPoint[] = []
+    for (let ts = first; ts <= last; ts += 86400000) {
+      const key = new Date(ts).toISOString().slice(0, 10)
+      filled.push(
+        byDay.get(key) ?? {
+          bucket: new Date(ts).toISOString(),
+          site_views: 0,
+          listing_views: 0,
+          contact_clicks: 0,
+          visitors: 0,
+        },
+      )
+    }
+    return filled
+  }, [data])
   const peak = Math.max(1, ...series.map((point) => Math.max(point.site_views, point.listing_views)))
   const bucket = data?.bucket ?? 'day'
 
