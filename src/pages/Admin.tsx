@@ -26,7 +26,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { Sheet } from '../components/ui/Sheet'
 import { StatsSkeleton, RowSkeleton } from '../components/ui/Skeleton'
-import { CITIES } from '../lib/constants'
+import { ALL_CITIES, REGIONS } from '../lib/constants'
 import {
   createAd,
   deleteAd,
@@ -83,7 +83,7 @@ export function AdminPage() {
 
   if (!user || !isAdmin) {
     return (
-      <div className="px-4 py-14 text-center">
+      <div className="mx-auto w-full max-w-[760px] px-4 py-14 text-center">
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-rose-50 text-rose-500">
           <ShieldAlert size={28} />
         </div>
@@ -100,7 +100,7 @@ export function AdminPage() {
   }
 
   return (
-    <div className="px-4 pt-3">
+    <div className="mx-auto w-full max-w-[1120px] px-4 pt-3 lg:px-6">
       <div className="flex items-center gap-2.5">
         <button
           type="button"
@@ -472,10 +472,15 @@ function AdFormSheet({
           <label className="block">
             <span className="label">Город</span>
             <select value={city} onChange={(event) => setCity(event.target.value)} className="field">
-              {CITIES.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
+              <option value={ALL_CITIES}>{ALL_CITIES}</option>
+              {REGIONS.map((region) => (
+                <optgroup key={region.id} label={region.label}>
+                  {region.cities.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>

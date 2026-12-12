@@ -32,15 +32,15 @@ export function Sheet({ open, onClose, children, title, subtitle, full, footer, 
   if (!open) return null
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end justify-center" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-[100] flex items-end justify-center md:items-center md:p-6" role="dialog" aria-modal="true">
       <div className="absolute inset-0 animate-fade-in bg-slate-900/45 backdrop-blur-[2px]" onClick={onClose} />
       <div
         className={cn(
-          'relative flex w-full max-w-[480px] animate-sheet-up flex-col rounded-t-3xl bg-white shadow-sheet',
-          full ? 'h-[94vh]' : 'max-h-[90vh]',
+          'relative flex w-full max-w-[480px] animate-sheet-up flex-col rounded-t-3xl bg-white shadow-sheet md:max-w-[600px] md:animate-pop-in md:rounded-3xl',
+          full ? 'h-[94vh] md:h-[88vh]' : 'max-h-[90vh]',
         )}
       >
-        {!hideHandle && <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-slate-200" />}
+        {!hideHandle && <div className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-full bg-slate-200 md:hidden" />}
         {(title || subtitle) && (
           <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-3">
             <div>

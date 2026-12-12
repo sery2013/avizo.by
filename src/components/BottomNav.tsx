@@ -12,7 +12,7 @@ const ITEMS = [
 
 export function BottomNav() {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[480px] border-t border-slate-200/80 bg-white/95 backdrop-blur-xl">
+    <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[480px] border-t border-slate-200/80 bg-white/95 backdrop-blur-xl sm:max-w-[620px] md:max-w-[780px] lg:hidden">
       <div className="grid grid-cols-5 pb-safe pt-1.5">
         {ITEMS.map(({ to, label, icon: Icon, end }) => (
           <NavLink

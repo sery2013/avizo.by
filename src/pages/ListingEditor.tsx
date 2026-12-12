@@ -9,7 +9,7 @@ import {
   Percent,
   Wrench,
 } from 'lucide-react'
-import { CITIES, DISTRICTS, categoriesForTab } from '../lib/constants'
+import { CITIES, DISTRICTS, REGIONS, categoriesForTab } from '../lib/constants'
 import type { Apartment, ContactSet, LocalDeal, Service } from '../lib/types'
 import {
   createListing,
@@ -295,7 +295,7 @@ export function ListingEditor() {
 
   if (!user) {
     return (
-      <div className="px-4 py-10 text-center">
+      <div className="mx-auto w-full max-w-[880px] px-4 py-10 text-center">
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-brand-50 text-brand-600">
           <Building2 size={26} />
         </div>
@@ -313,7 +313,7 @@ export function ListingEditor() {
 
   if (!kind) {
     return (
-      <div className="px-4 pt-4">
+      <div className="mx-auto w-full max-w-[880px] px-4 pt-4 lg:px-6">
         <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900">Что разместим?</h1>
         <p className="mt-0.5 text-[12.5px] text-slate-500">Выберите раздел — публикация займёт пару минут</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
@@ -344,7 +344,7 @@ export function ListingEditor() {
 
   if (loadError) {
     return (
-      <div className="px-4 py-10 text-center">
+      <div className="mx-auto w-full max-w-[880px] px-4 py-10 text-center">
         <p className="text-[14px] font-semibold text-slate-800">Не удалось загрузить объявление</p>
         <p className="mt-1 text-[12.5px] text-slate-500">{loadError}</p>
         <button type="button" onClick={() => navigate('/profile/listings')} className="btn-ghost mx-auto mt-4 px-5">
@@ -366,7 +366,7 @@ export function ListingEditor() {
   const districts = DISTRICTS[form.city] ?? []
 
   return (
-    <div className="px-4 pt-3">
+    <div className="mx-auto w-full max-w-[880px] px-4 pt-3 lg:px-6">
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -405,10 +405,14 @@ export function ListingEditor() {
             <Field label="Город" error={errors.city}>
               <select value={form.city} onChange={(event) => update('city', event.target.value)} className="field">
                 <option value="">Выберите</option>
-                {CITIES.filter((city) => city !== 'Вся Беларусь').map((city) => (
-                  <option key={city} value={city}>
-                    {city}
-                  </option>
+                {REGIONS.map((region) => (
+                  <optgroup key={region.id} label={region.label}>
+                    {region.cities.map((city) => (
+                      <option key={city} value={city}>
+                        {city}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </Field>

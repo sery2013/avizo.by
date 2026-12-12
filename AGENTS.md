@@ -25,6 +25,12 @@ Supabase is the only backend and is called directly from the browser.
   design tokens in `tailwind.config.js` (`brand`, `ink`, `surface`).
 - Price units are stored as `month | day | hour | m2 | job | visit` and localized in the UI with
   `unitLabel()`; city names in prose use `cityIn()` (prepositional case).
+- Cities live in `src/lib/constants.ts` as `REGIONS` (6 областей + г. Минск, ~137 городов);
+  `CITIES` is the flattened list used by filters, `cityIn()` declines names to the prepositional
+  case with rule-based fallbacks and an override map — add an override for irregular names.
+- Desktop layout: `.app-frame` widens at `sm/md/lg/xl`; the feed grid is 1 → 2 (`sm`) → 3 (`xl`)
+  columns, the header shows inline nav at `lg` and `BottomNav` is `lg:hidden`. Keep the mobile
+  widths untouched when changing layout.
 - Deep links rely on `dist/404.html` (copy of `index.html`) and `BrowserRouter` `basename`
   derived from `import.meta.env.BASE_URL` — keep both when touching routing.
 

@@ -76,7 +76,7 @@ export function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="px-4 pt-4">
+      <div className="mx-auto w-full max-w-[760px] px-4 pt-4 lg:px-6">
         <div className="card flex items-center gap-3 p-4">
           <div className="skeleton h-14 w-14 rounded-full" />
           <div className="flex-1 space-y-2">
@@ -90,7 +90,7 @@ export function ProfilePage() {
 
   if (!user) {
     return (
-      <div className="px-4 pt-4">
+      <div className="mx-auto w-full max-w-[760px] px-4 pt-4 lg:px-6">
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-600 to-indigo-700 p-6 text-white shadow-lg">
           <div className="absolute -right-6 -top-8 h-32 w-32 rounded-full bg-white/10" />
           <div className="absolute -bottom-10 -left-4 h-28 w-28 rounded-full bg-white/10" />
@@ -143,7 +143,7 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="px-4 pt-4">
+    <div className="mx-auto w-full max-w-[760px] px-4 pt-4 lg:px-6">
       <div className="card p-4">
         <div className="flex items-center gap-3.5">
           <div className="relative">
@@ -330,7 +330,7 @@ export function BookmarksPage() {
   )
 
   return (
-    <div className="px-4 pt-3">
+    <div className="mx-auto w-full max-w-[760px] px-4 pt-3 lg:px-6">
       <PageHeader title="Избранное" subtitle={`${entries.length} ${plural(entries.length, 'объявление', 'объявления', 'объявлений')}`} />
 
       <div className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1">
@@ -436,7 +436,7 @@ export function MyListingsPage() {
 
   if (!authLoading && !user) {
     return (
-      <div className="px-4 py-10 text-center">
+      <div className="mx-auto w-full max-w-[760px] px-4 py-10 text-center">
         <p className="text-[14px] font-semibold text-slate-800">Войдите, чтобы управлять объявлениями</p>
         <button type="button" onClick={() => navigate('/profile')} className="btn-primary mx-auto mt-4 px-5">
           Перейти в профиль
@@ -446,7 +446,7 @@ export function MyListingsPage() {
   }
 
   return (
-    <div className="px-4 pt-3">
+    <div className="mx-auto w-full max-w-[760px] px-4 pt-3 lg:px-6">
       <PageHeader title="Мои объявления" subtitle={`${entries.length} ${plural(entries.length, 'публикация', 'публикации', 'публикаций')}`} />
 
       <button

@@ -1,12 +1,17 @@
 import { ChevronDown, MapPin } from 'lucide-react'
+import { NavLink } from 'react-router-dom'
 import { useCity } from '../hooks/useCity'
+import { TABS } from '../lib/constants'
+import { cn } from '../lib/utils'
+
+const DESKTOP_ITEMS = [...TABS, { key: 'profile', label: 'Профиль', path: '/profile' }]
 
 export function Header({ onOpenCity }: { onOpenCity: () => void }) {
   const { city } = useCity()
 
   return (
-    <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
-      <div className="flex min-w-0 items-center gap-2.5">
+    <div className="flex items-center gap-3 px-4 pb-2 pt-3 lg:px-6">
+      <NavLink to="/" className="flex min-w-0 items-center gap-2.5">
         <div className="relative grid h-10 w-10 place-items-center rounded-[14px] bg-gradient-to-br from-brand-600 to-brand-500 text-white shadow-sm">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2">
             <path d="M3 17.5 8.5 10l4 4.5L16 10l5 7.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -22,12 +27,30 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
             городской сервис
           </div>
         </div>
-      </div>
+      </NavLink>
+
+      <nav className="ml-6 hidden items-center gap-0.5 lg:flex">
+        {DESKTOP_ITEMS.map((item) => (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            end={item.path === '/'}
+            className={({ isActive }) =>
+              cn(
+                'rounded-lg px-3 py-2 text-[13.5px] font-semibold transition',
+                isActive ? 'bg-white text-brand-700 shadow-sm ring-1 ring-slate-900/5' : 'text-slate-500 hover:text-slate-800',
+              )
+            }
+          >
+            {item.label}
+          </NavLink>
+        ))}
+      </nav>
 
       <button
         type="button"
         onClick={onOpenCity}
-        className="flex max-w-[190px] shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-2 text-[12.5px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98]"
+        className="ml-auto flex max-w-[190px] shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-2 text-[12.5px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98]"
       >
         <MapPin size={14} className="shrink-0 text-brand-600" />
         <span className="whitespace-nowrap">{city}</span>

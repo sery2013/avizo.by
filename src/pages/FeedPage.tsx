@@ -164,7 +164,7 @@ export function FeedPage({ tab }: { tab: TabKey }) {
     <div>
       <Stories stories={stories} loading={storiesLoading} />
 
-      <div className="px-4 pt-3">
+      <div className="px-4 pt-3 lg:px-6">
         <div className="flex items-end justify-between gap-3">
           <div>
             <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900">{meta.title}</h1>
@@ -278,15 +278,19 @@ export function FeedPage({ tab }: { tab: TabKey }) {
             }
           />
         ) : (
-          <div className="space-y-3.5">
-            {rows.map((row, index) =>
-              row.kind === 'ad' ? (
-                <AdFeedCard key={`ad-${row.item.id}-${index}`} ad={row.item} />
-              ) : (
-                <EntryCard key={`${row.kind}-${row.item.id}`} entry={row} onOpen={setSelected} />
-              ),
-            )}
-            <div className="pb-2 pt-1 text-center">
+          <div>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+              {rows.map((row, index) =>
+                row.kind === 'ad' ? (
+                  <div key={`ad-${row.item.id}-${index}`} className="sm:col-span-2 xl:col-span-3">
+                    <AdFeedCard ad={row.item} />
+                  </div>
+                ) : (
+                  <EntryCard key={`${row.kind}-${row.item.id}`} entry={row} onOpen={setSelected} />
+                ),
+              )}
+            </div>
+            <div className="pb-2 pt-4 text-center">
               <p className="text-[11.5px] text-slate-400">
                 {categories.length > 0 && activeFilters === 0
                   ? 'Показаны все актуальные объявления города'

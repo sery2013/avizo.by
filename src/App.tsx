@@ -42,7 +42,7 @@ function AppShell() {
         <Header onOpenCity={() => setCityOpen(true)} />
       </div>
 
-      <main className="pb-24">
+      <main className="pb-24 lg:pb-10">
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<FeedPage tab="home" />} />
