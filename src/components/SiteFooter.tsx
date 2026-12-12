@@ -1,6 +1,9 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Clock, Instagram, Mail, MapPin, Phone, Send } from 'lucide-react'
 import { useSiteSettings } from '../hooks/useSiteSettings'
+import { fetchListingCounts, type ListingCounts } from '../lib/queries'
+import { plural } from '../lib/utils'
 
 const NAV = [
   { to: '/', label: 'Главная' },
@@ -11,8 +14,28 @@ const NAV = [
   { to: '/profile', label: 'Профиль' },
 ]
 
+const COUNT_LINKS = [
+  { key: 'apartments', to: '/apartments', label: 'Квартиры' },
+  { key: 'masters', to: '/masters', label: 'Мастера' },
+  { key: 'services', to: '/services', label: 'Услуги' },
+  { key: 'deals', to: '/deals', label: 'Акции' },
+] as const
+
 export function SiteFooter() {
   const { settings } = useSiteSettings()
+  const [counts, setCounts] = useState<ListingCounts | null>(null)
+
+  useEffect(() => {
+    let active = true
+    void fetchListingCounts()
+      .then((value) => {
+        if (active) setCounts(value)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [])
   const phone = settings?.phone?.trim()
   const email = settings?.email?.trim()
   const telegram = settings?.telegram?.trim()
@@ -104,9 +127,25 @@ export function SiteFooter() {
         )}
       </div>
 
-      <div className="mx-auto mt-7 flex w-full max-w-[1120px] flex-col gap-1.5 border-t border-slate-100 pt-4 text-[11.5px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto mt-7 flex w-full max-w-[1120px] flex-col gap-3 border-t border-slate-100 pt-4 text-[11.5px] text-slate-400 sm:flex-row sm:items-end sm:justify-between">
         <p>© {new Date().getFullYear()} CityPulse BY</p>
-        <p className="sm:text-right">{note || 'Объявления публикуют пользователи. Мы не берём комиссию за просмотры.'}</p>
+        <div className="sm:text-right">
+          {counts && (
+            <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-slate-500 sm:justify-end">
+              <span className="font-semibold text-slate-700">
+                {counts.total} {plural(counts.total, 'объявление', 'объявления', 'объявлений')}
+              </span>
+              {COUNT_LINKS.map((link) => (
+                <Link key={link.key} to={link.to} className="transition hover:text-brand-600">
+                  {link.label} <span className="font-semibold text-slate-700">{counts[link.key]}</span>
+                </Link>
+              ))}
+            </p>
+          )}
+          <p className="mt-1 sm:text-right">
+            {note || 'Объявления публикуют пользователи. Мы не берём комиссию за просмотры.'}
+          </p>
+        </div>
       </div>
     </footer>
   )

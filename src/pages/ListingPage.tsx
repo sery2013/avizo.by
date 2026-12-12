@@ -115,6 +115,12 @@ export function ListingPage() {
           entry={entry}
           onClose={back}
           onAuthRequired={() => setAuthOpen(true)}
+          onDeleted={() => {
+            if (entry.kind === 'apartment') navigate('/apartments')
+            else if (entry.kind === 'service')
+              navigate((entry.item as { section?: string }).section === 'repair' ? '/masters' : '/services')
+            else navigate('/deals')
+          }}
           isSaved={isSaved}
           toggle={toggle}
         />

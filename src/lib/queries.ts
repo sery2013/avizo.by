@@ -156,6 +156,50 @@ export async function fetchDeals(
   return { items: (data ?? []) as LocalDeal[], total: count ?? 0 }
 }
 
+export interface ListingCounts {
+  total: number
+  apartments: number
+  masters: number
+  services: number
+  deals: number
+}
+
+let countsCache: { at: number; value: ListingCounts } | null = null
+
+/** Количество активных объявлений по разделам — для счётчика в футере. */
+export async function fetchListingCounts(): Promise<ListingCounts> {
+  if (countsCache && Date.now() - countsCache.at < 60 * 1000) return countsCache.value
+
+  const sb = getSupabase()
+  const count = (table: string, section?: 'repair' | 'other') => {
+    let query = sb.from(table).select('*', { count: 'exact', head: true }).eq('is_active', true)
+    if (section) query = query.eq('section', section)
+    return query
+  }
+
+  const [apartments, masters, services, deals] = await Promise.all([
+    count('apartments'),
+    count('services', 'repair'),
+    count('services', 'other'),
+    count('local_deals'),
+  ])
+  const pick = (result: { count: number | null; error: unknown }) => {
+    if (result.error) throw result.error
+    return result.count ?? 0
+  }
+
+  const value: ListingCounts = {
+    apartments: pick(apartments),
+    masters: pick(masters),
+    services: pick(services),
+    deals: pick(deals),
+    total: 0,
+  }
+  value.total = value.apartments + value.masters + value.services + value.deals
+  countsCache = { at: Date.now(), value }
+  return value
+}
+
 /** Свежие объявления всех разделов — для главной страницы. */
 export async function fetchLatestEntries(city: string, limit: number): Promise<FeedEntry[]> {
   const sb = getSupabase()

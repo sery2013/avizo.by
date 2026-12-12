@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   ArrowUp,
   BadgeCheck,
@@ -12,15 +13,17 @@ import {
   Instagram,
   MapPin,
   MessageCircle,
+  Pencil,
   Phone,
   Send,
   Sparkles,
   Tag,
+  Trash2,
   Wrench,
 } from 'lucide-react'
 import { Sheet } from './ui/Sheet'
 import { useAuth } from '../hooks/useAuth'
-import { bumpListing, promoteListing } from '../lib/queries'
+import { bumpListing, deleteListing, promoteListing } from '../lib/queries'
 import { trackEvent } from '../lib/analytics'
 import { sendMessage } from '../lib/messages'
 import { RatingStars } from './ui/RatingStars'
@@ -48,6 +51,7 @@ interface DetailSheetProps {
   entry: FeedEntry | null
   onClose: () => void
   onAuthRequired: () => void
+  onDeleted?: () => void
 }
 
 export function DetailSheet({ entry, onClose, onAuthRequired }: DetailSheetProps) {
@@ -65,12 +69,14 @@ export function DetailContent({
   entry,
   onClose,
   onAuthRequired,
+  onDeleted,
   isSaved,
   toggle,
 }: {
   entry: FeedEntry
   onClose: () => void
   onAuthRequired: () => void
+  onDeleted?: () => void
   isSaved: (type: 'apartment' | 'service' | 'deal', id: string) => boolean
   toggle: (type: 'apartment' | 'service' | 'deal', id: string) => Promise<void>
 }) {
@@ -90,7 +96,12 @@ export function DetailContent({
   const [bumpedAt, setBumpedAt] = useState<string | null>(item.bumped_at ?? null)
   const [bumpBusy, setBumpBusy] = useState(false)
   const [bumpNote, setBumpNote] = useState<string | null>(null)
+  const [deleteStep, setDeleteStep] = useState<'idle' | 'confirm' | 'busy'>('idle')
+  const [deleteNote, setDeleteNote] = useState<string | null>(null)
+  const navigate = useNavigate()
   const canBump = isAdmin
+  const isOwner = Boolean(item.owner_id) && item.owner_id === user?.id
+  const canManage = isAdmin || isOwner
 
   useEffect(() => {
     trackEvent('listing_view', { kind: type, id: item.id, city: item.city })
@@ -122,6 +133,19 @@ export function DetailContent({
       setBumpNote(error instanceof Error ? error.message : 'Не удалось поднять объявление')
     } finally {
       setBumpBusy(false)
+    }
+  }
+
+  const removeListing = async () => {
+    setDeleteStep('busy')
+    setDeleteNote(null)
+    try {
+      await deleteListing(type, item.id)
+      if (onDeleted) onDeleted()
+      else onClose()
+    } catch (error) {
+      setDeleteNote(error instanceof Error ? error.message : 'Не удалось удалить объявление')
+      setDeleteStep('idle')
     }
   }
 
@@ -332,6 +356,62 @@ export function DetailContent({
             </p>
           )}
         </section>
+
+        {canManage && (
+          <section className="mt-5 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200">
+            <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-slate-700">
+              <BadgeCheck size={13} className="text-slate-400" />
+              {isAdmin ? 'Админ: управление объявлением' : 'Это ваше объявление'}
+            </p>
+
+            {deleteStep === 'confirm' ? (
+              <div className="mt-2 rounded-xl bg-rose-50 p-3 ring-1 ring-rose-200">
+                <p className="text-[12.5px] font-semibold text-rose-800">
+                  Удалить «{item.title}» безвозвратно?
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void removeListing()}
+                    className="flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-[12.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                  >
+                    <Trash2 size={13} />
+                    Да, удалить
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteStep('idle')}
+                    className="rounded-lg bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 ring-1 ring-slate-200"
+                  >
+                    Отмена
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/edit/${type}/${item.id}`)}
+                  className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition active:scale-[.98]"
+                >
+                  <Pencil size={13} />
+                  Изменить
+                </button>
+                <button
+                  type="button"
+                  disabled={deleteStep === 'busy'}
+                  onClick={() => setDeleteStep('confirm')}
+                  className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[12.5px] font-semibold text-rose-600 shadow-sm ring-1 ring-rose-200 transition active:scale-[.98] disabled:opacity-60"
+                >
+                  <Trash2 size={13} />
+                  {deleteStep === 'busy' ? 'Удаляем…' : 'Удалить'}
+                </button>
+              </div>
+            )}
+
+            {deleteNote && <p className="mt-1.5 text-[11.5px] text-rose-700">{deleteNote}</p>}
+          </section>
+        )}
 
         {canBump && (
           <section className="mt-5 rounded-2xl bg-amber-50/70 p-3 ring-1 ring-amber-200">
