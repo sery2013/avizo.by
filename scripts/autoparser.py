@@ -1566,6 +1566,11 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="collect and classify, do not write")
     parser.add_argument("--no-cleanup", action="store_true", help="skip stale rows cleanup")
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,kufar,anika")
+    parser.add_argument(
+        "--extra-sources",
+        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika"),
+        help="sources always added on top of --sources (comma separated, empty to disable)",
+    )
     args = parser.parse_args()
 
     started = time.time()
@@ -1576,6 +1581,10 @@ def main() -> int:
     settings = load_settings(sb)
 
     selected = [name.strip() for name in args.sources.split(",") if name.strip()]
+    for extra in (args.extra_sources or "").split(","):
+        extra = extra.strip()
+        if extra and extra not in selected:
+            selected.append(extra)
     cities = [CITIES[args.city]] if args.city in CITIES else list(CITIES.values())
 
     log(f"collect: {len(cities)} cities, sources={selected}")
