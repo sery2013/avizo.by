@@ -112,6 +112,34 @@ export interface Ad {
   created_at: string
 }
 
+export interface MasterWork {
+  id: string
+  service_id: string
+  owner_id: string
+  image_url: string
+  caption: string
+  sort_order: number
+  created_at: string
+}
+
+export type ReportReason = 'scam' | 'wrong_data' | 'spam' | 'no_answer' | 'other'
+export type ReportStatus = 'new' | 'resolved' | 'rejected'
+
+export interface Report {
+  id: string
+  reporter_id: string | null
+  item_type: ItemType
+  item_id: string
+  reason: ReportReason
+  comment: string
+  status: ReportStatus
+  admin_note: string
+  created_at: string
+  updated_at: string
+  reporter_name?: string | null
+  item_title?: string | null
+}
+
 export interface Review {
   id: string
   user_id: string

@@ -34,6 +34,23 @@ Supabase is the only backend and is called directly from the browser.
 - Deep links rely on `dist/404.html` (copy of `index.html`) and `BrowserRouter` `basename`
   derived from `import.meta.env.BASE_URL` — keep both when touching routing.
 
+## Feed pagination
+
+- `fetchApartments/fetchServices/fetchDeals` are paginated: `(city, filters, page, pageSize)` →
+  `{ items, total }` with `count: 'exact'` + `.range()`. Page size lives in `FEED_PAGE_SIZE` (12).
+- `FeedPage` keeps the page in the URL (`?page=2`) and resets it to 1 whenever filters/city/tab change;
+  `src/components/ui/Pagination.tsx` renders the numbered control. Ads are interleaved on page 1 only.
+- Ordering always adds `id` as a tiebreaker so pages never repeat or skip rows.
+
+## Trust features
+
+- `master_works` — master portfolio photos (up to 24 per listing), uploaded from
+  `ListingEditor` («Примеры работ», only for `kind === 'repair'` when editing an existing listing) and
+  rendered by `MasterWorks` in the detail sheet. Files go to the listings bucket under `works/`.
+- `reports` — complaints with reasons `scam | wrong_data | spam | no_answer | other`, one per user per
+  item, readable/writable by admins only (`ReportPanel` in the detail sheet, `ReportsAdmin` tab in the
+  admin panel). "Скрыть объявление" sets `is_active = false` on the reported row.
+
 ## Verification
 
 `npm run build` must pass. Browser QA can be done against a mock Supabase (`/rest/v1/*` REST

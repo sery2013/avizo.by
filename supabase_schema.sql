@@ -693,3 +693,78 @@ drop policy if exists "avatars delete own folder" on storage.objects;
 create policy "avatars delete own folder" on storage.objects
   for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ---------------------------------------------------------------------------
+-- master_works — примеры работ мастеров (портфолио)
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.master_works (
+  id          uuid primary key default gen_random_uuid(),
+  service_id  uuid not null references public.services (id) on delete cascade,
+  owner_id    uuid not null references public.profiles (id) on delete cascade,
+  image_url   text not null,
+  caption     text not null default '' check (char_length(caption) <= 160),
+  sort_order  integer not null default 0,
+  created_at  timestamptz not null default now()
+);
+
+create index if not exists master_works_service_idx
+  on public.master_works (service_id, sort_order, created_at desc);
+
+alter table public.master_works enable row level security;
+
+drop policy if exists "master_works public read" on public.master_works;
+create policy "master_works public read" on public.master_works for select using (true);
+
+drop policy if exists "master_works owner write" on public.master_works;
+create policy "master_works owner write" on public.master_works for all
+  using (owner_id = auth.uid() or public.is_admin())
+  with check (owner_id = auth.uid() or public.is_admin());
+
+-- ---------------------------------------------------------------------------
+-- reports — жалобы на объявления (мошенничество, спам, неверные данные)
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.reports (
+  id           uuid primary key default gen_random_uuid(),
+  reporter_id  uuid references public.profiles (id) on delete set null,
+  item_type    text not null check (item_type in ('apartment', 'service', 'deal')),
+  item_id      uuid not null,
+  reason       text not null check (reason in ('scam', 'wrong_data', 'spam', 'no_answer', 'other')),
+  comment      text not null default '' check (char_length(comment) <= 600),
+  status       text not null default 'new' check (status in ('new', 'resolved', 'rejected')),
+  admin_note   text not null default '',
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  unique (reporter_id, item_type, item_id)
+);
+
+create index if not exists reports_status_idx on public.reports (status, created_at desc);
+
+drop trigger if exists reports_updated_at on public.reports;
+create trigger reports_updated_at
+  before update on public.reports
+  for each row execute function public.set_updated_at();
+
+alter table public.reports enable row level security;
+
+drop policy if exists "reports insert own" on public.reports;
+create policy "reports insert own" on public.reports for insert
+  to authenticated
+  with check (reporter_id = auth.uid());
+
+drop policy if exists "reports admin read" on public.reports;
+create policy "reports admin read" on public.reports for select
+  to authenticated
+  using (public.is_admin());
+
+drop policy if exists "reports admin update" on public.reports;
+create policy "reports admin update" on public.reports for update
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "reports admin delete" on public.reports;
+create policy "reports admin delete" on public.reports for delete
+  to authenticated
+  using (public.is_admin());

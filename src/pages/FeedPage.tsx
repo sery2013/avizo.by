@@ -7,6 +7,7 @@ import { categoriesForTab, categoryLabel, cityIn } from '../lib/constants'
 import { useCity } from '../hooks/useCity'
 import {
   errorMessage,
+  FEED_PAGE_SIZE,
   fetchApartments,
   fetchDeals,
   fetchFeedAds,
@@ -21,6 +22,7 @@ import { FiltersSheet, countActiveFilters } from '../components/FiltersSheet'
 import { AdFeedCard, EntryCard } from '../components/ListingCards'
 import { FeedSkeleton } from '../components/ui/Skeleton'
 import { EmptyState } from '../components/ui/EmptyState'
+import { Pagination } from '../components/ui/Pagination'
 import { DetailSheet } from '../components/DetailSheet'
 import { BackButton } from '../components/BackButton'
 import { AuthSheet } from '../components/AuthSheet'
@@ -62,13 +64,14 @@ export function FeedPage({ tab }: { tab: TabKey }) {
   const { city } = useCity()
   const meta = TAB_META[tab]
 
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [filters, setFilters] = useState<FeedFilters>(() => ({
     ...emptyFilters,
     q: searchParams.get('q') ?? '',
   }))
   const [debouncedQ, setDebouncedQ] = useState('')
   const [entries, setEntries] = useState<FeedEntry[]>([])
+  const [total, setTotal] = useState(0)
   const [ads, setAds] = useState<Ad[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -82,6 +85,24 @@ export function FeedPage({ tab }: { tab: TabKey }) {
 
   const { district, priceMin, priceMax, category, sort } = filters
   const roomsKey = filters.rooms.join(',')
+  const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
+
+  const goToPage = useCallback(
+    (next: number) => {
+      const params = new URLSearchParams(searchParams)
+      if (next <= 1) params.delete('page')
+      else params.set('page', String(next))
+      setSearchParams(params, { replace: false })
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    },
+    [searchParams, setSearchParams],
+  )
+
+  useEffect(() => {
+    if (page !== 1) goToPage(1)
+    // фильтры и город всегда возвращают на первую страницу
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, city, tab])
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQ(filters.q), 350)
@@ -117,23 +138,23 @@ export function FeedPage({ tab }: { tab: TabKey }) {
       category,
       sort,
     }
-    const [items, feedAds] = await Promise.all([
+    const [result, feedAds] = await Promise.all([
       (async () => {
         if (tab === 'home') {
-          const data = await fetchApartments(city, effective)
-          return data.map((item): FeedEntry => ({ kind: 'apartment', item }))
+          const data = await fetchApartments(city, effective, page)
+          return { items: data.items.map((item): FeedEntry => ({ kind: 'apartment', item })), total: data.total }
         }
         if (tab === 'masters' || tab === 'services') {
-          const data = await fetchServices(tab === 'masters' ? 'repair' : 'other', city, effective)
-          return data.map((item): FeedEntry => ({ kind: 'service', item }))
+          const data = await fetchServices(tab === 'masters' ? 'repair' : 'other', city, effective, page)
+          return { items: data.items.map((item): FeedEntry => ({ kind: 'service', item })), total: data.total }
         }
-        const data = await fetchDeals(city, effective)
-        return data.map((item): FeedEntry => ({ kind: 'deal', item }))
+        const data = await fetchDeals(city, effective, page)
+        return { items: data.items.map((item): FeedEntry => ({ kind: 'deal', item })), total: data.total }
       })(),
       fetchFeedAds(tab, city),
     ])
-    return { items: sortEntries(items, sort), ads: feedAds }
-  }, [city, tab, debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, reloadKey])
+    return { items: sortEntries(result.items, sort), total: result.total, ads: feedAds }
+  }, [city, tab, debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, page, reloadKey])
 
   useEffect(() => {
     let active = true
@@ -143,11 +164,13 @@ export function FeedPage({ tab }: { tab: TabKey }) {
       .then((result) => {
         if (!active) return
         setEntries(result.items)
+        setTotal(result.total)
         setAds(result.ads)
       })
       .catch((loadError) => {
         if (!active) return
         setEntries([])
+        setTotal(0)
         setAds([])
         setError(errorMessage(loadError))
       })
@@ -159,7 +182,7 @@ export function FeedPage({ tab }: { tab: TabKey }) {
     }
   }, [load])
 
-  const rows = interleaveAds(entries, ads, 5)
+  const rows = interleaveAds(entries, page === 1 ? ads : [], 5)
   const activeFilters = countActiveFilters(filters, tab)
   const categories = categoriesForTab(tab)
 
@@ -234,7 +257,7 @@ export function FeedPage({ tab }: { tab: TabKey }) {
           <p className="text-[12.5px] text-slate-500">
             {loading
               ? 'Загружаем объявления…'
-              : `${entries.length} ${plural(entries.length, 'объявление', 'объявления', 'объявлений')}${
+              : `${total} ${plural(total, 'объявление', 'объявления', 'объявлений')}${
                   debouncedQ ? ` по запросу «${debouncedQ}»` : ''
                 }`}
           </p>
@@ -298,13 +321,16 @@ export function FeedPage({ tab }: { tab: TabKey }) {
                 ),
               )}
             </div>
-            <div className="pb-2 pt-4 text-center">
-              <p className="text-[11.5px] text-slate-400">
-                {categories.length > 0 && activeFilters === 0
-                  ? 'Показаны все актуальные объявления города'
-                  : 'Это все объявления по вашему запросу'}
-              </p>
-            </div>
+            <Pagination page={page} pageSize={FEED_PAGE_SIZE} total={total} onChange={goToPage} />
+            {total <= FEED_PAGE_SIZE && (
+              <div className="pb-2 text-center">
+                <p className="text-[11.5px] text-slate-400">
+                  {categories.length > 0 && activeFilters === 0
+                    ? 'Показаны все актуальные объявления города'
+                    : 'Это все объявления по вашему запросу'}
+                </p>
+              </div>
+            )}
           </div>
         )}
       </div>

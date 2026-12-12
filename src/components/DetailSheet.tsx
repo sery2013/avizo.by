@@ -16,6 +16,8 @@ import {
 import { Sheet } from './ui/Sheet'
 import { RatingStars } from './ui/RatingStars'
 import { ReviewsSection } from './ReviewsSection'
+import { MasterWorks } from './MasterWorks'
+import { ReportPanel } from './ReportPanel'
 import type { FeedEntry } from '../lib/types'
 import { categoryLabel } from '../lib/constants'
 import { useBookmarks } from '../hooks/useBookmarks'
@@ -171,6 +173,8 @@ function DetailContent({
 
         <MetaGrid entry={entry} />
 
+        {entry.kind === 'service' && entry.item.section === 'repair' && <MasterWorks serviceId={item.id} />}
+
         {item.description && (
           <section className="mt-5">
             <h2 className="text-[15px] font-bold text-slate-900">Описание</h2>
@@ -235,6 +239,12 @@ function DetailContent({
             onAuthRequired={onAuthRequired}
           />
         )}
+
+        <ReportPanel
+          itemType={entry.kind === 'service' ? 'service' : entry.kind === 'deal' ? 'deal' : 'apartment'}
+          itemId={item.id}
+          onAuthRequired={onAuthRequired}
+        />
       </div>
     </div>
   )

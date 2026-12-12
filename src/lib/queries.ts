@@ -10,6 +10,10 @@ import type {
   ItemType,
   LocalDeal,
   Profile,
+  MasterWork,
+  Report,
+  ReportReason,
+  ReportStatus,
   Review,
   SiteSettings,
   Service,
@@ -17,7 +21,12 @@ import type {
 } from './types'
 import { compressImage, isAdActive, isPromoted, ratingOf, sortPriceOf } from './utils'
 
-const FEED_LIMIT = 150
+export const FEED_PAGE_SIZE = 12
+
+export interface FeedPage<T> {
+  items: T[]
+  total: number
+}
 const ADMIN_LIMIT = 300
 
 export function errorMessage(error: unknown): string {
@@ -49,14 +58,20 @@ function priceBounds(filters: FeedFilters) {
 // Feeds
 // ---------------------------------------------------------------------------
 
-export async function fetchApartments(city: string, filters: FeedFilters): Promise<Apartment[]> {
+export async function fetchApartments(
+  city: string,
+  filters: FeedFilters,
+  page = 1,
+  pageSize = FEED_PAGE_SIZE,
+): Promise<FeedPage<Apartment>> {
   const sb = getSupabase()
-  let query = sb
-    .from('apartments')
-    .select('*')
-    .eq('is_active', true)
-    .order('created_at', { ascending: false })
-    .limit(FEED_LIMIT)
+  let query = sb.from('apartments').select('*', { count: 'exact' }).eq('is_active', true)
+  query =
+    filters.sort === 'price_asc' || filters.sort === 'price_desc'
+      ? query
+          .order('price', { ascending: filters.sort === 'price_asc', nullsFirst: false })
+          .order('id', { ascending: false })
+      : query.order('created_at', { ascending: false }).order('id', { ascending: false })
 
   query = cityFilter(query, city)
 
@@ -69,24 +84,27 @@ export async function fetchApartments(city: string, filters: FeedFilters): Promi
   if (min !== null) query = query.gte('price', min)
   if (max !== null) query = query.lte('price', max)
 
-  const { data, error } = await query
+  const from = (Math.max(1, page) - 1) * pageSize
+  const { data, error, count } = await query.range(from, from + pageSize - 1)
   if (error) throw error
-  return (data ?? []) as Apartment[]
+  return { items: (data ?? []) as Apartment[], total: count ?? 0 }
 }
 
 export async function fetchServices(
   section: 'repair' | 'other',
   city: string,
   filters: FeedFilters,
-): Promise<Service[]> {
+  page = 1,
+  pageSize = FEED_PAGE_SIZE,
+): Promise<FeedPage<Service>> {
   const sb = getSupabase()
-  let query = sb
-    .from('services')
-    .select('*')
-    .eq('is_active', true)
-    .eq('section', section)
-    .order('created_at', { ascending: false })
-    .limit(FEED_LIMIT)
+  let query = sb.from('services').select('*', { count: 'exact' }).eq('is_active', true).eq('section', section)
+  query =
+    filters.sort === 'price_asc' || filters.sort === 'price_desc'
+      ? query
+          .order('price_from', { ascending: filters.sort === 'price_asc', nullsFirst: false })
+          .order('id', { ascending: false })
+      : query.order('created_at', { ascending: false }).order('id', { ascending: false })
 
   query = cityFilter(query, city)
 
@@ -98,19 +116,25 @@ export async function fetchServices(
   if (min !== null) query = query.gte('price_from', min)
   if (max !== null) query = query.lte('price_from', max)
 
-  const { data, error } = await query
+  const from = (Math.max(1, page) - 1) * pageSize
+  const { data, error, count } = await query.range(from, from + pageSize - 1)
   if (error) throw error
-  return (data ?? []) as Service[]
+  return { items: (data ?? []) as Service[], total: count ?? 0 }
 }
 
-export async function fetchDeals(city: string, filters: FeedFilters): Promise<LocalDeal[]> {
+export async function fetchDeals(
+  city: string,
+  filters: FeedFilters,
+  page = 1,
+  pageSize = FEED_PAGE_SIZE,
+): Promise<FeedPage<LocalDeal>> {
   const sb = getSupabase()
   let query = sb
     .from('local_deals')
-    .select('*')
+    .select('*', { count: 'exact' })
     .eq('is_active', true)
     .order('created_at', { ascending: false })
-    .limit(FEED_LIMIT)
+    .order('id', { ascending: false })
 
   query = cityFilter(query, city)
 
@@ -118,9 +142,10 @@ export async function fetchDeals(city: string, filters: FeedFilters): Promise<Lo
   if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%,place_name.ilike.%${q}%`)
   if (filters.category) query = query.eq('category', filters.category)
 
-  const { data, error } = await query
+  const from = (Math.max(1, page) - 1) * pageSize
+  const { data, error, count } = await query.range(from, from + pageSize - 1)
   if (error) throw error
-  return (data ?? []) as LocalDeal[]
+  return { items: (data ?? []) as LocalDeal[], total: count ?? 0 }
 }
 
 export function sortEntries(entries: FeedEntry[], sort: FeedFilters['sort']): FeedEntry[] {
@@ -658,4 +683,130 @@ export async function uploadAvatar(file: File, userId: string): Promise<string> 
   })
   if (error) throw error
   return sb.storage.from(AVATARS_BUCKET).getPublicUrl(name).data.publicUrl
+}
+
+export async function fetchMasterWorks(serviceId: string): Promise<MasterWork[]> {
+  const sb = getSupabase()
+  const { data, error } = await sb
+    .from('master_works')
+    .select('*')
+    .eq('service_id', serviceId)
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: false })
+    .limit(24)
+  if (error) throw error
+  return (data ?? []) as MasterWork[]
+}
+
+export async function addMasterWork(params: {
+  serviceId: string
+  ownerId: string
+  imageUrl: string
+  caption?: string
+}): Promise<MasterWork> {
+  const sb = getSupabase()
+  const { data, error } = await sb
+    .from('master_works')
+    .insert({
+      service_id: params.serviceId,
+      owner_id: params.ownerId,
+      image_url: params.imageUrl,
+      caption: (params.caption ?? '').slice(0, 160),
+    })
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as MasterWork
+}
+
+export async function deleteMasterWork(id: string): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from('master_works').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function uploadWorkPhoto(file: File, userId: string): Promise<string> {
+  const sb = getSupabase()
+  const blob = await compressImage(file)
+  const name = `${userId}/works/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
+  const { error } = await sb.storage.from(STORAGE_BUCKET).upload(name, blob, {
+    contentType: 'image/jpeg',
+    cacheControl: '31536000',
+    upsert: false,
+  })
+  if (error) throw error
+  return sb.storage.from(STORAGE_BUCKET).getPublicUrl(name).data.publicUrl
+}
+
+export async function submitReport(params: {
+  itemType: ItemType
+  itemId: string
+  reason: ReportReason
+  comment: string
+  userId: string
+}): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from('reports').upsert(
+    {
+      reporter_id: params.userId,
+      item_type: params.itemType,
+      item_id: params.itemId,
+      reason: params.reason,
+      comment: params.comment.trim().slice(0, 600),
+      status: 'new',
+    },
+    { onConflict: 'reporter_id,item_type,item_id' },
+  )
+  if (error) throw error
+}
+
+export async function fetchReports(status: ReportStatus | 'all' = 'new'): Promise<Report[]> {
+  const sb = getSupabase()
+  let query = sb.from('reports').select('*').order('created_at', { ascending: false }).limit(200)
+  if (status !== 'all') query = query.eq('status', status)
+  const { data, error } = await query
+  if (error) throw error
+
+  const reports = (data ?? []) as Report[]
+  if (!reports.length) return reports
+
+  const titles = new Map<string, string>()
+  const reporterIds = [...new Set(reports.map((report) => report.reporter_id).filter(Boolean))] as string[]
+
+  const byType: Record<ItemType, string[]> = { apartment: [], service: [], deal: [] }
+  for (const report of reports) byType[report.item_type]?.push(report.item_id)
+
+  const tables: [ItemType, string][] = [
+    ['apartment', 'apartments'],
+    ['service', 'services'],
+    ['deal', 'local_deals'],
+  ]
+  await Promise.all(
+    tables.map(async ([type, table]) => {
+      const ids = [...new Set(byType[type])]
+      if (!ids.length) return
+      const { data: rows } = await sb.from(table).select('id, title').in('id', ids)
+      for (const row of (rows ?? []) as { id: string; title: string }[]) titles.set(`${type}:${row.id}`, row.title)
+    }),
+  )
+
+  const names = new Map<string, string | null>()
+  if (reporterIds.length) {
+    const { data: profiles } = await sb.from('profiles').select('id, full_name').in('id', reporterIds)
+    for (const profile of (profiles ?? []) as { id: string; full_name: string | null }[]) {
+      names.set(profile.id, profile.full_name)
+    }
+  }
+
+  return reports.map((report) => ({
+    ...report,
+    item_title: titles.get(`${report.item_type}:${report.item_id}`) ?? null,
+    reporter_name: report.reporter_id ? names.get(report.reporter_id) ?? null : null,
+  }))
+}
+
+export async function updateReport(id: string, patch: { status?: ReportStatus; admin_note?: string }): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from('reports').update(patch).eq('id', id)
+  if (error) throw error
 }

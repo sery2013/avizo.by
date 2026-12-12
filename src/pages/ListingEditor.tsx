@@ -22,6 +22,7 @@ import {
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { PhotoUploader } from '../components/PhotoUploader'
+import { PortfolioUploader } from '../components/PortfolioUploader'
 import { AuthSheet } from '../components/AuthSheet'
 import { cn } from '../lib/utils'
 
@@ -587,6 +588,12 @@ export function ListingEditor() {
         <FormSection title="Фотографии">
           <PhotoUploader userId={user.id} photos={form.photos} onChange={(photos) => update('photos', photos)} />
         </FormSection>
+
+        {kind === 'repair' && editId && (
+          <FormSection title="Примеры работ">
+            <PortfolioUploader serviceId={editId} userId={user.id} />
+          </FormSection>
+        )}
 
         <FormSection title="Описание">
           <Field label="Расскажите подробнее">

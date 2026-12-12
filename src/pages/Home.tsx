@@ -51,9 +51,9 @@ export function HomePage() {
 
   useEffect(() => {
     let active = true
-    void fetchApartments(city, emptyFilters)
-      .then((items) => {
-        if (active) setLatest(items.slice(0, 6).map((item) => ({ kind: 'apartment' as const, item })))
+    void fetchApartments(city, emptyFilters, 1, 6)
+      .then(({ items }) => {
+        if (active) setLatest(items.map((item) => ({ kind: 'apartment' as const, item })))
       })
       .catch(() => undefined)
     return () => {
