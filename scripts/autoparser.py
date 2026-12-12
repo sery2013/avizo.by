@@ -949,6 +949,17 @@ def collect_vk(session: requests.Session, token: str, per_query: int = 20) -> li
 # ----------------------------------------------------------------------------- Kufar
 
 
+def kufar_time(value: Any) -> str | None:
+    if value in (None, ""):
+        return None
+    try:
+        stamp = int(float(value))
+    except (TypeError, ValueError):
+        parsed = parse_dt(str(value))
+        return parsed.isoformat() if parsed else None
+    return datetime.fromtimestamp(stamp / 1000, tz=timezone.utc).isoformat()
+
+
 def collect_kufar(session: requests.Session, limit: int = 30) -> list[RawItem]:
     url = "https://api.kufar.by/search-api/v2/search/rendered-paginated"
     params = {"cat": "1010", "size": limit, "lang": "ru", "sort": "lst.d"}
@@ -962,8 +973,8 @@ def collect_kufar(session: requests.Session, limit: int = 30) -> list[RawItem]:
         return []
     items: list[RawItem] = []
     for ad in ads:
-        stamp = ad.get("list_time")
-        if not is_fresh(datetime.fromtimestamp(stamp / 1000, tz=timezone.utc).isoformat() if stamp else None):
+        posted_at = kufar_time(ad.get("list_time"))
+        if not is_fresh(posted_at):
             continue
         city = resolve_city((ad.get("ad_parameters") or {}).get("city") if isinstance(ad.get("ad_parameters"), dict) else None)
         text = clean_text(ad.get("subject") or "")
@@ -978,7 +989,7 @@ def collect_kufar(session: requests.Session, limit: int = 30) -> list[RawItem]:
                 text=text,
                 photos=[ad.get("image")] if ad.get("image") else [],
                 phone=None,
-                posted_at=datetime.fromtimestamp(stamp / 1000, tz=timezone.utc).isoformat() if stamp else None,
+                posted_at=posted_at,
             )
         )
     log(f"  kufar: {len(items)} fresh")
@@ -1589,21 +1600,28 @@ def main() -> int:
 
     log(f"collect: {len(cities)} cities, sources={selected}")
     raw: list[RawItem] = []
+
+    def add(source: str, fn) -> None:
+        try:
+            raw.extend(fn())
+        except Exception as error:  # noqa: BLE001 - один источник не должен ронять прогон
+            log(f"  ! source {source} failed: {type(error).__name__}: {error}")
+
     if "onliner" in selected:
         for city in cities:
-            raw.extend(collect_onliner(session, city, args.per_city))
+            add(f"onliner:{city.slug}", lambda city=city: collect_onliner(session, city, args.per_city))
     if "realt" in selected:
-        raw.extend(collect_realt(session))
+        add("realt", lambda: collect_realt(session))
     if "telegram" in selected:
-        raw.extend(collect_telegram(session, settings.telegram_channels))
+        add("telegram", lambda: collect_telegram(session, settings.telegram_channels))
     if "vk" in selected:
-        raw.extend(collect_vk(session, settings.vk_service_token))
+        add("vk", lambda: collect_vk(session, settings.vk_service_token))
     if "gohome" in selected:
-        raw.extend(collect_gohome(session))
+        add("gohome", lambda: collect_gohome(session))
     if "kufar" in selected:
-        raw.extend(collect_kufar(session))
+        add("kufar", lambda: collect_kufar(session))
     if "anika" in selected:
-        raw.extend(collect_anika(session))
+        add("anika", lambda: collect_anika(session))
 
     # freshest first, then cap
     raw.sort(key=lambda entry: entry.posted_at or "", reverse=True)
