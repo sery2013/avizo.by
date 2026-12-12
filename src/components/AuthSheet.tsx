@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { AtSign, Loader2, Lock, Mail } from 'lucide-react'
 import { Sheet } from './ui/Sheet'
-import { authErrorMessage, useAuth } from '../hooks/useAuth'
+import { authErrorMessage, useAuth, YANDEX_PROVIDER } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
+import { getEnabledAuthProviders } from '../lib/supabase'
 
 function GoogleIcon() {
   return (
@@ -40,6 +41,22 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState<'google' | 'yandex' | 'password' | 'magic' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [providers, setProviders] = useState<string[]>([])
+
+  useEffect(() => {
+    if (!open) return
+    let alive = true
+    void getEnabledAuthProviders().then((list) => {
+      if (alive) setProviders(list)
+    })
+    return () => {
+      alive = false
+    }
+  }, [open])
+
+  const googleEnabled = providers.includes('google')
+  const yandexEnabled = providers.includes('yandex') || providers.includes(YANDEX_PROVIDER)
+  const hasOAuth = googleEnabled || yandexEnabled
 
   useEffect(() => {
     if (user && open) onClose()
@@ -105,32 +122,40 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   return (
     <Sheet open={open} onClose={onClose} title="Вход в CityPulse BY" subtitle="Избранное, объявления и отзывы — в одном аккаунте">
       <div className="px-5 pb-7">
-        <div className="space-y-2.5">
-          <button
-            type="button"
-            disabled={Boolean(busy)}
-            onClick={() => void run('google', signInWithGoogle)}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white py-3 text-[14px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
-          >
-            {busy === 'google' ? <Loader2 size={18} className="animate-spin" /> : <GoogleIcon />}
-            Войти через Google
-          </button>
-          <button
-            type="button"
-            disabled={Boolean(busy)}
-            onClick={() => void run('yandex', signInWithYandex)}
-            className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white py-3 text-[14px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
-          >
-            {busy === 'yandex' ? <Loader2 size={18} className="animate-spin" /> : <YandexIcon />}
-            Войти через Яндекс
-          </button>
-        </div>
+        {hasOAuth && (
+          <div className="space-y-2.5">
+            {googleEnabled && (
+              <button
+                type="button"
+                disabled={Boolean(busy)}
+                onClick={() => void run('google', signInWithGoogle)}
+                className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white py-3 text-[14px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
+              >
+                {busy === 'google' ? <Loader2 size={18} className="animate-spin" /> : <GoogleIcon />}
+                Войти через Google
+              </button>
+            )}
+            {yandexEnabled && (
+              <button
+                type="button"
+                disabled={Boolean(busy)}
+                onClick={() => void run('yandex', signInWithYandex)}
+                className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white py-3 text-[14px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
+              >
+                {busy === 'yandex' ? <Loader2 size={18} className="animate-spin" /> : <YandexIcon />}
+                Войти через Яндекс
+              </button>
+            )}
+          </div>
+        )}
 
-        <div className="my-5 flex items-center gap-3">
-          <span className="h-px flex-1 bg-slate-100" />
-          <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">или по email</span>
-          <span className="h-px flex-1 bg-slate-100" />
-        </div>
+        {hasOAuth && (
+          <div className="my-5 flex items-center gap-3">
+            <span className="h-px flex-1 bg-slate-100" />
+            <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">или по email</span>
+            <span className="h-px flex-1 bg-slate-100" />
+          </div>
+        )}
 
         <div className="space-y-2.5">
           <label className="relative block">

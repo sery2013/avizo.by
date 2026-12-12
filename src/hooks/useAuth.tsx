@@ -5,7 +5,7 @@ import { ADMIN_EMAIL, appRedirectUrl, getSupabase, isSupabaseConfigured } from '
 import type { Profile } from '../lib/types'
 import { errorMessage } from '../lib/queries'
 
-const YANDEX_PROVIDER = (import.meta.env.VITE_YANDEX_PROVIDER || 'yandex').trim()
+export const YANDEX_PROVIDER = (import.meta.env.VITE_YANDEX_PROVIDER || 'yandex').trim()
 
 interface AuthContextValue {
   session: Session | null

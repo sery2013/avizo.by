@@ -15,6 +15,22 @@ export const ADMIN_EMAIL: string = (env.VITE_ADMIN_EMAIL || env.NEXT_PUBLIC_ADMI
 
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
 
+export async function getEnabledAuthProviders(): Promise<string[]> {
+  if (!isSupabaseConfigured) return []
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+    })
+    if (!res.ok) return []
+    const data = (await res.json()) as { external?: Record<string, boolean> }
+    return Object.entries(data.external ?? {})
+      .filter(([, enabled]) => enabled)
+      .map(([name]) => name)
+  } catch {
+    return []
+  }
+}
+
 export const APP_BASE: string = import.meta.env.BASE_URL || '/'
 
 let client: SupabaseClient | null = null
