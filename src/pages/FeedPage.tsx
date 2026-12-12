@@ -3,8 +3,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, ChevronDown, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import type { Ad, FeedEntry, FeedFilters, TabKey } from '../lib/types'
 import { emptyFilters } from '../lib/types'
-import { categoriesForTab, categoryLabel, cityIn } from '../lib/constants'
+import { ALL_CITIES, categoriesForTab, categoryLabel, cityIn } from '../lib/constants'
 import { useCity } from '../hooks/useCity'
+import { SITE_NAME, useSeo } from '../lib/seo'
 import {
   errorMessage,
   FEED_PAGE_SIZE,
@@ -62,6 +63,13 @@ export function FeedPage({ tab }: { tab: TabKey }) {
   const navigate = useNavigate()
   const { city } = useCity()
   const meta = TAB_META[tab]
+  const seoCity = city && city !== ALL_CITIES ? city : 'Беларусь'
+  const seoPath = tab === 'home' ? '/apartments' : `/${tab}`
+  useSeo({
+    title: `${meta.title} в ${seoCity} — ${SITE_NAME}`,
+    description: `${meta.subtitle} в ${seoCity}. Актуальные объявления с фото, ценами и контактами на CityPulse BY.`,
+    path: seoPath,
+  })
 
   const [searchParams, setSearchParams] = useSearchParams()
   const [filters, setFilters] = useState<FeedFilters>(() => ({

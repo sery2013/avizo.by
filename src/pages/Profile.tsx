@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
-  ArrowUp,
   BadgeCheck,
   Bookmark,
   Building2,
@@ -28,7 +27,6 @@ import { MyEntryRow } from '../components/ListingCards'
 import { EmptyState } from '../components/ui/EmptyState'
 import { RowSkeleton } from '../components/ui/Skeleton'
 import {
-  bumpListing,
   errorMessage,
   uploadAvatar,
   fetchEntriesByIds,
@@ -525,14 +523,6 @@ export function MyListingsPage() {
                 onOpen={() => navigate(`/edit/${kind}/${entry.item.id}`)}
                 actions={
                   <>
-                    <ActionButton
-                      icon={busy ? <Loader2 size={13} className="animate-spin" /> : <ArrowUp size={13} />}
-                      label="Поднять"
-                      onClick={() =>
-                        void runAction(entry.item.id, () => bumpListing(kind, entry.item.id), 'Объявление поднято в ленте')
-                      }
-                      disabled={busy}
-                    />
                     <ActionButton
                       icon={<Pencil size={13} />}
                       label="Изменить"

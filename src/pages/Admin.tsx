@@ -646,23 +646,25 @@ function ContentAdmin() {
                     )}
                   </div>
                 </div>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <select
                     disabled={busy}
-                    onClick={() => void act(item.id, () => promoteListing(kind, item.id, 7), 'VIP выдан на 7 дней')}
-                    className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-700"
+                    defaultValue=""
+                    onChange={(event) => {
+                      const days = Number(event.target.value)
+                      event.target.value = ''
+                      if (!days) return
+                      void act(item.id, () => promoteListing(kind, item.id, days), `Закреплено на ${days} дн.`)
+                    }}
+                    className="rounded-lg bg-amber-50 px-2 py-1.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200"
                   >
-                    VIP 7 дней
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void act(item.id, () => promoteListing(kind, item.id, 30), 'VIP выдан на 30 дней')}
-                    className="rounded-lg bg-amber-100 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800"
-                  >
-                    VIP 30 дней
-                  </button>
+                    <option value="">Закрепить в топе…</option>
+                    {[7, 14, 30, 60, 90, 180, 365].map((days) => (
+                      <option key={days} value={days}>
+                        {days === 365 ? '1 год' : `${days} дней`}
+                      </option>
+                    ))}
+                  </select>
                   {vipActive && (
                     <button
                       type="button"
@@ -670,7 +672,7 @@ function ContentAdmin() {
                       onClick={() => void act(item.id, () => promoteListing(kind, item.id, 0), 'VIP снят')}
                       className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600"
                     >
-                      Снять VIP
+                      Снять закреп
                     </button>
                   )}
                   <button

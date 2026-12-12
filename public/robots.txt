@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /profile
+Disallow: /edit
+Disallow: /new
+Disallow: /auth
+
+Sitemap: https://sery2013.github.io/citypulse-by/sitemap.xml

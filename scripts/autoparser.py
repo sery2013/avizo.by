@@ -878,40 +878,45 @@ def vk_call(session: requests.Session, method: str, token: str, **params: Any) -
     return data.get("response")
 
 
-def collect_vk(session: requests.Session, token: str, per_city: int = 6) -> list[RawItem]:
+VK_QUERIES = [
+    "аренда квартиры",
+    "сдам квартиру",
+    "квартира на сутки",
+    "ремонт квартир сантехник электрик",
+    "грузоперевозки",
+    "отдам даром",
+]
+
+
+def collect_vk(session: requests.Session, token: str, per_query: int = 20) -> list[RawItem]:
+    """Ищет свежие посты ВК через newsfeed.search (работает на сервисном токене)."""
     if not token:
         log("  vk: skipped (no vk_service_token)")
         return []
     items: list[RawItem] = []
-    queries = ["Подслушано {city}", "Услуги {city}", "Аренда {city}", "Барахолка {city}"]
+    seen: set[str] = set()
     for city_name in CITIES:
-        city = CITIES[city_name]
-        city_id = None
-        cities = vk_call(session, "database.getCities", token, country_id=1, q=city_name, count=1)
-        if isinstance(cities, dict) and cities.get("items"):
-            city_id = cities["items"][0].get("id")
-        groups: list[dict[str, Any]] = []
-        for template in queries:
-            params: dict[str, Any] = {"q": template.format(city=city_name), "type": "group", "count": 5}
-            if city_id:
-                params["city_id"] = city_id
-            found = vk_call(session, "groups.search", token, **params)
-            if isinstance(found, dict):
-                groups.extend(found.get("items") or [])
-        seen: set[int] = set()
-        taken = 0
-        for group in groups:
-            gid = group.get("id")
-            if not gid or gid in seen:
-                continue
-            seen.add(gid)
-            wall = vk_call(session, "wall.get", token, owner_id=f"-{gid}", count=30, filter="all")
-            if not isinstance(wall, dict):
-                continue
-            for post in wall.get("items") or []:
-                if taken >= per_city:
-                    break
-                if not is_fresh(datetime.fromtimestamp(post.get("date", 0), tz=timezone.utc).isoformat()):
+        for query in VK_QUERIES:
+            found = vk_call(
+                session,
+                "newsfeed.search",
+                token,
+                q=f"{query} {city_name}",
+                count=per_query,
+                extended=0,
+            )
+            posts = (found or {}).get("items") or []
+            for post in posts:
+                owner_id = post.get("owner_id") or post.get("from_id")
+                post_id = post.get("id")
+                if not owner_id or not post_id:
+                    continue
+                key = f"{owner_id}_{post_id}"
+                if key in seen:
+                    continue
+                seen.add(key)
+                stamp = datetime.fromtimestamp(post.get("date", 0), tz=timezone.utc).isoformat()
+                if not is_fresh(stamp):
                     continue
                 text = clean_text(post.get("text") or "")
                 if len(text) < 40:
@@ -927,23 +932,17 @@ def collect_vk(session: requests.Session, token: str, per_city: int = 6) -> list
                 items.append(
                     RawItem(
                         source="vk",
-                        source_id=f"vk-{gid}-{post.get('id')}",
-                        source_url=f"https://vk.com/wall-{gid}_{post.get('id')}",
+                        source_id=f"vk-{key}",
+                        source_url=f"https://vk.com/wall{owner_id}_{post_id}",
                         city_hint=city_name,
                         text=text,
                         photos=[p for p in photos if p][:MAX_PHOTOS],
                         phone=find_phone(text),
-                        posted_at=datetime.fromtimestamp(
-                            post.get("date", 0), tz=timezone.utc
-                        ).isoformat(),
-                        contact_name=group.get("name"),
+                        posted_at=stamp,
                     )
                 )
-                taken += 1
             time.sleep(0.34)
-            if taken >= per_city:
-                break
-    log(f"  vk: {len(items)} fresh")
+    log(f"  vk: {len(items)} fresh posts from {len(CITIES) * len(VK_QUERIES)} queries")
     return items
 
 

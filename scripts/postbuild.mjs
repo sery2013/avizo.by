@@ -1,4 +1,5 @@
-import { copyFile, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { generateSitemap, prerenderListings } from './seo.mjs'
 
 // GitHub Pages serves 404.html for unknown paths, so the SPA boots on deep links (/admin, /profile/...).
 await copyFile('dist/index.html', 'dist/404.html')
@@ -11,4 +12,8 @@ const buildId = Date.now().toString(36)
 const patched = sw.replace(/const VERSION = '[^']*'/, `const VERSION = 'citypulse-${buildId}'`)
 if (patched !== sw) await writeFile(swPath, patched)
 
+const urls = await generateSitemap(writeFile)
+const prerendered = await prerenderListings(readFile, writeFile, mkdir)
+
 console.log(`postbuild: 404.html, .nojekyll, sw cache citypulse-${buildId}`)
+console.log(`postbuild: sitemap ${urls} urls, prerendered ${prerendered} listing pages`)

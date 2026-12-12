@@ -433,12 +433,14 @@ function payloadFor(input: ListingInput, userId: string) {
       valid_until: input.validUntil || null,
     }
   }
+  const serviceUnits = ['hour', 'm2', 'job', 'visit', 'day']
+  const serviceUnit = serviceUnits.includes(input.priceUnit || '') ? (input.priceUnit as string) : 'job'
   return {
     ...base,
     section: input.kind === 'repair' ? 'repair' : 'other',
     category: input.category || 'other',
     price_from: input.price ?? null,
-    price_unit: input.priceUnit || 'job',
+    price_unit: serviceUnit,
     experience_years: input.experienceYears ?? null,
   }
 }

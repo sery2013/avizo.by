@@ -5,6 +5,7 @@ import { AuthSheet } from '../components/AuthSheet'
 import { useBookmarks } from '../hooks/useBookmarks'
 import { fetchListing, type ListingKind } from '../lib/queries'
 import type { FeedEntry } from '../lib/types'
+import { SITE_NAME, useSeo } from '../lib/seo'
 
 const KIND_MAP: Record<string, FeedEntry['kind']> = {
   apartment: 'apartment',
@@ -55,6 +56,33 @@ export function ListingPage() {
     if (window.history.length > 1) navigate(-1)
     else navigate('/apartments')
   }
+
+  const seo = entry
+    ? {
+        title: `${entry.item.title} — ${entry.item.city} | ${SITE_NAME}`,
+        description: (entry.item.description || `${entry.item.city}: ${entry.item.title}. Фото, цена и контакты на CityPulse BY.`)
+          .replace(/\s+/g, ' ')
+          .slice(0, 300),
+        path: `/listing/${rawKind}/${id}/`,
+        image: entry.item.photos?.[0] ?? null,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: entry.item.title,
+          description: entry.item.description?.slice(0, 300) || entry.item.title,
+          image: entry.item.photos?.length ? entry.item.photos : undefined,
+          brand: { '@type': 'Brand', name: SITE_NAME },
+        },
+      }
+    : null
+
+  useSeo(
+    seo ?? {
+      title: `Объявление не найдено | ${SITE_NAME}`,
+      description: 'Объявление снято с публикации или ссылка устарела.',
+      noindex: true,
+    },
+  )
 
   if (state === 'loading') {
     return (

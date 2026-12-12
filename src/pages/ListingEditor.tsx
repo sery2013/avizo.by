@@ -181,6 +181,11 @@ export function ListingEditor() {
   const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!kind || kind === 'apartment' || kind === 'deal') return
+    setForm((prev) => (prev.priceUnit === 'month' ? { ...prev, priceUnit: 'job' } : prev))
+  }, [kind])
+
+  useEffect(() => {
     if (!user) return
     setForm((prev) => ({
       ...prev,
