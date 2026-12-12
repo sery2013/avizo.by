@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Briefcase, Building2, Percent, Plus, Search, Wrench } from 'lucide-react'
 import type { FeedEntry } from '../lib/types'
-import { emptyFilters } from '../lib/types'
 import { ALL_CITIES, POPULAR_CITIES } from '../lib/constants'
-import { fetchApartments } from '../lib/queries'
+import { fetchLatestEntries } from '../lib/queries'
 import { useCity } from '../hooks/useCity'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { EntryCard } from '../components/ListingCards'
@@ -52,9 +51,9 @@ export function HomePage() {
 
   useEffect(() => {
     let active = true
-    void fetchApartments(city, emptyFilters, 1, homeLimit)
-      .then(({ items }) => {
-        if (active) setLatest(items.map((item) => ({ kind: 'apartment' as const, item })))
+    void fetchLatestEntries(city, homeLimit)
+      .then((entries) => {
+        if (active) setLatest(entries)
       })
       .catch(() => undefined)
     return () => {
@@ -146,7 +145,7 @@ export function HomePage() {
           </p>
         </div>
         <Link to="/apartments" className="flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-brand-600">
-          Все квартиры
+          Все объявления
           <ArrowRight size={14} />
         </Link>
       </div>

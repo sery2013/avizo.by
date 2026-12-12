@@ -156,6 +156,37 @@ export async function fetchDeals(
   return { items: (data ?? []) as LocalDeal[], total: count ?? 0 }
 }
 
+/** Свежие объявления всех разделов — для главной страницы. */
+export async function fetchLatestEntries(city: string, limit: number): Promise<FeedEntry[]> {
+  const sb = getSupabase()
+  const take = Math.max(1, limit)
+  const newest = (table: string, extra?: (query: any) => any) => {
+    let query = sb.from(table).select('*').eq('is_active', true)
+    if (extra) query = extra(query)
+    return cityFilter(query, city)
+      .order('is_promoted', { ascending: false })
+      .order('sort_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(take)
+  }
+
+  const [apartments, masters, services, deals] = await Promise.all([
+    newest('apartments'),
+    newest('services', (query) => query.eq('section', 'repair')),
+    newest('services', (query) => query.eq('section', 'other')),
+    newest('local_deals'),
+  ])
+
+  const entries: FeedEntry[] = [
+    ...((apartments.data ?? []) as Apartment[]).map((item) => ({ kind: 'apartment' as const, item })),
+    ...((masters.data ?? []) as Service[]).map((item) => ({ kind: 'service' as const, item })),
+    ...((services.data ?? []) as Service[]).map((item) => ({ kind: 'service' as const, item })),
+    ...((deals.data ?? []) as LocalDeal[]).map((item) => ({ kind: 'deal' as const, item })),
+  ]
+
+  return sortEntries(entries, 'new').slice(0, take)
+}
+
 export function sortEntries(entries: FeedEntry[], sort: FeedFilters['sort']): FeedEntry[] {
   const weight = (entry: FeedEntry) => (isPromoted(entry.item) ? 1 : 0)
   return [...entries].sort((a, b) => {
