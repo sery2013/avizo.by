@@ -14,7 +14,7 @@ import type {
   Service,
   TabKey,
 } from './types'
-import { compressImage, isAdActive, isPromoted, priceOf, ratingOf } from './utils'
+import { compressImage, isAdActive, isPromoted, ratingOf, sortPriceOf } from './utils'
 
 const FEED_LIMIT = 150
 const ADMIN_LIMIT = 300
@@ -129,8 +129,8 @@ export function sortEntries(entries: FeedEntry[], sort: FeedFilters['sort']): Fe
     if (promo !== 0) return promo
 
     if (sort === 'price_asc' || sort === 'price_desc') {
-      const pa = priceOf(a)
-      const pb = priceOf(b)
+      const pa = sortPriceOf(a)
+      const pb = sortPriceOf(b)
       if (pa !== null && pb !== null && pa !== pb) {
         return sort === 'price_asc' ? pa - pb : pb - pa
       }

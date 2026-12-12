@@ -97,6 +97,14 @@ export function priceOf(entry: FeedEntry): number | null {
   return null
 }
 
+/** Суточная аренда приводится к месячной, иначе сортировка по цене путает единицы. */
+export function sortPriceOf(entry: FeedEntry): number | null {
+  const price = priceOf(entry)
+  if (price === null) return null
+  if (entry.kind === 'apartment' && entry.item.price_unit === 'day') return price * 30
+  return price
+}
+
 export function ratingOf(entry: FeedEntry): number {
   if (entry.kind === 'apartment') return 0
   return Number(entry.item.rating) || 0
