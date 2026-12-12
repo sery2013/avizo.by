@@ -149,3 +149,6 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   + тост). Настройки звука/подсказок — Admin → Уведомления (`site_settings.notify_sound_enabled`,
   `notify_popup_enabled`). Pusher не используется: для него нужен серверный секрет.
 - Удалять объявления может автор и админ (`deleteListing` в «Мои объявления» и в Admin → Контент).
+- Главная показывает микс из всех разделов (`fetchLatestEntries`: квартиры + услуги/мастера + акции,
+  сортировка promoted → sort_at, лимит `site_settings.home_limit`). Раньше блок «Свежие объявления»
+  тянул только `apartments`, из-за чего новые мастера и акции на главной не появлялись.
