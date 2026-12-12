@@ -124,3 +124,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Supabase free tier blocks editing mailer templates (`auth.email_templates`), so confirmation emails
   keep the default English body with a link only; `verifyEmailCode` UI exists but a code appears in
   the letter only after a custom SMTP provider is configured.
+- Only one workflow file may live in `.github/workflows` at a time in this repo's history: overwriting
+  `deploy.yml` with the parser silently killed Pages deploys. Keep `deploy.yml` (Pages) and
+  `parser.yml` (Autoparser) as separate files; both must be uploaded through the GitHub UI because
+  the automation token has no `workflow` scope.
