@@ -107,3 +107,20 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   "Database error querying schema" on password login.
 - Footer contacts live in `public.site_settings` (single row `id = 'main'`), edited in
   Admin → Футер (`SettingsAdmin`); empty fields are simply hidden in `SiteFooter`.
+- Parser sources: `onliner`, `realt`, `gohome`, `telegram`, `vk`, `kufar`. `gohome.by` is the widest
+  source: per-city pages `/rent/flat/<slug>` (16 slugs in `GOHOME_SLUGS`), daily rent at
+  `/rent/flat/one-day`, phones inline in HTML (`tel:` inside `_js-phones`), cards split by
+  `class="w-object-list-item"`. Thumbs only come in 410x250 (`/thumbs/<hash>_410_250.jpg`); other
+  sizes 404, so detail pages are the only way to get more than the slider preview.
+- Not scrapable without extra work: Kufar (403 on API and site), av.by/bamper.by (403), deal.by and
+  irr.by (client-side SPA, no listing data in HTML), baraholka.onliner.by (phpBB forum, no structured
+  items). Goods/cars would need a new section plus a source that allows bots.
+- `public.site_settings.home_limit` (3–24, default 9) controls how many cards the home page shows;
+  edit in Admin → Футер → «Объявлений на главной».
+- Listing cards open the full page `/listing/:kind/:id` (`ListingPage`), which renders the shared
+  `DetailContent` from `DetailSheet.tsx`. There is no bottom-sheet detail anymore.
+- Complaints land in `public.reports` and are handled in Admin → Жалобы (`ReportsAdmin`): hide the
+  listing or reject the report.
+- Supabase free tier blocks editing mailer templates (`auth.email_templates`), so confirmation emails
+  keep the default English body with a link only; `verifyEmailCode` UI exists but a code appears in
+  the letter only after a custom SMTP provider is configured.
