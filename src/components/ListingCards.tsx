@@ -81,11 +81,11 @@ export function ApartmentCard({ entry, onOpen }: CardProps) {
     <article
       onClick={() => onOpen(entry)}
       className={cn(
-        'card group cursor-pointer overflow-hidden transition active:scale-[.995]',
+        'card group flex h-full cursor-pointer flex-col overflow-hidden transition active:scale-[.995]',
         vip && 'vip-card',
       )}
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
         {cover ? (
           <img
             src={cover}
@@ -118,7 +118,7 @@ export function ApartmentCard({ entry, onOpen }: CardProps) {
         </div>
       </div>
 
-      <div className="p-3.5">
+      <div className="flex flex-1 flex-col p-3.5">
         <div className="flex flex-wrap gap-1.5">
           {roomsLabel && (
             <span className="chip bg-slate-100 text-slate-600">
@@ -142,7 +142,7 @@ export function ApartmentCard({ entry, onOpen }: CardProps) {
 
         <h3 className="mt-2 line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900">{item.title}</h3>
 
-        <div className="mt-2 flex items-center gap-1 text-[12px] text-slate-500">
+        <div className="mt-auto flex items-center gap-1 pt-2 text-[12px] text-slate-500">
           <MapPin size={13} className="shrink-0 text-slate-400" />
           <span className="truncate">
             {[item.district, item.city].filter(Boolean).join(', ')}
@@ -164,9 +164,12 @@ export function ServiceCard({ entry, onOpen }: CardProps) {
   return (
     <article
       onClick={() => onOpen(entry)}
-      className={cn('card group cursor-pointer overflow-hidden transition active:scale-[.995]', vip && 'vip-card')}
+      className={cn(
+        'card group flex h-full cursor-pointer flex-col overflow-hidden transition active:scale-[.995]',
+        vip && 'vip-card',
+      )}
     >
-      <div className="relative aspect-[16/9] overflow-hidden bg-slate-100">
+      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
         {cover ? (
           <img
             src={cover}
@@ -187,9 +190,17 @@ export function ServiceCard({ entry, onOpen }: CardProps) {
           </div>
           <SaveButton type="service" id={item.id} />
         </div>
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/25 to-transparent px-3 pb-2.5 pt-10">
+          <span className="block truncate text-[19px] font-extrabold leading-none tracking-tight text-white drop-shadow min-[420px]:text-[20px]">
+            {item.price_from !== null
+              ? `от ${formatPrice(item.price_from, unitLabel(item.price_unit))}`
+              : 'Цена по договорённости'}
+          </span>
+        </div>
       </div>
 
-      <div className="p-3.5">
+      <div className="flex flex-1 flex-col p-3.5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="line-clamp-2 flex-1 text-[15px] font-semibold leading-snug text-slate-900">{item.title}</h3>
           {item.reviews_count > 0 && (
@@ -200,16 +211,7 @@ export function ServiceCard({ entry, onOpen }: CardProps) {
           )}
         </div>
 
-        <div className="mt-2.5 flex items-center justify-between gap-2">
-          <span className="text-[14px] font-bold text-slate-900">
-            {item.price_from !== null ? `от ${formatPrice(item.price_from, unitLabel(item.price_unit))}` : 'Цена по договорённости'}
-          </span>
-          <span className="text-[11px] text-slate-400">
-            {item.reviews_count > 0 ? `${item.reviews_count} отзывов` : 'Пока без отзывов'}
-          </span>
-        </div>
-
-        <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-slate-500">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-[12px] text-slate-500">
           <span className="flex min-w-0 items-center gap-1">
             <MapPin size={13} className="shrink-0 text-slate-400" />
             <span className="truncate">{item.city}</span>
@@ -231,9 +233,12 @@ export function DealCard({ entry, onOpen }: CardProps) {
   return (
     <article
       onClick={() => onOpen(entry)}
-      className={cn('card group cursor-pointer overflow-hidden transition active:scale-[.995]', vip && 'vip-card')}
+      className={cn(
+        'card group flex h-full cursor-pointer flex-col overflow-hidden transition active:scale-[.995]',
+        vip && 'vip-card',
+      )}
     >
-      <div className="relative aspect-[16/9] overflow-hidden bg-slate-100">
+      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
         {cover ? (
           <img
             src={cover}
@@ -259,7 +264,7 @@ export function DealCard({ entry, onOpen }: CardProps) {
         </div>
       </div>
 
-      <div className="p-3.5">
+      <div className="flex flex-1 flex-col p-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             {item.place_name && (
@@ -277,7 +282,7 @@ export function DealCard({ entry, onOpen }: CardProps) {
           )}
         </div>
 
-        <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-slate-500">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-[12px] text-slate-500">
           <span className="flex min-w-0 items-center gap-1">
             <MapPin size={13} className="shrink-0 text-slate-400" />
             <span className="truncate">{item.city}</span>

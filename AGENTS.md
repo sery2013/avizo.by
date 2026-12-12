@@ -154,3 +154,6 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Главная показывает микс из всех разделов (`fetchLatestEntries`: квартиры + услуги/мастера + акции,
   сортировка promoted → sort_at, лимит `site_settings.home_limit`). Раньше блок «Свежие объявления»
   тянул только `apartments`, из-за чего новые мастера и акции на главной не появлялись.
+- Карточки ленты (`src/components/ListingCards.tsx`) намеренно унифицированы: у квартир, услуг и акций
+  фото 4/3, цена поверх фото, одинаковая высота (`flex h-full flex-col`, мета-строка `mt-auto`).
+  Менять один вид карточки без остальных нельзя — на главной они стоят в одной сетке.
