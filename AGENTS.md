@@ -32,3 +32,16 @@ Supabase is the only backend and is called directly from the browser.
 
 `npm run build` must pass. Browser QA can be done against a mock Supabase (`/rest/v1/*` REST
 shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real column types.
+
+## Production
+
+- Live site: https://sery2013.github.io/citypulse-by/ (GitHub Pages, `build_type: workflow`).
+- Supabase project ref `mmwkrcmhedslwaefdkmc` (region `eu-west-1`); schema applied from
+  `supabase_schema.sql`.
+- Repo secrets: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_ADMIN_EMAIL`.
+  `deploy.yml` computes `VITE_BASE` and publishes `dist/` on every push to `main`.
+- Pushing `.github/workflows/*` needs a token with the `workflow` scope; plain `repo` scope fails.
+- OAuth buttons in `AuthSheet` are gated by `GET /auth/v1/settings` (`getEnabledAuthProviders`),
+  so enabling Google/Yandex in the Supabase dashboard is enough — no rebuild or env change.
+- `mailer_autoconfirm` is on (email confirmation off) for testing; turn it back on with SMTP
+  before real signups.
