@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CityPulse BY — autoparser of fresh listings from open Belarusian sources.
 
-Pipeline: collect (Onliner / Realt / Telegram / VK / Kufar) -> classify with an LLM
+Pipeline: collect (Onliner / Realt / GoHome / Telegram / VK / Kufar) -> classify with an LLM
 through OpenRouter -> dedupe by (source, source_id) and phone -> upsert into Supabase
 -> drop stale imported rows.
 
@@ -628,6 +628,180 @@ def extract_next_data(page: str) -> dict[str, Any] | None:
         return None
 
 
+# ---------------------------------------------------------------------------- GoHome
+
+GOHOME_SLUGS = {
+    "minsk": "Минск",
+    "brest": "Брест",
+    "vitebsk": "Витебск",
+    "gomel": "Гомель",
+    "mogilev": "Могилёв",
+    "grodno": "Гродно",
+    "bobruysk": "Бобруйск",
+    "baranovichi": "Барановичи",
+    "pinsk": "Пинск",
+    "lida": "Лида",
+    "soligorsk": "Солигорск",
+    "novopolotsk": "Новополоцк",
+    "orsha": "Орша",
+    "mozyr": "Мозырь",
+    "borisov": "Борисов",
+    "molodechno": "Молодечно",
+}
+
+GOHOME_AGENCY_RE = re.compile(
+    r"ООО|ОАО|ЗАО|УП\s|унитарн|агентств|риэлтор|риелтор|комисси|посредник|подбор квартир", re.I
+)
+
+
+def _gohome_cards(html_text: str) -> list[str]:
+    return [block for block in html_text.split('class="w-object-list-item')[1:] if "/ads/view/" in block]
+
+
+def parse_gohome_card(block: str, price_unit: str) -> RawItem | None:
+    flat = re.sub(r"\s+", " ", block)
+    match = re.search(r"/ads/view/(\d+)", flat)
+    if not match:
+        return None
+    source_id = match.group(1)
+
+    label = None
+    if found := re.search(r'aria-label="Открыть объявление: ([^"]+)"', flat):
+        label = clean_text(found.group(1))
+    elif found := re.search(r'alt="Снять ([^"]+?)\. Фото 1"', flat):
+        label = clean_text(found.group(1))
+    if not label:
+        return None
+
+    phone = None
+    if found := re.search(r"tel:(\+?\d{9,15})", flat):
+        phone = norm_phone(found.group(1))
+    if not phone:
+        return None
+
+    description = ""
+    if found := re.search(r'class="description">(.*?)</div>', flat, re.S):
+        description = clean_text(found.group(1))
+    if GOHOME_AGENCY_RE.search(f"{label} {description}"):
+        return None
+
+    price = None
+    if found := re.search(r'class="price primary">\s*([\d\s\u00a0]+)\s*руб', flat):
+        price = to_float(re.sub(r"[^\d]", "", found.group(1)))
+    if price is None:
+        return None
+
+    stamp = None
+    if found := re.search(r"Дата обновления:</span>\s*([\d.]{8,10})", flat):
+        try:
+            stamp = datetime.strptime(found.group(1), "%d.%m.%Y").isoformat()
+        except ValueError:
+            stamp = None
+    if stamp and not is_fresh(stamp, hours=24 * 7):
+        return None
+
+    parts = [clean_text(part) for part in label.split(",")]
+    city = next((resolve_city(part) for part in parts if resolve_city(part)), None)
+    if city is None:
+        return None
+    city_index = next(index for index, part in enumerate(parts) if resolve_city(part))
+    address = ", ".join(part for part in parts[city_index + 1 :] if part)
+
+    rooms = None
+    if found := re.search(r"(\d)-комнатн", label):
+        rooms = int(found.group(1))
+    elif "студи" in label.lower():
+        rooms = 1
+
+    area = None
+    if found := re.search(r"(\d+[.,]?\d*)\s*м\b", description or label):
+        area = to_float(found.group(1).replace(",", "."))
+
+    photos: list[str] = []
+    for found in re.finditer(r'(?:data-src|src)="(/thumbs/[^"]+)"', flat):
+        url = "https://gohome.by" + found.group(1)
+        if url not in photos:
+            photos.append(url)
+
+    period = "сутки" if price_unit == "day" else "мес"
+    text_parts = [
+        label,
+        f"Адрес: {address}" if address else "",
+        f"Цена: {price:.0f} BYN/{period}",
+        description,
+    ]
+    return RawItem(
+        source="gohome",
+        source_id=source_id,
+        source_url=f"https://gohome.by/ads/view/{source_id}",
+        city_hint=city,
+        text="\n".join(part for part in text_parts if part),
+        photos=photos[:MAX_PHOTOS],
+        phone=phone,
+        posted_at=stamp,
+        extra={
+            "type": "apartment",
+            "rooms": rooms,
+            "area": area,
+            "price": price,
+            "price_unit": price_unit,
+            "address": address,
+        },
+    )
+
+
+def enrich_gohome(session: requests.Session, item: RawItem) -> None:
+    response = http_get(session, item.source_url)
+    if response is None:
+        return
+    photos = list(item.photos)
+    for found in re.finditer(r'(?:src|data-src)="(/thumbs/[^"]+)"', response.text):
+        url = "https://gohome.by" + found.group(1)
+        if url not in photos:
+            photos.append(url)
+    item.photos = photos[:MAX_PHOTOS]
+
+
+def collect_gohome(
+    session: requests.Session,
+    slugs: Iterable[str] | None = None,
+    per_city: int = 20,
+    per_day: int = 20,
+) -> list[RawItem]:
+    items: list[RawItem] = []
+    for slug in slugs or list(GOHOME_SLUGS):
+        response = http_get(session, f"https://gohome.by/rent/flat/{slug}")
+        if response is None:
+            continue
+        added = 0
+        for block in _gohome_cards(response.text):
+            if added >= per_city:
+                break
+            item = parse_gohome_card(block, "month")
+            if item:
+                if len(item.photos) < 4:
+                    enrich_gohome(session, item)
+                items.append(item)
+                added += 1
+        log(f"  gohome {slug}: {added}")
+        time.sleep(0.3)
+
+    response = http_get(session, "https://gohome.by/rent/flat/one-day")
+    if response is not None:
+        added = 0
+        for block in _gohome_cards(response.text):
+            if added >= per_day:
+                break
+            item = parse_gohome_card(block, "day")
+            if item:
+                if len(item.photos) < 4:
+                    enrich_gohome(session, item)
+                items.append(item)
+                added += 1
+        log(f"  gohome посуточно: {added}")
+    return items
+
+
 # -------------------------------------------------------------------------- Telegram
 
 
@@ -1217,7 +1391,7 @@ def main() -> int:
     parser.add_argument("--city", default="", help="only this city")
     parser.add_argument("--dry-run", action="store_true", help="collect and classify, do not write")
     parser.add_argument("--no-cleanup", action="store_true", help="skip stale rows cleanup")
-    parser.add_argument("--sources", default="onliner,realt,telegram,vk,kufar")
+    parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,kufar")
     args = parser.parse_args()
 
     started = time.time()
@@ -1241,6 +1415,8 @@ def main() -> int:
         raw.extend(collect_telegram(session, settings.telegram_channels))
     if "vk" in selected:
         raw.extend(collect_vk(session, settings.vk_service_token))
+    if "gohome" in selected:
+        raw.extend(collect_gohome(session))
     if "kufar" in selected:
         raw.extend(collect_kufar(session))
 

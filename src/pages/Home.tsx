@@ -6,8 +6,8 @@ import { emptyFilters } from '../lib/types'
 import { ALL_CITIES, POPULAR_CITIES } from '../lib/constants'
 import { fetchApartments } from '../lib/queries'
 import { useCity } from '../hooks/useCity'
+import { useSiteSettings } from '../hooks/useSiteSettings'
 import { EntryCard } from '../components/ListingCards'
-import { DetailSheet } from '../components/DetailSheet'
 import { AuthSheet } from '../components/AuthSheet'
 
 const SECTIONS = [
@@ -46,12 +46,13 @@ export function HomePage() {
   const { city, setCity } = useCity()
   const [query, setQuery] = useState('')
   const [latest, setLatest] = useState<FeedEntry[]>([])
-  const [selected, setSelected] = useState<FeedEntry | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
+  const { settings } = useSiteSettings()
+  const homeLimit = Math.min(Math.max(settings?.home_limit ?? 9, 3), 24)
 
   useEffect(() => {
     let active = true
-    void fetchApartments(city, emptyFilters, 1, 6)
+    void fetchApartments(city, emptyFilters, 1, homeLimit)
       .then(({ items }) => {
         if (active) setLatest(items.map((item) => ({ kind: 'apartment' as const, item })))
       })
@@ -59,7 +60,7 @@ export function HomePage() {
     return () => {
       active = false
     }
-  }, [city])
+  }, [city, homeLimit])
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -153,7 +154,11 @@ export function HomePage() {
       {latest.length ? (
         <div className="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
           {latest.map((entry) => (
-            <EntryCard key={`${entry.kind}-${entry.item.id}`} entry={entry} onOpen={setSelected} />
+            <EntryCard
+              key={`${entry.kind}-${entry.item.id}`}
+              entry={entry}
+              onOpen={() => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
+            />
           ))}
         </div>
       ) : (
@@ -190,7 +195,6 @@ export function HomePage() {
         </button>
       </section>
 
-      <DetailSheet entry={selected} onClose={() => setSelected(null)} onAuthRequired={() => setAuthOpen(true)} />
       <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
   )

@@ -11,6 +11,7 @@ import {
   Heart,
   Loader2,
   LogOut,
+  MailWarning,
   Pencil,
   Plus,
   ShieldCheck,
@@ -22,7 +23,6 @@ import { useAuth } from '../hooks/useAuth'
 import { useBookmarks } from '../hooks/useBookmarks'
 import { useToast } from '../hooks/useToast'
 import { AuthSheet } from '../components/AuthSheet'
-import { DetailSheet } from '../components/DetailSheet'
 import { MyEntryRow } from '../components/ListingCards'
 import { EmptyState } from '../components/ui/EmptyState'
 import { RowSkeleton } from '../components/ui/Skeleton'
@@ -52,7 +52,7 @@ function itemTypeOf(entry: FeedEntry): ItemType {
 
 export function ProfilePage() {
   const navigate = useNavigate()
-  const { user, profile, isAdmin, loading, signOut, displayName, updateProfile } = useAuth()
+  const { user, profile, isAdmin, loading, signOut, displayName, updateProfile, emailConfirmed } = useAuth()
   const avatarInput = useRef<HTMLInputElement>(null)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const { count: bookmarksCount } = useBookmarks()
@@ -196,6 +196,15 @@ export function ProfilePage() {
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[17px] font-extrabold tracking-tight text-slate-900">{displayName}</h1>
             <p className="truncate text-[12.5px] text-slate-500">{profile?.email || user.email}</p>
+            <span
+              className={cn(
+                'mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold',
+                emailConfirmed ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700',
+              )}
+            >
+              {emailConfirmed ? <BadgeCheck size={11} /> : <MailWarning size={11} />}
+              {emailConfirmed ? 'Почта подтверждена' : 'Почта не подтверждена'}
+            </span>
             {isAdmin && (
               <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-slate-900 px-2 py-0.5 text-[10.5px] font-semibold text-white">
                 <ShieldCheck size={11} />
@@ -330,7 +339,6 @@ export function BookmarksPage() {
   const [entries, setEntries] = useState<FeedEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'all' | ItemType>('all')
-  const [selected, setSelected] = useState<FeedEntry | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
 
   const load = useCallback(async () => {
@@ -402,11 +410,11 @@ export function BookmarksPage() {
               <MyEntryRow
                 key={`${entry.kind}-${entry.item.id}`}
                 entry={entry}
-                onOpen={() => setSelected(entry)}
+                onOpen={() => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
                 actions={
                   <button
                     type="button"
-                    onClick={() => setSelected(entry)}
+                    onClick={() => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
                     className="btn-ghost px-3 py-2 text-[12px]"
                   >
                     Открыть
@@ -418,7 +426,6 @@ export function BookmarksPage() {
         )}
       </div>
 
-      <DetailSheet entry={selected} onClose={() => setSelected(null)} onAuthRequired={() => setAuthOpen(true)} />
       <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
   )

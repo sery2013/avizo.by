@@ -34,8 +34,16 @@ function YandexIcon() {
 }
 
 export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { signInWithGoogle, signInWithYandex, signInWithPassword, signUpWithPassword, sendMagicLink, resendConfirmation, user } =
-    useAuth()
+  const {
+    signInWithGoogle,
+    signInWithYandex,
+    signInWithPassword,
+    signUpWithPassword,
+    sendMagicLink,
+    resendConfirmation,
+    verifyEmailCode,
+    user,
+  } = useAuth()
   const { show } = useToast()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
@@ -45,6 +53,8 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [providers, setProviders] = useState<string[]>([])
   const [pendingEmail, setPendingEmail] = useState<string | null>(null)
   const [resending, setResending] = useState(false)
+  const [code, setCode] = useState('')
+  const [verifying, setVerifying] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -70,6 +80,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
       setError(null)
       setBusy(null)
       setPendingEmail(null)
+      setCode('')
     }
   }, [open])
 
@@ -143,6 +154,44 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
               Письма нет? Проверьте папки «Спам» и «Промоакции» — отправитель
               <span className="font-semibold"> no-reply@mail.app.supabase.io</span>. Письмо иногда идёт до 2 минут.
             </p>
+
+            <div className="mt-4 rounded-2xl bg-slate-50 p-3.5">
+              <p className="text-[12.5px] font-semibold text-slate-800">Или введите код из письма</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                Подойдёт, если ссылка не открывается или вы читаете почту на другом устройстве.
+              </p>
+              <div className="mt-2 flex gap-2">
+                <input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={8}
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
+                  placeholder="123456"
+                  className="field flex-1 text-center text-[18px] font-bold tracking-[0.3em]"
+                />
+                <button
+                  type="button"
+                  disabled={verifying || code.length < 4}
+                  onClick={async () => {
+                    setVerifying(true)
+                    try {
+                      await verifyEmailCode(pendingEmail, code)
+                      show('Почта подтверждена, вы вошли в аккаунт', 'success')
+                      setPendingEmail(null)
+                      onClose()
+                    } catch (verifyError) {
+                      show(authErrorMessage(verifyError), 'error')
+                    } finally {
+                      setVerifying(false)
+                    }
+                  }}
+                  className="btn-primary shrink-0 px-4"
+                >
+                  {verifying ? <Loader2 size={16} className="animate-spin" /> : 'Войти'}
+                </button>
+              </div>
+            </div>
             <button
               type="button"
               disabled={resending}

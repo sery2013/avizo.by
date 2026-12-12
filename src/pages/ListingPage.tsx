@@ -1,0 +1,97 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { DetailContent } from '../components/DetailSheet'
+import { AuthSheet } from '../components/AuthSheet'
+import { useBookmarks } from '../hooks/useBookmarks'
+import { fetchListing, type ListingKind } from '../lib/queries'
+import type { FeedEntry } from '../lib/types'
+
+const KIND_MAP: Record<string, FeedEntry['kind']> = {
+  apartment: 'apartment',
+  service: 'service',
+  deal: 'deal',
+}
+
+export function ListingPage() {
+  const { kind: rawKind = '', id = '' } = useParams()
+  const navigate = useNavigate()
+  const { isSaved, toggle } = useBookmarks()
+  const [entry, setEntry] = useState<FeedEntry | null>(null)
+  const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading')
+  const [authOpen, setAuthOpen] = useState(false)
+
+  const kind = KIND_MAP[rawKind]
+
+  useEffect(() => {
+    if (!kind || !id) {
+      setState('missing')
+      return
+    }
+    let active = true
+    setState('loading')
+    fetchListing(kind as ListingKind, id)
+      .then((item) => {
+        if (!active) return
+        if (!item) {
+          setState('missing')
+          return
+        }
+        setEntry({ kind, item } as FeedEntry)
+        setState('ready')
+      })
+      .catch(() => {
+        if (active) setState('missing')
+      })
+    return () => {
+      active = false
+    }
+  }, [kind, id])
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [id])
+
+  const back = () => {
+    if (window.history.length > 1) navigate(-1)
+    else navigate('/apartments')
+  }
+
+  if (state === 'loading') {
+    return (
+      <div className="mx-auto w-full max-w-[880px] px-4 py-5">
+        <div className="skeleton h-[280px] rounded-2xl" />
+        <div className="skeleton mt-4 h-8 w-2/3 rounded-xl" />
+        <div className="skeleton mt-3 h-24 rounded-xl" />
+      </div>
+    )
+  }
+
+  if (state === 'missing' || !entry) {
+    return (
+      <div className="mx-auto w-full max-w-[520px] px-4 py-16 text-center">
+        <p className="text-[17px] font-extrabold text-slate-900">Объявление не найдено</p>
+        <p className="mt-1.5 text-[13px] text-slate-500">
+          Возможно, его сняли с публикации или ссылка устарела.
+        </p>
+        <Link to="/apartments" className="btn-primary mx-auto mt-5 inline-flex px-5">
+          Смотреть квартиры
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-[880px] pb-6 lg:px-4 lg:pt-4">
+      <div className="overflow-hidden bg-white lg:rounded-3xl lg:shadow-card lg:ring-1 lg:ring-slate-900/5">
+        <DetailContent
+          entry={entry}
+          onClose={back}
+          onAuthRequired={() => setAuthOpen(true)}
+          isSaved={isSaved}
+          toggle={toggle}
+        />
+      </div>
+      <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
+    </div>
+  )
+}

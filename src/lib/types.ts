@@ -231,5 +231,6 @@ export interface SiteSettings {
   address: string | null
   working_hours: string | null
   footer_note: string | null
+  home_limit: number
   updated_at: string
 }

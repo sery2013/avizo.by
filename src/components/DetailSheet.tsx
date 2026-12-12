@@ -52,7 +52,7 @@ export function DetailSheet({ entry, onClose, onAuthRequired }: DetailSheetProps
   )
 }
 
-function DetailContent({
+export function DetailContent({
   entry,
   onClose,
   onAuthRequired,

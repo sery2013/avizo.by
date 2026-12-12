@@ -23,7 +23,6 @@ import { AdFeedCard, EntryCard } from '../components/ListingCards'
 import { FeedSkeleton } from '../components/ui/Skeleton'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Pagination } from '../components/ui/Pagination'
-import { DetailSheet } from '../components/DetailSheet'
 import { BackButton } from '../components/BackButton'
 import { AuthSheet } from '../components/AuthSheet'
 import { plural } from '../lib/utils'
@@ -76,7 +75,6 @@ export function FeedPage({ tab }: { tab: TabKey }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [selected, setSelected] = useState<FeedEntry | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -317,7 +315,11 @@ export function FeedPage({ tab }: { tab: TabKey }) {
                     <AdFeedCard ad={row.item} />
                   </div>
                 ) : (
-                  <EntryCard key={`${row.kind}-${row.item.id}`} entry={row} onOpen={setSelected} />
+                  <EntryCard
+                    key={`${row.kind}-${row.item.id}`}
+                    entry={row}
+                    onOpen={() => navigate(`/listing/${row.kind}/${row.item.id}`)}
+                  />
                 ),
               )}
             </div>
@@ -344,7 +346,6 @@ export function FeedPage({ tab }: { tab: TabKey }) {
         onApply={setFilters}
       />
 
-      <DetailSheet entry={selected} onClose={() => setSelected(null)} onAuthRequired={() => setAuthOpen(true)} />
 
       <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>

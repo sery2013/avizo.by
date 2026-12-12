@@ -20,6 +20,8 @@ interface AuthContextValue {
   signUpWithPassword: (email: string, password: string) => Promise<string | null>
   sendMagicLink: (email: string) => Promise<void>
   resendConfirmation: (email: string) => Promise<void>
+  verifyEmailCode: (email: string, token: string) => Promise<void>
+  emailConfirmed: boolean
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
   updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'phone' | 'avatar_url'>>) => Promise<void>
@@ -157,6 +159,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }, [])
 
+  const verifyEmailCode = useCallback(async (email: string, token: string) => {
+    const sb = getSupabase()
+    const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: token.trim(), type: 'signup' })
+    if (error) throw error
+  }, [])
+
   const sendMagicLink = useCallback(async (email: string) => {
     const sb = getSupabase()
     const { error } = await sb.auth.signInWithOtp({
@@ -211,6 +219,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signUpWithPassword,
     sendMagicLink,
     resendConfirmation,
+    verifyEmailCode,
+    emailConfirmed: Boolean(session?.user?.email_confirmed_at),
     signOut,
     refreshProfile,
     updateProfile,

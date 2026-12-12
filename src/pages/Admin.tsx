@@ -883,6 +883,7 @@ const EMPTY_SETTINGS: SiteSettings = {
   address: '',
   working_hours: '',
   footer_note: '',
+  home_limit: 9,
   updated_at: '',
 }
 
@@ -952,6 +953,7 @@ function SettingsAdmin() {
         const value = String(form[key] ?? '').trim()
         ;(patch as Record<string, string>)[key] = value
       })
+      patch.home_limit = Math.min(Math.max(Number(form.home_limit) || 9, 3), 24)
       await saveSiteSettings(patch)
       clearSiteSettingsCache()
       show('Футер сохранён', 'success')
@@ -979,6 +981,23 @@ function SettingsAdmin() {
           Эти данные видят все посетители внизу каждой страницы: контакты, описание проекта и мелкая строка.
           Пустые поля просто не показываются.
         </p>
+      </div>
+
+      <div className="card p-4">
+        <label className="block">
+          <span className="text-[12.5px] font-semibold text-slate-800">Объявлений на главной</span>
+          <span className="mt-0.5 block text-[11px] text-slate-400">
+            Сколько карточек показывать в блоке «Свежие объявления». От 3 до 24, по умолчанию 9.
+          </span>
+          <input
+            type="number"
+            min={3}
+            max={24}
+            value={form.home_limit}
+            onChange={(event) => setForm((prev) => ({ ...prev, home_limit: Number(event.target.value) }))}
+            className="field mt-2 w-28"
+          />
+        </label>
       </div>
 
       <div className="card divide-y divide-slate-100">
