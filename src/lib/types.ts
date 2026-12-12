@@ -166,3 +166,17 @@ export interface ContactSet {
   contact_viber: string | null
   contact_instagram: string | null
 }
+
+export interface SiteSettings {
+  id: string
+  brand_tagline: string | null
+  about: string | null
+  phone: string | null
+  email: string | null
+  telegram: string | null
+  instagram: string | null
+  address: string | null
+  working_hours: string | null
+  footer_note: string | null
+  updated_at: string
+}

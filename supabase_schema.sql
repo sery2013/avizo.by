@@ -628,3 +628,68 @@ grant execute on function public.admin_stats() to authenticated;
 --
 -- Дальше этот же email пропишите в NEXT_PUBLIC_ADMIN_EMAIL (см. .env.example).
 -- ---------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------
+-- Site settings (контакты и текст футера, редактируются из админки)
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.site_settings (
+  id             text primary key default 'main',
+  brand_tagline  text,
+  about          text,
+  phone          text,
+  email          text,
+  telegram       text,
+  instagram      text,
+  address        text,
+  working_hours  text,
+  footer_note    text,
+  updated_at     timestamptz not null default now()
+);
+
+alter table public.site_settings enable row level security;
+
+drop policy if exists "site settings public read" on public.site_settings;
+create policy "site settings public read" on public.site_settings for select using (true);
+
+drop policy if exists "site settings admin write" on public.site_settings;
+create policy "site settings admin write" on public.site_settings
+  for all to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+grant select on public.site_settings to anon, authenticated;
+grant insert, update, delete on public.site_settings to authenticated;
+
+insert into public.site_settings (id) values ('main') on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- Storage: аватары профиля (сжимаются на клиенте до 320 px)
+-- ---------------------------------------------------------------------------
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 1048576, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update
+  set public = true,
+      file_size_limit = 1048576,
+      allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+
+drop policy if exists "avatars public read" on storage.objects;
+create policy "avatars public read" on storage.objects
+  for select using (bucket_id = 'avatars');
+
+drop policy if exists "avatars insert own folder" on storage.objects;
+create policy "avatars insert own folder" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "avatars update own folder" on storage.objects;
+create policy "avatars update own folder" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "avatars delete own folder" on storage.objects;
+create policy "avatars delete own folder" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);

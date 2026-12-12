@@ -49,5 +49,18 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Pushing `.github/workflows/*` needs a token with the `workflow` scope; plain `repo` scope fails.
 - OAuth buttons in `AuthSheet` are gated by `GET /auth/v1/settings` (`getEnabledAuthProviders`),
   so enabling Google/Yandex in the Supabase dashboard is enough — no rebuild or env change.
-- `mailer_autoconfirm` is on (email confirmation off) for testing; turn it back on with SMTP
-  before real signups.
+- `mailer_autoconfirm` is now OFF (email confirmation required, enabled 2026-12-12). Signup shows a
+  "Подтвердите почту" panel with a resend button (`auth.resend({ type: 'signup' })`).
+- Supabase free tier limits the built-in mailer to 2 emails/hour and blocks custom email templates
+  (`entitlement_required`). Configure custom SMTP (Brevo/Resend) in the dashboard to raise the limit
+  and localize the email body; the UI copy already matches the default English template.
+- Auth `flowType` is `implicit` on purpose: PKCE confirmation links only work in the browser that
+  started the signup, and users open email on their phones.
+- Bootstrapping an admin: `public.protect_profile` reverts `is_admin` unless the caller is already
+  an admin, so `update ... set is_admin = true` silently no-ops. Disable the trigger, update, re-enable:
+  `alter table public.profiles disable trigger profiles_protect;` … `enable trigger`.
+- Direct `insert into auth.users` needs empty strings in `confirmation_token`, `recovery_token`,
+  `email_change*`, `phone_change*`, `reauthentication_token`, otherwise GoTrue answers
+  "Database error querying schema" on password login.
+- Footer contacts live in `public.site_settings` (single row `id = 'main'`), edited in
+  Admin → Футер (`SettingsAdmin`); empty fields are simply hidden in `SiteFooter`.

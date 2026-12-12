@@ -19,9 +19,10 @@ interface AuthContextValue {
   signInWithPassword: (email: string, password: string) => Promise<void>
   signUpWithPassword: (email: string, password: string) => Promise<string | null>
   sendMagicLink: (email: string) => Promise<void>
+  resendConfirmation: (email: string) => Promise<void>
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
-  updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'phone'>>) => Promise<void>
+  updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'phone' | 'avatar_url'>>) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -146,6 +147,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return 'Аккаунт создан. Проверьте почту и подтвердите email, чтобы войти.'
   }, [])
 
+  const resendConfirmation = useCallback(async (email: string) => {
+    const sb = getSupabase()
+    const { error } = await sb.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: { emailRedirectTo: appRedirectUrl() },
+    })
+    if (error) throw error
+  }, [])
+
   const sendMagicLink = useCallback(async (email: string) => {
     const sb = getSupabase()
     const { error } = await sb.auth.signInWithOtp({
@@ -167,7 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadProfile, session])
 
   const updateProfile = useCallback(
-    async (patch: Partial<Pick<Profile, 'full_name' | 'phone'>>) => {
+    async (patch: Partial<Pick<Profile, 'full_name' | 'phone' | 'avatar_url'>>) => {
       const user = session?.user
       if (!user) throw new Error('Требуется вход')
       const sb = getSupabase()
@@ -199,6 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signInWithPassword,
     signUpWithPassword,
     sendMagicLink,
+    resendConfirmation,
     signOut,
     refreshProfile,
     updateProfile,
@@ -220,7 +232,10 @@ export function authErrorMessage(error: unknown): string {
     'Email not confirmed': 'Email не подтверждён. Проверьте почту.',
     'User already registered': 'Пользователь с таким email уже зарегистрирован',
     'Password should be at least 6 characters': 'Пароль должен быть не короче 6 символов',
-    'Email rate limit exceeded': 'Слишком много попыток. Попробуйте позже.',
+    'Email rate limit exceeded': 'Слишком много писем за последний час. Попробуйте позже.',
+    'email rate limit exceeded': 'Слишком много писем за последний час. Попробуйте позже.',
+    'Email address is invalid': 'Проверьте адрес почты',
+    'Signups not allowed for this instance': 'Регистрация временно недоступна',
   }
   return map[message] ?? message
 }

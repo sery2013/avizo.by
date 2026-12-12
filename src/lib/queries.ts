@@ -1,4 +1,4 @@
-import { getSupabase, STORAGE_BUCKET } from './supabase'
+import { AVATARS_BUCKET, getSupabase, STORAGE_BUCKET } from './supabase'
 import { ALL_CITIES, categoriesForTab } from './constants'
 import type {
   Ad,
@@ -11,6 +11,7 @@ import type {
   LocalDeal,
   Profile,
   Review,
+  SiteSettings,
   Service,
   TabKey,
 } from './types'
@@ -622,4 +623,39 @@ export function categoryOptionsFor(kind: ListingKind): string[] {
   const tab: TabKey =
     kind === 'apartment' ? 'home' : kind === 'repair' ? 'masters' : kind === 'deal' ? 'deals' : 'services'
   return categoriesForTab(tab).map((category) => category.value)
+}
+
+// ---------------------------------------------------------------------------
+// Site settings & profile
+// ---------------------------------------------------------------------------
+
+export async function fetchSiteSettings(): Promise<SiteSettings | null> {
+  const sb = getSupabase()
+  const { data, error } = await sb.from('site_settings').select('*').eq('id', 'main').maybeSingle()
+  if (error) throw error
+  return (data as SiteSettings | null) ?? null
+}
+
+export async function saveSiteSettings(patch: Partial<SiteSettings>): Promise<SiteSettings> {
+  const sb = getSupabase()
+  const { data, error } = await sb
+    .from('site_settings')
+    .upsert({ id: 'main', ...patch, updated_at: new Date().toISOString() }, { onConflict: 'id' })
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as SiteSettings
+}
+
+export async function uploadAvatar(file: File, userId: string): Promise<string> {
+  const sb = getSupabase()
+  const blob = await compressImage(file, 320, 0.8)
+  const name = `${userId}/avatar-${Date.now()}.jpg`
+  const { error } = await sb.storage.from(AVATARS_BUCKET).upload(name, blob, {
+    contentType: 'image/jpeg',
+    cacheControl: '31536000',
+    upsert: true,
+  })
+  if (error) throw error
+  return sb.storage.from(AVATARS_BUCKET).getPublicUrl(name).data.publicUrl
 }

@@ -300,7 +300,7 @@ export const PRICE_UNITS: Record<string, string> = {
 }
 
 export const TABS: { key: TabKey; label: string; path: string }[] = [
-  { key: 'home', label: 'Квартиры', path: '/' },
+  { key: 'home', label: 'Квартиры', path: '/apartments' },
   { key: 'masters', label: 'Мастера', path: '/masters' },
   { key: 'services', label: 'Услуги', path: '/services' },
   { key: 'deals', label: 'Акции', path: '/deals' },

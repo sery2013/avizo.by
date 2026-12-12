@@ -7,7 +7,9 @@ import { ToastProvider } from './hooks/useToast'
 import { Header } from './components/Header'
 import { BottomNav } from './components/BottomNav'
 import { CitySheet } from './components/CitySheet'
+import { SiteFooter } from './components/SiteFooter'
 import { FeedPage } from './pages/FeedPage'
+import { HomePage } from './pages/Home'
 import { ProfilePage, BookmarksPage, MyListingsPage } from './pages/Profile'
 import { SetupNotice } from './pages/SetupNotice'
 import { isSupabaseConfigured } from './lib/supabase'
@@ -45,7 +47,8 @@ function AppShell() {
       <main className="pb-24 lg:pb-10">
         <Suspense fallback={<PageLoader />}>
           <Routes>
-            <Route path="/" element={<FeedPage tab="home" />} />
+            <Route path="/" element={<HomePage />} />
+            <Route path="/apartments" element={<FeedPage tab="home" />} />
             <Route path="/masters" element={<FeedPage tab="masters" />} />
             <Route path="/services" element={<FeedPage tab="services" />} />
             <Route path="/deals" element={<FeedPage tab="deals" />} />
@@ -60,6 +63,7 @@ function AppShell() {
         </Suspense>
       </main>
 
+      <SiteFooter />
       <BottomNav />
       <CitySheet open={cityOpen} onClose={() => setCityOpen(false)} />
     </div>

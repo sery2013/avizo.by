@@ -4,7 +4,11 @@ import { useCity } from '../hooks/useCity'
 import { TABS } from '../lib/constants'
 import { cn } from '../lib/utils'
 
-const DESKTOP_ITEMS = [...TABS, { key: 'profile', label: 'Профиль', path: '/profile' }]
+const DESKTOP_ITEMS = [
+  { key: 'index', label: 'Главная', path: '/' },
+  ...TABS,
+  { key: 'profile', label: 'Профиль', path: '/profile' },
+]
 
 export function Header({ onOpenCity }: { onOpenCity: () => void }) {
   const { city } = useCity()

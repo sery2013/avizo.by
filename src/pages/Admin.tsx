@@ -11,6 +11,7 @@ import {
   Loader2,
   Megaphone,
   MousePointerClick,
+  PanelBottom,
   Plus,
   Search,
   ShieldAlert,
@@ -24,6 +25,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
+import { clearSiteSettingsCache } from '../hooks/useSiteSettings'
+import type { SiteSettings } from '../lib/types'
 import { Sheet } from '../components/ui/Sheet'
 import { StatsSkeleton, RowSkeleton } from '../components/ui/Skeleton'
 import { ALL_CITIES, REGIONS } from '../lib/constants'
@@ -36,6 +39,8 @@ import {
   fetchAdsAdmin,
   fetchAllContent,
   fetchProfiles,
+  fetchSiteSettings,
+  saveSiteSettings,
   promoteListing,
   setListingActive,
   toggleAd,
@@ -46,7 +51,7 @@ import {
 import type { Ad, FeedEntry, Profile, TabKey } from '../lib/types'
 import { cn, formatDateShort, initials, plural } from '../lib/utils'
 
-type AdminTab = 'ads' | 'content' | 'stats'
+type AdminTab = 'ads' | 'content' | 'stats' | 'footer'
 
 function kindOf(entry: FeedEntry): ListingKind {
   if (entry.kind === 'apartment') return 'apartment'
@@ -120,11 +125,12 @@ export function AdminPage() {
         </span>
       </div>
 
-      <div className="mt-3.5 grid grid-cols-3 gap-1 rounded-xl bg-slate-200/60 p-1">
+      <div className="mt-3.5 grid grid-cols-4 gap-1 rounded-xl bg-slate-200/60 p-1">
         {[
           { key: 'ads' as const, label: 'Реклама', icon: Megaphone },
           { key: 'content' as const, label: 'Контент', icon: Building2 },
           { key: 'stats' as const, label: 'Аналитика', icon: BarChart3 },
+          { key: 'footer' as const, label: 'Футер', icon: PanelBottom },
         ].map(({ key, label, icon: Icon }) => (
           <button
             key={key}
@@ -145,6 +151,7 @@ export function AdminPage() {
         {tab === 'ads' && <AdsAdmin />}
         {tab === 'content' && <ContentAdmin />}
         {tab === 'stats' && <StatsAdmin />}
+        {tab === 'footer' && <SettingsAdmin />}
       </div>
     </div>
   )
@@ -847,6 +854,152 @@ function BigStat({
       <span className={cn('grid h-8 w-8 place-items-center rounded-lg', tone)}>{icon}</span>
       <p className="mt-2 text-[22px] font-extrabold leading-none tracking-tight text-slate-900">{value}</p>
       <p className="mt-1 text-[11px] text-slate-500">{label}</p>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Футер и контакты
+// ---------------------------------------------------------------------------
+
+const EMPTY_SETTINGS: SiteSettings = {
+  id: 'main',
+  brand_tagline: '',
+  about: '',
+  phone: '',
+  email: '',
+  telegram: '',
+  instagram: '',
+  address: '',
+  working_hours: '',
+  footer_note: '',
+  updated_at: '',
+}
+
+const SETTINGS_FIELDS: Array<{
+  key: keyof Omit<SiteSettings, 'id' | 'updated_at'>
+  label: string
+  hint: string
+  placeholder: string
+  textarea?: boolean
+}> = [
+  {
+    key: 'brand_tagline',
+    label: 'Подпись под логотипом',
+    hint: 'Короткая строка рядом с названием в футере',
+    placeholder: 'городской сервис Беларуси',
+  },
+  {
+    key: 'about',
+    label: 'О проекте',
+    hint: '1–3 предложения: что делает CityPulse BY',
+    placeholder: 'Жильё, мастера и услуги в городах Беларуси…',
+    textarea: true,
+  },
+  { key: 'phone', label: 'Телефон', hint: 'Показывается ссылкой «позвонить»', placeholder: '+375 29 000-00-00' },
+  { key: 'email', label: 'E-mail', hint: 'Почта для связи', placeholder: 'hello@citypulse.by' },
+  { key: 'telegram', label: 'Telegram', hint: 'Имя аккаунта без @', placeholder: 'citypulse_by' },
+  { key: 'instagram', label: 'Instagram', hint: 'Имя аккаунта без @', placeholder: 'citypulse.by' },
+  { key: 'address', label: 'Адрес', hint: 'Город, улица, офис — по желанию', placeholder: 'Минск, ул. Немига 5' },
+  { key: 'working_hours', label: 'Часы работы', hint: 'Например, пн–пт 9:00–18:00', placeholder: 'пн–пт 9:00–18:00' },
+  {
+    key: 'footer_note',
+    label: 'Строка внизу',
+    hint: 'Мелкий текст справа в нижней полосе',
+    placeholder: 'Объявления публикуют пользователи. Мы не берём комиссию за просмотры.',
+    textarea: true,
+  },
+]
+
+function SettingsAdmin() {
+  const { show } = useToast()
+  const [form, setForm] = useState<SiteSettings>(EMPTY_SETTINGS)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    fetchSiteSettings()
+      .then((data) => {
+        if (active && data) setForm({ ...EMPTY_SETTINGS, ...data })
+      })
+      .catch((error) => show(errorMessage(error), 'error'))
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [show])
+
+  const update = (key: keyof SiteSettings, value: string) => setForm((prev) => ({ ...prev, [key]: value }))
+
+  const save = async () => {
+    setSaving(true)
+    try {
+      const patch: Partial<SiteSettings> = {}
+      SETTINGS_FIELDS.forEach(({ key }) => {
+        const value = String(form[key] ?? '').trim()
+        ;(patch as Record<string, string>)[key] = value
+      })
+      await saveSiteSettings(patch)
+      clearSiteSettingsCache()
+      show('Футер сохранён', 'success')
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        <div className="skeleton h-24 rounded-2xl" />
+        <div className="skeleton h-40 rounded-2xl" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="card p-4">
+        <p className="text-[14px] font-bold text-slate-900">Футер сайта</p>
+        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+          Эти данные видят все посетители внизу каждой страницы: контакты, описание проекта и мелкая строка.
+          Пустые поля просто не показываются.
+        </p>
+      </div>
+
+      <div className="card divide-y divide-slate-100">
+        {SETTINGS_FIELDS.map(({ key, label, hint, placeholder, textarea }) => (
+          <label key={key} className="block p-4">
+            <span className="text-[12.5px] font-semibold text-slate-800">{label}</span>
+            <span className="mt-0.5 block text-[11px] text-slate-400">{hint}</span>
+            {textarea ? (
+              <textarea
+                value={String(form[key] ?? '')}
+                onChange={(event) => update(key, event.target.value)}
+                placeholder={placeholder}
+                rows={3}
+                className="field mt-2 resize-y"
+              />
+            ) : (
+              <input
+                value={String(form[key] ?? '')}
+                onChange={(event) => update(key, event.target.value)}
+                placeholder={placeholder}
+                className="field mt-2"
+              />
+            )}
+          </label>
+        ))}
+      </div>
+
+      <button type="button" onClick={save} disabled={saving} className="btn-primary w-full">
+        {saving ? <Loader2 size={16} className="animate-spin" /> : null}
+        {saving ? 'Сохраняем…' : 'Сохранить футер'}
+      </button>
     </div>
   )
 }

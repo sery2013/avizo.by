@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, ChevronDown, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import type { Ad, FeedEntry, FeedFilters, TabKey } from '../lib/types'
 import { emptyFilters } from '../lib/types'
@@ -22,6 +22,7 @@ import { AdFeedCard, EntryCard } from '../components/ListingCards'
 import { FeedSkeleton } from '../components/ui/Skeleton'
 import { EmptyState } from '../components/ui/EmptyState'
 import { DetailSheet } from '../components/DetailSheet'
+import { BackButton } from '../components/BackButton'
 import { AuthSheet } from '../components/AuthSheet'
 import { plural } from '../lib/utils'
 
@@ -61,7 +62,11 @@ export function FeedPage({ tab }: { tab: TabKey }) {
   const { city } = useCity()
   const meta = TAB_META[tab]
 
-  const [filters, setFilters] = useState<FeedFilters>(emptyFilters)
+  const [searchParams] = useSearchParams()
+  const [filters, setFilters] = useState<FeedFilters>(() => ({
+    ...emptyFilters,
+    q: searchParams.get('q') ?? '',
+  }))
   const [debouncedQ, setDebouncedQ] = useState('')
   const [entries, setEntries] = useState<FeedEntry[]>([])
   const [ads, setAds] = useState<Ad[]>([])
@@ -165,10 +170,13 @@ export function FeedPage({ tab }: { tab: TabKey }) {
       <Stories stories={stories} loading={storiesLoading} />
 
       <div className="px-4 pt-3 lg:px-6">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900">{meta.title}</h1>
-            <p className="mt-0.5 text-[12.5px] text-slate-500">{meta.subtitle}</p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <BackButton />
+            <div className="min-w-0">
+              <h1 className="truncate text-[22px] font-extrabold tracking-tight text-slate-900">{meta.title}</h1>
+              <p className="mt-0.5 truncate text-[12.5px] text-slate-500">{meta.subtitle}</p>
+            </div>
           </div>
           <span className="mb-0.5 chip shrink-0 bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5">
             {city}

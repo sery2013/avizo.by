@@ -45,7 +45,8 @@ export function getSupabase(): SupabaseClient {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
-        flowType: 'pkce',
+        // implicit: ссылки из письма работают и на другом устройстве (pkce требует тот же браузер)
+        flowType: 'implicit',
       },
     })
   }
@@ -59,3 +60,4 @@ export function appRedirectUrl(): string {
 }
 
 export const STORAGE_BUCKET = 'listings'
+export const AVATARS_BUCKET = 'avatars'

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -6,6 +6,7 @@ import {
   BadgeCheck,
   Bookmark,
   Building2,
+  Camera,
   ChevronRight,
   Heart,
   Loader2,
@@ -28,6 +29,7 @@ import { RowSkeleton } from '../components/ui/Skeleton'
 import {
   bumpListing,
   errorMessage,
+  uploadAvatar,
   fetchEntriesByIds,
   fetchMyEntries,
   setListingActive,
@@ -50,7 +52,9 @@ function itemTypeOf(entry: FeedEntry): ItemType {
 
 export function ProfilePage() {
   const navigate = useNavigate()
-  const { user, profile, isAdmin, loading, signOut, displayName } = useAuth()
+  const { user, profile, isAdmin, loading, signOut, displayName, updateProfile } = useAuth()
+  const avatarInput = useRef<HTMLInputElement>(null)
+  const [avatarBusy, setAvatarBusy] = useState(false)
   const { count: bookmarksCount } = useBookmarks()
   const { show } = useToast()
   const [authOpen, setAuthOpen] = useState(false)
@@ -147,18 +151,45 @@ export function ProfilePage() {
       <div className="card p-4">
         <div className="flex items-center gap-3.5">
           <div className="relative">
-            {profile?.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt={displayName}
-                className="h-16 w-16 rounded-full object-cover ring-4 ring-brand-50"
-              />
-            ) : (
-              <div className="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-indigo-600 text-[19px] font-bold text-white ring-4 ring-brand-50">
-                {initials(profile?.full_name, user.email)}
-              </div>
-            )}
-            <span className="absolute -bottom-0.5 -right-0.5 grid h-6 w-6 place-items-center rounded-full bg-white shadow-sm">
+            <button
+              type="button"
+              onClick={() => avatarInput.current?.click()}
+              aria-label="Загрузить аватар"
+              className="group relative block h-16 w-16 overflow-hidden rounded-full ring-4 ring-brand-50"
+            >
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt={displayName} className="h-16 w-16 rounded-full object-cover" />
+              ) : (
+                <span className="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-indigo-600 text-[19px] font-bold text-white">
+                  {initials(profile?.full_name, user.email)}
+                </span>
+              )}
+              <span className="absolute inset-0 grid place-items-center bg-slate-900/45 text-white opacity-0 transition group-hover:opacity-100">
+                {avatarBusy ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
+              </span>
+            </button>
+            <input
+              ref={avatarInput}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (!file || !user) return
+                setAvatarBusy(true)
+                try {
+                  const url = await uploadAvatar(file, user.id)
+                  await updateProfile({ avatar_url: url })
+                  show('Аватар обновлён', 'success')
+                } catch (error) {
+                  show(errorMessage(error), 'error')
+                } finally {
+                  setAvatarBusy(false)
+                }
+              }}
+            />
+            <span className="pointer-events-none absolute -bottom-0.5 -right-0.5 grid h-6 w-6 place-items-center rounded-full bg-white shadow-sm">
               <BadgeCheck size={16} className="text-brand-600" />
             </span>
           </div>

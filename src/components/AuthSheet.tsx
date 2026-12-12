@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AtSign, Loader2, Lock, Mail } from 'lucide-react'
+import { AtSign, Loader2, Lock, Mail, MailCheck } from 'lucide-react'
 import { Sheet } from './ui/Sheet'
 import { authErrorMessage, useAuth, YANDEX_PROVIDER } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
@@ -34,7 +34,8 @@ function YandexIcon() {
 }
 
 export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { signInWithGoogle, signInWithYandex, signInWithPassword, signUpWithPassword, sendMagicLink, user } = useAuth()
+  const { signInWithGoogle, signInWithYandex, signInWithPassword, signUpWithPassword, sendMagicLink, resendConfirmation, user } =
+    useAuth()
   const { show } = useToast()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
@@ -42,6 +43,8 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [busy, setBusy] = useState<'google' | 'yandex' | 'password' | 'magic' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [providers, setProviders] = useState<string[]>([])
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null)
+  const [resending, setResending] = useState(false)
 
   useEffect(() => {
     if (!open) return
@@ -66,6 +69,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
     if (!open) {
       setError(null)
       setBusy(null)
+      setPendingEmail(null)
     }
   }, [open])
 
@@ -75,7 +79,9 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
     try {
       await action()
     } catch (actionError) {
-      setError(authErrorMessage(actionError))
+      const message = authErrorMessage(actionError)
+      setError(message)
+      if (message.includes('не подтверждён')) setPendingEmail(email.trim())
     } finally {
       setBusy(null)
     }
@@ -99,6 +105,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
         const notice = await signUpWithPassword(email, password)
         if (notice) {
           setError(null)
+          setPendingEmail(email.trim())
           show(notice, 'info')
         } else {
           show('Аккаунт создан', 'success')
@@ -122,6 +129,52 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   return (
     <Sheet open={open} onClose={onClose} title="Вход в CityPulse BY" subtitle="Избранное, объявления и отзывы — в одном аккаунте">
       <div className="px-5 pb-7">
+        {pendingEmail ? (
+          <div>
+            <div className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600">
+              <MailCheck size={22} />
+            </div>
+            <h3 className="mt-3 text-[16px] font-extrabold tracking-tight text-slate-900">Подтвердите почту</h3>
+            <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-600">
+              Мы отправили письмо на <span className="font-semibold text-slate-900">{pendingEmail}</span>. Откройте его и
+              нажмите «Подтвердить email» — после этого вход в аккаунт станет доступен.
+            </p>
+            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[11.5px] leading-relaxed text-amber-800">
+              Письма нет? Проверьте папки «Спам» и «Промоакции» — отправитель
+              <span className="font-semibold"> no-reply@mail.app.supabase.io</span>. Письмо иногда идёт до 2 минут.
+            </p>
+            <button
+              type="button"
+              disabled={resending}
+              onClick={async () => {
+                setResending(true)
+                try {
+                  await resendConfirmation(pendingEmail)
+                  show('Письмо отправлено повторно', 'success')
+                } catch (resendError) {
+                  show(authErrorMessage(resendError), 'error')
+                } finally {
+                  setResending(false)
+                }
+              }}
+              className="btn-primary mt-4 w-full"
+            >
+              {resending ? <Loader2 size={16} className="animate-spin" /> : null}
+              {resending ? 'Отправляем…' : 'Отправить письмо снова'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPendingEmail(null)
+                setMode('signin')
+              }}
+              className="mt-2 w-full rounded-xl py-2.5 text-[13px] font-semibold text-slate-500 transition hover:text-slate-800"
+            >
+              Я уже подтвердил — войти
+            </button>
+          </div>
+        ) : (
+          <>
         {hasOAuth && (
           <div className="space-y-2.5">
             {googleEnabled && (
@@ -220,6 +273,8 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
         <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-400">
           Продолжая, вы соглашаетесь с правилами сервиса и обработкой персональных данных.
         </p>
+          </>
+        )}
       </div>
     </Sheet>
   )
