@@ -35,6 +35,8 @@ export interface Apartment {
   is_owner: boolean
   is_promoted: boolean
   promoted_until: string | null
+  bumped_at: string | null
+  sort_at: string
   is_active: boolean
   views: number
   source: string | null
@@ -66,7 +68,10 @@ export interface Service {
   reviews_count: number
   is_promoted: boolean
   promoted_until: string | null
+  bumped_at: string | null
+  sort_at: string
   is_active: boolean
+  views: number
   source: string | null
   source_id: string | null
   source_url: string | null
@@ -95,7 +100,10 @@ export interface LocalDeal {
   reviews_count: number
   is_promoted: boolean
   promoted_until: string | null
+  bumped_at: string | null
+  sort_at: string
   is_active: boolean
+  views: number
   source: string | null
   source_id: string | null
   source_url: string | null

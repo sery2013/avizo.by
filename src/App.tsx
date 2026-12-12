@@ -15,6 +15,7 @@ import { ListingPage } from './pages/ListingPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { SetupNotice } from './pages/SetupNotice'
 import { isSupabaseConfigured } from './lib/supabase'
+import { trackEvent } from './lib/analytics'
 import { SearchX } from 'lucide-react'
 
 const ListingEditor = lazy(() =>
@@ -38,6 +39,10 @@ function AppShell() {
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
+  }, [location.pathname])
+
+  useEffect(() => {
+    trackEvent('page_view', { path: location.pathname })
   }, [location.pathname])
 
   return (

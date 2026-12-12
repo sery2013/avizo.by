@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CityPulse BY — autoparser of fresh listings from open Belarusian sources.
 
-Pipeline: collect (Onliner / Realt / GoHome / Telegram / VK / Kufar) -> classify with an LLM
+Pipeline: collect (Onliner / Realt / GoHome / Telegram / VK / Kufar / Anika) -> classify with an LLM
 through OpenRouter -> dedupe by (source, source_id) and phone -> upsert into Supabase
 -> drop stale imported rows.
 
@@ -985,6 +985,180 @@ def collect_kufar(session: requests.Session, limit: int = 30) -> list[RawItem]:
     return items
 
 
+# ---------------------------------------------------------------------------- Anika
+
+ANIKA_BASE = "https://anika.by"
+ANIKA_QUERIES = (
+    "аренда квартиры",
+    "квартира на сутки",
+    "аренда дома",
+    "сантехник",
+    "электрик",
+    "ремонт квартир",
+    "грузоперевозки",
+    "репетитор",
+    "уборка квартир",
+    "мастер на час",
+)
+ANIKA_SALE_MARKERS = ("продам", "продажа", "продается", "продаётся", "продаю", "куплю", "обменяю")
+ANIKA_AGE_RE = re.compile(r"(\d+)\s*(минут|час|дн|день|дня|дней|недел|месяц)", re.I)
+
+
+def anika_stamp(label: str) -> str | None:
+    low = (label or "").strip().lower()
+    if not low:
+        return None
+    if "вчера" in low:
+        return (now_utc() - timedelta(days=1)).isoformat()
+    if "сегодня" in low or "только что" in low:
+        return now_utc().isoformat()
+    found = ANIKA_AGE_RE.search(low)
+    if not found:
+        return None
+    amount = int(found.group(1))
+    unit = found.group(2)
+    if unit.startswith("минут"):
+        delta = timedelta(minutes=amount)
+    elif unit.startswith("час"):
+        delta = timedelta(hours=amount)
+    elif unit.startswith("недел"):
+        delta = timedelta(weeks=amount)
+    elif unit.startswith("месяц"):
+        delta = timedelta(days=30 * amount)
+    else:
+        delta = timedelta(days=amount)
+    return (now_utc() - delta).isoformat()
+
+
+def anika_cards(html_text: str) -> list[str]:
+    return re.split(r'<div class="simple-prod', html_text)[1:]
+
+
+def parse_anika_card(block: str) -> RawItem | None:
+    link = re.search(r'<a class="img" href="(https://anika\.by/[^"]+)"', block)
+    if link is None:
+        return None
+    url = link.group(1)
+    id_found = re.search(r"_(\d+)$", url)
+    if id_found is None:
+        return None
+
+    title_found = re.search(r'<a class="title"[^>]*title="([^"]*)"', block)
+    title = clean_text(title_found.group(1)) if title_found else ""
+
+    city_found = re.search(r'class="homeloc">\s*<span>([^<]+)</span>', block)
+    city = resolve_city(city_found.group(1)) if city_found else None
+
+    price_found = re.search(r'<div class="price isList"><span>([^<]+)</span>', block)
+    price_text = clean_text(price_found.group(1)) if price_found else ""
+
+    date_found = re.search(r'<div class="publish isGrid">([^<]+)</div>', block)
+    stamp = anika_stamp(date_found.group(1)) if date_found else None
+    if not is_fresh(stamp, hours=FRESH_HOURS * 2):
+        return None
+
+    snippet_found = re.search(r'<div class="description isList">(.*?)</div>', block, re.S)
+    snippet = clean_text(snippet_found.group(1)) if snippet_found else ""
+
+    low = f"{title} {snippet}".lower()
+    if any(marker in low for marker in ANIKA_SALE_MARKERS):
+        return None
+
+    parts = [title, f"Город: {city}" if city else "", f"Цена: {price_text}" if price_text else "", snippet]
+    return RawItem(
+        source="anika",
+        source_id=f"anika-{id_found.group(1)}",
+        source_url=url,
+        city_hint=city,
+        text="\n".join(part for part in parts if part),
+        posted_at=stamp,
+    )
+
+
+def enrich_anika(session: requests.Session, item: RawItem) -> None:
+    response = http_get(session, item.source_url)
+    if response is None:
+        return
+    page = response.text
+
+    for raw in re.findall(r'href="tel:([^"]+)"', page):
+        phone = norm_phone(raw)
+        if phone:
+            item.phone = phone
+            break
+
+    name_found = re.search(r'class="namecalling">\s*([^<\n]{2,40})', page)
+    if name_found:
+        item.contact_name = clean_text(name_found.group(1))[:40] or None
+
+    place_found = re.search(r'<meta property="og:place" content="([^"]*)"', page)
+    place = html.unescape(place_found.group(1)) if place_found else ""
+
+    start = page.find('<div class="text-collaboration">')
+    description = ""
+    if start >= 0:
+        description = clamp(clean_text(page[start : start + 9000]), 0, 2000)
+    if description:
+        item.text = f"{item.text}\n{description}"
+
+    cover_found = re.search(r'<meta property="og:image" content="([^"]*)"', page)
+    folder = None
+    if cover_found:
+        folder_found = re.search(r"/oc-content/uploads/(\d+)/", cover_found.group(1))
+        folder = folder_found.group(1) if folder_found else None
+
+    photos: list[str] = []
+    for found in re.finditer(r"https://anika\.by/oc-content/uploads/(\d+)/([\w\-]+\.(?:jpg|jpeg|png|webp))", page):
+        if folder and found.group(1) != folder:
+            continue
+        url = f"https://anika.by/oc-content/uploads/{found.group(1)}/{found.group(2)}"
+        if url not in photos:
+            photos.append(url)
+    if photos:
+        item.photos = photos[:MAX_PHOTOS]
+
+    extra = {"address": place} if place else {}
+    if extra:
+        item.extra.update(extra)
+
+
+def collect_anika(
+    session: requests.Session,
+    queries: Iterable[str] | None = None,
+    per_query: int = 8,
+    pages: int = 1,
+) -> list[RawItem]:
+    items: list[RawItem] = []
+    seen: set[str] = set()
+    for query in queries or ANIKA_QUERIES:
+        added = 0
+        for page in range(1, pages + 1):
+            if added >= per_query:
+                break
+            url = f"{ANIKA_BASE}/index.php?page=search&sPattern={quote(query)}&iPage={page}"
+            response = http_get(session, url)
+            if response is None:
+                log(f"  anika '{query}' p{page}: unavailable")
+                break
+            for block in anika_cards(response.text):
+                if added >= per_query:
+                    break
+                item = parse_anika_card(block)
+                if item is None or item.source_id in seen:
+                    continue
+                seen.add(item.source_id)
+                enrich_anika(session, item)
+                if not item.phone:
+                    continue
+                items.append(item)
+                added += 1
+                time.sleep(0.4)
+            time.sleep(0.4)
+        log(f"  anika '{query}': {added}")
+    return items
+
+
+
 # ----------------------------------------------------------------------------- LLM
 
 
@@ -1391,7 +1565,7 @@ def main() -> int:
     parser.add_argument("--city", default="", help="only this city")
     parser.add_argument("--dry-run", action="store_true", help="collect and classify, do not write")
     parser.add_argument("--no-cleanup", action="store_true", help="skip stale rows cleanup")
-    parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,kufar")
+    parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,kufar,anika")
     args = parser.parse_args()
 
     started = time.time()
@@ -1419,6 +1593,8 @@ def main() -> int:
         raw.extend(collect_gohome(session))
     if "kufar" in selected:
         raw.extend(collect_kufar(session))
+    if "anika" in selected:
+        raw.extend(collect_anika(session))
 
     # freshest first, then cap
     raw.sort(key=lambda entry: entry.posted_at or "", reverse=True)

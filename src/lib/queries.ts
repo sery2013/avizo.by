@@ -72,7 +72,10 @@ export async function fetchApartments(
       ? query
           .order('price', { ascending: filters.sort === 'price_asc', nullsFirst: false })
           .order('id', { ascending: false })
-      : query.order('created_at', { ascending: false }).order('id', { ascending: false })
+      : query
+          .order('is_promoted', { ascending: false })
+          .order('sort_at', { ascending: false })
+          .order('id', { ascending: false })
 
   query = cityFilter(query, city)
 
@@ -105,7 +108,10 @@ export async function fetchServices(
       ? query
           .order('price_from', { ascending: filters.sort === 'price_asc', nullsFirst: false })
           .order('id', { ascending: false })
-      : query.order('created_at', { ascending: false }).order('id', { ascending: false })
+      : query
+          .order('is_promoted', { ascending: false })
+          .order('sort_at', { ascending: false })
+          .order('id', { ascending: false })
 
   query = cityFilter(query, city)
 
@@ -134,7 +140,8 @@ export async function fetchDeals(
     .from('local_deals')
     .select('*', { count: 'exact' })
     .eq('is_active', true)
-    .order('created_at', { ascending: false })
+    .order('is_promoted', { ascending: false })
+    .order('sort_at', { ascending: false })
     .order('id', { ascending: false })
 
   query = cityFilter(query, city)
@@ -170,7 +177,9 @@ export function sortEntries(entries: FeedEntry[], sort: FeedFilters['sort']): Fe
       if (diff !== 0) return diff
     }
 
-    return new Date(b.item.created_at).getTime() - new Date(a.item.created_at).getTime()
+    const aTime = new Date(a.item.sort_at ?? a.item.created_at).getTime()
+    const bTime = new Date(b.item.sort_at ?? b.item.created_at).getTime()
+    return bTime - aTime
   })
 }
 
@@ -490,12 +499,6 @@ export async function fetchMyEntries(userId: string): Promise<FeedEntry[]> {
   return entries.sort((a, b) => new Date(b.item.created_at).getTime() - new Date(a.item.created_at).getTime())
 }
 
-export async function bumpListing(kind: ListingKind, id: string): Promise<void> {
-  const sb = getSupabase()
-  const { error } = await sb.from(tableFor(kind)).update({ created_at: new Date().toISOString() }).eq('id', id)
-  if (error) throw error
-}
-
 export async function setListingActive(kind: ListingKind, id: string, active: boolean): Promise<void> {
   const sb = getSupabase()
   const { error } = await sb.from(tableFor(kind)).update({ is_active: active }).eq('id', id)
@@ -516,6 +519,65 @@ export async function promoteListing(kind: ListingKind, id: string, days: number
     .update({ is_promoted: days > 0, promoted_until: promotedUntil })
     .eq('id', id)
   if (error) throw error
+}
+
+export async function bumpListing(kind: ListingKind, id: string): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from(tableFor(kind)).update({ bumped_at: new Date().toISOString() }).eq('id', id)
+  if (error) throw error
+}
+
+// ---------------------------------------------------------------------------
+// Analytics
+// ---------------------------------------------------------------------------
+
+export interface AnalyticsTotals {
+  site_views: number
+  listing_views: number
+  contact_clicks: number
+  visitors: number
+  events: number
+}
+
+export interface AnalyticsPoint {
+  bucket: string
+  site_views: number
+  listing_views: number
+  contact_clicks: number
+  visitors: number
+}
+
+export interface AnalyticsTopListing {
+  kind: ListingKind
+  id: string
+  title: string | null
+  city: string | null
+  views: number
+  clicks: number
+}
+
+export interface AnalyticsSummary {
+  from: string
+  to: string
+  bucket: 'day' | 'week' | 'month'
+  totals: AnalyticsTotals
+  series: AnalyticsPoint[]
+  by_kind: Array<{ kind: string; views: number }>
+  by_city: Array<{ city: string; views: number }>
+  top_listings: AnalyticsTopListing[]
+  new_listings: number
+  new_users: number
+}
+
+export async function fetchAnalytics(from: Date, to: Date, bucket: 'day' | 'week' | 'month'): Promise<AnalyticsSummary> {
+  const sb = getSupabase()
+  const { data, error } = await sb.rpc('analytics_summary', {
+    p_from: from.toISOString(),
+    p_to: to.toISOString(),
+    p_bucket: bucket,
+  })
+  if (error) throw error
+  return data as AnalyticsSummary
 }
 
 // ---------------------------------------------------------------------------

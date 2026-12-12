@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  ArrowUp,
   BadgeCheck,
   Building2,
+  Eye,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -18,7 +20,8 @@ import {
 } from 'lucide-react'
 import { Sheet } from './ui/Sheet'
 import { useAuth } from '../hooks/useAuth'
-import { promoteListing } from '../lib/queries'
+import { bumpListing, promoteListing } from '../lib/queries'
+import { trackEvent } from '../lib/analytics'
 import { sendMessage } from '../lib/messages'
 import { RatingStars } from './ui/RatingStars'
 import { ReviewsSection } from './ReviewsSection'
@@ -31,6 +34,7 @@ import {
   cn,
   formatDate,
   formatPrice,
+  plural,
   instagramHref,
   isPromoted,
   telegramHref,
@@ -82,6 +86,44 @@ export function DetailContent({
   const canMessage = Boolean(item.owner_id) && !item.source && item.owner_id !== user?.id
   const [promoted, setPromoted] = useState(vip)
   const [promoteBusy, setPromoteBusy] = useState(false)
+  const [views, setViews] = useState(Number(item.views) || 0)
+  const [bumpedAt, setBumpedAt] = useState<string | null>(item.bumped_at ?? null)
+  const [bumpBusy, setBumpBusy] = useState(false)
+  const [bumpNote, setBumpNote] = useState<string | null>(null)
+  const canBump = isAdmin || (Boolean(item.owner_id) && item.owner_id === user?.id)
+
+  useEffect(() => {
+    trackEvent('listing_view', { kind: type, id: item.id, city: item.city })
+    const key = `citypulse_viewed:${type}:${item.id}`
+    let last = 0
+    try {
+      last = Number(window.sessionStorage.getItem(key) ?? 0)
+    } catch {
+      last = 0
+    }
+    if (Date.now() - last > 30 * 60 * 1000) {
+      try {
+        window.sessionStorage.setItem(key, String(Date.now()))
+      } catch {
+        // приватный режим — просто не запоминаем
+      }
+      setViews((current) => current + 1)
+    }
+  }, [type, item.id, item.city])
+
+  const applyBump = async () => {
+    setBumpBusy(true)
+    setBumpNote(null)
+    try {
+      await bumpListing(type, item.id)
+      setBumpedAt(new Date().toISOString())
+      setBumpNote('Объявление поднято в ленте')
+    } catch (error) {
+      setBumpNote(error instanceof Error ? error.message : 'Не удалось поднять объявление')
+    } finally {
+      setBumpBusy(false)
+    }
+  }
 
   const applyPromotion = async (days: number) => {
     setPromoteBusy(true)
@@ -194,6 +236,12 @@ export function DetailContent({
             </span>
           )}
           <span className="chip bg-slate-100 text-slate-500">{item.city}</span>
+          {views > 0 && (
+            <span className="chip bg-slate-100 text-slate-500">
+              <Eye size={11} />
+              {views} {plural(views, 'просмотр', 'просмотра', 'просмотров')}
+            </span>
+          )}
         </div>
 
         <h1 className="text-[21px] font-extrabold leading-tight tracking-tight text-slate-900">{item.title}</h1>
@@ -267,6 +315,7 @@ export function DetailContent({
                   href={href as string}
                   target={key === 'phone' ? undefined : '_blank'}
                   rel="noopener noreferrer"
+                  onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
                   className={cn(
                     'flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-[13.5px] font-semibold shadow-sm transition active:scale-[.98]',
                     tone,
@@ -284,14 +333,28 @@ export function DetailContent({
           )}
         </section>
 
-        {isAdmin && (
+        {canBump && (
           <section className="mt-5 rounded-2xl bg-amber-50/70 p-3 ring-1 ring-amber-200">
             <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-amber-800">
               <Sparkles size={13} />
-              Админ: закрепление в топе
+              {isAdmin ? 'Админ: закрепление и поднятие' : 'Управление объявлением'}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <select
+              <button
+                type="button"
+                disabled={bumpBusy}
+                onClick={() => void applyBump()}
+                className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-[12.5px] font-semibold text-white shadow-sm transition active:scale-[.98] disabled:opacity-60"
+              >
+                <ArrowUp size={13} />
+                {bumpBusy ? 'Поднимаем…' : 'Поднять в топ ленты'}
+              </button>
+              {bumpedAt && <span className="text-[11.5px] text-amber-700">поднято {timeAgo(bumpedAt)}</span>}
+            </div>
+            {bumpNote && <p className="mt-1.5 text-[11.5px] text-amber-800">{bumpNote}</p>}
+            {isAdmin && (
+              <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-amber-200/70 pt-2">
+                <select
                 disabled={promoteBusy}
                 defaultValue=""
                 onChange={(event) => {
@@ -319,7 +382,8 @@ export function DetailContent({
                 </button>
               )}
               {promoted && <span className="text-[11.5px] text-amber-700">сейчас в топе</span>}
-            </div>
+              </div>
+            )}
           </section>
         )}
 
