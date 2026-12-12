@@ -1,0 +1,105 @@
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
+import { AuthProvider } from './hooks/useAuth'
+import { BookmarksProvider } from './hooks/useBookmarks'
+import { CityProvider } from './hooks/useCity'
+import { ToastProvider } from './hooks/useToast'
+import { Header } from './components/Header'
+import { BottomNav } from './components/BottomNav'
+import { CitySheet } from './components/CitySheet'
+import { FeedPage } from './pages/FeedPage'
+import { ProfilePage, BookmarksPage, MyListingsPage } from './pages/Profile'
+import { SetupNotice } from './pages/SetupNotice'
+import { isSupabaseConfigured } from './lib/supabase'
+import { SearchX } from 'lucide-react'
+
+const ListingEditor = lazy(() =>
+  import('./pages/ListingEditor').then((m) => ({ default: m.ListingEditor })),
+)
+const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminPage })))
+
+function PageLoader() {
+  return (
+    <div className="space-y-3 px-4 py-6">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="skeleton h-24 rounded-2xl" />
+      ))}
+    </div>
+  )
+}
+
+function AppShell() {
+  const location = useLocation()
+  const [cityOpen, setCityOpen] = useState(false)
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [location.pathname])
+
+  return (
+    <div className="app-frame">
+      <div className="sticky top-0 z-40 bg-slate-50/90 backdrop-blur-xl">
+        <Header onOpenCity={() => setCityOpen(true)} />
+      </div>
+
+      <main className="pb-24">
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/" element={<FeedPage tab="home" />} />
+            <Route path="/masters" element={<FeedPage tab="masters" />} />
+            <Route path="/services" element={<FeedPage tab="services" />} />
+            <Route path="/deals" element={<FeedPage tab="deals" />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/profile/bookmarks" element={<BookmarksPage />} />
+            <Route path="/profile/listings" element={<MyListingsPage />} />
+            <Route path="/new" element={<ListingEditor />} />
+            <Route path="/edit/:kind/:id" element={<ListingEditor />} />
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </main>
+
+      <BottomNav />
+      <CitySheet open={cityOpen} onClose={() => setCityOpen(false)} />
+    </div>
+  )
+}
+
+function NotFound() {
+  return (
+    <div className="px-6 py-16 text-center">
+      <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-brand-50 text-brand-600">
+        <SearchX size={28} />
+      </div>
+      <h1 className="mt-4 text-[19px] font-extrabold text-slate-900">Страница не найдена</h1>
+      <p className="mt-1.5 text-[13px] text-slate-500">Возможно, объявление уже снято с публикации.</p>
+      <Link to="/" className="btn-primary mx-auto mt-5 px-5">
+        На главную
+      </Link>
+    </div>
+  )
+}
+
+export function App() {
+  if (!isSupabaseConfigured) {
+    return <SetupNotice />
+  }
+
+  const base = import.meta.env.BASE_URL
+  const basename = base === '/' ? undefined : base.replace(/\/$/, '')
+
+  return (
+    <CityProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <BookmarksProvider>
+            <BrowserRouter basename={basename}>
+              <AppShell />
+            </BrowserRouter>
+          </BookmarksProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </CityProvider>
+  )
+}

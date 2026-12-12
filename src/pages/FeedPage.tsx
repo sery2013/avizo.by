@@ -1,0 +1,327 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { AlertCircle, ChevronDown, SearchX, SlidersHorizontal, X } from 'lucide-react'
+import type { Ad, FeedEntry, FeedFilters, TabKey } from '../lib/types'
+import { emptyFilters } from '../lib/types'
+import { categoriesForTab, categoryLabel, cityIn } from '../lib/constants'
+import { useCity } from '../hooks/useCity'
+import {
+  errorMessage,
+  fetchApartments,
+  fetchDeals,
+  fetchFeedAds,
+  fetchServices,
+  fetchStories,
+  interleaveAds,
+  sortEntries,
+} from '../lib/queries'
+import { Stories } from '../components/Stories'
+import { SearchBar } from '../components/SearchBar'
+import { FiltersSheet, countActiveFilters } from '../components/FiltersSheet'
+import { AdFeedCard, EntryCard } from '../components/ListingCards'
+import { FeedSkeleton } from '../components/ui/Skeleton'
+import { EmptyState } from '../components/ui/EmptyState'
+import { DetailSheet } from '../components/DetailSheet'
+import { AuthSheet } from '../components/AuthSheet'
+import { plural } from '../lib/utils'
+
+const TAB_META: Record<TabKey, { title: string; subtitle: string; placeholder: string; kind: string; empty: string }> = {
+  home: {
+    title: 'Квартиры',
+    subtitle: 'Долгосрочная аренда от собственников',
+    placeholder: 'Город, район или адрес',
+    kind: 'apartment',
+    empty: 'квартиру',
+  },
+  masters: {
+    title: 'Мастера',
+    subtitle: 'Ремонт, стройка, сантехника, электрика',
+    placeholder: 'Например, сантехник или плитка',
+    kind: 'repair',
+    empty: 'мастера',
+  },
+  services: {
+    title: 'Услуги',
+    subtitle: 'Авто, красота, грузоперевозки, репетиторы',
+    placeholder: 'Например, маникюр или грузчик',
+    kind: 'service',
+    empty: 'услугу',
+  },
+  deals: {
+    title: 'Акции',
+    subtitle: 'Скидки заведений и магазинов города',
+    placeholder: 'Например, кофейня или скидка',
+    kind: 'deal',
+    empty: 'акцию',
+  },
+}
+
+export function FeedPage({ tab }: { tab: TabKey }) {
+  const navigate = useNavigate()
+  const { city } = useCity()
+  const meta = TAB_META[tab]
+
+  const [filters, setFilters] = useState<FeedFilters>(emptyFilters)
+  const [debouncedQ, setDebouncedQ] = useState('')
+  const [entries, setEntries] = useState<FeedEntry[]>([])
+  const [ads, setAds] = useState<Ad[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [selected, setSelected] = useState<FeedEntry | null>(null)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  const [stories, setStories] = useState<Ad[]>([])
+  const [storiesLoading, setStoriesLoading] = useState(true)
+
+  const { district, priceMin, priceMax, category, sort } = filters
+  const roomsKey = filters.rooms.join(',')
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQ(filters.q), 350)
+    return () => window.clearTimeout(timer)
+  }, [filters.q])
+
+  useEffect(() => {
+    let active = true
+    setStoriesLoading(true)
+    fetchStories(city)
+      .then((data) => {
+        if (active) setStories(data)
+      })
+      .catch(() => {
+        if (active) setStories([])
+      })
+      .finally(() => {
+        if (active) setStoriesLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [city])
+
+  const load = useCallback(async () => {
+    const effective: FeedFilters = {
+      ...emptyFilters,
+      q: debouncedQ,
+      district,
+      rooms: roomsKey ? roomsKey.split(',').map(Number) : [],
+      priceMin,
+      priceMax,
+      category,
+      sort,
+    }
+    const [items, feedAds] = await Promise.all([
+      (async () => {
+        if (tab === 'home') {
+          const data = await fetchApartments(city, effective)
+          return data.map((item): FeedEntry => ({ kind: 'apartment', item }))
+        }
+        if (tab === 'masters' || tab === 'services') {
+          const data = await fetchServices(tab === 'masters' ? 'repair' : 'other', city, effective)
+          return data.map((item): FeedEntry => ({ kind: 'service', item }))
+        }
+        const data = await fetchDeals(city, effective)
+        return data.map((item): FeedEntry => ({ kind: 'deal', item }))
+      })(),
+      fetchFeedAds(tab, city),
+    ])
+    return { items: sortEntries(items, sort), ads: feedAds }
+  }, [city, tab, debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, reloadKey])
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setError(null)
+    load()
+      .then((result) => {
+        if (!active) return
+        setEntries(result.items)
+        setAds(result.ads)
+      })
+      .catch((loadError) => {
+        if (!active) return
+        setEntries([])
+        setAds([])
+        setError(errorMessage(loadError))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [load])
+
+  const rows = interleaveAds(entries, ads, 5)
+  const activeFilters = countActiveFilters(filters, tab)
+  const categories = categoriesForTab(tab)
+
+  const resetFilters = () => setFilters(emptyFilters)
+
+  return (
+    <div>
+      <Stories stories={stories} loading={storiesLoading} />
+
+      <div className="px-4 pt-3">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900">{meta.title}</h1>
+            <p className="mt-0.5 text-[12.5px] text-slate-500">{meta.subtitle}</p>
+          </div>
+          <span className="mb-0.5 chip shrink-0 bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5">
+            {city}
+          </span>
+        </div>
+
+        <div className="mt-3.5">
+          <SearchBar
+            value={filters.q}
+            onChange={(value) => setFilters((prev) => ({ ...prev, q: value }))}
+            placeholder={meta.placeholder}
+            onOpenFilters={() => setFiltersOpen(true)}
+            activeFilters={activeFilters}
+          />
+        </div>
+
+        {activeFilters > 0 && (
+          <div className="no-scrollbar -mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4">
+            {district && (
+              <FilterChip
+                label={district}
+                onRemove={() => setFilters((prev) => ({ ...prev, district: '' }))}
+              />
+            )}
+            {filters.rooms.length > 0 && (
+              <FilterChip
+                label={`${filters.rooms.join(', ')} комн.`}
+                onRemove={() => setFilters((prev) => ({ ...prev, rooms: [] }))}
+              />
+            )}
+            {(priceMin || priceMax) && (
+              <FilterChip
+                label={`${priceMin ? `от ${priceMin}` : ''}${priceMin && priceMax ? ' ' : ''}${priceMax ? `до ${priceMax}` : ''} BYN`}
+                onRemove={() => setFilters((prev) => ({ ...prev, priceMin: '', priceMax: '' }))}
+              />
+            )}
+            {category && (
+              <FilterChip
+                label={categoryLabel(tab, category)}
+                onRemove={() => setFilters((prev) => ({ ...prev, category: '' }))}
+              />
+            )}
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="chip shrink-0 bg-slate-900 text-white"
+            >
+              <X size={11} />
+              Сбросить
+            </button>
+          </div>
+        )}
+
+        <div className="mb-3 mt-4 flex items-center justify-between gap-2">
+          <p className="text-[12.5px] text-slate-500">
+            {loading
+              ? 'Загружаем объявления…'
+              : `${entries.length} ${plural(entries.length, 'объявление', 'объявления', 'объявлений')}${
+                  debouncedQ ? ` по запросу «${debouncedQ}»` : ''
+                }`}
+          </p>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-slate-600"
+          >
+            <SlidersHorizontal size={13} />
+            {sort === 'new' ? 'Сначала новые' : sort === 'price_asc' ? 'Сначала дешёвые' : sort === 'price_desc' ? 'Сначала дорогие' : 'По рейтингу'}
+            <ChevronDown size={13} />
+          </button>
+        </div>
+
+        {loading ? (
+          <FeedSkeleton count={4} />
+        ) : error ? (
+          <div className="card mt-2 p-5 text-center">
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-rose-50 text-rose-500">
+              <AlertCircle size={22} />
+            </div>
+            <p className="mt-3 text-[14px] font-semibold text-slate-800">Не удалось загрузить ленту</p>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-slate-500">{error}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((value) => value + 1)}
+              className="btn-soft mx-auto mt-4 px-4 py-2 text-[13px]"
+            >
+              Повторить
+            </button>
+          </div>
+        ) : entries.length === 0 ? (
+          <EmptyState
+            icon={<SearchX size={30} />}
+            title="Пока здесь пусто"
+            description={
+              debouncedQ || activeFilters > 0
+                ? 'По вашему запросу ничего не нашлось. Попробуйте изменить фильтры или город.'
+                : `Станьте первым, кто разместит ${meta.empty} в ${cityIn(city)}.`
+            }
+            actionLabel="Разместить первым"
+            onAction={() => navigate(`/new?kind=${meta.kind}`)}
+            secondary={
+              activeFilters > 0 ? (
+                <button type="button" onClick={resetFilters} className="text-[12.5px] font-semibold text-brand-600">
+                  Сбросить фильтры
+                </button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <div className="space-y-3.5">
+            {rows.map((row, index) =>
+              row.kind === 'ad' ? (
+                <AdFeedCard key={`ad-${row.item.id}-${index}`} ad={row.item} />
+              ) : (
+                <EntryCard key={`${row.kind}-${row.item.id}`} entry={row} onOpen={setSelected} />
+              ),
+            )}
+            <div className="pb-2 pt-1 text-center">
+              <p className="text-[11.5px] text-slate-400">
+                {categories.length > 0 && activeFilters === 0
+                  ? 'Показаны все актуальные объявления города'
+                  : 'Это все объявления по вашему запросу'}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <FiltersSheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        tab={tab}
+        city={city}
+        filters={filters}
+        onApply={setFilters}
+      />
+
+      <DetailSheet entry={selected} onClose={() => setSelected(null)} onAuthRequired={() => setAuthOpen(true)} />
+
+      <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
+    </div>
+  )
+}
+
+function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onRemove}
+      className="chip shrink-0 bg-brand-50 text-brand-700 ring-1 ring-brand-600/10"
+    >
+      {label}
+      <X size={11} />
+    </button>
+  )
+}

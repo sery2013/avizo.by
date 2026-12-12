@@ -1,0 +1,201 @@
+import { useEffect, useState } from 'react'
+import { AtSign, Loader2, Lock, Mail } from 'lucide-react'
+import { Sheet } from './ui/Sheet'
+import { authErrorMessage, useAuth } from '../hooks/useAuth'
+import { useToast } from '../hooks/useToast'
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]">
+      <path
+        fill="#4285F4"
+        d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.6-5.2 3.6-8.8Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.2 0 5.9-1.1 7.9-2.9l-3.9-3a7.2 7.2 0 0 1-10.7-3.8H1.3v3.1A12 12 0 0 0 12 24Z"
+      />
+      <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8l4-3.1Z" />
+      <path
+        fill="#EA4335"
+        d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5A12 12 0 0 0 1.3 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8Z"
+      />
+    </svg>
+  )
+}
+
+function YandexIcon() {
+  return (
+    <span className="grid h-[18px] w-[18px] place-items-center rounded-full bg-[#FC3F1D] text-[11px] font-bold text-white">
+      Я
+    </span>
+  )
+}
+
+export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { signInWithGoogle, signInWithYandex, signInWithPassword, signUpWithPassword, sendMagicLink, user } = useAuth()
+  const { show } = useToast()
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState<'google' | 'yandex' | 'password' | 'magic' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (user && open) onClose()
+  }, [user, open, onClose])
+
+  useEffect(() => {
+    if (!open) {
+      setError(null)
+      setBusy(null)
+    }
+  }, [open])
+
+  const run = async (kind: 'google' | 'yandex' | 'password' | 'magic', action: () => Promise<void>) => {
+    setBusy(kind)
+    setError(null)
+    try {
+      await action()
+    } catch (actionError) {
+      setError(authErrorMessage(actionError))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const handlePassword = async () => {
+    if (!email.trim() || !email.includes('@')) {
+      setError('Укажите корректный email')
+      return
+    }
+    if (password.length < 6) {
+      setError('Пароль должен быть не короче 6 символов')
+      return
+    }
+    await run('password', async () => {
+      if (mode === 'signin') {
+        await signInWithPassword(email, password)
+        show('Вы вошли в аккаунт', 'success')
+        onClose()
+      } else {
+        const notice = await signUpWithPassword(email, password)
+        if (notice) {
+          setError(null)
+          show(notice, 'info')
+        } else {
+          show('Аккаунт создан', 'success')
+          onClose()
+        }
+      }
+    })
+  }
+
+  const handleMagic = async () => {
+    if (!email.trim() || !email.includes('@')) {
+      setError('Укажите корректный email')
+      return
+    }
+    await run('magic', async () => {
+      await sendMagicLink(email)
+      show('Ссылка для входа отправлена на почту', 'success')
+    })
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Вход в CityPulse BY" subtitle="Избранное, объявления и отзывы — в одном аккаунте">
+      <div className="px-5 pb-7">
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            disabled={Boolean(busy)}
+            onClick={() => void run('google', signInWithGoogle)}
+            className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white py-3 text-[14px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
+          >
+            {busy === 'google' ? <Loader2 size={18} className="animate-spin" /> : <GoogleIcon />}
+            Войти через Google
+          </button>
+          <button
+            type="button"
+            disabled={Boolean(busy)}
+            onClick={() => void run('yandex', signInWithYandex)}
+            className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white py-3 text-[14px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
+          >
+            {busy === 'yandex' ? <Loader2 size={18} className="animate-spin" /> : <YandexIcon />}
+            Войти через Яндекс
+          </button>
+        </div>
+
+        <div className="my-5 flex items-center gap-3">
+          <span className="h-px flex-1 bg-slate-100" />
+          <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">или по email</span>
+          <span className="h-px flex-1 bg-slate-100" />
+        </div>
+
+        <div className="space-y-2.5">
+          <label className="relative block">
+            <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              className="field pl-10"
+            />
+          </label>
+          <label className="relative block">
+            <Lock size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="password"
+              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Пароль"
+              className="field pl-10"
+            />
+          </label>
+
+          {error && (
+            <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-[12.5px] font-medium text-rose-600">{error}</p>
+          )}
+
+          <button
+            type="button"
+            disabled={Boolean(busy)}
+            onClick={() => void handlePassword()}
+            className="btn-primary w-full"
+          >
+            {busy === 'password' && <Loader2 size={17} className="animate-spin" />}
+            {mode === 'signin' ? 'Войти' : 'Зарегистрироваться'}
+          </button>
+
+          <button
+            type="button"
+            disabled={Boolean(busy)}
+            onClick={() => void handleMagic()}
+            className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-semibold text-brand-600 transition hover:bg-brand-50 disabled:opacity-60"
+          >
+            {busy === 'magic' ? <Loader2 size={16} className="animate-spin" /> : <AtSign size={16} />}
+            Отправить ссылку для входа на почту
+          </button>
+        </div>
+
+        <p className="mt-4 text-center text-[12.5px] text-slate-500">
+          {mode === 'signin' ? 'Нет аккаунта?' : 'Уже есть аккаунт?'}{' '}
+          <button
+            type="button"
+            onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
+            className="font-semibold text-brand-600"
+          >
+            {mode === 'signin' ? 'Зарегистрироваться' : 'Войти'}
+          </button>
+        </p>
+
+        <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-400">
+          Продолжая, вы соглашаетесь с правилами сервиса и обработкой персональных данных.
+        </p>
+      </div>
+    </Sheet>
+  )
+}

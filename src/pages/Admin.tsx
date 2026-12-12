@@ -1,0 +1,847 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+  ArrowLeft,
+  BarChart3,
+  Building2,
+  CalendarClock,
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Loader2,
+  Megaphone,
+  MousePointerClick,
+  Plus,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Trash2,
+  TrendingUp,
+  Users,
+  Wrench,
+} from 'lucide-react'
+import { useAuth } from '../hooks/useAuth'
+import { useToast } from '../hooks/useToast'
+import { Sheet } from '../components/ui/Sheet'
+import { StatsSkeleton, RowSkeleton } from '../components/ui/Skeleton'
+import { CITIES } from '../lib/constants'
+import {
+  createAd,
+  deleteAd,
+  deleteListing,
+  errorMessage,
+  fetchAdminStats,
+  fetchAdsAdmin,
+  fetchAllContent,
+  fetchProfiles,
+  promoteListing,
+  setListingActive,
+  toggleAd,
+  uploadListingImage,
+  type AdminStats,
+  type ListingKind,
+} from '../lib/queries'
+import type { Ad, FeedEntry, Profile, TabKey } from '../lib/types'
+import { cn, formatDateShort, initials, plural } from '../lib/utils'
+
+type AdminTab = 'ads' | 'content' | 'stats'
+
+function kindOf(entry: FeedEntry): ListingKind {
+  if (entry.kind === 'apartment') return 'apartment'
+  if (entry.kind === 'deal') return 'deal'
+  return entry.item.section === 'repair' ? 'repair' : 'service'
+}
+
+const TAB_LABELS: Record<string, string> = {
+  all: 'все вкладки',
+  home: 'Квартиры',
+  masters: 'Мастера',
+  services: 'Услуги',
+  deals: 'Акции',
+}
+
+function typeLabel(entry: FeedEntry): string {
+  if (entry.kind === 'apartment') return 'Квартира'
+  if (entry.kind === 'service') return entry.item.section === 'repair' ? 'Мастер' : 'Услуга'
+  return 'Акция'
+}
+
+export function AdminPage() {
+  const navigate = useNavigate()
+  const { user, isAdmin, loading } = useAuth()
+  const [tab, setTab] = useState<AdminTab>('ads')
+
+  if (loading) {
+    return (
+      <div className="grid place-items-center py-24 text-slate-400">
+        <Loader2 size={24} className="animate-spin" />
+      </div>
+    )
+  }
+
+  if (!user || !isAdmin) {
+    return (
+      <div className="px-4 py-14 text-center">
+        <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-rose-50 text-rose-500">
+          <ShieldAlert size={28} />
+        </div>
+        <h1 className="mt-4 text-[18px] font-bold text-slate-900">Доступ только для администратора</h1>
+        <p className="mx-auto mt-1.5 max-w-[300px] text-[13px] leading-relaxed text-slate-500">
+          Войдите под аккаунтом администратора. Флаг <code className="rounded bg-slate-100 px-1">is_admin</code> выдаётся
+          в таблице profiles.
+        </p>
+        <button type="button" onClick={() => navigate('/profile')} className="btn-primary mx-auto mt-5 px-5">
+          Перейти в профиль
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="px-4 pt-3">
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => navigate('/profile')}
+          aria-label="Назад"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5"
+        >
+          <ArrowLeft size={18} />
+        </button>
+        <div className="min-w-0">
+          <h1 className="text-[18px] font-extrabold leading-tight tracking-tight text-slate-900">Админ-панель</h1>
+          <p className="text-[11.5px] text-slate-500">CityPulse BY · управление сервисом</p>
+        </div>
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-[10.5px] font-semibold text-white">
+          <ShieldCheck size={12} />
+          admin
+        </span>
+      </div>
+
+      <div className="mt-3.5 grid grid-cols-3 gap-1 rounded-xl bg-slate-200/60 p-1">
+        {[
+          { key: 'ads' as const, label: 'Реклама', icon: Megaphone },
+          { key: 'content' as const, label: 'Контент', icon: Building2 },
+          { key: 'stats' as const, label: 'Аналитика', icon: BarChart3 },
+        ].map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={cn(
+              'flex items-center justify-center gap-1.5 rounded-lg py-2 text-[12.5px] font-semibold transition',
+              tab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
+            )}
+          >
+            <Icon size={15} />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3.5 pb-2">
+        {tab === 'ads' && <AdsAdmin />}
+        {tab === 'content' && <ContentAdmin />}
+        {tab === 'stats' && <StatsAdmin />}
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Ads
+// ---------------------------------------------------------------------------
+
+function AdsAdmin() {
+  const { user } = useAuth()
+  const { show } = useToast()
+  const [ads, setAds] = useState<Ad[]>([])
+  const [loading, setLoading] = useState(true)
+  const [formOpen, setFormOpen] = useState(false)
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      setAds(await fetchAdsAdmin())
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setLoading(false)
+    }
+  }, [show])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const stats = useMemo(() => {
+    const active = ads.filter((ad) => ad.is_active).length
+    const clicks = ads.reduce((sum, ad) => sum + ad.clicks, 0)
+    return { active, clicks, stories: ads.filter((ad) => ad.ad_type === 'story').length }
+  }, [ads])
+
+  return (
+    <div>
+      <div className="grid grid-cols-3 gap-2">
+        <MiniStat label="Активных" value={stats.active} icon={<Megaphone size={14} />} />
+        <MiniStat label="Сторис" value={stats.stories} icon={<Sparkles size={14} />} />
+        <MiniStat label="Клики" value={stats.clicks} icon={<MousePointerClick size={14} />} />
+      </div>
+
+      <button type="button" onClick={() => setFormOpen(true)} className="btn-primary mt-3 w-full">
+        <Plus size={17} />
+        Создать сторис или рекламу
+      </button>
+
+      <div className="mt-3.5 space-y-2.5">
+        {loading ? (
+          <RowSkeleton count={3} />
+        ) : ads.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-[13px] text-slate-400">
+            Рекламы пока нет. Создайте сторис или карточку в ленту.
+          </p>
+        ) : (
+          ads.map((ad) => {
+            const expired = ad.expires_at ? new Date(ad.expires_at).getTime() < Date.now() : false
+            return (
+              <div key={ad.id} className="card p-3">
+                <div className="flex gap-3">
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                    {ad.image_url ? (
+                      <img src={ad.image_url} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="grid h-full w-full place-items-center bg-amber-50 text-amber-500">
+                        <Megaphone size={20} />
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="line-clamp-2 text-[13px] font-semibold text-slate-900">{ad.title}</p>
+                      <span
+                        className={cn(
+                          'chip shrink-0',
+                          ad.ad_type === 'story' ? 'bg-fuchsia-50 text-fuchsia-600' : 'bg-brand-50 text-brand-700',
+                        )}
+                      >
+                        {ad.ad_type === 'story' ? 'Сторис' : 'Лента'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {ad.city}
+                      {ad.ad_type === 'feed' && ad.target_tab !== 'all' ? ` · вкладка «${TAB_LABELS[ad.target_tab]}»` : ''}
+                      {ad.expires_at ? ` · до ${formatDateShort(ad.expires_at)}` : ' · бессрочно'}
+                    </p>
+                    <div className="mt-1.5 flex items-center gap-3 text-[11px] text-slate-500">
+                      <span className="flex items-center gap-1">
+                        <MousePointerClick size={12} />
+                        {ad.clicks} кликов
+                      </span>
+                      {!ad.is_active && <span className="text-slate-400">выключена</span>}
+                      {expired && <span className="text-rose-500">истекла</span>}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-2.5 flex gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId === ad.id}
+                    onClick={async () => {
+                      setBusyId(ad.id)
+                      try {
+                        await toggleAd(ad.id, !ad.is_active)
+                        await load()
+                        show(ad.is_active ? 'Реклама выключена' : 'Реклама включена', 'success')
+                      } catch (error) {
+                        show(errorMessage(error), 'error')
+                      } finally {
+                        setBusyId(null)
+                      }
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-600"
+                  >
+                    {ad.is_active ? <EyeOff size={13} /> : <Eye size={13} />}
+                    {ad.is_active ? 'Выключить' : 'Включить'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === ad.id}
+                    onClick={async () => {
+                      if (!window.confirm(`Удалить рекламу «${ad.title}»?`)) return
+                      setBusyId(ad.id)
+                      try {
+                        await deleteAd(ad.id)
+                        await load()
+                        show('Реклама удалена', 'success')
+                      } catch (error) {
+                        show(errorMessage(error), 'error')
+                      } finally {
+                        setBusyId(null)
+                      }
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11.5px] font-semibold text-rose-600"
+                  >
+                    <Trash2 size={13} />
+                    Удалить
+                  </button>
+                </div>
+              </div>
+            )
+          })
+        )}
+      </div>
+
+      <AdFormSheet
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        userId={user?.id ?? ''}
+        onCreated={async () => {
+          setFormOpen(false)
+          await load()
+        }}
+      />
+    </div>
+  )
+}
+
+function AdFormSheet({
+  open,
+  onClose,
+  userId,
+  onCreated,
+}: {
+  open: boolean
+  onClose: () => void
+  userId: string
+  onCreated: () => Promise<void>
+}) {
+  const { show } = useToast()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [type, setType] = useState<'story' | 'feed'>('story')
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [city, setCity] = useState<string>('Вся Беларусь')
+  const [targetTab, setTargetTab] = useState<TabKey | 'all'>('all')
+  const [link, setLink] = useState('')
+  const [days, setDays] = useState('14')
+  const [image, setImage] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!open) {
+      setType('story')
+      setTitle('')
+      setDescription('')
+      setCity('Вся Беларусь')
+      setTargetTab('all')
+      setLink('')
+      setDays('14')
+      setImage(null)
+    }
+  }, [open])
+
+  const upload = async (file: File | undefined) => {
+    if (!file) return
+    setUploading(true)
+    try {
+      setImage(await uploadListingImage(file, userId))
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const submit = async () => {
+    if (title.trim().length < 2) {
+      show('Укажите заголовок', 'error')
+      return
+    }
+    setSaving(true)
+    try {
+      await createAd(
+        {
+          title,
+          description,
+          image_url: image,
+          ad_type: type,
+          target_tab: targetTab,
+          city,
+          link_url: link.trim() || null,
+          days: Number(days) || 0,
+        },
+        userId,
+      )
+      show('Реклама создана', 'success')
+      await onCreated()
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Новая реклама"
+      subtitle="Сторис или нативная карточка в ленте"
+      footer={
+        <button type="button" onClick={() => void submit()} disabled={saving} className="btn-primary w-full">
+          {saving && <Loader2 size={17} className="animate-spin" />}
+          Создать
+        </button>
+      }
+    >
+      <div className="space-y-3.5 px-5 pb-6">
+        <div>
+          <span className="label">Тип</span>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setType('story')}
+              className={cn(
+                'rounded-xl border px-3 py-2.5 text-[13px] font-semibold transition',
+                type === 'story' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
+              )}
+            >
+              Сторис
+            </button>
+            <button
+              type="button"
+              onClick={() => setType('feed')}
+              className={cn(
+                'rounded-xl border px-3 py-2.5 text-[13px] font-semibold transition',
+                type === 'feed' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
+              )}
+            >
+              Карточка в ленте
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <span className="label">Картинка</span>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="relative flex aspect-[16/9] w-full items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 text-slate-400"
+          >
+            {image ? (
+              <img src={image} alt="" className="h-full w-full object-cover" />
+            ) : uploading ? (
+              <Loader2 size={22} className="animate-spin" />
+            ) : (
+              <span className="flex flex-col items-center gap-1.5">
+                <ImagePlus size={22} />
+                <span className="text-[11.5px] font-medium">Загрузить изображение</span>
+              </span>
+            )}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => void upload(event.target.files?.[0])}
+          />
+        </div>
+
+        <label className="block">
+          <span className="label">Заголовок</span>
+          <input value={title} onChange={(event) => setTitle(event.target.value.slice(0, 120))} className="field" placeholder="Например, скидка 30% в кофейне" />
+        </label>
+
+        <label className="block">
+          <span className="label">Текст</span>
+          <textarea
+            value={description}
+            onChange={(event) => setDescription(event.target.value.slice(0, 500))}
+            rows={3}
+            className="field resize-none"
+            placeholder="Короткое описание предложения"
+          />
+        </label>
+
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block">
+            <span className="label">Город</span>
+            <select value={city} onChange={(event) => setCity(event.target.value)} className="field">
+              {CITIES.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label">Срок, дней</span>
+            <input
+              value={days}
+              onChange={(event) => setDays(event.target.value.replace(/[^\d]/g, ''))}
+              inputMode="numeric"
+              className="field"
+              placeholder="14"
+            />
+          </label>
+        </div>
+
+        {type === 'feed' && (
+          <label className="block">
+            <span className="label">Показывать во вкладке</span>
+            <select
+              value={targetTab}
+              onChange={(event) => setTargetTab(event.target.value as TabKey | 'all')}
+              className="field"
+            >
+              <option value="all">Все вкладки</option>
+              <option value="home">Квартиры</option>
+              <option value="masters">Мастера</option>
+              <option value="services">Услуги</option>
+              <option value="deals">Акции</option>
+            </select>
+          </label>
+        )}
+
+        <label className="block">
+          <span className="label">Ссылка перехода</span>
+          <input value={link} onChange={(event) => setLink(event.target.value)} className="field" placeholder="https://…" />
+        </label>
+
+        <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-amber-700">
+          Сторис показываются в ленте сторис, карточки — каждые 5 объявлений. Клики считаются автоматически.
+        </p>
+      </div>
+    </Sheet>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Content moderation
+// ---------------------------------------------------------------------------
+
+function ContentAdmin() {
+  const { show } = useToast()
+  const [query, setQuery] = useState('')
+  const [debounced, setDebounced] = useState('')
+  const [entries, setEntries] = useState<FeedEntry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(query), 350)
+    return () => window.clearTimeout(timer)
+  }, [query])
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      setEntries(await fetchAllContent(debounced))
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setLoading(false)
+    }
+  }, [debounced, show])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const act = async (id: string, action: () => Promise<void>, message: string) => {
+    setBusyId(id)
+    try {
+      await action()
+      show(message, 'success')
+      await load()
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <div>
+      <div className="relative">
+        <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Поиск по объявлениям, городам, категориям"
+          className="field pl-10"
+        />
+      </div>
+
+      <p className="mt-2.5 text-[12px] text-slate-500">
+        {loading ? 'Загружаем…' : `${entries.length} ${plural(entries.length, 'запись', 'записи', 'записей')}`}
+      </p>
+
+      <div className="mt-2.5 space-y-2.5">
+        {loading ? (
+          <RowSkeleton count={4} />
+        ) : entries.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-[13px] text-slate-400">
+            Ничего не найдено
+          </p>
+        ) : (
+          entries.map((entry) => {
+            const kind = kindOf(entry)
+            const item = entry.item
+            const busy = busyId === item.id
+            const vipActive = item.is_promoted && (!item.promoted_until || new Date(item.promoted_until).getTime() > Date.now())
+            return (
+              <div key={`${entry.kind}-${item.id}`} className="card p-3">
+                <div className="flex gap-3">
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                    {item.photos?.[0] ? (
+                      <img src={item.photos[0]} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="grid h-full w-full place-items-center text-slate-300">
+                        {entry.kind === 'service' ? <Wrench size={18} /> : <Building2 size={18} />}
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="line-clamp-2 text-[13px] font-semibold text-slate-900">{item.title}</p>
+                      <span className="chip shrink-0 bg-slate-100 text-slate-500">{typeLabel(entry)}</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {item.city} · {formatDateShort(item.created_at)}
+                      {!item.is_active && ' · скрыто'}
+                    </p>
+                    {vipActive && (
+                      <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-amber-600">
+                        <Sparkles size={10} />
+                        VIP до {item.promoted_until ? formatDateShort(item.promoted_until) : '—'}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void act(item.id, () => promoteListing(kind, item.id, 7), 'VIP выдан на 7 дней')}
+                    className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold text-amber-700"
+                  >
+                    VIP 7 дней
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void act(item.id, () => promoteListing(kind, item.id, 30), 'VIP выдан на 30 дней')}
+                    className="rounded-lg bg-amber-100 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800"
+                  >
+                    VIP 30 дней
+                  </button>
+                  {vipActive && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void act(item.id, () => promoteListing(kind, item.id, 0), 'VIP снят')}
+                      className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600"
+                    >
+                      Снять VIP
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void act(
+                        item.id,
+                        () => setListingActive(kind, item.id, !item.is_active),
+                        item.is_active ? 'Объявление скрыто' : 'Объявление восстановлено',
+                      )
+                    }
+                    className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600"
+                  >
+                    {item.is_active ? 'Скрыть' : 'Показать'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (!window.confirm(`Удалить «${item.title}» безвозвратно?`)) return
+                      void act(item.id, () => deleteListing(kind, item.id), 'Объявление удалено')
+                    }}
+                    className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-600"
+                  >
+                    Удалить
+                  </button>
+                  {busy && <Loader2 size={14} className="mt-1 animate-spin text-slate-400" />}
+                </div>
+              </div>
+            )
+          })
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Stats
+// ---------------------------------------------------------------------------
+
+function StatsAdmin() {
+  const { show } = useToast()
+  const [stats, setStats] = useState<AdminStats | null>(null)
+  const [profiles, setProfiles] = useState<Profile[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    Promise.all([fetchAdminStats(), fetchProfiles()])
+      .then(([statsData, profilesData]) => {
+        if (!active) return
+        setStats(statsData)
+        setProfiles(profilesData)
+        setError(null)
+      })
+      .catch((loadError) => {
+        if (active) {
+          setError(errorMessage(loadError))
+          show(errorMessage(loadError), 'error')
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [show])
+
+  if (loading) return <StatsSkeleton />
+
+  if (error || !stats) {
+    return (
+      <div className="card p-5 text-center">
+        <p className="text-[13.5px] font-semibold text-slate-800">Не удалось загрузить аналитику</p>
+        <p className="mt-1 text-[12px] text-slate-500">{error}</p>
+        <p className="mt-2 text-[11.5px] text-slate-400">
+          Проверьте, что SQL-миграция применена: функция <code>admin_stats()</code>.
+        </p>
+      </div>
+    )
+  }
+
+  const totalListings = stats.apartments + stats.services + stats.deals
+  const maxCity = Math.max(1, ...stats.by_city.map((row) => row.count))
+
+  return (
+    <div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <BigStat label="Объявления" value={totalListings} icon={<Building2 size={16} />} tone="bg-brand-50 text-brand-600" />
+        <BigStat label="Пользователи" value={stats.users} icon={<Users size={16} />} tone="bg-emerald-50 text-emerald-600" />
+        <BigStat label="Отзывы" value={stats.reviews} icon={<Star size={16} />} tone="bg-amber-50 text-amber-600" />
+        <BigStat
+          label="Клики по рекламе"
+          value={stats.ad_clicks}
+          icon={<MousePointerClick size={16} />}
+          tone="bg-fuchsia-50 text-fuchsia-600"
+        />
+      </div>
+
+      <div className="card mt-3 p-4">
+        <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-slate-800">
+          <TrendingUp size={15} className="text-brand-600" />
+          Объявления по городам
+        </h3>
+        <div className="mt-3 space-y-2">
+          {stats.by_city.length === 0 && <p className="text-[12px] text-slate-400">Пока нет активных объявлений</p>}
+          {stats.by_city.map((row) => (
+            <div key={row.city} className="flex items-center gap-2">
+              <span className="w-24 shrink-0 truncate text-[11.5px] text-slate-600">{row.city}</span>
+              <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                <span
+                  className="block h-full rounded-full bg-gradient-to-r from-brand-500 to-indigo-500"
+                  style={{ width: `${(row.count / maxCity) * 100}%` }}
+                />
+              </span>
+              <span className="w-7 shrink-0 text-right text-[11px] font-semibold text-slate-500">{row.count}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card mt-3 p-4">
+        <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-slate-800">
+          <Users size={15} className="text-emerald-600" />
+          Пользователи
+        </h3>
+        <div className="mt-2 divide-y divide-slate-50">
+          {profiles.map((profile) => (
+            <div key={profile.id} className="flex items-center gap-2.5 py-2.5">
+              {profile.avatar_url ? (
+                <img src={profile.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover" />
+              ) : (
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-[10.5px] font-bold text-slate-500">
+                  {initials(profile.full_name, profile.email)}
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[12.5px] font-semibold text-slate-800">
+                  {profile.full_name || 'Без имени'}
+                  {profile.is_admin && (
+                    <span className="ml-1.5 rounded bg-slate-900 px-1 py-0.5 text-[9px] font-bold text-white">ADMIN</span>
+                  )}
+                </p>
+                <p className="truncate text-[11px] text-slate-400">{profile.email}</p>
+              </div>
+              <span className="shrink-0 text-[10.5px] text-slate-400">{formatDateShort(profile.created_at)}</span>
+            </div>
+          ))}
+          {profiles.length === 0 && <p className="py-3 text-[12px] text-slate-400">Пользователей пока нет</p>}
+        </div>
+      </div>
+
+      <p className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-400">
+        <CalendarClock size={12} />
+        Данные обновляются при открытии вкладки
+      </p>
+    </div>
+  )
+}
+
+function MiniStat({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+  return (
+    <div className="card px-3 py-2.5">
+      <span className="flex items-center gap-1 text-[10.5px] font-medium text-slate-400">
+        {icon}
+        {label}
+      </span>
+      <p className="mt-1 text-[18px] font-extrabold leading-none text-slate-900">{value}</p>
+    </div>
+  )
+}
+
+function BigStat({
+  label,
+  value,
+  icon,
+  tone,
+}: {
+  label: string
+  value: number
+  icon: React.ReactNode
+  tone: string
+}) {
+  return (
+    <div className="card p-3.5">
+      <span className={cn('grid h-8 w-8 place-items-center rounded-lg', tone)}>{icon}</span>
+      <p className="mt-2 text-[22px] font-extrabold leading-none tracking-tight text-slate-900">{value}</p>
+      <p className="mt-1 text-[11px] text-slate-500">{label}</p>
+    </div>
+  )
+}

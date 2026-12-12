@@ -1,0 +1,226 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { Session, User } from '@supabase/supabase-js'
+import { ADMIN_EMAIL, appRedirectUrl, getSupabase, isSupabaseConfigured } from '../lib/supabase'
+import type { Profile } from '../lib/types'
+import { errorMessage } from '../lib/queries'
+
+const YANDEX_PROVIDER = (import.meta.env.VITE_YANDEX_PROVIDER || 'yandex').trim()
+
+interface AuthContextValue {
+  session: Session | null
+  user: User | null
+  profile: Profile | null
+  loading: boolean
+  isAdmin: boolean
+  displayName: string
+  signInWithGoogle: () => Promise<void>
+  signInWithYandex: () => Promise<void>
+  signInWithPassword: (email: string, password: string) => Promise<void>
+  signUpWithPassword: (email: string, password: string) => Promise<string | null>
+  sendMagicLink: (email: string) => Promise<void>
+  signOut: () => Promise<void>
+  refreshProfile: () => Promise<void>
+  updateProfile: (patch: Partial<Pick<Profile, 'full_name' | 'phone'>>) => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null)
+
+function cleanAuthParams() {
+  const url = new URL(window.location.href)
+  const hasAuthParams =
+    url.searchParams.has('code') ||
+    url.searchParams.has('error') ||
+    url.hash.includes('access_token') ||
+    url.hash.includes('refresh_token')
+  if (hasAuthParams) {
+    window.history.replaceState({}, document.title, appRedirectUrl())
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSession] = useState<Session | null>(null)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [loading, setLoading] = useState(true)
+  const mounted = useRef(true)
+
+  const loadProfile = useCallback(async (user: User | null) => {
+    if (!user) {
+      setProfile(null)
+      return
+    }
+    const sb = getSupabase()
+    const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle()
+    if (!mounted.current) return
+    if (error) {
+      console.warn('profile load failed:', error.message)
+    }
+    if (data) {
+      setProfile(data as Profile)
+      return
+    }
+
+    const meta = user.user_metadata ?? {}
+    const fallback = {
+      id: user.id,
+      email: user.email ?? null,
+      full_name: (meta.full_name || meta.name || user.email || '').toString() || null,
+      avatar_url: (meta.avatar_url || meta.picture || null) as string | null,
+      phone: (meta.phone as string) || null,
+      is_admin: false,
+      created_at: new Date().toISOString(),
+    }
+    const { data: inserted } = await sb.from('profiles').insert(fallback).select('*').maybeSingle()
+    if (!mounted.current) return
+    setProfile((inserted as Profile) ?? (fallback as Profile))
+  }, [])
+
+  useEffect(() => {
+    mounted.current = true
+    if (!isSupabaseConfigured) {
+      setLoading(false)
+      return
+    }
+    const sb = getSupabase()
+
+    sb.auth.getSession().then(({ data }) => {
+      if (!mounted.current) return
+      setSession(data.session)
+      void loadProfile(data.session?.user ?? null).finally(() => {
+        if (mounted.current) setLoading(false)
+      })
+    })
+
+    const { data: subscription } = sb.auth.onAuthStateChange((event, nextSession) => {
+      if (!mounted.current) return
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
+        cleanAuthParams()
+      }
+      setSession(nextSession)
+      setLoading(false)
+      setTimeout(() => {
+        if (mounted.current) void loadProfile(nextSession?.user ?? null)
+      }, 0)
+    })
+
+    return () => {
+      mounted.current = false
+      subscription.subscription.unsubscribe()
+    }
+  }, [loadProfile])
+
+  const signInWithOAuth = useCallback(async (provider: string, scopes?: string) => {
+    const sb = getSupabase()
+    const { error } = await sb.auth.signInWithOAuth({
+      // Провайдер задаётся строкой: 'google', 'yandex' или 'custom:yandex' (см. README).
+      provider: provider as never,
+      options: {
+        redirectTo: appRedirectUrl(),
+        scopes,
+      },
+    })
+    if (error) throw error
+  }, [])
+
+  const signInWithGoogle = useCallback(() => signInWithOAuth('google', 'email profile'), [signInWithOAuth])
+  const signInWithYandex = useCallback(
+    () => signInWithOAuth(YANDEX_PROVIDER, 'login:email login:info'),
+    [signInWithOAuth],
+  )
+
+  const signInWithPassword = useCallback(async (email: string, password: string) => {
+    const sb = getSupabase()
+    const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password })
+    if (error) throw error
+  }, [])
+
+  const signUpWithPassword = useCallback(async (email: string, password: string) => {
+    const sb = getSupabase()
+    const { data, error } = await sb.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { emailRedirectTo: appRedirectUrl() },
+    })
+    if (error) throw error
+    if (data.session) return null
+    return 'Аккаунт создан. Проверьте почту и подтвердите email, чтобы войти.'
+  }, [])
+
+  const sendMagicLink = useCallback(async (email: string) => {
+    const sb = getSupabase()
+    const { error } = await sb.auth.signInWithOtp({
+      email: email.trim(),
+      options: { emailRedirectTo: appRedirectUrl() },
+    })
+    if (error) throw error
+  }, [])
+
+  const signOut = useCallback(async () => {
+    const sb = getSupabase()
+    const { error } = await sb.auth.signOut()
+    if (error) throw error
+    setProfile(null)
+  }, [])
+
+  const refreshProfile = useCallback(async () => {
+    await loadProfile(session?.user ?? null)
+  }, [loadProfile, session])
+
+  const updateProfile = useCallback(
+    async (patch: Partial<Pick<Profile, 'full_name' | 'phone'>>) => {
+      const user = session?.user
+      if (!user) throw new Error('Требуется вход')
+      const sb = getSupabase()
+      const { data, error } = await sb.from('profiles').update(patch).eq('id', user.id).select('*').maybeSingle()
+      if (error) throw error
+      if (data) setProfile(data as Profile)
+    },
+    [session],
+  )
+
+  const isAdmin = useMemo(() => {
+    const email = (profile?.email || session?.user?.email || '').toLowerCase()
+    return Boolean(profile?.is_admin) || (Boolean(ADMIN_EMAIL) && email === ADMIN_EMAIL)
+  }, [profile, session])
+
+  const displayName = useMemo(() => {
+    return profile?.full_name || session?.user?.email?.split('@')[0] || 'Гость'
+  }, [profile, session])
+
+  const value: AuthContextValue = {
+    session,
+    user: session?.user ?? null,
+    profile,
+    loading,
+    isAdmin,
+    displayName,
+    signInWithGoogle,
+    signInWithYandex,
+    signInWithPassword,
+    signUpWithPassword,
+    sendMagicLink,
+    signOut,
+    refreshProfile,
+    updateProfile,
+  }
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth(): AuthContextValue {
+  const context = useContext(AuthContext)
+  if (!context) throw new Error('useAuth must be used inside AuthProvider')
+  return context
+}
+
+export function authErrorMessage(error: unknown): string {
+  const message = errorMessage(error)
+  const map: Record<string, string> = {
+    'Invalid login credentials': 'Неверный email или пароль',
+    'Email not confirmed': 'Email не подтверждён. Проверьте почту.',
+    'User already registered': 'Пользователь с таким email уже зарегистрирован',
+    'Password should be at least 6 characters': 'Пароль должен быть не короче 6 символов',
+    'Email rate limit exceeded': 'Слишком много попыток. Попробуйте позже.',
+  }
+  return map[message] ?? message
+}

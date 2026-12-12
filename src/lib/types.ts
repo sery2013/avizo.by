@@ -1,0 +1,168 @@
+export type TabKey = 'home' | 'masters' | 'services' | 'deals'
+export type ItemType = 'apartment' | 'service' | 'deal'
+export type AdType = 'story' | 'feed'
+
+export interface Profile {
+  id: string
+  email: string | null
+  full_name: string | null
+  avatar_url: string | null
+  phone: string | null
+  is_admin: boolean
+  created_at: string
+}
+
+export interface Apartment {
+  id: string
+  owner_id: string
+  title: string
+  description: string
+  city: string
+  district: string | null
+  address: string | null
+  rooms: number | null
+  price: number
+  price_unit: 'month' | 'day'
+  area: number | null
+  floor: number | null
+  total_floors: number | null
+  photos: string[]
+  contact_name: string | null
+  contact_phone: string | null
+  contact_telegram: string | null
+  contact_viber: string | null
+  contact_instagram: string | null
+  is_owner: boolean
+  is_promoted: boolean
+  promoted_until: string | null
+  is_active: boolean
+  views: number
+  created_at: string
+  updated_at: string
+}
+
+export interface Service {
+  id: string
+  owner_id: string
+  section: 'repair' | 'other'
+  category: string
+  title: string
+  description: string
+  city: string
+  address: string | null
+  price_from: number | null
+  price_unit: 'hour' | 'm2' | 'job' | 'visit' | 'day'
+  experience_years: number | null
+  photos: string[]
+  contact_name: string | null
+  contact_phone: string | null
+  contact_telegram: string | null
+  contact_viber: string | null
+  contact_instagram: string | null
+  rating: number
+  reviews_count: number
+  is_promoted: boolean
+  promoted_until: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface LocalDeal {
+  id: string
+  owner_id: string
+  title: string
+  description: string
+  city: string
+  category: string
+  place_name: string | null
+  address: string | null
+  discount: string | null
+  valid_until: string | null
+  photos: string[]
+  contact_name: string | null
+  contact_phone: string | null
+  contact_telegram: string | null
+  contact_viber: string | null
+  contact_instagram: string | null
+  rating: number
+  reviews_count: number
+  is_promoted: boolean
+  promoted_until: string | null
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type AnyListing = Apartment | Service | LocalDeal
+
+export interface Ad {
+  id: string
+  title: string
+  description: string
+  image_url: string | null
+  ad_type: AdType
+  target_tab: TabKey | 'all'
+  city: string
+  link_url: string | null
+  expires_at: string | null
+  clicks: number
+  is_active: boolean
+  created_by: string | null
+  created_at: string
+}
+
+export interface Review {
+  id: string
+  user_id: string
+  item_type: ItemType
+  item_id: string
+  rating: number
+  comment: string | null
+  author_name: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface Bookmark {
+  id: string
+  user_id: string
+  item_type: ItemType
+  item_id: string
+  created_at: string
+}
+
+export type FeedEntry =
+  | { kind: 'apartment'; item: Apartment }
+  | { kind: 'service'; item: Service }
+  | { kind: 'deal'; item: LocalDeal }
+
+export type FeedRow = FeedEntry | { kind: 'ad'; item: Ad }
+
+export interface FeedFilters {
+  q: string
+  district: string
+  rooms: number[]
+  priceMin: string
+  priceMax: string
+  category: string
+  sort: 'new' | 'price_asc' | 'price_desc' | 'rating'
+}
+
+export const emptyFilters: FeedFilters = {
+  q: '',
+  district: '',
+  rooms: [],
+  priceMin: '',
+  priceMax: '',
+  category: '',
+  sort: 'new',
+}
+
+export interface ContactSet {
+  contact_name: string | null
+  contact_phone: string | null
+  contact_telegram: string | null
+  contact_viber: string | null
+  contact_instagram: string | null
+}

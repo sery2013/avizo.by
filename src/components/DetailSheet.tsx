@@ -1,0 +1,392 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  BadgeCheck,
+  Building2,
+  CalendarDays,
+  Heart,
+  Instagram,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Send,
+  Sparkles,
+  Tag,
+  Wrench,
+} from 'lucide-react'
+import { Sheet } from './ui/Sheet'
+import { RatingStars } from './ui/RatingStars'
+import { ReviewsSection } from './ReviewsSection'
+import type { FeedEntry } from '../lib/types'
+import { categoryLabel } from '../lib/constants'
+import { useBookmarks } from '../hooks/useBookmarks'
+import {
+  cn,
+  formatDate,
+  formatPrice,
+  instagramHref,
+  isPromoted,
+  telegramHref,
+  telHref,
+  timeAgo,
+  unitLabel,
+  viberHref,
+} from '../lib/utils'
+
+interface DetailSheetProps {
+  entry: FeedEntry | null
+  onClose: () => void
+  onAuthRequired: () => void
+}
+
+export function DetailSheet({ entry, onClose, onAuthRequired }: DetailSheetProps) {
+  const open = Boolean(entry)
+  const { isSaved, toggle } = useBookmarks()
+
+  return (
+    <Sheet open={open} onClose={onClose} full hideHandle>
+      {entry && <DetailContent entry={entry} onClose={onClose} onAuthRequired={onAuthRequired} isSaved={isSaved} toggle={toggle} />}
+    </Sheet>
+  )
+}
+
+function DetailContent({
+  entry,
+  onClose,
+  onAuthRequired,
+  isSaved,
+  toggle,
+}: {
+  entry: FeedEntry
+  onClose: () => void
+  onAuthRequired: () => void
+  isSaved: (type: 'apartment' | 'service' | 'deal', id: string) => boolean
+  toggle: (type: 'apartment' | 'service' | 'deal', id: string) => Promise<void>
+}) {
+  const item = entry.item
+  const type = entry.kind === 'apartment' ? 'apartment' : entry.kind === 'service' ? 'service' : 'deal'
+  const vip = isPromoted(item)
+  const photos = item.photos?.length ? item.photos : []
+  const saved = isSaved(type, item.id)
+
+  const contacts = [
+    { key: 'phone', label: 'Позвонить', icon: Phone, href: telHref(item.contact_phone), tone: 'bg-brand-600 text-white' },
+    { key: 'telegram', label: 'Telegram', icon: Send, href: telegramHref(item.contact_telegram), tone: 'bg-sky-500 text-white' },
+    { key: 'viber', label: 'Viber', icon: MessageCircle, href: viberHref(item.contact_viber || item.contact_phone), tone: 'bg-violet-600 text-white' },
+    {
+      key: 'instagram',
+      label: 'Instagram',
+      icon: Instagram,
+      href: instagramHref(item.contact_instagram),
+      tone: 'bg-gradient-to-br from-fuchsia-500 to-rose-500 text-white',
+    },
+  ].filter((contact) => Boolean(contact.href))
+
+  const tab = entry.kind === 'service' ? (entry.item.section === 'repair' ? 'masters' : 'services') : 'deals'
+
+  return (
+    <div className="min-h-full bg-white">
+      <div className="relative">
+        <Gallery photos={photos} title={item.title} kind={entry.kind} />
+
+        <div className="absolute left-3 top-3 flex gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Назад"
+            className="grid h-10 w-10 place-items-center rounded-full bg-slate-900/40 text-white shadow-sm backdrop-blur transition active:scale-95"
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          aria-label={saved ? 'Убрать из избранного' : 'В избранное'}
+          onClick={() => void toggle(type, item.id)}
+          className={cn(
+            'absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full shadow-sm backdrop-blur transition active:scale-90',
+            saved ? 'bg-white text-rose-500' : 'bg-slate-900/40 text-white',
+          )}
+        >
+          <Heart size={18} fill={saved ? 'currentColor' : 'none'} strokeWidth={2.2} />
+        </button>
+      </div>
+
+      <div className="relative -mt-5 rounded-t-3xl bg-white px-5 pb-8 pt-5">
+        <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+          {vip && (
+            <span className="vip-badge">
+              <Sparkles size={11} />
+              Рекомендуем
+            </span>
+          )}
+          {entry.kind === 'apartment' && entry.item.is_owner && (
+            <span className="owner-badge">
+              <BadgeCheck size={11} />
+              Собственник
+            </span>
+          )}
+          {entry.kind === 'service' && (
+            <span className="chip bg-brand-50 text-brand-700">
+              {categoryLabel(tab, entry.item.category)}
+            </span>
+          )}
+          {entry.kind === 'deal' && entry.item.discount && (
+            <span className="chip bg-gradient-to-r from-rose-500 to-orange-500 text-white">
+              <Tag size={11} />
+              {entry.item.discount}
+            </span>
+          )}
+          <span className="chip bg-slate-100 text-slate-500">{item.city}</span>
+        </div>
+
+        <h1 className="text-[21px] font-extrabold leading-tight tracking-tight text-slate-900">{item.title}</h1>
+
+        <div className="mt-2.5 flex flex-wrap items-end justify-between gap-2">
+          <PriceBlock entry={entry} />
+          <span className="text-[12px] text-slate-400">{timeAgo(item.created_at)}</span>
+        </div>
+
+        {entry.kind === 'service' && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
+            <RatingStars value={Number(entry.item.rating)} size={15} showValue />
+            <span className="text-[12px] text-slate-500">
+              {entry.item.reviews_count > 0
+                ? `${entry.item.reviews_count} отзывов`
+                : 'Ещё нет отзывов'}
+            </span>
+          </div>
+        )}
+
+        {entry.kind === 'deal' && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
+            <RatingStars value={Number(entry.item.rating)} size={15} showValue />
+            <span className="text-[12px] text-slate-500">
+              {entry.item.reviews_count > 0 ? `${entry.item.reviews_count} отзывов` : 'Ещё нет отзывов'}
+            </span>
+          </div>
+        )}
+
+        <MetaGrid entry={entry} />
+
+        {item.description && (
+          <section className="mt-5">
+            <h2 className="text-[15px] font-bold text-slate-900">Описание</h2>
+            <p className="mt-1.5 whitespace-pre-line text-[14px] leading-relaxed text-slate-600">{item.description}</p>
+          </section>
+        )}
+
+        <section className="mt-5 space-y-2.5">
+          {item.address && (
+            <div className="flex items-start gap-2.5 text-[13.5px] text-slate-600">
+              <MapPin size={16} className="mt-0.5 shrink-0 text-slate-400" />
+              <span>
+                {item.city}
+                {item.address ? `, ${item.address}` : ''}
+              </span>
+            </div>
+          )}
+          <div className="flex items-center gap-2.5 text-[13.5px] text-slate-600">
+            <CalendarDays size={16} className="shrink-0 text-slate-400" />
+            <span>Опубликовано {formatDate(item.created_at)}</span>
+          </div>
+          {entry.kind === 'deal' && entry.item.valid_until && (
+            <div className="flex items-center gap-2.5 text-[13.5px] text-emerald-700">
+              <Tag size={16} className="shrink-0" />
+              <span>Акция действует до {formatDate(entry.item.valid_until)}</span>
+            </div>
+          )}
+        </section>
+
+        <section className="mt-6">
+          <h2 className="text-[15px] font-bold text-slate-900">Связаться</h2>
+          {item.contact_name && <p className="mt-1 text-[13px] text-slate-500">{item.contact_name}</p>}
+          {contacts.length ? (
+            <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+              {contacts.map(({ key, label, icon: Icon, href, tone }) => (
+                <a
+                  key={key}
+                  href={href as string}
+                  target={key === 'phone' ? undefined : '_blank'}
+                  rel="noopener noreferrer"
+                  className={cn(
+                    'flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-[13.5px] font-semibold shadow-sm transition active:scale-[.98]',
+                    tone,
+                  )}
+                >
+                  <Icon size={16} />
+                  {label}
+                </a>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-2 rounded-xl bg-slate-50 px-3.5 py-3 text-[13px] text-slate-500">
+              Автор не указал контакты. Попробуйте написать позже.
+            </p>
+          )}
+        </section>
+
+        {(entry.kind === 'service' || entry.kind === 'deal') && (
+          <ReviewsSection
+            itemType={entry.kind === 'service' ? 'service' : 'deal'}
+            itemId={item.id}
+            onAuthRequired={onAuthRequired}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+function PriceBlock({ entry }: { entry: FeedEntry }) {
+  if (entry.kind === 'apartment') {
+    return (
+      <div>
+        <span className="text-[26px] font-extrabold leading-none tracking-tight text-slate-900">
+          {formatPrice(entry.item.price, unitLabel(entry.item.price_unit))}
+        </span>
+        {entry.item.price_unit === 'month' && <p className="mt-1 text-[12px] text-slate-400">без коммунальных</p>}
+      </div>
+    )
+  }
+  if (entry.kind === 'service') {
+    return (
+      <div>
+        <span className="text-[22px] font-extrabold leading-none tracking-tight text-slate-900">
+          {entry.item.price_from !== null ? `от ${formatPrice(entry.item.price_from, unitLabel(entry.item.price_unit))}` : 'Цена по договорённости'}
+        </span>
+        {entry.item.experience_years ? (
+          <p className="mt-1 text-[12px] text-slate-400">Опыт работы {entry.item.experience_years} лет</p>
+        ) : null}
+      </div>
+    )
+  }
+  return (
+    <div>
+      <span className="text-[20px] font-extrabold leading-none tracking-tight text-slate-900">
+        {entry.item.place_name || 'Локальная акция'}
+      </span>
+      {entry.item.discount && <p className="mt-1 text-[12px] font-semibold text-rose-500">{entry.item.discount}</p>}
+    </div>
+  )
+}
+
+function MetaGrid({ entry }: { entry: FeedEntry }) {
+  const rows: Array<{ label: string; value: string }> = []
+
+  if (entry.kind === 'apartment') {
+    if (entry.item.rooms !== null) {
+      rows.push({
+        label: 'Комнат',
+        value: entry.item.rooms === 0 ? 'Студия' : String(entry.item.rooms),
+      })
+    }
+    if (entry.item.area) rows.push({ label: 'Площадь', value: `${entry.item.area} м²` })
+    if (entry.item.floor) {
+      rows.push({
+        label: 'Этаж',
+        value: `${entry.item.floor}${entry.item.total_floors ? ` / ${entry.item.total_floors}` : ''}`,
+      })
+    }
+    if (entry.item.district) rows.push({ label: 'Район', value: entry.item.district })
+    rows.push({ label: 'Аренда', value: entry.item.price_unit === 'day' ? 'Посуточно' : 'Долгосрочно' })
+  }
+
+  if (entry.kind === 'service') {
+    rows.push({ label: 'Город', value: entry.item.city })
+    if (entry.item.experience_years) rows.push({ label: 'Опыт', value: `${entry.item.experience_years} лет` })
+  }
+
+  if (entry.kind === 'deal') {
+    rows.push({ label: 'Город', value: entry.item.city })
+    if (entry.item.place_name) rows.push({ label: 'Заведение', value: entry.item.place_name })
+  }
+
+  if (!rows.length) return null
+
+  return (
+    <div className="mt-4 grid grid-cols-2 gap-2">
+      {rows.map((row) => (
+        <div key={row.label} className="rounded-xl bg-slate-50 px-3 py-2.5">
+          <p className="text-[10.5px] uppercase tracking-wide text-slate-400">{row.label}</p>
+          <p className="mt-0.5 truncate text-[13.5px] font-semibold text-slate-800">{row.value}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Gallery({ photos, title, kind }: { photos: string[]; title: string; kind: FeedEntry['kind'] }) {
+  const [index, setIndex] = useState(0)
+  const ref = useRef<HTMLDivElement>(null)
+  const Icon = kind === 'apartment' ? Building2 : kind === 'service' ? Wrench : Tag
+
+  useEffect(() => {
+    setIndex(0)
+    if (ref.current) ref.current.scrollLeft = 0
+  }, [title])
+
+  const onScroll = useMemo(
+    () => () => {
+      const element = ref.current
+      if (!element) return
+      const width = element.clientWidth || 1
+      setIndex(Math.round(element.scrollLeft / width))
+    },
+    [],
+  )
+
+  if (!photos.length) {
+    return (
+      <div className="relative h-[240px] w-full overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-slate-900">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,.35),transparent_55%)]" />
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/90">
+          <div className="grid h-16 w-16 place-items-center rounded-2xl bg-white/15 backdrop-blur">
+            <Icon size={28} />
+          </div>
+          <p className="max-w-[260px] text-center text-[13px] font-medium text-white/80">{title}</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="relative h-[300px] w-full bg-slate-100">
+      <div
+        ref={ref}
+        onScroll={onScroll}
+        className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto"
+      >
+        {photos.map((photo, photoIndex) => (
+          <img
+            key={photo + photoIndex}
+            src={photo}
+            alt={`${title} — фото ${photoIndex + 1}`}
+            className="h-full w-full shrink-0 snap-center object-cover"
+          />
+        ))}
+      </div>
+
+      {photos.length > 1 && (
+        <>
+          <div className="absolute inset-x-0 bottom-7 flex justify-center gap-1.5">
+            {photos.map((photo, photoIndex) => (
+              <span
+                key={photo + photoIndex}
+                className={cn(
+                  'h-1.5 rounded-full transition-all',
+                  photoIndex === index ? 'w-5 bg-white' : 'w-1.5 bg-white/60',
+                )}
+              />
+            ))}
+          </div>
+          <span className="absolute right-3 top-3 rounded-full bg-slate-900/45 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
+            {index + 1} / {photos.length}
+          </span>
+        </>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,625 @@
+import { getSupabase, STORAGE_BUCKET } from './supabase'
+import { ALL_CITIES, categoriesForTab } from './constants'
+import type {
+  Ad,
+  Apartment,
+  Bookmark,
+  ContactSet,
+  FeedEntry,
+  FeedFilters,
+  ItemType,
+  LocalDeal,
+  Profile,
+  Review,
+  Service,
+  TabKey,
+} from './types'
+import { compressImage, isAdActive, isPromoted, priceOf, ratingOf } from './utils'
+
+const FEED_LIMIT = 150
+const ADMIN_LIMIT = 300
+
+export function errorMessage(error: unknown): string {
+  if (!error) return 'Неизвестная ошибка'
+  if (typeof error === 'string') return error
+  if (error instanceof Error) return error.message
+  const maybe = error as { message?: string; details?: string; hint?: string }
+  return maybe.message || maybe.details || maybe.hint || 'Не удалось выполнить запрос'
+}
+
+function sanitizeSearch(value: string): string {
+  return value.replace(/[,()%]/g, ' ').trim()
+}
+
+function cityFilter(query: any, city: string) {
+  return city && city !== ALL_CITIES ? query.eq('city', city) : query
+}
+
+function priceBounds(filters: FeedFilters) {
+  const min = filters.priceMin ? Number(filters.priceMin) : null
+  const max = filters.priceMax ? Number(filters.priceMax) : null
+  return {
+    min: min !== null && Number.isFinite(min) ? min : null,
+    max: max !== null && Number.isFinite(max) ? max : null,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Feeds
+// ---------------------------------------------------------------------------
+
+export async function fetchApartments(city: string, filters: FeedFilters): Promise<Apartment[]> {
+  const sb = getSupabase()
+  let query = sb
+    .from('apartments')
+    .select('*')
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+    .limit(FEED_LIMIT)
+
+  query = cityFilter(query, city)
+
+  const q = sanitizeSearch(filters.q)
+  if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%,address.ilike.%${q}%`)
+  if (filters.district) query = query.eq('district', filters.district)
+  if (filters.rooms.length) query = query.in('rooms', filters.rooms)
+
+  const { min, max } = priceBounds(filters)
+  if (min !== null) query = query.gte('price', min)
+  if (max !== null) query = query.lte('price', max)
+
+  const { data, error } = await query
+  if (error) throw error
+  return (data ?? []) as Apartment[]
+}
+
+export async function fetchServices(
+  section: 'repair' | 'other',
+  city: string,
+  filters: FeedFilters,
+): Promise<Service[]> {
+  const sb = getSupabase()
+  let query = sb
+    .from('services')
+    .select('*')
+    .eq('is_active', true)
+    .eq('section', section)
+    .order('created_at', { ascending: false })
+    .limit(FEED_LIMIT)
+
+  query = cityFilter(query, city)
+
+  const q = sanitizeSearch(filters.q)
+  if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%,category.ilike.%${q}%`)
+  if (filters.category) query = query.eq('category', filters.category)
+
+  const { min, max } = priceBounds(filters)
+  if (min !== null) query = query.gte('price_from', min)
+  if (max !== null) query = query.lte('price_from', max)
+
+  const { data, error } = await query
+  if (error) throw error
+  return (data ?? []) as Service[]
+}
+
+export async function fetchDeals(city: string, filters: FeedFilters): Promise<LocalDeal[]> {
+  const sb = getSupabase()
+  let query = sb
+    .from('local_deals')
+    .select('*')
+    .eq('is_active', true)
+    .order('created_at', { ascending: false })
+    .limit(FEED_LIMIT)
+
+  query = cityFilter(query, city)
+
+  const q = sanitizeSearch(filters.q)
+  if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%,place_name.ilike.%${q}%`)
+  if (filters.category) query = query.eq('category', filters.category)
+
+  const { data, error } = await query
+  if (error) throw error
+  return (data ?? []) as LocalDeal[]
+}
+
+export function sortEntries(entries: FeedEntry[], sort: FeedFilters['sort']): FeedEntry[] {
+  const weight = (entry: FeedEntry) => (isPromoted(entry.item) ? 1 : 0)
+  return [...entries].sort((a, b) => {
+    const promo = weight(b) - weight(a)
+    if (promo !== 0) return promo
+
+    if (sort === 'price_asc' || sort === 'price_desc') {
+      const pa = priceOf(a)
+      const pb = priceOf(b)
+      if (pa !== null && pb !== null && pa !== pb) {
+        return sort === 'price_asc' ? pa - pb : pb - pa
+      }
+      if (pa === null && pb !== null) return 1
+      if (pb === null && pa !== null) return -1
+    }
+
+    if (sort === 'rating') {
+      const diff = ratingOf(b) - ratingOf(a)
+      if (diff !== 0) return diff
+    }
+
+    return new Date(b.item.created_at).getTime() - new Date(a.item.created_at).getTime()
+  })
+}
+
+/** Вставляет рекламную карточку после каждых `every` объявлений. */
+export function interleaveAds(
+  entries: FeedEntry[],
+  ads: Ad[],
+  every = 5,
+): Array<FeedEntry | { kind: 'ad'; item: Ad }> {
+  if (!ads.length || !entries.length) return entries
+  const rows: Array<FeedEntry | { kind: 'ad'; item: Ad }> = []
+  let adIndex = 0
+  entries.forEach((entry, index) => {
+    rows.push(entry)
+    if ((index + 1) % every === 0) {
+      rows.push({ kind: 'ad', item: ads[adIndex % ads.length] })
+      adIndex += 1
+    }
+  })
+  return rows
+}
+
+// ---------------------------------------------------------------------------
+// Ads & stories
+// ---------------------------------------------------------------------------
+
+function activeAdsQuery() {
+  const sb = getSupabase()
+  const now = new Date().toISOString()
+  return sb
+    .from('ads')
+    .select('*')
+    .eq('is_active', true)
+    .or(`expires_at.is.null,expires_at.gt.${now}`)
+    .order('created_at', { ascending: false })
+}
+
+export async function fetchStories(city: string): Promise<Ad[]> {
+  let query = activeAdsQuery().eq('ad_type', 'story')
+  if (city && city !== ALL_CITIES) query = query.in('city', [city, ALL_CITIES])
+  const { data, error } = await query.limit(30)
+  if (error) throw error
+  return ((data ?? []) as Ad[]).filter(isAdActive)
+}
+
+export async function fetchFeedAds(tab: TabKey, city: string): Promise<Ad[]> {
+  let query = activeAdsQuery().eq('ad_type', 'feed').in('target_tab', [tab, 'all'])
+  if (city && city !== ALL_CITIES) query = query.in('city', [city, ALL_CITIES])
+  const { data, error } = await query.limit(20)
+  if (error) throw error
+  return ((data ?? []) as Ad[]).filter(isAdActive)
+}
+
+export async function registerAdClick(adId: string): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.rpc('increment_ad_clicks', { ad_id: adId })
+  if (error) console.warn('ad click not counted:', error.message)
+}
+
+// ---------------------------------------------------------------------------
+// Reviews
+// ---------------------------------------------------------------------------
+
+export async function fetchReviews(itemType: ItemType, itemId: string): Promise<Review[]> {
+  const sb = getSupabase()
+  const { data, error } = await sb
+    .from('reviews')
+    .select('*')
+    .eq('item_type', itemType)
+    .eq('item_id', itemId)
+    .order('created_at', { ascending: false })
+    .limit(50)
+  if (error) throw error
+  return (data ?? []) as Review[]
+}
+
+export async function submitReview(params: {
+  itemType: ItemType
+  itemId: string
+  rating: number
+  comment: string
+  userId: string
+  authorName: string
+}): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from('reviews').upsert(
+    {
+      user_id: params.userId,
+      item_type: params.itemType,
+      item_id: params.itemId,
+      rating: params.rating,
+      comment: params.comment.trim() || null,
+      author_name: params.authorName,
+    },
+    { onConflict: 'user_id,item_type,item_id' },
+  )
+  if (error) throw error
+}
+
+// ---------------------------------------------------------------------------
+// Bookmarks
+// ---------------------------------------------------------------------------
+
+export async function fetchBookmarks(userId: string): Promise<Bookmark[]> {
+  const sb = getSupabase()
+  const { data, error } = await sb
+    .from('bookmarks')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as Bookmark[]
+}
+
+export async function addBookmark(userId: string, itemType: ItemType, itemId: string): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb
+    .from('bookmarks')
+    .upsert(
+      { user_id: userId, item_type: itemType, item_id: itemId },
+      { onConflict: 'user_id,item_type,item_id' },
+    )
+  if (error) throw error
+}
+
+export async function removeBookmark(userId: string, itemType: ItemType, itemId: string): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb
+    .from('bookmarks')
+    .delete()
+    .eq('user_id', userId)
+    .eq('item_type', itemType)
+    .eq('item_id', itemId)
+  if (error) throw error
+}
+
+export async function syncBookmarks(
+  userId: string,
+  items: Array<{ item_type: ItemType; item_id: string }>,
+): Promise<void> {
+  if (!items.length) return
+  const sb = getSupabase()
+  const { error } = await sb
+    .from('bookmarks')
+    .upsert(
+      items.map((item) => ({ user_id: userId, item_type: item.item_type, item_id: item.item_id })),
+      { onConflict: 'user_id,item_type,item_id', ignoreDuplicates: true },
+    )
+  if (error) throw error
+}
+
+export async function fetchEntriesByIds(
+  bookmarks: Array<{ item_type: ItemType; item_id: string }>,
+): Promise<FeedEntry[]> {
+  const sb = getSupabase()
+  const ids = (type: ItemType) => bookmarks.filter((b) => b.item_type === type).map((b) => b.item_id)
+  const apartmentIds = ids('apartment')
+  const serviceIds = ids('service')
+  const dealIds = ids('deal')
+
+  const [apartments, services, deals] = await Promise.all([
+    apartmentIds.length
+      ? sb.from('apartments').select('*').in('id', apartmentIds)
+      : Promise.resolve({ data: [], error: null }),
+    serviceIds.length
+      ? sb.from('services').select('*').in('id', serviceIds)
+      : Promise.resolve({ data: [], error: null }),
+    dealIds.length
+      ? sb.from('local_deals').select('*').in('id', dealIds)
+      : Promise.resolve({ data: [], error: null }),
+  ])
+
+  const entries: FeedEntry[] = []
+  ;((apartments.data ?? []) as Apartment[]).forEach((item) => entries.push({ kind: 'apartment', item }))
+  ;((services.data ?? []) as Service[]).forEach((item) => entries.push({ kind: 'service', item }))
+  ;((deals.data ?? []) as LocalDeal[]).forEach((item) => entries.push({ kind: 'deal', item }))
+
+  const order = new Map(bookmarks.map((b, index) => [`${b.item_type}:${b.item_id}`, index]))
+  const key = (entry: FeedEntry) =>
+    `${entry.kind === 'apartment' ? 'apartment' : entry.kind === 'service' ? 'service' : 'deal'}:${entry.item.id}`
+  return entries.sort((a, b) => (order.get(key(a)) ?? 0) - (order.get(key(b)) ?? 0))
+}
+
+// ---------------------------------------------------------------------------
+// Listings: create / update / my / admin
+// ---------------------------------------------------------------------------
+
+export type ListingKind = 'apartment' | 'repair' | 'service' | 'deal'
+
+export interface ListingInput {
+  kind: ListingKind
+  title: string
+  description: string
+  city: string
+  district?: string
+  address?: string
+  placeName?: string
+  category?: string
+  rooms?: number | null
+  price?: number | null
+  priceUnit?: string
+  area?: number | null
+  floor?: number | null
+  totalFloors?: number | null
+  experienceYears?: number | null
+  discount?: string
+  validUntil?: string | null
+  photos: string[]
+  contacts: ContactSet
+}
+
+export function itemTypeFor(kind: ListingKind): ItemType {
+  if (kind === 'apartment') return 'apartment'
+  if (kind === 'deal') return 'deal'
+  return 'service'
+}
+
+export function tableFor(kind: ListingKind): 'apartments' | 'services' | 'local_deals' {
+  if (kind === 'apartment') return 'apartments'
+  if (kind === 'deal') return 'local_deals'
+  return 'services'
+}
+
+function basePayload(input: ListingInput, userId: string) {
+  return {
+    owner_id: userId,
+    title: input.title.trim(),
+    description: input.description.trim(),
+    city: input.city,
+    address: input.address?.trim() || null,
+    photos: input.photos,
+    contact_name: input.contacts.contact_name?.trim() || null,
+    contact_phone: input.contacts.contact_phone?.trim() || null,
+    contact_telegram: input.contacts.contact_telegram?.trim() || null,
+    contact_viber: input.contacts.contact_viber?.trim() || null,
+    contact_instagram: input.contacts.contact_instagram?.trim() || null,
+  }
+}
+
+function payloadFor(input: ListingInput, userId: string) {
+  const base = basePayload(input, userId)
+  if (input.kind === 'apartment') {
+    return {
+      ...base,
+      district: input.district?.trim() || null,
+      rooms: input.rooms ?? null,
+      price: input.price ?? 0,
+      price_unit: input.priceUnit === 'day' ? 'day' : 'month',
+      area: input.area ?? null,
+      floor: input.floor ?? null,
+      total_floors: input.totalFloors ?? null,
+    }
+  }
+  if (input.kind === 'deal') {
+    return {
+      ...base,
+      category: input.category || 'services',
+      place_name: input.placeName?.trim() || null,
+      discount: input.discount?.trim() || null,
+      valid_until: input.validUntil || null,
+    }
+  }
+  return {
+    ...base,
+    section: input.kind === 'repair' ? 'repair' : 'other',
+    category: input.category || 'other',
+    price_from: input.price ?? null,
+    price_unit: input.priceUnit || 'job',
+    experience_years: input.experienceYears ?? null,
+  }
+}
+
+export async function createListing(input: ListingInput, userId: string): Promise<string> {
+  const sb = getSupabase()
+  const table = tableFor(input.kind)
+  // Формы строк различаются по таблицам, а сгенерированных Database-типов нет.
+  const values = payloadFor(input, userId) as Record<string, unknown>
+  const { data, error } = await sb.from(table).insert(values as never).select('id').single()
+  if (error) throw error
+  return (data as { id: string }).id
+}
+
+export async function updateListing(id: string, input: ListingInput, userId: string): Promise<void> {
+  const sb = getSupabase()
+  const table = tableFor(input.kind)
+  const values = payloadFor(input, userId) as Record<string, unknown>
+  const { error } = await sb.from(table).update(values as never).eq('id', id)
+  if (error) throw error
+}
+
+export async function fetchListing(
+  kind: ListingKind,
+  id: string,
+): Promise<Apartment | Service | LocalDeal | null> {
+  const sb = getSupabase()
+  const { data, error } = await sb.from(tableFor(kind)).select('*').eq('id', id).maybeSingle()
+  if (error) throw error
+  return data as Apartment | Service | LocalDeal | null
+}
+
+export async function fetchMyEntries(userId: string): Promise<FeedEntry[]> {
+  const sb = getSupabase()
+  const [apartments, services, deals] = await Promise.all([
+    sb.from('apartments').select('*').eq('owner_id', userId).order('created_at', { ascending: false }),
+    sb.from('services').select('*').eq('owner_id', userId).order('created_at', { ascending: false }),
+    sb.from('local_deals').select('*').eq('owner_id', userId).order('created_at', { ascending: false }),
+  ])
+  const error = apartments.error || services.error || deals.error
+  if (error) throw error
+
+  const entries: FeedEntry[] = []
+  ;((apartments.data ?? []) as Apartment[]).forEach((item) => entries.push({ kind: 'apartment', item }))
+  ;((services.data ?? []) as Service[]).forEach((item) => entries.push({ kind: 'service', item }))
+  ;((deals.data ?? []) as LocalDeal[]).forEach((item) => entries.push({ kind: 'deal', item }))
+  return entries.sort((a, b) => new Date(b.item.created_at).getTime() - new Date(a.item.created_at).getTime())
+}
+
+export async function bumpListing(kind: ListingKind, id: string): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from(tableFor(kind)).update({ created_at: new Date().toISOString() }).eq('id', id)
+  if (error) throw error
+}
+
+export async function setListingActive(kind: ListingKind, id: string, active: boolean): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from(tableFor(kind)).update({ is_active: active }).eq('id', id)
+  if (error) throw error
+}
+
+export async function deleteListing(kind: ListingKind, id: string): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from(tableFor(kind)).delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function promoteListing(kind: ListingKind, id: string, days: number): Promise<void> {
+  const sb = getSupabase()
+  const promotedUntil = days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : null
+  const { error } = await sb
+    .from(tableFor(kind))
+    .update({ is_promoted: days > 0, promoted_until: promotedUntil })
+    .eq('id', id)
+  if (error) throw error
+}
+
+// ---------------------------------------------------------------------------
+// Storage
+// ---------------------------------------------------------------------------
+
+export async function uploadListingImage(file: File, userId: string): Promise<string> {
+  const sb = getSupabase()
+  const blob = await compressImage(file)
+  const name = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`
+  const { error } = await sb.storage.from(STORAGE_BUCKET).upload(name, blob, {
+    contentType: 'image/jpeg',
+    cacheControl: '31536000',
+    upsert: false,
+  })
+  if (error) throw error
+  return sb.storage.from(STORAGE_BUCKET).getPublicUrl(name).data.publicUrl
+}
+
+// ---------------------------------------------------------------------------
+// Admin
+// ---------------------------------------------------------------------------
+
+export async function fetchAllContent(search: string): Promise<FeedEntry[]> {
+  const sb = getSupabase()
+  const q = sanitizeSearch(search)
+  const applySearch = (query: any, columns: string[]) => {
+    if (!q) return query
+    return query.or(columns.map((column) => `${column}.ilike.%${q}%`).join(','))
+  }
+
+  const [apartments, services, deals] = await Promise.all([
+    applySearch(
+      sb.from('apartments').select('*').order('created_at', { ascending: false }).limit(ADMIN_LIMIT),
+      ['title', 'city', 'district'],
+    ),
+    applySearch(
+      sb.from('services').select('*').order('created_at', { ascending: false }).limit(ADMIN_LIMIT),
+      ['title', 'city', 'category'],
+    ),
+    applySearch(
+      sb.from('local_deals').select('*').order('created_at', { ascending: false }).limit(ADMIN_LIMIT),
+      ['title', 'city', 'place_name'],
+    ),
+  ])
+
+  const error = apartments.error || services.error || deals.error
+  if (error) throw error
+
+  const entries: FeedEntry[] = []
+  ;((apartments.data ?? []) as Apartment[]).forEach((item) => entries.push({ kind: 'apartment', item }))
+  ;((services.data ?? []) as Service[]).forEach((item) => entries.push({ kind: 'service', item }))
+  ;((deals.data ?? []) as LocalDeal[]).forEach((item) => entries.push({ kind: 'deal', item }))
+  return entries.sort((a, b) => new Date(b.item.created_at).getTime() - new Date(a.item.created_at).getTime())
+}
+
+export async function fetchAdsAdmin(): Promise<Ad[]> {
+  const sb = getSupabase()
+  const { data, error } = await sb.from('ads').select('*').order('created_at', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as Ad[]
+}
+
+export interface AdInput {
+  title: string
+  description: string
+  image_url: string | null
+  ad_type: 'story' | 'feed'
+  target_tab: TabKey | 'all'
+  city: string
+  link_url: string | null
+  days: number
+}
+
+export async function createAd(input: AdInput, userId: string): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from('ads').insert({
+    title: input.title.trim(),
+    description: input.description.trim(),
+    image_url: input.image_url,
+    ad_type: input.ad_type,
+    target_tab: input.ad_type === 'feed' ? input.target_tab : 'all',
+    city: input.city,
+    link_url: input.link_url,
+    expires_at: input.days > 0 ? new Date(Date.now() + input.days * 86400000).toISOString() : null,
+    created_by: userId,
+  })
+  if (error) throw error
+}
+
+export async function deleteAd(id: string): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from('ads').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function toggleAd(id: string, active: boolean): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from('ads').update({ is_active: active }).eq('id', id)
+  if (error) throw error
+}
+
+export interface AdminStats {
+  apartments: number
+  services: number
+  deals: number
+  users: number
+  reviews: number
+  ads: number
+  ad_clicks: number
+  by_city: Array<{ city: string; count: number }>
+}
+
+export async function fetchAdminStats(): Promise<AdminStats> {
+  const sb = getSupabase()
+  const { data, error } = await sb.rpc('admin_stats')
+  if (error) throw error
+  return data as AdminStats
+}
+
+export async function fetchProfiles(): Promise<Profile[]> {
+  const sb = getSupabase()
+  const { data, error } = await sb
+    .from('profiles')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(300)
+  if (error) throw error
+  return (data ?? []) as Profile[]
+}
+
+export function categoryOptionsFor(kind: ListingKind): string[] {
+  const tab: TabKey =
+    kind === 'apartment' ? 'home' : kind === 'repair' ? 'masters' : kind === 'deal' ? 'deals' : 'services'
+  return categoriesForTab(tab).map((category) => category.value)
+}
