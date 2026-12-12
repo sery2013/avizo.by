@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, MessageSquare } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
-import { fetchMessages, markRead, type Message } from '../lib/messages'
-import { formatDate } from '../lib/utils'
+import { fetchMessages, fetchPresence, markRead, presenceLabel, type Message } from '../lib/messages'
+import { cn, formatDate } from '../lib/utils'
 
 const KIND_PATH: Record<string, string> = {
   apartment: 'apartment',
@@ -16,6 +16,7 @@ export function MessagesPage() {
   const { user, loading } = useAuth()
   const [items, setItems] = useState<Message[] | null>(null)
   const [tab, setTab] = useState<'inbox' | 'sent'>('inbox')
+  const [presence, setPresence] = useState<Record<string, string | null>>({})
 
   useEffect(() => {
     if (!user) {
@@ -34,6 +35,27 @@ export function MessagesPage() {
       active = false
     }
   }, [user])
+
+  const counterpartIds = (items || [])
+    .map((item) => (item.to_user === user?.id ? item.from_user : item.to_user))
+    .filter(Boolean)
+  const counterpartKey = counterpartIds.join(',')
+
+  useEffect(() => {
+    if (!user || !counterpartIds.length) return
+    let active = true
+    const load = () =>
+      fetchPresence(counterpartIds).then((map) => {
+        if (active) setPresence(map)
+      })
+    void load()
+    const timer = window.setInterval(load, 60_000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, counterpartKey])
 
   const visible = (items || []).filter((item) =>
     tab === 'inbox' ? item.to_user === user?.id : item.from_user === user?.id,
@@ -116,15 +138,38 @@ export function MessagesPage() {
             className="block rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5"
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-[13.5px] font-semibold text-slate-800">
+              <p className="flex min-w-0 items-center gap-1.5 truncate text-[13.5px] font-semibold text-slate-800">
                 {tab === 'inbox' ? item.from_name || 'Пользователь' : 'Вы'}
+                {tab === 'inbox' && (() => {
+                  const state = presenceLabel(presence[item.from_user])
+                  return (
+                    <span className="flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                      <span
+                        className={cn(
+                          'inline-block h-1.5 w-1.5 rounded-full',
+                          state.online ? 'bg-emerald-500' : 'bg-slate-300',
+                        )}
+                      />
+                      {state.text}
+                    </span>
+                  )
+                })()}
               </p>
               <span className="shrink-0 text-[11px] text-slate-400">{formatDate(item.created_at)}</span>
             </div>
             <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-slate-600">{item.body}</p>
-            <p className="mt-1.5 truncate text-[11.5px] text-slate-400">
-              {item.listing_title || 'Объявление'}
-              {item.from_contact ? ` · ${item.from_contact}` : ''}
+            <p className="mt-1.5 flex items-center gap-1.5 truncate text-[11.5px] text-slate-400">
+              <span className="truncate">{item.listing_title || 'Объявление'}</span>
+              {tab === 'sent' && (
+                <span
+                  className={cn(
+                    'shrink-0 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold',
+                    item.read_at ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500',
+                  )}
+                >
+                  {item.read_at ? 'Прочитано' : 'Не прочитано'}
+                </span>
+              )}
             </p>
           </Link>
         ))}

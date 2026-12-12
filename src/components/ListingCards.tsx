@@ -324,7 +324,7 @@ export function AdFeedCard({ ad }: { ad: Ad }) {
         )}
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2.5">
           <span className="chip bg-white/85 text-[10px] uppercase tracking-wide text-slate-500 backdrop-blur">
-            Реклама
+            {ad.link_url ? 'Партнёр' : 'Реклама'}
           </span>
           <span className="chip bg-slate-900/50 text-white backdrop-blur">
             <MapPin size={10} />
@@ -337,8 +337,9 @@ export function AdFeedCard({ ad }: { ad: Ad }) {
           <h3 className="truncate text-[14.5px] font-semibold text-slate-900">{ad.title}</h3>
           {ad.description && <p className="mt-0.5 line-clamp-2 text-[12.5px] text-slate-500">{ad.description}</p>}
         </div>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-50 text-amber-600">
-          <ExternalLink size={16} />
+        <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1.5 text-[11.5px] font-semibold text-amber-700">
+          {ad.link_url ? 'Купить' : 'Открыть'}
+          <ExternalLink size={13} />
         </span>
       </div>
     </article>

@@ -197,6 +197,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session],
   )
 
+  useEffect(() => {
+    const userId = session?.user?.id
+    if (!userId) return
+    const sb = getSupabase()
+    const touch = () => {
+      if (document.visibilityState === 'hidden') return
+      void sb.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', userId)
+    }
+    touch()
+    const timer = window.setInterval(touch, 120_000)
+    document.addEventListener('visibilitychange', touch)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', touch)
+    }
+  }, [session])
+
   const isAdmin = useMemo(() => {
     const email = (profile?.email || session?.user?.email || '').toLowerCase()
     return Boolean(profile?.is_admin) || (Boolean(ADMIN_EMAIL) && email === ADMIN_EMAIL)

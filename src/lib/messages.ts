@@ -61,3 +61,30 @@ export async function markRead(ids: string[]): Promise<void> {
     .update({ read_at: new Date().toISOString() })
     .in('id', ids)
 }
+
+export async function fetchPresence(ids: string[]): Promise<Record<string, string | null>> {
+  const unique = Array.from(new Set(ids.filter(Boolean)))
+  if (!unique.length) return {}
+  const client = getSupabase()
+  const { data, error } = await client.rpc('get_presence', { ids: unique })
+  if (error || !data) return {}
+  const map: Record<string, string | null> = {}
+  for (const row of data as Array<{ id: string; last_seen_at: string | null }>) {
+    map[row.id] = row.last_seen_at
+  }
+  return map
+}
+
+export function presenceLabel(lastSeen: string | null | undefined): { online: boolean; text: string } {
+  if (!lastSeen) return { online: false, text: 'был(а) давно' }
+  const diff = Date.now() - new Date(lastSeen).getTime()
+  const minutes = Math.floor(diff / 60000)
+  if (minutes < 5) return { online: true, text: 'в сети' }
+  if (minutes < 60) return { online: false, text: `был(а) ${minutes} мин назад` }
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return { online: false, text: `был(а) ${hours} ч назад` }
+  const days = Math.floor(hours / 24)
+  if (days === 1) return { online: false, text: 'был(а) вчера' }
+  if (days < 30) return { online: false, text: `был(а) ${days} дн назад` }
+  return { online: false, text: 'был(а) давно' }
+}
