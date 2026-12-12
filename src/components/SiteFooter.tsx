@@ -41,7 +41,7 @@ export function SiteFooter() {
   ].filter(Boolean) as { icon: typeof Phone; label: string; href: string | null }[]
 
   return (
-    <footer className="mt-10 border-t border-slate-200/80 bg-white/70 px-4 py-8 lg:px-6">
+    <footer className="mt-10 border-t border-slate-200/80 bg-white/70 px-4 pb-28 pt-8 lg:px-6 lg:pb-8">
       <div
         className={
           contacts.length

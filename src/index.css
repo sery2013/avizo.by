@@ -36,6 +36,15 @@
     @apply outline-none;
   }
 
+  /* iOS Safari zoom-on-focus would otherwise scale the page when a 14px input is tapped */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
   /* Hide scrollbars on horizontal rails while keeping scroll behaviour */
   .no-scrollbar {
     scrollbar-width: none;

@@ -91,7 +91,7 @@ export function HomePage() {
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Что ищете? Например, «2-комнатная» или «сантехник»"
+                placeholder="Квартира, мастер, услуга…"
                 className="w-full rounded-xl border-0 bg-white py-3 pl-10 pr-3.5 text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-white/60"
               />
             </label>

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { Sheet } from './ui/Sheet'
 import { useAuth } from '../hooks/useAuth'
+import { promoteListing } from '../lib/queries'
 import { sendMessage } from '../lib/messages'
 import { RatingStars } from './ui/RatingStars'
 import { ReviewsSection } from './ReviewsSection'
@@ -74,11 +75,23 @@ export function DetailContent({
   const vip = isPromoted(item)
   const photos = item.photos?.length ? item.photos : []
   const saved = isSaved(type, item.id)
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const [messageOpen, setMessageOpen] = useState(false)
   const [messageText, setMessageText] = useState('')
   const [messageState, setMessageState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const canMessage = Boolean(item.owner_id) && !item.source && item.owner_id !== user?.id
+  const [promoted, setPromoted] = useState(vip)
+  const [promoteBusy, setPromoteBusy] = useState(false)
+
+  const applyPromotion = async (days: number) => {
+    setPromoteBusy(true)
+    try {
+      await promoteListing(type, item.id, days)
+      setPromoted(days > 0)
+    } finally {
+      setPromoteBusy(false)
+    }
+  }
 
   const submitMessage = async () => {
     if (!messageText.trim()) return
@@ -270,6 +283,45 @@ export function DetailContent({
             </p>
           )}
         </section>
+
+        {isAdmin && (
+          <section className="mt-5 rounded-2xl bg-amber-50/70 p-3 ring-1 ring-amber-200">
+            <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-amber-800">
+              <Sparkles size={13} />
+              Админ: закрепление в топе
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <select
+                disabled={promoteBusy}
+                defaultValue=""
+                onChange={(event) => {
+                  const days = Number(event.target.value)
+                  event.target.value = ''
+                  if (days) void applyPromotion(days)
+                }}
+                className="rounded-lg bg-white px-2.5 py-2 text-[12.5px] font-semibold text-slate-700 ring-1 ring-amber-200"
+              >
+                <option value="">Закрепить на…</option>
+                {[7, 14, 30, 60, 90, 180, 365].map((days) => (
+                  <option key={days} value={days}>
+                    {days === 365 ? '1 год' : `${days} дней`}
+                  </option>
+                ))}
+              </select>
+              {promoted && (
+                <button
+                  type="button"
+                  disabled={promoteBusy}
+                  onClick={() => void applyPromotion(0)}
+                  className="rounded-lg bg-white px-2.5 py-2 text-[12.5px] font-semibold text-slate-600 ring-1 ring-slate-200"
+                >
+                  Снять закреп
+                </button>
+              )}
+              {promoted && <span className="text-[11.5px] text-amber-700">сейчас в топе</span>}
+            </div>
+          </section>
+        )}
 
         {canMessage && (
           <div className="mt-2.5">

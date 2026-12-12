@@ -316,7 +316,7 @@ export function FeedPage({ tab }: { tab: TabKey }) {
           />
         ) : (
           <div>
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4">
               {rows.map((row, index) =>
                 row.kind === 'ad' ? (
                   <AdFeedCard key={`ad-${row.item.id}-${index}`} ad={row.item} />

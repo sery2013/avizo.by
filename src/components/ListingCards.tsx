@@ -112,14 +112,9 @@ export function ApartmentCard({ entry, onOpen }: CardProps) {
         </div>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/25 to-transparent px-3 pb-2.5 pt-10">
-          <div className="flex items-end justify-between gap-2">
-            <span className="text-[20px] font-extrabold leading-none tracking-tight text-white drop-shadow">
-              {formatPrice(item.price, unitLabel(item.price_unit))}
-            </span>
-            <span className="chip bg-white/15 text-[10px] text-white backdrop-blur-sm">
-              {timeAgo(item.created_at)}
-            </span>
-          </div>
+          <span className="block truncate text-[19px] font-extrabold leading-none tracking-tight text-white drop-shadow min-[420px]:text-[20px]">
+            {formatPrice(item.price, unitLabel(item.price_unit))}
+          </span>
         </div>
       </div>
 
@@ -152,6 +147,7 @@ export function ApartmentCard({ entry, onOpen }: CardProps) {
           <span className="truncate">
             {[item.district, item.city].filter(Boolean).join(', ')}
           </span>
+          <span className="shrink-0 text-slate-400">· {timeAgo(item.created_at)}</span>
         </div>
       </div>
     </article>

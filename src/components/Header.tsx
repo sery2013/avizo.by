@@ -27,7 +27,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
           <div className="truncate text-[16px] font-extrabold leading-none tracking-tight text-slate-900">
             CityPulse <span className="text-brand-600">BY</span>
           </div>
-          <div className="mt-1 truncate text-[10.5px] font-medium uppercase tracking-[0.14em] text-slate-400">
+          <div className="mt-1 hidden truncate text-[10.5px] font-medium uppercase tracking-[0.14em] text-slate-400 min-[400px]:block">
             городской сервис
           </div>
         </div>
@@ -54,7 +54,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
       <button
         type="button"
         onClick={onOpenCity}
-        className="ml-auto flex max-w-[190px] shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-2 text-[12.5px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98]"
+        className="ml-auto flex max-w-[150px] shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-2 text-[12px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98] min-[400px]:max-w-[190px] min-[400px]:text-[12.5px]"
       >
         <MapPin size={14} className="shrink-0 text-brand-600" />
         <span className="whitespace-nowrap">{city}</span>
