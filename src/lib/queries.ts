@@ -14,6 +14,7 @@ import type {
   Report,
   ReportReason,
   ReportStatus,
+  AiSettings,
   Review,
   SiteSettings,
   Service,
@@ -808,5 +809,18 @@ export async function fetchReports(status: ReportStatus | 'all' = 'new'): Promis
 export async function updateReport(id: string, patch: { status?: ReportStatus; admin_note?: string }): Promise<void> {
   const sb = getSupabase()
   const { error } = await sb.from('reports').update(patch).eq('id', id)
+  if (error) throw error
+}
+
+export async function fetchAiSettings(): Promise<AiSettings | null> {
+  const sb = getSupabase()
+  const { data, error } = await sb.from('app_settings').select('*').eq('id', 1).maybeSingle()
+  if (error) throw error
+  return (data as AiSettings | null) ?? null
+}
+
+export async function saveAiSettings(patch: Partial<AiSettings>): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from('app_settings').update(patch).eq('id', 1)
   if (error) throw error
 }

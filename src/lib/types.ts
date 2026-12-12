@@ -37,6 +37,9 @@ export interface Apartment {
   promoted_until: string | null
   is_active: boolean
   views: number
+  source: string | null
+  source_id: string | null
+  source_url: string | null
   created_at: string
   updated_at: string
 }
@@ -64,6 +67,9 @@ export interface Service {
   is_promoted: boolean
   promoted_until: string | null
   is_active: boolean
+  source: string | null
+  source_id: string | null
+  source_url: string | null
   created_at: string
   updated_at: string
 }
@@ -90,6 +96,9 @@ export interface LocalDeal {
   is_promoted: boolean
   promoted_until: string | null
   is_active: boolean
+  source: string | null
+  source_id: string | null
+  source_url: string | null
   created_at: string
   updated_at: string
 }
@@ -111,6 +120,22 @@ export interface Ad {
   created_by: string | null
   created_at: string
 }
+
+export interface AiSettings {
+  openrouter_api_key: string
+  openrouter_model: string
+  vk_service_token: string
+  telegram_channels: string
+  updated_at: string
+}
+
+export const AI_MODELS = [
+  'deepseek/deepseek-chat',
+  'deepseek/deepseek-r1',
+  'google/gemini-2.5-flash',
+  'openai/gpt-4o-mini',
+  'qwen/qwen-2.5-72b-instruct',
+] as const
 
 export interface MasterWork {
   id: string

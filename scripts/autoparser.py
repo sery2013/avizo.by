@@ -1,0 +1,1210 @@
+#!/usr/bin/env python3
+"""CityPulse BY — autoparser of fresh listings from open Belarusian sources.
+
+Pipeline: collect (Onliner / Realt / Telegram / VK / Kufar) -> classify with an LLM
+through OpenRouter -> dedupe by (source, source_id) and phone -> upsert into Supabase
+-> drop stale imported rows.
+
+Run locally:
+    SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... python scripts/autoparser.py --dry-run --limit 5
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import os
+import re
+import sys
+import time
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from typing import Any, Iterable
+from urllib.parse import quote
+
+import requests
+
+SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
+SUPABASE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or ""
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+)
+FRESH_HOURS = 24
+APARTMENT_TTL_DAYS = 10
+SERVICE_TTL_DAYS = 30
+MAX_PHOTOS = 8
+PARSER_EMAIL = "parser@citypulse.by"
+
+DEFAULT_MODEL = "deepseek/deepseek-chat"
+MODELS = [
+    "deepseek/deepseek-chat",
+    "deepseek/deepseek-r1",
+    "google/gemini-2.5-flash",
+    "openai/gpt-4o-mini",
+    "qwen/qwen-2.5-72b-instruct",
+]
+
+REPAIR_CATEGORIES = [
+    "remont",
+    "santehnika",
+    "elektrika",
+    "stroyka",
+    "mebel",
+    "plitka",
+    "okna",
+    "kondicionery",
+]
+OTHER_CATEGORIES = ["auto", "beauty", "cargo", "tutors", "cleaning", "pets", "events", "other"]
+DEAL_CATEGORIES = ["food", "beauty", "fitness", "shops", "kids", "services"]
+
+COVERS = {
+    "apartment": "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&q=70",
+    "repair": "https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=1200&q=70",
+    "service": "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?w=1200&q=70",
+    "deal": "https://images.unsplash.com/photo-1607083206968-13611e3d76db?w=1200&q=70",
+}
+
+
+@dataclass(frozen=True)
+class City:
+    name: str
+    lat: float
+    lon: float
+    dlat: float = 0.10
+    dlon: float = 0.14
+
+
+CITIES: dict[str, City] = {
+    "Минск": City("Минск", 53.9006, 27.5590, 0.13, 0.19),
+    "Гродно": City("Гродно", 53.6667, 23.8333),
+    "Брест": City("Брест", 52.0976, 23.7341),
+    "Витебск": City("Витебск", 55.1904, 30.2049),
+    "Гомель": City("Гомель", 52.4345, 30.9754),
+    "Могилёв": City("Могилёв", 53.9007, 30.3319),
+    "Барановичи": City("Барановичи", 53.1327, 26.0139, 0.07, 0.10),
+    "Бобруйск": City("Бобруйск", 53.1384, 29.2214, 0.07, 0.10),
+    "Пинск": City("Пинск", 52.1116, 26.1039, 0.07, 0.10),
+    "Лида": City("Лида", 53.8833, 25.2997, 0.07, 0.10),
+    "Солигорск": City("Солигорск", 52.7898, 27.5358, 0.07, 0.10),
+    "Новополоцк": City("Новополоцк", 55.5318, 28.6572, 0.06, 0.09),
+    "Орша": City("Орша", 54.5081, 30.4175, 0.07, 0.10),
+    "Мозырь": City("Мозырь", 52.0495, 29.2456, 0.07, 0.10),
+}
+
+CITY_ALIASES = {
+    "минск": "Минск",
+    "minsk": "Минск",
+    "гродно": "Гродно",
+    "grodno": "Гродно",
+    "брест": "Брест",
+    "brest": "Брест",
+    "витебск": "Витебск",
+    "vitebsk": "Витебск",
+    "гомель": "Гомель",
+    "gomel": "Гомель",
+    "могилев": "Могилёв",
+    "могилёв": "Могилёв",
+    "mogilev": "Могилёв",
+    "барановичи": "Барановичи",
+    "baranovichi": "Барановичи",
+    "бобруйск": "Бобруйск",
+    "bobruisk": "Бобруйск",
+    "пинск": "Пинск",
+    "pinsk": "Пинск",
+    "лида": "Лида",
+    "lida": "Лида",
+    "солигорск": "Солигорск",
+    "soligorsk": "Солигорск",
+    "новополоцк": "Новополоцк",
+    "novopolotsk": "Новополоцк",
+    "орша": "Орша",
+    "orsha": "Орша",
+    "мозырь": "Мозырь",
+    "mozyr": "Мозырь",
+}
+
+REALTOR_MARKERS = (
+    "агентств",
+    "риэлтор",
+    "риелтор",
+    "комисси",
+    "унп",
+    "лицензи",
+    "ооо",
+    "чтуп",
+    "подбор ",
+    "база квартир",
+    "много вариантов",
+)
+DAILY_RENT_MARKERS = ("посуточно", "на сутки", "на ночь", "почасово", "на часы")
+
+PHONE_RE = re.compile(r"(?:\+?375|80)\s*[\(\- ]?\s*(?:17|25|29|33|44)\s*[\)\- ]?\s*\d{3}[\- ]?\d{2}[\- ]?\d{2}")
+TELEGRAM_RE = re.compile(r"(?:https?://)?t(?:elegram)?\.me/([A-Za-z0-9_]{4,32})|@([A-Za-z0-9_]{4,32})")
+VIBER_RE = re.compile(r"viber\.(?:me|com)[/:\s]+([+\d][\d\s\-()]{6,})", re.I)
+PRICE_RE = re.compile(r"(\d[\d\s]{1,6})\s*(?:byn|руб|р\.|br|byr)", re.I)
+ROOMS_RE = re.compile(r"(\d)\s*[- ]?\s*комн", re.I)
+AREA_RE = re.compile(r"(\d{2,3}(?:[.,]\d)?)\s*(?:м2|м²|кв\.?\s?м)", re.I)
+
+
+def log(message: str) -> None:
+    stamp = datetime.now(timezone.utc).strftime("%H:%M:%S")
+    print(f"[{stamp}] {message}", flush=True)
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def parse_dt(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    text = value.strip().replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def is_fresh(value: str | None, hours: int = FRESH_HOURS) -> bool:
+    parsed = parse_dt(value)
+    if parsed is None:
+        return False
+    return now_utc() - parsed <= timedelta(hours=hours)
+
+
+def norm_phone(value: str | None) -> str | None:
+    if not value:
+        return None
+    digits = re.sub(r"\D", "", value)
+    if len(digits) == 12 and digits.startswith("375"):
+        return "+" + digits
+    if len(digits) == 11 and digits.startswith("80"):
+        return "+375" + digits[2:]
+    if len(digits) == 10 and digits.startswith("0"):
+        return "+375" + digits[1:]
+    if len(digits) == 9 and digits[0] in "123456789":
+        return "+375" + digits
+    return None
+
+
+def find_phone(text: str) -> str | None:
+    match = PHONE_RE.search(text or "")
+    return norm_phone(match.group(0)) if match else None
+
+
+def find_telegram(text: str) -> str | None:
+    for match in TELEGRAM_RE.finditer(text or ""):
+        handle = match.group(1) or match.group(2)
+        if handle and handle.lower() not in {"joinchat", "share", "iv"}:
+            return handle
+    return None
+
+
+def clean_text(value: str) -> str:
+    text = re.sub(r"<br\s*/?>", "\n", value or "", flags=re.I)
+    text = re.sub(r"</p>", "\n\n", text, flags=re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = html.unescape(text)
+    text = re.sub(r"[ \t\u00a0]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def clamp(value: str, low: int, high: int) -> str:
+    text = (value or "").strip()
+    if len(text) > high:
+        text = text[: high - 1].rstrip() + "…"
+    return text
+
+
+def to_float(value: Any) -> float | None:
+    if value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    text = str(value).replace(",", ".").replace(" ", "").strip()
+    match = re.search(r"\d+(?:\.\d+)?", text)
+    return float(match.group(0)) if match else None
+
+
+def to_int(value: Any) -> int | None:
+    number = to_float(value)
+    return int(round(number)) if number is not None else None
+
+
+def resolve_city(value: str | None) -> str | None:
+    if not value:
+        return None
+    low = value.strip().lower()
+    if low in CITY_ALIASES:
+        return CITY_ALIASES[low]
+    for alias, city in CITY_ALIASES.items():
+        if alias in low:
+            return city
+    return None
+
+
+def city_from_text(text: str) -> str | None:
+    low = (text or "").lower()
+    for alias, city in CITY_ALIASES.items():
+        if re.search(rf"\b{re.escape(alias)}\b", low):
+            return city
+    return None
+
+
+@dataclass
+class RawItem:
+    source: str
+    source_id: str
+    source_url: str
+    city_hint: str | None
+    text: str
+    photos: list[str] = field(default_factory=list)
+    phone: str | None = None
+    posted_at: str | None = None
+    contact_name: str | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def as_prompt(self) -> dict[str, Any]:
+        return {
+            "source": self.source,
+            "source_url": self.source_url,
+            "city_hint": self.city_hint,
+            "posted_at": self.posted_at,
+            "phone_hint": self.phone,
+            "contact_name": self.contact_name,
+            "photos_count": len(self.photos),
+            "text": clamp(self.text, 0, 3500),
+            "structured": self.extra,
+        }
+
+
+class Supabase:
+    def __init__(self, url: str, key: str) -> None:
+        if not url or not key:
+            raise SystemExit("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required")
+        self.url = url
+        self.session = requests.Session()
+        self.session.headers.update(
+            {
+                "apikey": key,
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+            }
+        )
+
+    def get(self, table: str, params: dict[str, str]) -> list[dict[str, Any]]:
+        response = self.session.get(f"{self.url}/rest/v1/{table}", params=params, timeout=30)
+        if response.status_code >= 400:
+            raise RuntimeError(f"GET {table} {response.status_code}: {response.text[:200]}")
+        return response.json()
+
+    def insert(self, table: str, payload: dict[str, Any]) -> dict[str, Any] | None:
+        response = self.session.post(
+            f"{self.url}/rest/v1/{table}",
+            data=json.dumps(payload),
+            headers={"Prefer": "return=representation"},
+            timeout=30,
+        )
+        if response.status_code >= 400:
+            log(f"  ! insert {table} failed {response.status_code}: {response.text[:180]}")
+            return None
+        rows = response.json()
+        return rows[0] if rows else None
+
+    def patch(self, table: str, params: dict[str, str], payload: dict[str, Any]) -> None:
+        response = self.session.patch(
+            f"{self.url}/rest/v1/{table}",
+            params=params,
+            data=json.dumps(payload),
+            headers={"Prefer": "return=minimal"},
+            timeout=30,
+        )
+        if response.status_code >= 400:
+            log(f"  ! patch {table} failed {response.status_code}: {response.text[:180]}")
+
+    def delete(self, table: str, params: dict[str, str]) -> int:
+        response = self.session.delete(f"{self.url}/rest/v1/{table}", params=params, timeout=30)
+        if response.status_code >= 400:
+            log(f"  ! delete {table} failed {response.status_code}: {response.text[:180]}")
+            return 0
+        return len(response.json() or [])
+
+
+@dataclass
+class Settings:
+    openrouter_api_key: str = ""
+    openrouter_model: str = DEFAULT_MODEL
+    vk_service_token: str = ""
+    telegram_channels: list[str] = field(default_factory=list)
+
+
+def load_settings(sb: Supabase) -> Settings:
+    settings = Settings(
+        openrouter_api_key=os.environ.get("OPENROUTER_API_KEY", ""),
+        openrouter_model=os.environ.get("OPENROUTER_MODEL", DEFAULT_MODEL),
+        vk_service_token=os.environ.get("VK_SERVICE_TOKEN", ""),
+    )
+    try:
+        rows = sb.get("app_settings", {"select": "*", "id": "eq.1", "limit": "1"})
+    except Exception as error:  # noqa: BLE001
+        log(f"settings: cannot read app_settings ({error}); using environment")
+        rows = []
+    if rows:
+        row = rows[0]
+        settings.openrouter_api_key = (row.get("openrouter_api_key") or "").strip() or settings.openrouter_api_key
+        settings.openrouter_model = (row.get("openrouter_model") or "").strip() or settings.openrouter_model
+        settings.vk_service_token = (row.get("vk_service_token") or "").strip() or settings.vk_service_token
+        channels = (row.get("telegram_channels") or "").strip()
+        if channels:
+            settings.telegram_channels = [c.strip().lstrip("@") for c in channels.split(",") if c.strip()]
+    if settings.openrouter_model not in MODELS:
+        log(f"settings: unknown model '{settings.openrouter_model}', falling back to {DEFAULT_MODEL}")
+        settings.openrouter_model = DEFAULT_MODEL
+    log(
+        "settings: model=%s openrouter_key=%s vk_token=%s channels=%d"
+        % (
+            settings.openrouter_model,
+            "yes" if settings.openrouter_api_key else "no",
+            "yes" if settings.vk_service_token else "no",
+            len(settings.telegram_channels),
+        )
+    )
+    return settings
+
+
+def http_get(session: requests.Session, url: str, **kwargs: Any) -> requests.Response | None:
+    try:
+        response = session.get(url, timeout=kwargs.pop("timeout", 25), **kwargs)
+    except requests.RequestException as error:
+        log(f"  ! request failed {url}: {error}")
+        return None
+    if response.status_code >= 400:
+        log(f"  ! {response.status_code} {url}")
+        return None
+    return response
+
+
+# --------------------------------------------------------------------------- Onliner
+
+
+def collect_onliner(session: requests.Session, city: City, per_city: int) -> list[RawItem]:
+    params = {
+        "bounds[lb][lat]": f"{city.lat - city.dlat:.4f}",
+        "bounds[lb][long]": f"{city.lon - city.dlon:.4f}",
+        "bounds[rt][lat]": f"{city.lat + city.dlat:.4f}",
+        "bounds[rt][long]": f"{city.lon + city.dlon:.4f}",
+        "only_owner": "true",
+        "page": "1",
+    }
+    response = http_get(session, "https://ak.api.onliner.by/search/apartments", params=params)
+    if response is None:
+        return []
+    try:
+        apartments = response.json().get("apartments") or []
+    except ValueError:
+        log("  ! onliner: unexpected payload")
+        return []
+
+    items: list[RawItem] = []
+    for flat in apartments:
+        if len(items) >= per_city:
+            break
+        stamp = flat.get("last_time_up") or flat.get("created_at")
+        if not is_fresh(stamp):
+            continue
+        detail = enrich_onliner(session, flat)
+        rooms_raw = str(flat.get("rent_type") or "")
+        rooms = None
+        if match := re.match(r"(\d)\+?_rooms?", rooms_raw):
+            rooms = int(match.group(1))
+        elif rooms_raw.startswith("room"):
+            rooms = 1
+        price = to_float((flat.get("price") or {}).get("converted", {}).get("BYN", {}).get("amount"))
+        address = (flat.get("location") or {}).get("user_address") or (flat.get("location") or {}).get("address")
+        text_parts = [
+            f"Аренда квартиры, {city.name}",
+            f"Адрес: {address}" if address else "",
+            f"Комнат: {rooms}" if rooms else "",
+            f"Цена: {price:.0f} BYN/мес" if price else "",
+            detail.get("description") or "",
+            detail.get("amenities") or "",
+        ]
+        items.append(
+            RawItem(
+                source="onliner",
+                source_id=str(flat.get("id")),
+                source_url=flat.get("url") or f"https://r.onliner.by/ak/apartments/{flat.get('id')}",
+                city_hint=city.name,
+                text="\n".join(part for part in text_parts if part),
+                photos=detail.get("photos") or [],
+                phone=detail.get("phone"),
+                posted_at=stamp,
+                contact_name=detail.get("contact_name"),
+                extra={
+                    "type": "apartment",
+                    "rooms": rooms,
+                    "price": price,
+                    "price_unit": "month",
+                    "address": address,
+                    "owner": bool((flat.get("contact") or {}).get("owner")),
+                },
+            )
+        )
+        time.sleep(0.4)
+    log(f"  onliner {city.name}: {len(items)} fresh")
+    return items
+
+
+def enrich_onliner(session: requests.Session, flat: dict[str, Any]) -> dict[str, Any]:
+    url = flat.get("url") or f"https://r.onliner.by/ak/apartments/{flat.get('id')}"
+    response = http_get(session, url)
+    if response is None:
+        photo = flat.get("photo")
+        return {"photos": [photo] if photo else [], "phone": None}
+    page = response.text
+    phone = None
+    if match := re.search(r'href="tel:([^"]+)"', page):
+        phone = norm_phone(match.group(1))
+    photos: list[str] = []
+    for match in re.finditer(r"background-image:\s*url\((https://imgproxy\.onliner\.by/[^)\"']+)\)", page):
+        candidate = match.group(1)
+        if candidate not in photos:
+            photos.append(candidate)
+    if not photos and flat.get("photo"):
+        photos = [flat["photo"]]
+    amenities = ""
+    block = page.find('class="apartment-info"')
+    if block > 0:
+        chunk = page[block : block + 6000]
+        amenities = clean_text(chunk.split("Советы по безопасности")[0])[:600]
+    description = ""
+    if match := re.search(r'<meta name="description" content="([^"]+)"', page):
+        description = html.unescape(match.group(1))
+    return {
+        "photos": photos[:MAX_PHOTOS],
+        "phone": phone,
+        "amenities": amenities,
+        "description": description,
+    }
+
+
+# ----------------------------------------------------------------------------- Realt
+
+
+def collect_realt(session: requests.Session, pages: int = 3) -> list[RawItem]:
+    items: list[RawItem] = []
+    for page in range(1, pages + 1):
+        url = f"https://realt.by/rent-flat-for-long/?searchType=owner&page={page}"
+        response = http_get(session, url)
+        if response is None:
+            break
+        payload = extract_next_data(response.text)
+        if not payload:
+            log("  ! realt: no NEXT_DATA")
+            break
+        objects = (payload.get("props", {}).get("pageProps", {}) or {}).get("objects") or []
+        if not objects:
+            break
+        for obj in objects:
+            city = resolve_city(obj.get("townName"))
+            if city is None:
+                continue
+            stamp = obj.get("updatedAt") or obj.get("createdAt")
+            if not is_fresh(stamp):
+                continue
+            if obj.get("agencyName") or obj.get("companyName"):
+                continue
+            phones = [norm_phone(p) for p in (obj.get("contactPhones") or [])]
+            phone = next((p for p in phones if p), None)
+            price = None
+            rates = obj.get("priceRates") or {}
+            if isinstance(rates, dict) and rates.get("933"):
+                price = to_float(rates["933"])
+            if price is None:
+                price = to_float(obj.get("price"))
+            description = clean_text(obj.get("description") or obj.get("headline") or "")
+            address = " ".join(
+                str(part)
+                for part in [obj.get("streetName"), obj.get("houseNumber")]
+                if part
+            )
+            text = "\n".join(
+                part
+                for part in [
+                    f"Аренда квартиры, {city}",
+                    f"Заголовок: {obj.get('title')}" if obj.get("title") else "",
+                    f"Адрес: {address}" if address else "",
+                    f"Комнат: {obj.get('rooms')}" if obj.get("rooms") is not None else "",
+                    f"Площадь: {obj.get('areaTotal')} м²" if obj.get("areaTotal") else "",
+                    f"Этаж: {obj.get('storey')}/{obj.get('storeys')}" if obj.get("storey") else "",
+                    f"Цена: {price:.0f} BYN/мес" if price else "",
+                    description,
+                ]
+                if part
+            )
+            code = obj.get("code") or obj.get("uuid")
+            items.append(
+                RawItem(
+                    source="realt",
+                    source_id=f"realt-{code}",
+                    source_url=f"https://realt.by/rent-flat-for-long/object/{obj.get('code')}/"
+                    if obj.get("code")
+                    else url,
+                    city_hint=city,
+                    text=text,
+                    photos=[img for img in (obj.get("images") or [])][:MAX_PHOTOS],
+                    phone=phone,
+                    posted_at=stamp,
+                    contact_name=obj.get("contactName"),
+                    extra={
+                        "type": "apartment",
+                        "rooms": obj.get("rooms"),
+                        "area": to_float(obj.get("areaTotal")),
+                        "floor": obj.get("storey"),
+                        "total_floors": obj.get("storeys"),
+                        "price": price,
+                        "price_unit": "month",
+                        "address": address,
+                    },
+                )
+            )
+        time.sleep(0.5)
+    log(f"  realt: {len(items)} fresh")
+    return items
+
+
+def extract_next_data(page: str) -> dict[str, Any] | None:
+    match = re.search(
+        r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', page, re.S
+    )
+    if not match:
+        return None
+    try:
+        return json.loads(match.group(1))
+    except ValueError:
+        return None
+
+
+# -------------------------------------------------------------------------- Telegram
+
+
+def collect_telegram(session: requests.Session, channels: Iterable[str], per_channel: int = 12) -> list[RawItem]:
+    items: list[RawItem] = []
+    for channel in channels:
+        response = http_get(session, f"https://t.me/s/{channel}")
+        if response is None:
+            continue
+        found = 0
+        for block in re.split(r'<div class="tgme_widget_message_wrap', response.text)[1:]:
+            post = re.search(r'data-post="([^"]+)"', block)
+            if not post:
+                continue
+            stamp_match = re.search(r'<time datetime="([^"]+)"', block)
+            if not is_fresh(stamp_match.group(1) if stamp_match else None):
+                continue
+            text_match = re.search(
+                r'<div class="tgme_widget_message_text[^"]*"[^>]*>(.*?)</div>', block, re.S
+            )
+            text = clean_text(text_match.group(1)) if text_match else ""
+            if len(text) < 30:
+                continue
+            photos = []
+            for match in re.finditer(r"background-image:\s*url\('([^']+)'\)", block):
+                if match.group(1) not in photos:
+                    photos.append(match.group(1))
+            handle, message_id = post.group(1).split("/", 1)
+            city = city_from_text(text) or city_from_channel(handle)
+            items.append(
+                RawItem(
+                    source="telegram",
+                    source_id=f"tg-{handle}-{message_id}",
+                    source_url=f"https://t.me/{handle}/{message_id}",
+                    city_hint=city,
+                    text=text,
+                    photos=photos[:MAX_PHOTOS],
+                    phone=find_phone(text),
+                    posted_at=stamp_match.group(1) if stamp_match else None,
+                )
+            )
+            found += 1
+            if found >= per_channel:
+                break
+        log(f"  telegram @{channel}: {found}")
+        time.sleep(0.3)
+    return items
+
+
+def city_from_channel(handle: str) -> str | None:
+    low = handle.lower().replace("_", " ").replace("-", " ")
+    for alias, city in CITY_ALIASES.items():
+        if alias in low:
+            return city
+    return None
+
+
+# ------------------------------------------------------------------------------- VK
+
+
+def vk_call(session: requests.Session, method: str, token: str, **params: Any) -> dict[str, Any] | None:
+    payload = {"access_token": token, "v": "5.199", **params}
+    response = http_get(session, f"https://api.vk.com/method/{method}", params=payload)
+    if response is None:
+        return None
+    try:
+        data = response.json()
+    except ValueError:
+        return None
+    if "error" in data:
+        log(f"  ! vk {method}: {data['error'].get('error_msg')}")
+        return None
+    return data.get("response")
+
+
+def collect_vk(session: requests.Session, token: str, per_city: int = 6) -> list[RawItem]:
+    if not token:
+        log("  vk: skipped (no vk_service_token)")
+        return []
+    items: list[RawItem] = []
+    queries = ["Подслушано {city}", "Услуги {city}", "Аренда {city}", "Барахолка {city}"]
+    for city_name in CITIES:
+        city = CITIES[city_name]
+        city_id = None
+        cities = vk_call(session, "database.getCities", token, country_id=1, q=city_name, count=1)
+        if isinstance(cities, dict) and cities.get("items"):
+            city_id = cities["items"][0].get("id")
+        groups: list[dict[str, Any]] = []
+        for template in queries:
+            params: dict[str, Any] = {"q": template.format(city=city_name), "type": "group", "count": 5}
+            if city_id:
+                params["city_id"] = city_id
+            found = vk_call(session, "groups.search", token, **params)
+            if isinstance(found, dict):
+                groups.extend(found.get("items") or [])
+        seen: set[int] = set()
+        taken = 0
+        for group in groups:
+            gid = group.get("id")
+            if not gid or gid in seen:
+                continue
+            seen.add(gid)
+            wall = vk_call(session, "wall.get", token, owner_id=f"-{gid}", count=30, filter="all")
+            if not isinstance(wall, dict):
+                continue
+            for post in wall.get("items") or []:
+                if taken >= per_city:
+                    break
+                if not is_fresh(datetime.fromtimestamp(post.get("date", 0), tz=timezone.utc).isoformat()):
+                    continue
+                text = clean_text(post.get("text") or "")
+                if len(text) < 40:
+                    continue
+                photos = []
+                for attachment in post.get("attachments") or []:
+                    if attachment.get("type") != "photo":
+                        continue
+                    sizes = (attachment.get("photo") or {}).get("sizes") or []
+                    if sizes:
+                        best = max(sizes, key=lambda size: size.get("width", 0) * size.get("height", 0))
+                        photos.append(best.get("url"))
+                items.append(
+                    RawItem(
+                        source="vk",
+                        source_id=f"vk-{gid}-{post.get('id')}",
+                        source_url=f"https://vk.com/wall-{gid}_{post.get('id')}",
+                        city_hint=city_name,
+                        text=text,
+                        photos=[p for p in photos if p][:MAX_PHOTOS],
+                        phone=find_phone(text),
+                        posted_at=datetime.fromtimestamp(
+                            post.get("date", 0), tz=timezone.utc
+                        ).isoformat(),
+                        contact_name=group.get("name"),
+                    )
+                )
+                taken += 1
+            time.sleep(0.34)
+            if taken >= per_city:
+                break
+    log(f"  vk: {len(items)} fresh")
+    return items
+
+
+# ----------------------------------------------------------------------------- Kufar
+
+
+def collect_kufar(session: requests.Session, limit: int = 30) -> list[RawItem]:
+    url = "https://api.kufar.by/search-api/v2/search/rendered-paginated"
+    params = {"cat": "1010", "size": limit, "lang": "ru", "sort": "lst.d"}
+    response = http_get(session, url, params=params, headers={"Referer": "https://www.kufar.by/"})
+    if response is None:
+        log("  kufar: unavailable (anti-bot), skipped")
+        return []
+    try:
+        ads = response.json().get("ads") or []
+    except ValueError:
+        return []
+    items: list[RawItem] = []
+    for ad in ads:
+        stamp = ad.get("list_time")
+        if not is_fresh(datetime.fromtimestamp(stamp / 1000, tz=timezone.utc).isoformat() if stamp else None):
+            continue
+        city = resolve_city((ad.get("ad_parameters") or {}).get("city") if isinstance(ad.get("ad_parameters"), dict) else None)
+        text = clean_text(ad.get("subject") or "")
+        if city:
+            text = f"{text}\nГород: {city}"
+        items.append(
+            RawItem(
+                source="kufar",
+                source_id=f"kufar-{ad.get('ad_id')}",
+                source_url=ad.get("ad_link") or "https://www.kufar.by",
+                city_hint=city,
+                text=text,
+                photos=[ad.get("image")] if ad.get("image") else [],
+                phone=None,
+                posted_at=datetime.fromtimestamp(stamp / 1000, tz=timezone.utc).isoformat() if stamp else None,
+            )
+        )
+    log(f"  kufar: {len(items)} fresh")
+    return items
+
+
+# ----------------------------------------------------------------------------- LLM
+
+
+SYSTEM_PROMPT = """Ты — редактор-классификатор объявлений для сервиса CityPulse BY (Беларусь).
+На вход приходит сырой пост или карточка объявления. Верни ТОЛЬКО JSON без пояснений.
+
+Задача: отбросить мусор и вернуть чистые данные для публикации.
+
+ОТКЛОНЯЙ (keep=false, reason):
+- риелторов и агентства: слова «агентство», «риэлтор», «комиссия», «УНП», «лицензия», «ООО», «подбор квартир», «база квартир», несколько вариантов в одном посте;
+- посуточную аренду: «посуточно», «на сутки», «на ночь», «почасово»;
+- спам, рекламу каналов, розыгрыши, вакансии, объявления без контактов;
+- объявления не про Беларусь или не про один из городов: Минск, Гродно, Брест, Витебск, Гомель, Могилёв, Барановичи, Бобруйск, Пинск, Лида, Солигорск, Новополоцк, Орша, Мозырь.
+
+ТИП (type):
+- apartment — долгосрочная аренда квартиры от собственника;
+- repair — мастер ремонта/стройки/сантехник/электрик/плиточник/мебельщик;
+- service — прочие услуги: авто, красота, грузоперевозки, уборка, репетиторы, праздники, питомцы;
+- deal — акция или скидка заведения города.
+
+ПОЛЯ:
+title — 20–90 символов, по-русски, без КАПСА и эмодзи, без слов «срочно», «торг»;
+description — 1–3 предложения по существу (что предлагается, условия, район), без ссылок на другие сайты и без телефона внутри текста;
+city — строго одно из названий городов выше;
+district — район города или null;
+address — улица и дом, если есть, иначе null;
+rooms — число комнат (0 для студии), только для квартир;
+area — площадь м² числом, только для квартир;
+floor, total_floors — этаж и этажность, только для квартир;
+price — число в BYN (для квартир — за месяц, для услуг — за час/работу/выезд, для акции — null);
+price_unit — month | hour | m2 | job | visit | day;
+category — для repair одно из: remont, santehnika, elektrika, stroyka, mebel, plitka, okna, kondicionery;
+           для service одно из: auto, beauty, cargo, tutors, cleaning, pets, events, other;
+           для deal одно из: food, beauty, fitness, shops, kids, services;
+experience_years — опыт мастера числом или null;
+place_name — название заведения для акции или null;
+discount — текст скидки («-20%», «2 по цене 1») или null;
+contact_name — имя человека, если указано;
+contact_phone — телефон в формате +375XXXXXXXXX, только из текста;
+contact_telegram — ник без @, только из текста;
+contact_viber — телефон для Viber или null.
+
+Формат ответа:
+{"keep": true, "type": "apartment", "title": "...", "description": "...", "city": "Минск",
+ "district": null, "address": null, "rooms": 2, "area": 54.5, "floor": 5, "total_floors": 9,
+ "price": 450, "price_unit": "month", "category": null, "experience_years": null,
+ "place_name": null, "discount": null, "contact_name": null, "contact_phone": null,
+ "contact_telegram": null, "contact_viber": null}
+
+Если keep=false: {"keep": false, "reason": "кратко почему"}."""
+
+
+def llm_classify(item: RawItem, settings: Settings, session: requests.Session) -> dict[str, Any] | None:
+    if not settings.openrouter_api_key:
+        return heuristic_classify(item)
+    body = {
+        "model": settings.openrouter_model,
+        "temperature": 0.1,
+        "max_tokens": 900,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": "Дата сегодня: "
+                + now_utc().strftime("%Y-%m-%d")
+                + "\nОбъявление:\n"
+                + json.dumps(item.as_prompt(), ensure_ascii=False),
+            },
+        ],
+    }
+    for attempt in range(2):
+        try:
+            response = session.post(
+                OPENROUTER_URL,
+                data=json.dumps(body),
+                headers={
+                    "Authorization": f"Bearer {settings.openrouter_api_key}",
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": "https://sery2013.github.io/citypulse-by/",
+                    "X-Title": "CityPulse BY parser",
+                },
+                timeout=90,
+            )
+        except requests.RequestException as error:
+            log(f"  ! llm request failed: {error}")
+            time.sleep(3)
+            continue
+        if response.status_code == 429:
+            log("  ! llm rate limited, waiting 20s")
+            time.sleep(20)
+            continue
+        if response.status_code >= 400:
+            log(f"  ! llm {response.status_code}: {response.text[:200]}")
+            if response.status_code in (401, 402, 403):
+                return heuristic_classify(item)
+            time.sleep(2)
+            continue
+        try:
+            content = response.json()["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, ValueError):
+            log("  ! llm: unexpected response")
+            continue
+        parsed = parse_json_object(content)
+        if parsed is not None:
+            return parsed
+    return heuristic_classify(item)
+
+
+def parse_json_object(content: str) -> dict[str, Any] | None:
+    text = (content or "").strip()
+    text = re.sub(r"^```(?:json)?|```$", "", text, flags=re.M).strip()
+    start = text.find("{")
+    end = text.rfind("}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        data = json.loads(text[start : end + 1])
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
+    """Fallback when OpenRouter is not configured or is down."""
+    text = item.text or ""
+    low = text.lower()
+    if item.source in ("telegram", "vk", "kufar"):
+        # без LLM текстовые посты разбирать небезопасно — пропускаем до настройки ключа
+        return {"keep": False, "reason": "llm key required for text sources"}
+    if any(marker in low for marker in REALTOR_MARKERS):
+        return {"keep": False, "reason": "realtor"}
+    if any(marker in low for marker in DAILY_RENT_MARKERS):
+        return {"keep": False, "reason": "daily rent"}
+    phone = item.phone or find_phone(text)
+    telegram = find_telegram(text)
+    if not phone and not telegram:
+        return {"keep": False, "reason": "no contacts"}
+    city = item.city_hint or city_from_text(text)
+    if not city:
+        return {"keep": False, "reason": "unknown city"}
+    forced = item.extra.get("type")
+    if forced == "apartment":
+        kind = "apartment"
+    elif re.search(r"ремонт|сантехник|электрик|плитк|мебел|окн|кондиционер|строит", low):
+        kind = "repair"
+    elif re.search(r"скидк|акци|-\d{1,2}\s?%", low):
+        kind = "deal"
+    else:
+        kind = "service"
+    first_line = next((line.strip() for line in text.splitlines() if len(line.strip()) > 12), "")
+    if forced == "apartment":
+        rooms_label = item.extra.get("rooms")
+        address = str(item.extra.get("address") or "")
+        street = address.split(",", 1)[1].strip() if "," in address else address
+        first_line = (
+            f"{rooms_label}-комнатная квартира" if rooms_label else "Квартира"
+        ) + (f", {street}" if street else f", {city}")
+    price = to_float(item.extra.get("price")) or (
+        to_float(PRICE_RE.search(text).group(1)) if PRICE_RE.search(text) else None
+    )
+    rooms = item.extra.get("rooms")
+    if rooms is None and (match := ROOMS_RE.search(text)):
+        rooms = int(match.group(1))
+    area = item.extra.get("area")
+    if area is None and (match := AREA_RE.search(text)):
+        area = to_float(match.group(1))
+    return {
+        "keep": True,
+        "type": kind,
+        "title": clamp(first_line or f"Объявление, {city}", 5, 120),
+        "description": clamp(text, 0, 600),
+        "city": city,
+        "rooms": rooms,
+        "area": area,
+        "floor": item.extra.get("floor"),
+        "total_floors": item.extra.get("total_floors"),
+        "price": price,
+        "price_unit": "month" if kind == "apartment" else "job",
+        "category": "remont" if kind == "repair" else ("services" if kind == "deal" else "other"),
+        "contact_phone": phone,
+        "contact_telegram": telegram,
+        "contact_name": item.contact_name,
+        "address": item.extra.get("address"),
+    }
+
+
+# ------------------------------------------------------------------------- Storage
+
+
+def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
+    kind = str(parsed.get("type") or "").lower()
+    city = resolve_city(parsed.get("city")) or item.city_hint
+    if not city:
+        return None
+    phone = norm_phone(parsed.get("contact_phone")) or item.phone or find_phone(item.text)
+    telegram = (parsed.get("contact_telegram") or find_telegram(item.text) or "").lstrip("@") or None
+    viber = norm_phone(parsed.get("contact_viber")) or None
+    if not phone and not telegram and not viber:
+        return None
+
+    title = clamp(str(parsed.get("title") or ""), 5, 120)
+    if len(title) < 5:
+        return None
+    description = clamp(clean_text(str(parsed.get("description") or "")), 0, 4000)
+    photos = [url for url in item.photos if url.startswith("http")][:MAX_PHOTOS]
+
+    common = {
+        "city": city,
+        "title": title,
+        "description": description,
+        "contact_name": (str(parsed.get("contact_name") or "").strip() or item.contact_name or None),
+        "contact_phone": phone,
+        "contact_telegram": telegram,
+        "contact_viber": viber,
+        "source": item.source,
+        "source_id": item.source_id,
+        "source_url": item.source_url,
+        "is_active": True,
+    }
+
+    if kind == "apartment":
+        price = to_float(parsed.get("price"))
+        if not price or price <= 0:
+            return None
+        rooms = to_int(parsed.get("rooms"))
+        if rooms is not None:
+            rooms = max(0, min(10, rooms))
+        area = to_float(parsed.get("area"))
+        row = {
+            **common,
+            "price": price,
+            "price_unit": "month",
+            "rooms": rooms,
+            "area": area if area and 5 <= area <= 500 else None,
+            "floor": to_int(parsed.get("floor")),
+            "total_floors": to_int(parsed.get("total_floors")),
+            "district": (str(parsed.get("district") or "").strip() or None),
+            "address": (str(parsed.get("address") or "").strip() or None),
+            "photos": photos or ([COVERS["apartment"]] if phone else []),
+            "is_owner": True,
+        }
+        return "apartments", row
+
+    if kind in ("repair", "service"):
+        section = "repair" if kind == "repair" else "other"
+        allowed = REPAIR_CATEGORIES if section == "repair" else OTHER_CATEGORIES
+        category = str(parsed.get("category") or "").strip()
+        if category not in allowed:
+            category = "other" if section == "other" else "remont"
+        unit = str(parsed.get("price_unit") or "").strip()
+        if unit not in ("hour", "m2", "job", "visit", "day"):
+            unit = "job"
+        price = to_float(parsed.get("price"))
+        experience = to_int(parsed.get("experience_years"))
+        row = {
+            **common,
+            "section": section,
+            "category": category,
+            "price_from": price if price and price > 0 else None,
+            "price_unit": unit,
+            "experience_years": max(0, min(70, experience)) if experience else None,
+            "address": (str(parsed.get("address") or "").strip() or None),
+            "photos": photos or [COVERS["repair" if section == "repair" else "service"]],
+        }
+        return "services", row
+
+    if kind == "deal":
+        category = str(parsed.get("category") or "").strip()
+        if category not in DEAL_CATEGORIES:
+            category = "services"
+        row = {
+            **common,
+            "category": category,
+            "place_name": (str(parsed.get("place_name") or "").strip() or None),
+            "address": (str(parsed.get("address") or "").strip() or None),
+            "discount": (str(parsed.get("discount") or "").strip() or None),
+            "photos": photos or [COVERS["deal"]],
+        }
+        return "local_deals", row
+
+    return None
+
+
+def save_item(sb: Supabase, item: RawItem, row: dict[str, Any], table: str, dry_run: bool) -> str:
+    if dry_run:
+        return "dry-run"
+
+    existing = sb.get(
+        table,
+        {
+            "select": "id",
+            "source": f"eq.{item.source}",
+            "source_id": f"eq.{item.source_id}",
+            "limit": "1",
+        },
+    )
+    stamp = now_utc().isoformat()
+    if existing:
+        sb.patch(table, {"id": f"eq.{existing[0]['id']}"}, {"created_at": stamp, "updated_at": stamp, "is_active": True})
+        return "refreshed"
+
+    if row.get("contact_phone"):
+        duplicates = sb.get(
+            table, {"select": "id", "contact_phone": f"eq.{row['contact_phone']}", "limit": "1"}
+        )
+        if duplicates:
+            sb.patch(
+                table,
+                {"id": f"eq.{duplicates[0]['id']}"},
+                {"created_at": stamp, "updated_at": stamp, "is_active": True},
+            )
+            return "duplicate-phone"
+
+    created = sb.insert(table, row)
+    return "created" if created else "failed"
+
+
+def resolve_owner_id(sb: Supabase) -> str | None:
+    rows = sb.get("profiles", {"select": "id", "email": f"eq.{PARSER_EMAIL}", "limit": "1"})
+    if rows:
+        return rows[0]["id"]
+    rows = sb.get("profiles", {"select": "id", "is_admin": "eq.true", "limit": "1"})
+    return rows[0]["id"] if rows else None
+
+
+def cleanup(sb: Supabase, dry_run: bool) -> dict[str, int]:
+    now = now_utc()
+    plan = {
+        "apartments": (now - timedelta(days=APARTMENT_TTL_DAYS)).isoformat(),
+        "services": (now - timedelta(days=SERVICE_TTL_DAYS)).isoformat(),
+        "local_deals": (now - timedelta(days=SERVICE_TTL_DAYS)).isoformat(),
+    }
+    removed: dict[str, int] = {}
+    for table, threshold in plan.items():
+        params = {
+            "select": "id",
+            "source": "not.is.null",
+            "created_at": f"lt.{threshold}",
+        }
+        try:
+            stale = sb.get(table, params)
+        except Exception as error:  # noqa: BLE001
+            log(f"cleanup {table}: {error}")
+            continue
+        if dry_run:
+            removed[table] = len(stale)
+            continue
+        count = 0
+        for row in stale:
+            sb.delete(table, {"id": f"eq.{row['id']}"})
+            count += 1
+        removed[table] = count
+    log(f"cleanup: {removed}")
+    return removed
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="CityPulse BY autoparser")
+    parser.add_argument("--limit", type=int, default=120, help="max items processed per run")
+    parser.add_argument("--per-city", type=int, default=6, help="max Onliner items per city")
+    parser.add_argument("--city", default="", help="only this city")
+    parser.add_argument("--dry-run", action="store_true", help="collect and classify, do not write")
+    parser.add_argument("--no-cleanup", action="store_true", help="skip stale rows cleanup")
+    parser.add_argument("--sources", default="onliner,realt,telegram,vk,kufar")
+    args = parser.parse_args()
+
+    started = time.time()
+    session = requests.Session()
+    session.headers.update({"User-Agent": UA, "Accept-Language": "ru-RU,ru;q=0.9"})
+
+    sb = Supabase(SUPABASE_URL, SUPABASE_KEY)
+    settings = load_settings(sb)
+
+    selected = [name.strip() for name in args.sources.split(",") if name.strip()]
+    cities = [CITIES[args.city]] if args.city in CITIES else list(CITIES.values())
+
+    log(f"collect: {len(cities)} cities, sources={selected}")
+    raw: list[RawItem] = []
+    if "onliner" in selected:
+        for city in cities:
+            raw.extend(collect_onliner(session, city, args.per_city))
+    if "realt" in selected:
+        raw.extend(collect_realt(session))
+    if "telegram" in selected:
+        raw.extend(collect_telegram(session, settings.telegram_channels))
+    if "vk" in selected:
+        raw.extend(collect_vk(session, settings.vk_service_token))
+    if "kufar" in selected:
+        raw.extend(collect_kufar(session))
+
+    # freshest first, then cap
+    raw.sort(key=lambda entry: entry.posted_at or "", reverse=True)
+    raw = raw[: args.limit]
+    log(f"collected {len(raw)} candidate items")
+
+    owner_id = resolve_owner_id(sb) if not args.dry_run else None
+    if not args.dry_run and not owner_id:
+        log("fatal: parser profile not found (create parser@citypulse.by)")
+        return 1
+
+    stats = {"created": 0, "refreshed": 0, "duplicate-phone": 0, "failed": 0, "skipped": 0, "dry-run": 0}
+    by_table: dict[str, int] = {}
+    for index, item in enumerate(raw, start=1):
+        parsed = llm_classify(item, settings, session)
+        if not parsed or not parsed.get("keep"):
+            stats["skipped"] += 1
+            if parsed and parsed.get("reason"):
+                log(f"[{index}/{len(raw)}] skip {item.source}: {parsed.get('reason')}")
+            continue
+        built = build_row(item, parsed)
+        if built is None:
+            stats["skipped"] += 1
+            continue
+        table, row = built
+        row["owner_id"] = owner_id if owner_id else "00000000-0000-4000-8000-000000000000"
+        outcome = save_item(sb, item, row, table, args.dry_run)
+        stats[outcome] = stats.get(outcome, 0) + 1
+        if outcome in ("created", "refreshed"):
+            by_table[table] = by_table.get(table, 0) + 1
+        log(f"[{index}/{len(raw)}] {outcome:15s} {table:12s} {row['city']:12s} {row['title'][:60]}")
+        time.sleep(0.2 if settings.openrouter_api_key else 0)
+
+    if not args.no_cleanup:
+        cleanup(sb, args.dry_run)
+
+    elapsed = time.time() - started
+    log(f"done in {elapsed:.1f}s: {stats} tables={by_table}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

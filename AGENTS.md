@@ -51,6 +51,27 @@ Supabase is the only backend and is called directly from the browser.
   item, readable/writable by admins only (`ReportPanel` in the detail sheet, `ReportsAdmin` tab in the
   admin panel). "Скрыть объявление" sets `is_active = false` on the reported row.
 
+## Autoparser (scripts/autoparser.py)
+
+- Runs from GitHub Actions (`.github/workflows/parser.yml`) every 30 minutes; needs only
+  `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` repo secrets. The OpenRouter key, model,
+  VK token and Telegram channel list live in `app_settings` (id = 1) and are edited in
+  Admin → «ИИ».
+- Sources: Onliner (`ak.api.onliner.by`, owner-only, phone parsed from the listing page),
+  Realt.by (`__NEXT_DATA__` JSON, owner-only, skips agencies), Telegram (`t.me/s/<channel>`),
+  VK (`groups.search` + `wall.get`, needs `vk_service_token`), Kufar (public search API,
+  currently 403 for bots — collector degrades gracefully).
+- LLM step via OpenRouter returns strict JSON and rejects realtors, daily rent, spam and
+  listings without contacts. Without a key the script falls back to heuristics and only
+  publishes Onliner/Realt items; text-only sources are skipped on purpose.
+- Dedupe: `(source, source_id)` unique index, then `contact_phone`; a repeat bumps
+  `created_at` instead of inserting. Cleanup deletes only rows with `source is not null`
+  (10 days for apartments, 30 for services/deals), so user listings are never touched.
+- Imported rows are owned by the `parser@citypulse.by` profile (id
+  `11111111-1111-4111-8111-111111111111`); listings carry `source`, `source_id`,
+  `source_url` and the detail sheet shows a "Источник" link.
+- Local run: `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… python scripts/autoparser.py --dry-run --limit 5`.
+
 ## Verification
 
 `npm run build` must pass. Browser QA can be done against a mock Supabase (`/rest/v1/*` REST

@@ -3,6 +3,7 @@ import {
   BadgeCheck,
   Building2,
   CalendarDays,
+  ExternalLink,
   Heart,
   Instagram,
   MapPin,
@@ -238,6 +239,18 @@ function DetailContent({
             itemId={item.id}
             onAuthRequired={onAuthRequired}
           />
+        )}
+
+        {item.source_url && (
+          <a
+            href={item.source_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-5 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-3 text-[12.5px] font-semibold text-slate-600"
+          >
+            <span>Источник: {item.source ?? 'внешний сайт'}</span>
+            <ExternalLink size={14} className="text-slate-400" />
+          </a>
         )}
 
         <ReportPanel
