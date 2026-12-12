@@ -170,4 +170,6 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   берётся через RPC `get_peer_info(uuid[])` (security definer, отдаёт id, full_name, avatar_url, last_seen_at).
   `sendMessage()` сам подставляет `from_name` из профиля отправителя. Имя меняется в профиле
   (блок «Ваше имя в объявлениях и переписке»).
+- Непрочитанные: хук `useUnreadMessages()` (обновление раз в 45 с, по событию `citypulse:message`,
+  при возврате на вкладку) — значок в шапке рядом с «Профиль» и красный счётчик в строке «Сообщения» профиля.
 
