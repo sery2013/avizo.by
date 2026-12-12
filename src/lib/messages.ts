@@ -88,3 +88,95 @@ export function presenceLabel(lastSeen: string | null | undefined): { online: bo
   if (days < 30) return { online: false, text: `был(а) ${days} дн назад` }
   return { online: false, text: 'был(а) давно' }
 }
+
+export interface MessageThread {
+  key: string
+  kind: MessageKind
+  listingId: string
+  listingTitle: string | null
+  peerId: string
+  peerName: string | null
+  last: Message
+  count: number
+  unread: number
+}
+
+export function threadKey(message: Message, me: string): string {
+  const peer = message.from_user === me ? message.to_user : message.from_user
+  return `${message.listing_kind}:${message.listing_id}:${peer}`
+}
+
+export function groupThreads(messages: Message[], me: string): MessageThread[] {
+  const map = new Map<string, MessageThread>()
+  for (const message of messages) {
+    const key = threadKey(message, me)
+    const peerId = message.from_user === me ? message.to_user : message.from_user
+    const existing = map.get(key)
+    if (!existing) {
+      map.set(key, {
+        key,
+        kind: message.listing_kind,
+        listingId: message.listing_id,
+        listingTitle: message.listing_title,
+        peerId,
+        peerName: message.from_user === me ? null : message.from_name,
+        last: message,
+        count: 1,
+        unread: message.to_user === me && !message.read_at ? 1 : 0,
+      })
+      continue
+    }
+    existing.count += 1
+    if (message.to_user === me && !message.read_at) existing.unread += 1
+    if (new Date(message.created_at).getTime() > new Date(existing.last.created_at).getTime()) {
+      existing.last = message
+      existing.listingTitle = message.listing_title ?? existing.listingTitle
+    }
+    if (message.from_user !== me && message.from_name) existing.peerName = message.from_name
+  }
+  return Array.from(map.values()).sort(
+    (a, b) => new Date(b.last.created_at).getTime() - new Date(a.last.created_at).getTime(),
+  )
+}
+
+export async function fetchThread(
+  kind: MessageKind,
+  listingId: string,
+  peerId: string,
+): Promise<Message[]> {
+  const client = getSupabase()
+  const { data, error } = await client.rpc('message_thread', {
+    p_kind: kind,
+    p_listing: listingId,
+    p_peer: peerId,
+  })
+  if (error) throw error
+  return (data ?? []) as Message[]
+}
+
+export async function markThreadRead(kind: MessageKind, listingId: string, peerId: string): Promise<void> {
+  const client = getSupabase()
+  const { data: userData } = await client.auth.getUser()
+  if (!userData.user) return
+  await client
+    .from('messages')
+    .update({ read_at: new Date().toISOString() })
+    .eq('listing_kind', kind)
+    .eq('listing_id', listingId)
+    .eq('from_user', peerId)
+    .eq('to_user', userData.user.id)
+    .is('read_at', null)
+}
+
+export async function unreadCount(): Promise<number> {
+  const client = getSupabase()
+  const { data: userData } = await client.auth.getUser()
+  if (!userData.user) return 0
+  const { count, error } = await client
+    .from('messages')
+    .select('id', { count: 'exact', head: true })
+    .eq('to_user', userData.user.id)
+    .is('read_at', null)
+  if (error) return 0
+  return count ?? 0
+}

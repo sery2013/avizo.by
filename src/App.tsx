@@ -12,10 +12,12 @@ import { FeedPage } from './pages/FeedPage'
 import { HomePage } from './pages/Home'
 import { ProfilePage, BookmarksPage, MyListingsPage } from './pages/Profile'
 import { ListingPage } from './pages/ListingPage'
+import { MessageThreadPage } from './pages/MessageThreadPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { SetupNotice } from './pages/SetupNotice'
 import { isSupabaseConfigured } from './lib/supabase'
 import { trackEvent } from './lib/analytics'
+import { MessageNotifications } from './hooks/MessageNotifications'
 import { SearchX } from 'lucide-react'
 
 const ListingEditor = lazy(() =>
@@ -63,6 +65,7 @@ function AppShell() {
             <Route path="/profile/bookmarks" element={<BookmarksPage />} />
             <Route path="/profile/listings" element={<MyListingsPage />} />
             <Route path="/profile/messages" element={<MessagesPage />} />
+            <Route path="/profile/messages/:kind/:listingId/:peerId" element={<MessageThreadPage />} />
             <Route path="/new" element={<ListingEditor />} />
             <Route path="/edit/:kind/:id" element={<ListingEditor />} />
             <Route path="/listing/:kind/:id" element={<ListingPage />} />
@@ -74,6 +77,7 @@ function AppShell() {
 
       <SiteFooter />
       <BottomNav />
+      <MessageNotifications />
       <CitySheet open={cityOpen} onClose={() => setCityOpen(false)} />
     </div>
   )

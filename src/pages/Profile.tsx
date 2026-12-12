@@ -7,6 +7,7 @@ import {
   Building2,
   Camera,
   ChevronRight,
+  EyeOff,
   Heart,
   Loader2,
   LogOut,
@@ -27,6 +28,7 @@ import { MyEntryRow } from '../components/ListingCards'
 import { EmptyState } from '../components/ui/EmptyState'
 import { RowSkeleton } from '../components/ui/Skeleton'
 import {
+  deleteListing,
   errorMessage,
   uploadAvatar,
   fetchEntriesByIds,
@@ -530,9 +532,8 @@ export function MyListingsPage() {
                       disabled={busy}
                     />
                     <ActionButton
-                      icon={<Trash2 size={13} />}
+                      icon={<EyeOff size={13} />}
                       label={entry.item.is_active ? 'Снять' : 'Вернуть'}
-                      tone={entry.item.is_active ? 'danger' : 'default'}
                       onClick={() =>
                         void runAction(
                           entry.item.id,
@@ -540,6 +541,20 @@ export function MyListingsPage() {
                           entry.item.is_active ? 'Объявление снято с публикации' : 'Объявление снова активно',
                         )
                       }
+                      disabled={busy}
+                    />
+                    <ActionButton
+                      icon={<Trash2 size={13} />}
+                      label="Удалить"
+                      tone="danger"
+                      onClick={() => {
+                        if (!window.confirm(`Удалить «${entry.item.title}» безвозвратно?`)) return
+                        void runAction(
+                          entry.item.id,
+                          () => deleteListing(kind, entry.item.id),
+                          'Объявление удалено',
+                        )
+                      }}
                       disabled={busy}
                     />
                   </>

@@ -240,5 +240,7 @@ export interface SiteSettings {
   working_hours: string | null
   footer_note: string | null
   home_limit: number
+  notify_sound_enabled: boolean
+  notify_popup_enabled: boolean
   updated_at: string
 }

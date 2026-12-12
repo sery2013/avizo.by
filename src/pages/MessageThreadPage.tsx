@@ -1,0 +1,248 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, ExternalLink, Loader2, Send } from 'lucide-react'
+import { useAuth } from '../hooks/useAuth'
+import { MESSAGE_EVENT } from '../hooks/MessageNotifications'
+import {
+  fetchPresence,
+  fetchThread,
+  markThreadRead,
+  presenceLabel,
+  sendMessage,
+  type Message,
+  type MessageKind,
+} from '../lib/messages'
+import { cn } from '../lib/utils'
+
+const KIND_PATH: Record<string, string> = {
+  apartment: 'apartment',
+  service: 'service',
+  deal: 'deal',
+}
+
+function clock(value: string): string {
+  const date = new Date(value)
+  return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+}
+
+function dayLabel(value: string): string {
+  const date = new Date(value)
+  const today = new Date()
+  const yesterday = new Date(Date.now() - 86400000)
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+  if (sameDay(date, today)) return 'Сегодня'
+  if (sameDay(date, yesterday)) return 'Вчера'
+  return date.toLocaleDateString('ru-RU', { day: '2-digit', month: 'long' })
+}
+
+export function MessageThreadPage() {
+  const { kind: rawKind = '', listingId = '', peerId = '' } = useParams()
+  const navigate = useNavigate()
+  const { user, loading } = useAuth()
+  const kind = KIND_PATH[rawKind] as MessageKind | undefined
+  const [messages, setMessages] = useState<Message[] | null>(null)
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [peer, setPeer] = useState<{ online: boolean; text: string }>({ online: false, text: '' })
+  const bottomRef = useRef<HTMLDivElement | null>(null)
+
+  const load = useCallback(async () => {
+    if (!kind || !listingId || !peerId) return
+    try {
+      const list = await fetchThread(kind, listingId, peerId)
+      setMessages(list)
+      setError(null)
+      await markThreadRead(kind, listingId, peerId)
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : 'Не удалось загрузить переписку')
+      setMessages([])
+    }
+  }, [kind, listingId, peerId])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  useEffect(() => {
+    if (!peerId) return
+    let active = true
+    const update = () =>
+      fetchPresence([peerId]).then((map) => {
+        if (active) setPeer(presenceLabel(map[peerId]))
+      })
+    void update()
+    const timer = window.setInterval(update, 60_000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [peerId])
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const message = (event as CustomEvent<Message>).detail
+      if (!message || message.from_user !== peerId || message.listing_id !== listingId) return
+      setMessages((current) => (current ? [...current, message] : [message]))
+      if (kind) void markThreadRead(kind, listingId, peerId)
+    }
+    window.addEventListener(MESSAGE_EVENT, handler)
+    return () => window.removeEventListener(MESSAGE_EVENT, handler)
+  }, [kind, listingId, peerId])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ block: 'end' })
+  }, [messages?.length])
+
+  const title = messages?.[0]?.listing_title || 'Объявление'
+  const peerName = useMemo(() => {
+    const incoming = messages?.find((message) => message.from_user === peerId && message.from_name)
+    return incoming?.from_name || 'Пользователь'
+  }, [messages, peerId])
+
+  const submit = async () => {
+    if (!kind || !user || !text.trim() || sending) return
+    setSending(true)
+    setError(null)
+    try {
+      const result = await sendMessage({
+        kind,
+        id: listingId,
+        title,
+        toUser: peerId,
+        body: text,
+      })
+      if (result.error) {
+        setError(result.error === 'auth' ? 'Нужно войти в аккаунт' : result.error)
+        return
+      }
+      setText('')
+      await load()
+    } finally {
+      setSending(false)
+    }
+  }
+
+  if (!loading && !user) {
+    return (
+      <div className="mx-auto w-full max-w-[520px] px-4 py-16 text-center">
+        <p className="text-[17px] font-extrabold text-slate-900">Войдите, чтобы продолжить переписку</p>
+        <Link to="/profile" className="btn-primary mx-auto mt-5 inline-flex px-5">
+          Перейти в профиль
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-[760px] flex-col px-4 pb-6 pt-3 lg:px-6">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => navigate('/profile/messages')}
+          aria-label="Назад"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5"
+        >
+          <ArrowLeft size={18} />
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-extrabold leading-tight text-slate-900">{peerName}</p>
+          <p className="flex items-center gap-1 text-[11px] text-slate-400">
+            <span className={cn('inline-block h-1.5 w-1.5 rounded-full', peer.online ? 'bg-emerald-500' : 'bg-slate-300')} />
+            {peer.text || 'не в сети'}
+          </p>
+        </div>
+        {kind && (
+          <Link
+            to={`/listing/${KIND_PATH[kind]}/${listingId}`}
+            className="flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5"
+          >
+            <ExternalLink size={12} />
+            Объявление
+          </Link>
+        )}
+      </div>
+
+      <Link
+        to={kind ? `/listing/${KIND_PATH[kind]}/${listingId}` : '/profile/messages'}
+        className="mt-2.5 truncate rounded-xl bg-brand-50/70 px-3 py-2 text-[11.5px] font-semibold text-brand-700"
+      >
+        {title}
+      </Link>
+
+      <div className="mt-3 max-h-[calc(100dvh-330px)] min-h-[220px] flex-1 space-y-1.5 overflow-y-auto pr-1">
+        {messages === null && (
+          <div className="flex justify-center py-10 text-slate-300">
+            <Loader2 size={20} className="animate-spin" />
+          </div>
+        )}
+
+        {messages?.length === 0 && (
+          <p className="rounded-xl bg-white px-3 py-4 text-center text-[12.5px] text-slate-500 ring-1 ring-slate-900/5">
+            Переписки пока нет — напишите первым.
+          </p>
+        )}
+
+        {messages?.map((message, index) => {
+          const mine = message.from_user === user?.id
+          const previous = messages[index - 1]
+          const showDay = !previous || new Date(previous.created_at).toDateString() !== new Date(message.created_at).toDateString()
+          return (
+            <div key={message.id}>
+              {showDay && (
+                <p className="my-2 text-center text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                  {dayLabel(message.created_at)}
+                </p>
+              )}
+              <div className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
+                <div
+                  className={cn(
+                    'max-w-[85%] rounded-2xl px-3.5 py-2 text-[13.5px] leading-snug shadow-sm',
+                    mine ? 'bg-brand-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-900/5',
+                  )}
+                >
+                  <p className="whitespace-pre-line break-words">{message.body}</p>
+                  <p className={cn('mt-1 text-right text-[10px]', mine ? 'text-white/70' : 'text-slate-400')}>
+                    {clock(message.created_at)}
+                    {mine && message.read_at ? ' · прочитано' : ''}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )
+        })}
+        <div ref={bottomRef} />
+      </div>
+
+      {error && <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-[12px] text-rose-700">{error}</p>}
+
+      <div className="mt-3 flex items-end gap-2">
+        <textarea
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault()
+              void submit()
+            }
+          }}
+          rows={2}
+          maxLength={2000}
+          placeholder="Написать сообщение…"
+          className="field flex-1 resize-none py-2.5"
+        />
+        <button
+          type="button"
+          onClick={() => void submit()}
+          disabled={sending || !text.trim()}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-600 text-white shadow-sm transition active:scale-95 disabled:opacity-50"
+          aria-label="Отправить"
+        >
+          {sending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
+        </button>
+      </div>
+      <p className="mt-1 text-[10.5px] text-slate-400">Enter — отправить, Shift+Enter — новая строка</p>
+    </div>
+  )
+}

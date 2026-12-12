@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowUp,
   BarChart3,
+  Bell,
   CalendarRange,
   Building2,
   CalendarClock,
@@ -29,6 +30,7 @@ import {
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { clearSiteSettingsCache } from '../hooks/useSiteSettings'
+import { playChime } from '../lib/notify'
 import { AI_MODELS } from '../lib/types'
 import type { AiSettings, Report, SiteSettings } from '../lib/types'
 import { Sheet } from '../components/ui/Sheet'
@@ -63,7 +65,7 @@ import {
 import type { Ad, FeedEntry, Profile, TabKey } from '../lib/types'
 import { cn, formatDateShort, initials, plural } from '../lib/utils'
 
-type AdminTab = 'ads' | 'content' | 'stats' | 'reports' | 'ai' | 'footer'
+type AdminTab = 'ads' | 'content' | 'stats' | 'reports' | 'ai' | 'notify' | 'footer'
 
 function kindOf(entry: FeedEntry): ListingKind {
   if (entry.kind === 'apartment') return 'apartment'
@@ -137,13 +139,14 @@ export function AdminPage() {
         </span>
       </div>
 
-      <div className="mt-3.5 grid grid-cols-3 gap-1 rounded-xl bg-slate-200/60 p-1 sm:grid-cols-6">
+      <div className="mt-3.5 grid grid-cols-4 gap-1 rounded-xl bg-slate-200/60 p-1 sm:grid-cols-7">
         {[
           { key: 'ads' as const, label: 'Реклама', icon: Megaphone },
           { key: 'content' as const, label: 'Контент', icon: Building2 },
           { key: 'stats' as const, label: 'Статистика', icon: BarChart3 },
           { key: 'reports' as const, label: 'Жалобы', icon: Flag },
           { key: 'ai' as const, label: 'ИИ', icon: Sparkles },
+          { key: 'notify' as const, label: 'Уведомления', icon: Bell },
           { key: 'footer' as const, label: 'Футер', icon: PanelBottom },
         ].map(({ key, label, icon: Icon }) => (
           <button
@@ -167,6 +170,7 @@ export function AdminPage() {
         {tab === 'stats' && <StatsAdmin />}
         {tab === 'reports' && <ReportsAdmin />}
         {tab === 'ai' && <AiSettingsAdmin />}
+        {tab === 'notify' && <NotificationsAdmin />}
         {tab === 'footer' && <SettingsAdmin />}
       </div>
     </div>
@@ -1152,6 +1156,8 @@ const EMPTY_SETTINGS: SiteSettings = {
   working_hours: '',
   footer_note: '',
   home_limit: 9,
+  notify_sound_enabled: true,
+  notify_popup_enabled: true,
   updated_at: '',
 }
 
@@ -1189,6 +1195,164 @@ const SETTINGS_FIELDS: Array<{
     textarea: true,
   },
 ]
+
+function Toggle({
+  checked,
+  onChange,
+  label,
+  hint,
+}: {
+  checked: boolean
+  onChange: (value: boolean) => void
+  label: string
+  hint: string
+}) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 p-4">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={cn(
+          'relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition',
+          checked ? 'bg-brand-600' : 'bg-slate-200',
+        )}
+      >
+        <span
+          className={cn(
+            'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all',
+            checked ? 'left-[22px]' : 'left-0.5',
+          )}
+        />
+      </button>
+      <span className="min-w-0">
+        <span className="block text-[12.5px] font-semibold text-slate-800">{label}</span>
+        <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-400">{hint}</span>
+      </span>
+    </label>
+  )
+}
+
+function NotificationsAdmin() {
+  const { show } = useToast()
+  const [form, setForm] = useState<SiteSettings>(EMPTY_SETTINGS)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    fetchSiteSettings()
+      .then((data) => {
+        if (active && data) setForm({ ...EMPTY_SETTINGS, ...data })
+      })
+      .catch((error) => show(errorMessage(error), 'error'))
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [show])
+
+  const save = async (patch: Partial<SiteSettings>, message: string) => {
+    setSaving(true)
+    try {
+      await saveSiteSettings(patch)
+      clearSiteSettingsCache()
+      show(message, 'success')
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const toggle = async (key: 'notify_sound_enabled' | 'notify_popup_enabled', value: boolean) => {
+    setForm((prev) => ({ ...prev, [key]: value }))
+    await save({ [key]: value } as Partial<SiteSettings>, value ? 'Включено' : 'Выключено')
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-3">
+        <div className="skeleton h-24 rounded-2xl" />
+        <div className="skeleton h-40 rounded-2xl" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="card p-4">
+        <p className="flex items-center gap-1.5 text-[14px] font-bold text-slate-900">
+          <Bell size={15} className="text-brand-600" />
+          Уведомления о сообщениях
+        </p>
+        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+          Когда пользователю пишут по объявлению, сообщение приходит в реальном времени — без перезагрузки
+          страницы. Звук и всплывающая подсказка включаются здесь.
+        </p>
+      </div>
+
+      <div className="card divide-y divide-slate-100">
+        <Toggle
+          checked={form.notify_sound_enabled}
+          onChange={(value) => void toggle('notify_sound_enabled', value)}
+          label="Звук нового сообщения"
+          hint="Короткий сигнал в браузере, как в соцсетях. Звук включается после первого клика по сайту — так требуют браузеры."
+        />
+        <Toggle
+          checked={form.notify_popup_enabled}
+          onChange={(value) => void toggle('notify_popup_enabled', value)}
+          label="Всплывающая подсказка"
+          hint="Небольшое уведомление внизу экрана с текстом сообщения."
+        />
+      </div>
+
+      <div className="card p-4">
+        <p className="text-[12.5px] font-bold text-slate-800">Как это работает</p>
+        <ul className="mt-1.5 space-y-1.5 text-[11.5px] leading-relaxed text-slate-500">
+          <li>
+            Доставка сообщений идёт через <b className="text-slate-700">Supabase Realtime</b> — это встроенный
+            канал проекта, отдельные сервисы вроде Pusher не нужны: нет аккаунтов, ключей и оплаты.
+          </li>
+          <li>
+            Pusher (и его аналоги) требует серверный секретный ключ, поэтому подключить его только из браузера
+            нельзя. Если понадобится именно Pusher — нужен серверный посредник (Supabase Edge Function),
+            это отдельная задача.
+          </li>
+          <li>Сообщения хранятся в базе и не теряются, даже если получатель был офлайн.</li>
+        </ul>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => playChime()}
+            className="rounded-lg bg-slate-900 px-3 py-2 text-[11.5px] font-semibold text-white"
+          >
+            Проверить звук
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() =>
+              void save(
+                {
+                  notify_sound_enabled: form.notify_sound_enabled,
+                  notify_popup_enabled: form.notify_popup_enabled,
+                },
+                'Настройки уведомлений сохранены',
+              )
+            }
+            className="rounded-lg bg-brand-600 px-3 py-2 text-[11.5px] font-semibold text-white disabled:opacity-60"
+          >
+            {saving ? 'Сохраняем…' : 'Сохранить'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 function SettingsAdmin() {
   const { show } = useToast()

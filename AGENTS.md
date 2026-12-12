@@ -141,3 +141,11 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   читать может только админ (RLS).
 - Миграции лежат в `db/migrations/*.sql` и применяются вручную через Supabase Management API
   (`POST /v1/projects/<ref>/database/query`), CLI-миграций в репозитории нет.
+- Сообщения: переписка группируется по (объявление + собеседник) в `MessagesPage`, полная ветка
+  открывается на `/profile/messages/:kind/:listingId/:peerId` (`MessageThreadPage`) через RPC
+  `message_thread(kind, listing, peer)`; ответ — обычный `sendMessage` с `to_user = peer`.
+  Доставка в реальном времени — Supabase Realtime (`messages` в публикации `supabase_realtime`,
+  `replica identity full`), подписка в `src/hooks/MessageNotifications.tsx` (звук `src/lib/notify.ts`
+  + тост). Настройки звука/подсказок — Admin → Уведомления (`site_settings.notify_sound_enabled`,
+  `notify_popup_enabled`). Pusher не используется: для него нужен серверный секрет.
+- Удалять объявления может автор и админ (`deleteListing` в «Мои объявления» и в Admin → Контент).
