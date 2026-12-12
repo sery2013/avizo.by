@@ -90,7 +90,7 @@ export function DetailContent({
   const [bumpedAt, setBumpedAt] = useState<string | null>(item.bumped_at ?? null)
   const [bumpBusy, setBumpBusy] = useState(false)
   const [bumpNote, setBumpNote] = useState<string | null>(null)
-  const canBump = isAdmin || (Boolean(item.owner_id) && item.owner_id === user?.id)
+  const canBump = isAdmin
 
   useEffect(() => {
     trackEvent('listing_view', { kind: type, id: item.id, city: item.city })
@@ -337,7 +337,7 @@ export function DetailContent({
           <section className="mt-5 rounded-2xl bg-amber-50/70 p-3 ring-1 ring-amber-200">
             <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-amber-800">
               <Sparkles size={13} />
-              {isAdmin ? 'Админ: закрепление и поднятие' : 'Управление объявлением'}
+              Админ: закрепление и поднятие
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <button
