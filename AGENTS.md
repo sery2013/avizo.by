@@ -132,7 +132,9 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   `sort_at`. `sort_at = greatest(created_at, bumped_at)` поддерживается триггером
   `<table>_sort_at`; лента сортируется `is_promoted desc, sort_at desc` (и на сервере, и в
   `sortEntries`). `bumpListing(kind, id)` ставит `bumped_at = now()`; триггер `guard_listing_bump`
-  разрешает админу в любой момент, автору — раз в 12 часов.
+  разрешает это только админу (`is_admin()`), автору — нет: закрепление и поднятие станут платными
+  для пользователей позже. `guard_listing_promotion` + `protect_promotion` не дают менять
+  `is_promoted`/`promoted_until` не-админу (молча откатывают значения).
 - Аналитика своя, без внешних сервисов: таблица `public.analytics_events` (page_view,
   listing_view, contact_click), RPC `track_event(...)` (пишет событие, для `listing_view`
   инкрементит `views`, дедуп 30 минут по `session_id`, лимит 400 событий/час) и RPC
