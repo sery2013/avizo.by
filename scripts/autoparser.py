@@ -1609,7 +1609,7 @@ def main() -> int:
 
     if "onliner" in selected:
         for city in cities:
-            add(f"onliner:{city.slug}", lambda city=city: collect_onliner(session, city, args.per_city))
+            add(f"onliner:{city.name}", lambda city=city: collect_onliner(session, city, args.per_city))
     if "realt" in selected:
         add("realt", lambda: collect_realt(session))
     if "telegram" in selected:
