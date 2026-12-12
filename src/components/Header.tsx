@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, MapPin } from 'lucide-react'
+import { ChevronDown, MapPin, MessageCircle } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useCity } from '../hooks/useCity'
+import { useUnreadMessages } from '../hooks/useUnreadMessages'
 import { TABS } from '../lib/constants'
 import { fetchListingCounts, type ListingCounts } from '../lib/queries'
 import { cn } from '../lib/utils'
@@ -21,6 +22,7 @@ const DESKTOP_ITEMS = [
 
 export function Header({ onOpenCity }: { onOpenCity: () => void }) {
   const { city } = useCity()
+  const unread = useUnreadMessages()
   const [counts, setCounts] = useState<ListingCounts | null>(null)
 
   useEffect(() => {
@@ -87,10 +89,28 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         ))}
       </nav>
 
+      <NavLink
+        to="/profile/messages"
+        aria-label={unread > 0 ? `Сообщения: ${unread} новых` : 'Сообщения'}
+        className={({ isActive }) =>
+          cn(
+            'relative ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 lg:ml-4',
+            isActive && 'text-brand-700 ring-brand-200',
+          )
+        }
+      >
+        <MessageCircle size={18} />
+        {unread > 0 && (
+          <span className="absolute -right-1 -top-1 grid min-w-[17px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[17px] text-white ring-2 ring-slate-50">
+            {unread > 9 ? '9+' : unread}
+          </span>
+        )}
+      </NavLink>
+
       <button
         type="button"
         onClick={onOpenCity}
-        className="ml-auto flex max-w-[150px] shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-2 text-[12px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98] min-[400px]:max-w-[190px] min-[400px]:text-[12.5px]"
+        className="flex max-w-[150px] shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-2 text-[12px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98] min-[400px]:max-w-[190px] min-[400px]:text-[12.5px]"
       >
         <MapPin size={14} className="shrink-0 text-brand-600" />
         <span className="whitespace-nowrap">{city}</span>

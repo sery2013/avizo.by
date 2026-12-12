@@ -23,6 +23,7 @@ import {
 import { useAuth } from '../hooks/useAuth'
 import { useBookmarks } from '../hooks/useBookmarks'
 import { useToast } from '../hooks/useToast'
+import { useUnreadMessages } from '../hooks/useUnreadMessages'
 import { AuthSheet } from '../components/AuthSheet'
 import { MyEntryRow } from '../components/ListingCards'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -58,6 +59,7 @@ export function ProfilePage() {
   const [avatarBusy, setAvatarBusy] = useState(false)
   const { count: bookmarksCount } = useBookmarks()
   const { show } = useToast()
+  const unreadMessages = useUnreadMessages()
   const [authOpen, setAuthOpen] = useState(false)
   const [myCount, setMyCount] = useState<number | null>(null)
   const [nameOpen, setNameOpen] = useState(false)
@@ -338,6 +340,8 @@ export function ProfilePage() {
           icon={<MessageSquare size={18} />}
           label="Сообщения"
           hint="Переписка по объявлениям"
+          value={unreadMessages || undefined}
+          accent={unreadMessages > 0}
           onClick={() => navigate('/profile/messages')}
         />
         {isAdmin && (
@@ -392,12 +396,14 @@ function MenuRow({
   label,
   value,
   hint,
+  accent,
   onClick,
 }: {
   icon: React.ReactNode
   label: string
   value?: number
   hint?: string
+  accent?: boolean
   onClick: () => void
 }) {
   return (
@@ -412,7 +418,14 @@ function MenuRow({
         {hint && <span className="block text-[11px] text-slate-400">{hint}</span>}
       </span>
       {value !== undefined && (
-        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">{value}</span>
+        <span
+          className={cn(
+            'rounded-full px-2 py-0.5 text-[11px] font-semibold',
+            accent ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-500',
+          )}
+        >
+          {value}
+        </span>
       )}
       <ChevronRight size={16} className="text-slate-300" />
     </button>
