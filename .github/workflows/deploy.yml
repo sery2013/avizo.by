@@ -1,57 +1,61 @@
-name: Autoparser
+name: Deploy to GitHub Pages
 
 on:
-  schedule:
-    # каждые 30 минут; GitHub может задержать запуск на несколько минут
-    - cron: '*/30 * * * *'
+  push:
+    branches: [main, master]
   workflow_dispatch:
-    inputs:
-      limit:
-        description: 'Сколько объявлений обработать за прогон'
-        default: '120'
-      sources:
-        description: 'Источники через запятую'
-        default: 'onliner,realt,telegram,vk,kufar'
-      dry_run:
-        description: 'Пробный прогон без записи в базу'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
 
 concurrency:
-  group: autoparser
-  cancel-in-progress: false
+  group: pages
+  cancel-in-progress: true
 
 jobs:
-  parse:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: scripts/requirements.txt
+          node-version: 20
+          cache: npm
 
-      - name: Install dependencies
-        run: pip install -r scripts/requirements.txt
+      - run: npm ci
 
-      - name: Run autoparser
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          LIMIT: ${{ github.event.inputs.limit || '120' }}
-          SOURCES: ${{ github.event.inputs.sources || 'onliner,realt,telegram,vk,kufar' }}
-          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+      - name: Resolve base path
         run: |
-          args=(--limit "$LIMIT" --sources "$SOURCES")
-          if [ "$DRY_RUN" = "true" ]; then
-            args+=(--dry-run)
+          repo="${GITHUB_REPOSITORY#*/}"
+          owner="${GITHUB_REPOSITORY%%/*}"
+          if [ "$repo" = "$owner.github.io" ]; then
+            echo "VITE_BASE=/" >> "$GITHUB_ENV"
+          else
+            echo "VITE_BASE=/$repo/" >> "$GITHUB_ENV"
           fi
-          python scripts/autoparser.py "${args[@]}"
+
+      - name: Build static site
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_ADMIN_EMAIL: ${{ secrets.NEXT_PUBLIC_ADMIN_EMAIL }}
+          VITE_YANDEX_PROVIDER: ${{ secrets.VITE_YANDEX_PROVIDER }}
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
