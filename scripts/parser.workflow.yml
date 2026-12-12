@@ -1,0 +1,57 @@
+name: Autoparser
+
+on:
+  schedule:
+    # каждые 30 минут; GitHub может задержать запуск на несколько минут
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Сколько объявлений обработать за прогон'
+        default: '120'
+      sources:
+        description: 'Источники через запятую'
+        default: 'onliner,realt,telegram,vk,kufar'
+      dry_run:
+        description: 'Пробный прогон без записи в базу'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autoparser
+  cancel-in-progress: false
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Run autoparser
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          LIMIT: ${{ github.event.inputs.limit || '120' }}
+          SOURCES: ${{ github.event.inputs.sources || 'onliner,realt,telegram,vk,kufar' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          args=(--limit "$LIMIT" --sources "$SOURCES")
+          if [ "$DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          python scripts/autoparser.py "${args[@]}"

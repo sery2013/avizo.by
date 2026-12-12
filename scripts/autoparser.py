@@ -126,6 +126,23 @@ CITY_ALIASES = {
     "mozyr": "Мозырь",
 }
 
+CITY_IN = {
+    "Минск": "Минске",
+    "Гродно": "Гродно",
+    "Брест": "Бресте",
+    "Витебск": "Витебске",
+    "Гомель": "Гомеле",
+    "Могилёв": "Могилёве",
+    "Барановичи": "Барановичах",
+    "Бобруйск": "Бобруйске",
+    "Пинск": "Пинске",
+    "Лида": "Лиде",
+    "Солигорск": "Солигорске",
+    "Новополоцк": "Новополоцке",
+    "Орша": "Орше",
+    "Мозырь": "Мозыре",
+}
+
 REALTOR_MARKERS = (
     "агентств",
     "риэлтор",
@@ -428,6 +445,8 @@ def collect_onliner(session: requests.Session, city: City, per_city: int) -> lis
             rooms = 1
         price = to_float((flat.get("price") or {}).get("converted", {}).get("BYN", {}).get("amount"))
         address = (flat.get("location") or {}).get("user_address") or (flat.get("location") or {}).get("address")
+        if address:
+            address = re.sub(r"^\s*[^,]+,\s*", "", address, count=1)
         text_parts = [
             f"Аренда квартиры, {city.name}",
             f"Адрес: {address}" if address else "",
@@ -453,6 +472,7 @@ def collect_onliner(session: requests.Session, city: City, per_city: int) -> lis
                     "price": price,
                     "price_unit": "month",
                     "address": address,
+                    "amenities": detail.get("amenities") or "",
                     "owner": bool((flat.get("contact") or {}).get("owner")),
                 },
             )
@@ -482,8 +502,15 @@ def enrich_onliner(session: requests.Session, flat: dict[str, Any]) -> dict[str,
     amenities = ""
     block = page.find('class="apartment-info"')
     if block > 0:
-        chunk = page[block : block + 6000]
-        amenities = clean_text(chunk.split("Советы по безопасности")[0])[:600]
+        chunk = page[block : block + 6000].split("Советы по безопасности")[0]
+        values: list[str] = []
+        for raw in re.findall(
+            r'<div class="apartment-(?:options|conditions)__item"[^>]*>(.*?)</div>', chunk, re.S
+        ):
+            value = clean_text(raw)
+            if 2 < len(value) < 40 and value not in values and not value.startswith("+"):
+                values.append(value)
+        amenities = ", ".join(values)[:300]
     description = ""
     if match := re.search(r'<meta name="description" content="([^"]+)"', page):
         description = html.unescape(match.group(1))
@@ -928,11 +955,10 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
     first_line = next((line.strip() for line in text.splitlines() if len(line.strip()) > 12), "")
     if forced == "apartment":
         rooms_label = item.extra.get("rooms")
-        address = str(item.extra.get("address") or "")
-        street = address.split(",", 1)[1].strip() if "," in address else address
+        address = str(item.extra.get("address") or "").strip()
         first_line = (
             f"{rooms_label}-комнатная квартира" if rooms_label else "Квартира"
-        ) + (f", {street}" if street else f", {city}")
+        ) + (f", {address}" if address else f", {city}")
     price = to_float(item.extra.get("price")) or (
         to_float(PRICE_RE.search(text).group(1)) if PRICE_RE.search(text) else None
     )
@@ -942,11 +968,29 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
     area = item.extra.get("area")
     if area is None and (match := AREA_RE.search(text)):
         area = to_float(match.group(1))
+    description = text
+    if kind == "apartment":
+        rooms_label = item.extra.get("rooms")
+        address = str(item.extra.get("address") or "").strip()
+        head = (
+            f"Сдаётся {rooms_label}-комнатная квартира в {CITY_IN.get(city, city)}"
+            if rooms_label
+            else f"Сдаётся квартира в {CITY_IN.get(city, city)}"
+        )
+        if address:
+            head += f", {address}"
+        sentences = [head + "."]
+        amenities = str(item.extra.get("amenities") or "").strip()
+        if amenities:
+            sentences.append(f"В квартире: {amenities}.")
+        if price:
+            sentences.append(f"Цена: {price:.0f} BYN в месяц.")
+        description = " ".join(sentences)
     return {
         "keep": True,
         "type": kind,
         "title": clamp(first_line or f"Объявление, {city}", 5, 120),
-        "description": clamp(text, 0, 600),
+        "description": clamp(description, 0, 600),
         "city": city,
         "rooms": rooms,
         "area": area,

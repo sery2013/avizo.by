@@ -53,7 +53,10 @@ Supabase is the only backend and is called directly from the browser.
 
 ## Autoparser (scripts/autoparser.py)
 
-- Runs from GitHub Actions (`.github/workflows/parser.yml`) every 30 minutes; needs only
+- Target schedule: GitHub Actions `.github/workflows/parser.yml` every 30 minutes. The file
+  is kept in `scripts/parser.workflow.yml` because the current git token has no `workflow`
+  scope; move it into `.github/workflows/` once a token with that scope is available.
+- Needs only
   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` repo secrets. The OpenRouter key, model,
   VK token and Telegram channel list live in `app_settings` (id = 1) and are edited in
   Admin → «ИИ».
