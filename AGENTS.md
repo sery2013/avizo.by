@@ -162,4 +162,8 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   без `window.confirm`). После удаления вызывается `onDeleted` — `ListingPage` уводит в раздел.
 - В футере (`SiteFooter`) счётчик объявлений: `fetchListingCounts()` (4 head-count запроса,
   кэш 60 с) — всего + по разделам со ссылками.
+- Уведомление о новом сообщении (`src/hooks/MessageNotifications.tsx`) — собственный блок с реальной
+  ссылкой `<Link to="/profile/messages/:kind/:listingId/:fromUser">`, а не toast: раньше прозрачный
+  toast пропускал тап сквозь себя в карточку объявления. Звук — `playChime()` (две пары нот,
+  компрессор) + `vibrateAlert()`.
 

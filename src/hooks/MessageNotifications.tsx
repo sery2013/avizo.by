@@ -1,19 +1,24 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Bell, X } from 'lucide-react'
 import { getSupabase } from '../lib/supabase'
 import { useAuth } from './useAuth'
-import { useToast } from './useToast'
 import { useSiteSettings } from './useSiteSettings'
-import { playChime, unlockAudio } from '../lib/notify'
+import { playChime, unlockAudio, vibrateAlert } from '../lib/notify'
 import type { Message } from '../lib/messages'
 
 export const MESSAGE_EVENT = 'citypulse:message'
 
+function threadPath(message: Message): string {
+  return `/profile/messages/${message.listing_kind}/${message.listing_id}/${message.from_user}`
+}
+
 export function MessageNotifications() {
   const { user } = useAuth()
-  const { show } = useToast()
   const { settings } = useSiteSettings()
   const soundEnabled = settings?.notify_sound_enabled ?? true
   const popupEnabled = settings?.notify_popup_enabled ?? true
+  const [pending, setPending] = useState<Message | null>(null)
 
   useEffect(() => {
     const unlock = () => unlockAudio()
@@ -26,6 +31,12 @@ export function MessageNotifications() {
   }, [])
 
   useEffect(() => {
+    if (!pending) return
+    const timer = window.setTimeout(() => setPending(null), 12_000)
+    return () => window.clearTimeout(timer)
+  }, [pending])
+
+  useEffect(() => {
     if (!user) return
     const client = getSupabase()
     const channel = client
@@ -36,11 +47,9 @@ export function MessageNotifications() {
         (payload) => {
           const message = payload.new as Message
           if (soundEnabled) playChime()
-          if (popupEnabled) {
-            const author = message.from_name || 'Новое сообщение'
-            show(`${author}: ${message.body.slice(0, 80)}`, 'info')
-          }
+          vibrateAlert()
           window.dispatchEvent(new CustomEvent<Message>(MESSAGE_EVENT, { detail: message }))
+          if (popupEnabled) setPending(message)
         },
       )
       .subscribe()
@@ -48,7 +57,40 @@ export function MessageNotifications() {
     return () => {
       void client.removeChannel(channel)
     }
-  }, [user, soundEnabled, popupEnabled, show])
+  }, [user, soundEnabled, popupEnabled])
 
-  return null
+  if (!pending) return null
+
+  const message = pending
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[130] mx-auto flex w-full max-w-[480px] px-4">
+      <Link
+        to={threadPath(message)}
+        onClick={() => setPending(null)}
+        className="pointer-events-auto flex w-full items-start gap-2.5 rounded-2xl bg-slate-900 px-3.5 py-3 text-white shadow-xl ring-1 ring-slate-700/30 transition active:scale-[.99]"
+      >
+        <Bell size={17} className="mt-0.5 shrink-0 text-brand-300" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[12.5px] font-bold text-white/90">
+            {message.from_name || 'Новое сообщение'}
+          </span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-white/95">{message.body.slice(0, 120)}</span>
+          <span className="mt-1 block text-[11.5px] font-semibold text-brand-300">Открыть переписку →</span>
+        </span>
+        <button
+          type="button"
+          aria-label="Закрыть уведомление"
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            setPending(null)
+          }}
+          className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/10 text-white/70"
+        >
+          <X size={13} />
+        </button>
+      </Link>
+    </div>
+  )
 }
