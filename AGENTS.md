@@ -86,6 +86,14 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 - Live site: https://avizo.by/ (GitHub Pages, `build_type: workflow`, custom domain из `public/CNAME`).
   Адрес `sery2013.github.io/avizo.by/` отдаёт 301 на домен.
+- Домен: регистратор hostfly.by, NS `ns1/ns2.hostfly.by`, зона в их «Диспетчере DNS»
+  (`my.hostfly.by` → Диспетчер DNS). A `@` → 185.199.108–111.153, `www` CNAME → `sery2013.github.io`.
+- `base` в `vite.config.ts` захардкожен на `/` (сайт в корне домена); env `VITE_BASE` больше не читается.
+- Яндекс.Метрика: счётчик `115062777` хранится в `site_settings.metrika_id` (правится в админке,
+  «Интеграции»), цели — `listing_view` и `contact_click`.
+- Автопостинг в Telegram: токен бота и канал в `integration_settings` (RLS: только админ),
+  парсер постит до 8 новых карточек за прогон.
+- Подтверждение поисковиков: meta-теги `google-site-verification` и `yandex-verification` в `index.html`.
 - Supabase project ref `mmwkrcmhedslwaefdkmc` (region `eu-west-1`); schema applied from
   `supabase_schema.sql`.
 - Repo secrets: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_ADMIN_EMAIL`.
