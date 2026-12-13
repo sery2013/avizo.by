@@ -39,6 +39,8 @@ APARTMENT_UNVIEWED_TTL_DAYS = 10
 SERVICE_TTL_DAYS = 30
 SERVICE_UNVIEWED_TTL_DAYS = 14
 DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты — объявления не публикуются"}
+RESERVED_SOURCES = ("anika", "fifteen", "vne")
+RESERVED_PER_SOURCE = 12
 MAX_PHOTOS = 8
 PARSER_EMAIL = "parser@citypulse.by"
 
@@ -1920,7 +1922,16 @@ def main() -> int:
 
     # freshest first, then cap
     raw.sort(key=lambda entry: entry.posted_at or "", reverse=True)
-    raw = raw[: args.limit]
+    head = raw[: args.limit]
+    head_ids = {entry.source_id for entry in head}
+    # маленькие площадки дают мало объявлений и они старше свежих квартир — держим им место
+    reserved: list[RawItem] = []
+    for source in RESERVED_SOURCES:
+        pool = [
+            entry for entry in raw if entry.source == source and entry.source_id not in head_ids
+        ]
+        reserved.extend(pool[:RESERVED_PER_SOURCE])
+    raw = head + reserved
     log(f"collected {len(raw)} candidate items")
 
     owner_id = resolve_owner_id(sb) if not args.dry_run else None
