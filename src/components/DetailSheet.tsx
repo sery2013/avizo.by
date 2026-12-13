@@ -12,6 +12,7 @@ import {
   Heart,
   Instagram,
   MapPin,
+  Maximize2,
   MessageCircle,
   Pencil,
   Phone,
@@ -334,6 +335,23 @@ export function DetailContent({
           )}
         </section>
 
+        {entry.kind === 'deal' && isFlyerSource(entry.item.source) ? (
+          <section className="mt-6">
+            <h2 className="text-[15px] font-bold text-slate-900">Листовка</h2>
+            <p className="mt-1 text-[13px] text-slate-500">
+              Страницы листовки можно листать выше. Чтобы разглядеть мелкий шрифт, откройте страницу в полном размере.
+            </p>
+            <a
+              href={photos[0]}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2.5 flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+            >
+              <Maximize2 size={16} />
+              Открыть в полном размере
+            </a>
+          </section>
+        ) : (
         <section className="mt-6">
           <h2 className="text-[15px] font-bold text-slate-900">Связаться</h2>
           {item.contact_name && <p className="mt-1 text-[13px] text-slate-500">{item.contact_name}</p>}
@@ -362,6 +380,7 @@ export function DetailContent({
             </p>
           )}
         </section>
+        )}
 
         {canManage && (
           <section className="mt-5 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200">
@@ -616,7 +635,9 @@ function PriceBlock({ entry }: { entry: FeedEntry }) {
       <span className="text-[20px] font-extrabold leading-none tracking-tight text-slate-900">
         {entry.item.place_name || 'Локальная акция'}
       </span>
-      {entry.item.discount && <p className="mt-1 text-[12px] font-semibold text-rose-500">{entry.item.discount}</p>}
+      {entry.item.discount && !isFlyerSource(entry.item.source) && (
+        <p className="mt-1 text-[12px] font-semibold text-rose-500">{entry.item.discount}</p>
+      )}
     </div>
   )
 }
