@@ -33,9 +33,11 @@ UA = (
     "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
 )
 FRESH_HOURS = 24
-APARTMENT_TTL_DAYS = 10
+# Просмотренные объявления живут дольше: их кто-то открывал, значит они нужны.
+APARTMENT_TTL_DAYS = 21
+APARTMENT_UNVIEWED_TTL_DAYS = 10
 SERVICE_TTL_DAYS = 30
-UNVIEWED_TTL_DAYS = 14
+SERVICE_UNVIEWED_TTL_DAYS = 14
 DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты — объявления не публикуются"}
 MAX_PHOTOS = 8
 PARSER_EMAIL = "parser@citypulse.by"
@@ -1817,23 +1819,20 @@ def resolve_owner_id(sb: Supabase) -> str | None:
 def cleanup(sb: Supabase, dry_run: bool) -> dict[str, int]:
     now = now_utc()
     plan = {
-        "apartments": (now - timedelta(days=APARTMENT_TTL_DAYS)).isoformat(),
-        "services": (now - timedelta(days=SERVICE_TTL_DAYS)).isoformat(),
-        "local_deals": (now - timedelta(days=SERVICE_TTL_DAYS)).isoformat(),
+        "apartments": (APARTMENT_UNVIEWED_TTL_DAYS, APARTMENT_TTL_DAYS),
+        "services": (SERVICE_UNVIEWED_TTL_DAYS, SERVICE_TTL_DAYS),
+        "local_deals": (SERVICE_UNVIEWED_TTL_DAYS, SERVICE_TTL_DAYS),
     }
-    unviewed_threshold = (now - timedelta(days=UNVIEWED_TTL_DAYS)).isoformat()
     removed: dict[str, int] = {}
-    for table, threshold in plan.items():
+    for table, (unviewed_days, viewed_days) in plan.items():
         stale_ids: set[str] = set()
-        for params in (
-            {"select": "id", "source": "not.is.null", "created_at": f"lt.{threshold}"},
-            {
+        for views_filter, days in (("eq.0", unviewed_days), ("gt.0", viewed_days)):
+            params = {
                 "select": "id",
                 "source": "not.is.null",
-                "views": "eq.0",
-                "created_at": f"lt.{unviewed_threshold}",
-            },
-        ):
+                "views": views_filter,
+                "created_at": f"lt.{(now - timedelta(days=days)).isoformat()}",
+            }
             try:
                 stale_ids.update(row["id"] for row in sb.get(table, params))
             except Exception as error:  # noqa: BLE001
