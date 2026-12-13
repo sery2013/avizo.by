@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AuthProvider } from './hooks/useAuth'
 import { BookmarksProvider } from './hooks/useBookmarks'
@@ -52,14 +52,22 @@ function CityPage() {
   const { city, setCity } = useCity()
   const target = cityFromSlug(slug)
 
+  const synced = useRef(false)
+
   useEffect(() => {
+    synced.current = false
     if (target && target !== city) setCity(target)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug])
 
-  // выбор другого города в шапке уводит на его страницу
   useEffect(() => {
-    if (!target || city === target) return
+    if (!target) return
+    if (city === target) {
+      synced.current = true
+      return
+    }
+    // пока город из адреса не применился, не уводим со страницы
+    if (!synced.current) return
     if (city === ALL_CITIES) {
       navigate('/apartments', { replace: true })
       return
