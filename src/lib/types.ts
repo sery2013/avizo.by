@@ -251,6 +251,9 @@ export interface IntegrationSettings {
 export interface SiteSettings {
   id: string
   brand_tagline: string | null
+  site_name: string | null
+  seo_title: string | null
+  seo_description: string | null
   about: string | null
   phone: string | null
   email: string | null

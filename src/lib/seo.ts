@@ -1,8 +1,31 @@
 import { useEffect } from 'react'
+import { useSiteSettings } from '../hooks/useSiteSettings'
 
 // При переезде на свой домен меняется только эта строка (и адреса в index.html, robots.txt, seo.mjs).
 export const SITE_URL = 'https://avizo.by'
 export const SITE_NAME = 'Avizo BY'
+
+/** Значения по умолчанию для главной; админка может их переопределить. */
+export const DEFAULT_TITLE = 'Avizo BY — квартиры, мастера, услуги и акции в городах Беларуси'
+export const DEFAULT_DESCRIPTION =
+  'Квартиры от собственников, проверенные мастера по ремонту, бытовые услуги и скидки магазинов в Минске, Гомеле, Гродно, Бресте и других городах Беларуси. Публикация объявлений бесплатна.'
+
+/** Название сайта и мета главной страницы из админки (site_settings). */
+export function useSiteMeta() {
+  const { settings } = useSiteSettings()
+  return {
+    name: settings?.site_name?.trim() || SITE_NAME,
+    title: settings?.seo_title?.trim() || DEFAULT_TITLE,
+    description: settings?.seo_description?.trim() || DEFAULT_DESCRIPTION,
+  }
+}
+
+/** «Avizo BY» → «Avizo» + «BY»: последнее слово красим акцентом в логотипе. */
+export function splitBrand(name: string) {
+  const parts = name.trim().split(/\s+/)
+  if (parts.length < 2) return { lead: name.trim(), accent: '' }
+  return { lead: parts.slice(0, -1).join(' '), accent: parts[parts.length - 1] }
+}
 
 /** Путь страницы без префикса площадки: «/avizo.by/city/minsk» → «/city/minsk». */
 function pagePath(): string {

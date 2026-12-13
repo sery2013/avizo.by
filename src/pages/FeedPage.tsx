@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, ChevronDown, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import type { Ad, FeedEntry, FeedFilters, TabKey } from '../lib/types'
 import { emptyFilters } from '../lib/types'
 import { ALL_CITIES, categoriesForTab, categoryLabel, cityIn } from '../lib/constants'
 import { useCity } from '../hooks/useCity'
-import { SITE_NAME, useSeo } from '../lib/seo'
+import { useSeo, useSiteMeta } from '../lib/seo'
 import {
   errorMessage,
   FEED_PAGE_SIZE,
@@ -63,12 +63,18 @@ export function FeedPage({ tab, citySlug }: { tab: TabKey; citySlug?: string }) 
   const navigate = useNavigate()
   const { city } = useCity()
   const meta = TAB_META[tab]
+  const site = useSiteMeta()
+  const { pathname } = useLocation()
+  // Главная страница: название и описание берём из админки целиком.
+  const isRoot = pathname.replace(/\/+$/, '') === '' || pathname.replace(/\/+$/, '') === '/index.html'
   const seoCity = city && city !== ALL_CITIES ? city : 'Беларусь'
   const tabPath = tab === 'home' ? 'apartments' : tab
   const seoPath = citySlug ? `/city/${citySlug}${tab === 'home' ? '' : `/${tabPath}`}` : `/${tabPath}`
   useSeo({
-    title: `${meta.title} в ${seoCity} — ${SITE_NAME}`,
-    description: `${meta.subtitle} в ${seoCity}. Актуальные объявления с фото, ценами и контактами на Avizo BY.`,
+    title: isRoot ? site.title : `${meta.title} в ${seoCity} — ${site.name}`,
+    description: isRoot
+      ? site.description
+      : `${meta.subtitle} в ${seoCity}. Актуальные объявления с фото, ценами и контактами на ${site.name}.`,
     path: seoPath,
   })
 

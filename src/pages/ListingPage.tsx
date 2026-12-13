@@ -7,7 +7,7 @@ import { fetchListing, fetchSimilarListings, type ListingKind } from '../lib/que
 import { EntryCard } from '../components/ListingCards'
 import { ShareRow } from '../components/ShareRow'
 import type { FeedEntry } from '../lib/types'
-import { SITE_NAME, useSeo } from '../lib/seo'
+import { useSeo, useSiteMeta } from '../lib/seo'
 import { cityIn } from '../lib/constants'
 
 const KIND_MAP: Record<string, FeedEntry['kind']> = {
@@ -24,6 +24,7 @@ export function ListingPage() {
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading')
   const [authOpen, setAuthOpen] = useState(false)
   const [similar, setSimilar] = useState<FeedEntry[]>([])
+  const site = useSiteMeta()
 
   const kind = KIND_MAP[rawKind]
 
@@ -81,8 +82,8 @@ export function ListingPage() {
 
   const seo = entry
     ? {
-        title: `${entry.item.title} — ${entry.item.city} | ${SITE_NAME}`,
-        description: (entry.item.description || `${entry.item.city}: ${entry.item.title}. Фото, цена и контакты на Avizo BY.`)
+        title: `${entry.item.title} — ${entry.item.city} | ${site.name}`,
+        description: (entry.item.description || `${entry.item.city}: ${entry.item.title}. Фото, цена и контакты на ${site.name}.`)
           .replace(/\s+/g, ' ')
           .slice(0, 300),
         path: `/listing/${rawKind}/${id}/`,
@@ -93,14 +94,14 @@ export function ListingPage() {
           name: entry.item.title,
           description: entry.item.description?.slice(0, 300) || entry.item.title,
           image: entry.item.photos?.length ? entry.item.photos : undefined,
-          brand: { '@type': 'Brand', name: SITE_NAME },
+          brand: { '@type': 'Brand', name: site.name },
         },
       }
     : null
 
   useSeo(
     seo ?? {
-      title: `Объявление не найдено | ${SITE_NAME}`,
+      title: `Объявление не найдено | ${site.name}`,
       description: 'Объявление снято с публикации или ссылка устарела.',
       noindex: true,
     },

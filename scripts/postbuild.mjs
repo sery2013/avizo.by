@@ -1,11 +1,14 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import {
+  applyHomeMeta,
   generateSitemap,
   prerenderCities,
   prerenderListings,
   prerenderPrivacy,
   prerenderSections,
 } from './seo.mjs'
+
+const siteName = await applyHomeMeta(readFile, writeFile)
 
 // GitHub Pages serves 404.html for unknown paths, so the SPA boots on deep links (/admin, /profile/...).
 await copyFile('dist/index.html', 'dist/404.html')
@@ -24,5 +27,5 @@ await prerenderPrivacy(readFile, writeFile, mkdir)
 const cityPages = await prerenderCities(readFile, writeFile, mkdir)
 const sections = await prerenderSections(readFile, writeFile, mkdir)
 
-console.log(`postbuild: 404.html, .nojekyll, sw cache avizo-${buildId}`)
+console.log(`postbuild: 404.html, .nojekyll, sw cache avizo-${buildId}, site "${siteName}"`)
 console.log(`postbuild: sitemap ${urls} urls, prerendered ${prerendered} listings + ${cityPages} city pages + ${sections} sections + /privacy`)

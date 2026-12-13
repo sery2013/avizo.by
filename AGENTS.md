@@ -305,3 +305,12 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   (email_confirmed), профиль создаёт существующий триггер `handle_new_user`.
   Клиент получает `token_hash` и вызывает `supabase.auth.verifyOtp({type:'magiclink'})`.
 - В @BotFather обязательно `/setdomain` → `avizo.by`, иначе виджет не отдаст данные.
+
+
+## SEO и название сайта
+
+- `site_settings`: `site_name`, `seo_title`, `seo_description` — правятся в админке
+  («Настройки» → «Название и описание для поисковиков»).
+- Клиент: `useSiteMeta()` в `src/lib/seo.ts` (название в `<title>`, логотип шапки и футера).
+- Сборка: `scripts/seo.mjs` (`SITE_META`, `applyHomeMeta`) подставляет значения
+  в `dist/index.html` и заголовки всех пререндеренных страниц.

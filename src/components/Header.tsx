@@ -4,6 +4,7 @@ import { NavLink } from 'react-router-dom'
 import { useCity } from '../hooks/useCity'
 import { useUnreadMessages } from '../hooks/useUnreadMessages'
 import { fetchListingCounts, type ListingCounts } from '../lib/queries'
+import { splitBrand, useSiteMeta } from '../lib/seo'
 import { cn } from '../lib/utils'
 
 const COUNT_BY_KEY: Record<string, keyof ListingCounts> = {
@@ -25,6 +26,7 @@ const DESKTOP_ITEMS = [
 export function Header({ onOpenCity }: { onOpenCity: () => void }) {
   const { city } = useCity()
   const unread = useUnreadMessages()
+  const brand = splitBrand(useSiteMeta().name)
   const [counts, setCounts] = useState<ListingCounts | null>(null)
 
   useEffect(() => {
@@ -51,7 +53,8 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         </div>
         <div className="min-w-0">
           <div className="truncate text-[16px] font-extrabold leading-none tracking-tight text-slate-900">
-            Avizo <span className="text-brand-600">BY</span>
+            {brand.lead}
+            {brand.accent ? <span className="text-brand-600"> {brand.accent}</span> : null}
           </div>
         </div>
       </NavLink>

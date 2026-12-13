@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Clock, Instagram, Mail, MapPin, Megaphone, Phone, Send } from 'lucide-react'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { POPULAR_CITIES, citySlug } from '../lib/constants'
+import { splitBrand } from '../lib/seo'
 
 const NAV = [
   { to: '/', label: 'Главная' },
@@ -23,6 +24,7 @@ export function SiteFooter() {
   const hours = settings?.working_hours?.trim()
   const about = settings?.about?.trim()
   const tagline = settings?.brand_tagline?.trim() || 'городской сервис Беларуси'
+  const brand = splitBrand(settings?.site_name?.trim() || 'Avizo BY')
   const note = settings?.footer_note?.trim()
 
   const contacts = [
@@ -68,7 +70,8 @@ export function SiteFooter() {
             </span>
             <div>
               <p className="text-[15px] font-extrabold leading-none tracking-tight text-slate-900">
-                Avizo <span className="text-brand-600">BY</span>
+                {brand.lead}
+                {brand.accent ? <span className="text-brand-600"> {brand.accent}</span> : null}
               </p>
               <p className="mt-1 text-[10.5px] font-medium uppercase tracking-[0.14em] text-slate-400">{tagline}</p>
             </div>

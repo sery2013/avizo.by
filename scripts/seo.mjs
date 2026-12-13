@@ -87,6 +87,36 @@ await loadLocalEnv()
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL
 const SUPABASE_KEY = process.env.VITE_SUPABASE_ANON_KEY
 
+const FALLBACK_META = {
+  name: 'Avizo BY',
+  title: 'Avizo BY — квартиры, мастера, услуги и акции в городах Беларуси',
+  description:
+    'Квартиры от собственников, проверенные мастера по ремонту, бытовые услуги и скидки магазинов в Минске, Гомеле, Гродно, Бресте и других городах Беларуси. Публикация объявлений бесплатна.',
+}
+
+/** Название сайта и мета главной задаются в админке (site_settings). */
+async function fetchSiteMeta() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return FALLBACK_META
+  try {
+    const url = `${SUPABASE_URL}/rest/v1/site_settings?select=site_name,seo_title,seo_description&id=eq.main&limit=1`
+    const response = await fetch(url, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    })
+    if (!response.ok) return FALLBACK_META
+    const [row] = await response.json()
+    return {
+      name: row?.site_name?.trim() || FALLBACK_META.name,
+      title: row?.seo_title?.trim() || FALLBACK_META.title,
+      description: row?.seo_description?.trim() || FALLBACK_META.description,
+    }
+  } catch {
+    return FALLBACK_META
+  }
+}
+
+export const SITE_META = await fetchSiteMeta()
+const SITE_NAME = SITE_META.name
+
 async function fetchListings(table, priceColumn) {
   if (!SUPABASE_URL || !SUPABASE_KEY) return []
   const columns = ['id', 'title', 'description', 'city', 'photos', 'created_at', 'is_active']
@@ -117,6 +147,32 @@ const escapeHtml = (value) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
+
+/** Главная страница: заголовок, описание и og-теги из админки. */
+export async function applyHomeMeta(readFile, writeFile) {
+  const html = await readFile('dist/index.html', 'utf8')
+  const patched = html
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(SITE_META.title)}</title>`)
+    .replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
+      `<meta name="description" content="${escapeHtml(SITE_META.description)}" />`,
+    )
+    .replace(
+      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:title" content="${escapeHtml(SITE_META.title)}" />`,
+    )
+    .replace(
+      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:description" content="${escapeHtml(SITE_META.description)}" />`,
+    )
+    .replace(
+      /<meta\s+property="og:site_name"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:site_name" content="${escapeHtml(SITE_META.name)}" />`,
+    )
+    .replace(/"@type": "WebSite",\s*"name": "[^"]*"/, `"@type": "WebSite", "name": "${SITE_META.name.replace(/"/g, '\\"')}"`)
+  await writeFile('dist/index.html', patched)
+  return SITE_META.name
+}
 
 export async function generateSitemap(writeFile) {
   const entries = TABS.map((tab) => ({
@@ -271,7 +327,7 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
     if (baseItems.length) {
       const heading = `Объявления в ${where}`
       const html = renderCityPage(shell, {
-        title: `${heading} — квартиры, мастера и услуги | Avizo BY`,
+        title: `${heading} — квартиры, мастера и услуги | ${SITE_NAME}`,
         description: `Все объявления в ${where}: ${baseItems.length} актуальных предложений с фото, ценами и контактами. Квартиры от собственников, мастера и услуги рядом.`,
         url: `${SITE_URL}/city/${slug}`,
         heading,
@@ -290,7 +346,7 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
       const suffix = section.tab ? `/${section.tab}` : ''
       const url = `${SITE_URL}/city/${slug}${suffix}`
       const heading = section.heading(where)
-      const title = `${heading} — объявления с фото и ценами | Avizo BY`
+      const title = `${heading} — объявления с фото и ценами | ${SITE_NAME}`
       const description = `${section.title} в ${where}: ${items.length} актуальных объявлений с фото, ценами и контактами. Обновляется автоматически.`
       const html = renderCityPage(shell, {
         title,
@@ -369,9 +425,9 @@ export async function prerenderPrivacy(readFile, writeFile, mkdir) {
   flushParagraph()
   flushList()
 
-  const title = 'Политика конфиденциальности | Avizo BY'
+  const title = `Политика конфиденциальности | ${SITE_NAME}`
   const description =
-    'Какие данные собирает Avizo BY, зачем они нужны, кому передаются, сколько хранятся и как отозвать согласие на обработку.'
+    `Какие данные собирает ${SITE_NAME}, зачем они нужны, кому передаются, сколько хранятся и как отозвать согласие на обработку.`
   const url = `${SITE_URL}/privacy`
 
   const html = shell
@@ -403,8 +459,8 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
   for (const kind of KINDS) {
     const items = await fetchListings(kind.table, kind.priceColumn)
     for (const item of items) {
-      const title = `${item.title} — ${item.city} | Avizo BY`
-      const description = (item.description || `${kind.label} в ${item.city}: ${item.title}. Контакты и фото на Avizo BY.`)
+      const title = `${item.title} — ${item.city} | ${SITE_NAME}`
+      const description = (item.description || `${kind.label} в ${item.city}: ${item.title}. Контакты и фото на ${SITE_NAME}.`)
         .replace(/\s+/g, ' ')
         .slice(0, 300)
       const url = `${SITE_URL}/listing/${kind.path}/${item.id}/`
@@ -417,7 +473,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
         description,
         image: [image],
         url,
-        brand: { '@type': 'Brand', name: 'Avizo BY' },
+        brand: { '@type': 'Brand', name: SITE_NAME },
         offers: {
           '@type': 'Offer',
           price: item[kind.priceColumn] ?? 0,
@@ -467,7 +523,7 @@ const SECTIONS = [
   {
     dir: 'apartments',
     kind: 0,
-    title: 'Квартиры от собственников в Беларуси | Avizo BY',
+    title: `Квартиры от собственников в Беларуси | ${SITE_NAME}`,
     description:
       'Аренда квартир от собственников в городах Беларуси: фото, цена в BYN, район и телефон владельца. Без посредников и комиссии.',
     heading: 'Квартиры в Беларуси',
@@ -477,7 +533,7 @@ const SECTIONS = [
     dir: 'masters',
     kind: 1,
     only: 'repair',
-    title: 'Мастера по ремонту в Беларуси | Avizo BY',
+    title: `Мастера по ремонту в Беларуси | ${SITE_NAME}`,
     description:
       'Проверенные мастера по ремонту в городах Беларуси: электрика, сантехника, отделка. Цены, отзывы и контакты.',
     heading: 'Мастера и ремонт в Беларуси',
@@ -486,7 +542,7 @@ const SECTIONS = [
   {
     dir: 'services',
     kind: 1,
-    title: 'Бытовые услуги в Беларуси | Avizo BY',
+    title: `Бытовые услуги в Беларуси | ${SITE_NAME}`,
     description:
       'Бытовые услуги в городах Беларуси: уборка, грузоперевозки, репетиторы и другое. Цены и контакты исполнителей.',
     heading: 'Бытовые услуги в Беларуси',
@@ -495,7 +551,7 @@ const SECTIONS = [
   {
     dir: 'deals',
     kind: 2,
-    title: 'Скидки и акции в Беларуси | Avizo BY',
+    title: `Скидки и акции в Беларуси | ${SITE_NAME}`,
     description:
       'Акции и скидки магазинов и сервисов в городах Беларуси: условия, сроки действия и контакты.',
     heading: 'Скидки и акции в Беларуси',

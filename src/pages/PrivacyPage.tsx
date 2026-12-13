@@ -3,7 +3,7 @@ import { Mail, ShieldCheck } from 'lucide-react'
 import { BackButton } from '../components/BackButton'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { DEFAULT_PRIVACY_POLICY } from '../lib/legal'
-import { useSeo } from '../lib/seo'
+import { useSeo, useSiteMeta } from '../lib/seo'
 
 type Block =
   | { kind: 'heading'; text: string }
@@ -64,15 +64,15 @@ function formatDate(value: string | null | undefined) {
 
 export function PrivacyPage() {
   const { settings, loading } = useSiteSettings()
+  const site = useSiteMeta()
   const text = settings?.privacy_body?.trim() || DEFAULT_PRIVACY_POLICY
   const blocks = useMemo(() => parse(text), [text])
   const updated = formatDate(settings?.privacy_updated_at)
   const email = settings?.email?.trim()
 
   useSeo({
-    title: 'Политика конфиденциальности | Avizo BY',
-    description:
-      'Какие данные собирает Avizo BY, зачем они нужны, кому передаются, сколько хранятся и как отозвать согласие на обработку.',
+    title: `Политика конфиденциальности | ${site.name}`,
+    description: `Какие данные собирает ${site.name}, зачем они нужны, кому передаются, сколько хранятся и как отозвать согласие на обработку.`,
     path: '/privacy',
   })
 

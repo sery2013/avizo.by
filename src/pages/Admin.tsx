@@ -1409,6 +1409,9 @@ function BigStat({
 const EMPTY_SETTINGS: SiteSettings = {
   id: 'main',
   brand_tagline: '',
+  site_name: '',
+  seo_title: '',
+  seo_description: '',
   about: '',
   phone: '',
   email: '',
@@ -1434,7 +1437,35 @@ const SETTINGS_FIELDS: Array<{
   hint: string
   placeholder: string
   textarea?: boolean
+  max?: number
+  group?: 'seo'
 }> = [
+  {
+    key: 'site_name',
+    group: 'seo',
+    label: 'Название сайта',
+    hint: 'Логотип, заголовок вкладки и подпись в результатах поиска. Пусто — Avizo BY',
+    placeholder: 'Avizo BY',
+    max: 30,
+  },
+  {
+    key: 'seo_title',
+    group: 'seo',
+    label: 'Заголовок главной страницы',
+    hint: 'Строка, которую видно в Яндексе и Google. Оптимально 50–70 символов. Пусто — значение по умолчанию',
+    placeholder: 'Avizo BY — квартиры, мастера, услуги и акции в городах Беларуси',
+    textarea: true,
+    max: 70,
+  },
+  {
+    key: 'seo_description',
+    group: 'seo',
+    label: 'Описание для поисковиков',
+    hint: '2 предложения под заголовком в поиске. Оптимально 140–165 символов',
+    placeholder: 'Квартиры от собственников, мастера по ремонту, услуги и скидки в городах Беларуси…',
+    textarea: true,
+    max: 165,
+  },
   {
     key: 'brand_tagline',
     label: 'Подпись под логотипом',
@@ -1474,6 +1505,55 @@ const SETTINGS_FIELDS: Array<{
     textarea: true,
   },
 ]
+
+function SettingsFieldList({
+  fields,
+  form,
+  onChange,
+  bare,
+}: {
+  fields: typeof SETTINGS_FIELDS
+  form: SiteSettings
+  onChange: (key: keyof SiteSettings, value: string) => void
+  bare?: boolean
+}) {
+  const body = fields.map(({ key, label, hint, placeholder, textarea, max }) => {
+    const value = String(form[key] ?? '')
+    return (
+      <label key={key} className={bare ? 'block p-4' : 'block border-t border-slate-100 p-4 first:border-t-0'}>
+        <span className="text-[12.5px] font-semibold text-slate-800">{label}</span>
+        <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-400">{hint}</span>
+        {textarea ? (
+          <textarea
+            value={value}
+            onChange={(event) => onChange(key, event.target.value)}
+            placeholder={placeholder}
+            rows={2}
+            className="field mt-2 resize-y"
+          />
+        ) : (
+          <input
+            value={value}
+            onChange={(event) => onChange(key, event.target.value)}
+            placeholder={placeholder}
+            className="field mt-2"
+          />
+        )}
+        {max ? (
+          <span
+            className={cn(
+              'mt-1 block text-right text-[11px] tabular-nums',
+              value.length > max ? 'text-rose-500' : 'text-slate-400',
+            )}
+          >
+            {value.length} / {max}
+          </span>
+        ) : null}
+      </label>
+    )
+  })
+  return bare ? <>{body}</> : <div className="card">{body}</div>
+}
 
 function Toggle({
   checked,
@@ -1720,29 +1800,23 @@ function SettingsAdmin() {
         </label>
       </div>
 
+      <div className="card p-4">
+        <p className="text-[14px] font-bold text-slate-900">Название и описание для поисковиков</p>
+        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+          Так сайт выглядит в Яндексе и Google: заголовок строкой и описание под ним. Эти же значения
+          попадают в ссылки при пересылке в Telegram и соцсети. Пустое поле — показываем значение по умолчанию.
+        </p>
+      </div>
+
+      <SettingsFieldList fields={SETTINGS_FIELDS.filter((field) => field.group === 'seo')} form={form} onChange={update} />
+
       <div className="card divide-y divide-slate-100">
-        {SETTINGS_FIELDS.map(({ key, label, hint, placeholder, textarea }) => (
-          <label key={key} className="block p-4">
-            <span className="text-[12.5px] font-semibold text-slate-800">{label}</span>
-            <span className="mt-0.5 block text-[11px] text-slate-400">{hint}</span>
-            {textarea ? (
-              <textarea
-                value={String(form[key] ?? '')}
-                onChange={(event) => update(key, event.target.value)}
-                placeholder={placeholder}
-                rows={3}
-                className="field mt-2 resize-y"
-              />
-            ) : (
-              <input
-                value={String(form[key] ?? '')}
-                onChange={(event) => update(key, event.target.value)}
-                placeholder={placeholder}
-                className="field mt-2"
-              />
-            )}
-          </label>
-        ))}
+        <SettingsFieldList
+          fields={SETTINGS_FIELDS.filter((field) => field.group !== 'seo')}
+          form={form}
+          onChange={update}
+          bare
+        />
       </div>
 
       <div className="card p-4">
