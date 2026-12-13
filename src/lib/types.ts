@@ -239,6 +239,8 @@ export interface SiteSettings {
   address: string | null
   working_hours: string | null
   footer_note: string | null
+  privacy_body: string | null
+  privacy_updated_at: string | null
   home_limit: number
   notify_sound_enabled: boolean
   notify_popup_enabled: boolean

@@ -105,7 +105,12 @@ export function SiteFooter() {
       </div>
 
       <div className="mx-auto mt-7 flex w-full max-w-[1120px] flex-col gap-1.5 border-t border-slate-100 pt-4 text-[11.5px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-        <p>© {new Date().getFullYear()} CityPulse BY</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p>© {new Date().getFullYear()} CityPulse BY</p>
+          <Link to="/privacy" className="transition hover:text-brand-600">
+            Политика конфиденциальности
+          </Link>
+        </div>
         <p className="sm:text-right">{note || 'Объявления публикуют пользователи. Мы не берём комиссию за просмотры.'}</p>
       </div>
     </footer>

@@ -12,6 +12,7 @@ const TABS = [
   { path: '/masters', priority: '0.8' },
   { path: '/services', priority: '0.8' },
   { path: '/deals', priority: '0.7' },
+  { path: '/privacy', priority: '0.3' },
 ]
 
 async function loadLocalEnv() {

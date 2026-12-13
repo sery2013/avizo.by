@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AtSign, Loader2, Lock, Mail, MailCheck } from 'lucide-react'
 import { Sheet } from './ui/Sheet'
 import { authErrorMessage, useAuth, YANDEX_PROVIDER } from '../hooks/useAuth'
@@ -320,7 +321,11 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
         </p>
 
         <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-400">
-          Продолжая, вы соглашаетесь с правилами сервиса и обработкой персональных данных.
+          Продолжая, вы соглашаетесь с обработкой персональных данных по{' '}
+          <Link to="/privacy" className="font-semibold text-brand-600 hover:underline">
+            политике конфиденциальности
+          </Link>
+          .
         </p>
           </>
         )}

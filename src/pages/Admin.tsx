@@ -1,5 +1,5 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowUp,
@@ -33,6 +33,7 @@ import { useToast } from '../hooks/useToast'
 import { clearSiteSettingsCache } from '../hooks/useSiteSettings'
 import { playChime } from '../lib/notify'
 import { AI_MODELS } from '../lib/types'
+import { DEFAULT_PRIVACY_POLICY } from '../lib/legal'
 import type { AiSettings, Report, SiteSettings } from '../lib/types'
 import { Sheet } from '../components/ui/Sheet'
 import { StatsSkeleton, RowSkeleton } from '../components/ui/Skeleton'
@@ -149,7 +150,7 @@ export function AdminPage() {
           { key: 'ai' as const, label: 'ИИ', icon: Sparkles },
           { key: 'notify' as const, label: 'Уведомления', icon: Bell },
           { key: 'parser' as const, label: 'Парсер', icon: RefreshCw },
-          { key: 'footer' as const, label: 'Футер', icon: PanelBottom },
+          { key: 'footer' as const, label: 'Футер и документы', icon: PanelBottom },
         ].map(({ key, label, icon: Icon }) => (
           <button
             key={key}
@@ -1202,6 +1203,8 @@ const EMPTY_SETTINGS: SiteSettings = {
   address: '',
   working_hours: '',
   footer_note: '',
+  privacy_body: '',
+  privacy_updated_at: null,
   home_limit: 9,
   notify_sound_enabled: true,
   notify_popup_enabled: true,
@@ -1404,6 +1407,7 @@ function NotificationsAdmin() {
 function SettingsAdmin() {
   const { show } = useToast()
   const [form, setForm] = useState<SiteSettings>(EMPTY_SETTINGS)
+  const [initialPrivacy, setInitialPrivacy] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
@@ -1411,7 +1415,10 @@ function SettingsAdmin() {
     let active = true
     fetchSiteSettings()
       .then((data) => {
-        if (active && data) setForm({ ...EMPTY_SETTINGS, ...data })
+        if (active && data) {
+          setForm({ ...EMPTY_SETTINGS, ...data })
+          setInitialPrivacy(data.privacy_body ?? '')
+        }
       })
       .catch((error) => show(errorMessage(error), 'error'))
       .finally(() => {
@@ -1433,8 +1440,13 @@ function SettingsAdmin() {
         ;(patch as Record<string, string>)[key] = value
       })
       patch.home_limit = Math.min(Math.max(Number(form.home_limit) || 9, 3), 24)
+      patch.privacy_body = String(form.privacy_body ?? '').trim()
+      if (patch.privacy_body !== initialPrivacy.trim()) {
+        patch.privacy_updated_at = new Date().toISOString()
+      }
       await saveSiteSettings(patch)
       clearSiteSettingsCache()
+      setInitialPrivacy(patch.privacy_body ?? '')
       show('Футер сохранён', 'success')
     } catch (error) {
       show(errorMessage(error), 'error')
@@ -1502,6 +1514,61 @@ function SettingsAdmin() {
             )}
           </label>
         ))}
+      </div>
+
+      <div className="card p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[14px] font-bold text-slate-900">Политика конфиденциальности</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+              Отдельная страница, ссылка на неё — внизу каждой страницы сайта. Разметка простая: строка с «## »
+              в начале становится заголовком, с «- » — пунктом списка, пустая строка — новый абзац.
+            </p>
+          </div>
+          <Link
+            to="/privacy"
+            target="_blank"
+            className="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-600 transition hover:bg-slate-200"
+          >
+            Открыть
+          </Link>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setForm((prev) => ({ ...prev, privacy_body: DEFAULT_PRIVACY_POLICY }))}
+            className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-600 transition hover:bg-slate-200"
+          >
+            Вставить готовый текст
+          </button>
+          {form.privacy_body?.trim() ? (
+            <span className="text-[11.5px] text-slate-400">
+              Своя редакция · {form.privacy_body.trim().length} символов
+            </span>
+          ) : (
+            <span className="text-[11.5px] text-slate-400">Пусто — показывается готовый текст по умолчанию</span>
+          )}
+        </div>
+
+        <textarea
+          value={form.privacy_body ?? ''}
+          onChange={(event) => update('privacy_body', event.target.value)}
+          rows={16}
+          placeholder="Оставьте пустым, чтобы показывать готовый текст. Или вставьте свою редакцию."
+          className="field mt-2 resize-y font-mono text-[12px] leading-relaxed"
+        />
+        {form.privacy_updated_at ? (
+          <p className="mt-1.5 text-[11px] text-slate-400">
+            На странице показывается «Редакция от{' '}
+            {new Date(form.privacy_updated_at).toLocaleDateString('ru-RU', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}
+            » — дата обновится при сохранении изменённого текста.
+          </p>
+        ) : null}
       </div>
 
       <button type="button" onClick={save} disabled={saving} className="btn-primary w-full">

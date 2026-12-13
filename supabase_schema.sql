@@ -644,6 +644,8 @@ create table if not exists public.site_settings (
   address        text,
   working_hours  text,
   footer_note    text,
+  privacy_body   text,
+  privacy_updated_at timestamptz,
   updated_at     timestamptz not null default now()
 );
 

@@ -15,6 +15,7 @@ import { ListingPage } from './pages/ListingPage'
 import { MessageThreadPage } from './pages/MessageThreadPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { SetupNotice } from './pages/SetupNotice'
+import { PrivacyPage } from './pages/PrivacyPage'
 import { isSupabaseConfigured } from './lib/supabase'
 import { trackEvent } from './lib/analytics'
 import { MessageNotifications } from './hooks/MessageNotifications'
@@ -69,6 +70,7 @@ function AppShell() {
             <Route path="/new" element={<ListingEditor />} />
             <Route path="/edit/:kind/:id" element={<ListingEditor />} />
             <Route path="/listing/:kind/:id" element={<ListingPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
