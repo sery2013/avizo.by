@@ -1,4 +1,4 @@
-const SITE_URL = (process.env.SITE_URL || 'https://sery2013.github.io/avizo.by').replace(/\/+$/, '')
+const SITE_URL = 'https://avizo.by'.replace(/\/+$/, '')
 
 const KINDS = [
   { table: 'apartments', path: 'apartment', label: 'Квартира', priceColumn: 'price' },

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 // При переезде на свой домен меняется только эта строка (и адреса в index.html, robots.txt, seo.mjs).
-export const SITE_URL = 'https://sery2013.github.io/avizo.by'
+export const SITE_URL = 'https://avizo.by'
 export const SITE_NAME = 'Avizo BY'
 
 /** Путь страницы без префикса площадки: «/avizo.by/city/minsk» → «/city/minsk». */

@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// For GitHub Pages project sites set VITE_BASE=/<repo-name>/ before building.
-const base = process.env.VITE_BASE || '/'
+// Сайт живёт на своём домене avizo.by, поэтому всегда в корне.
+const base = '/'
 
 export default defineConfig({
   base,

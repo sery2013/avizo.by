@@ -41,7 +41,7 @@ SERVICE_UNVIEWED_TTL_DAYS = 14
 DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты — объявления не публикуются"}
 RESERVED_SOURCES = ("anika", "fifteen", "vne")
 RESERVED_PER_SOURCE = 12
-SITE_URL = os.environ.get("SITE_URL", "https://sery2013.github.io/avizo.by").rstrip("/")
+SITE_URL = os.environ.get("SITE_URL", "https://avizo.by").rstrip("/")
 TELEGRAM_POST_LIMIT = 8
 VERIFY_PER_TABLE = 10
 VERIFY_TIMEOUT = 10
@@ -1540,7 +1540,7 @@ def llm_classify(item: RawItem, settings: Settings, session: requests.Session) -
                 headers={
                     "Authorization": f"Bearer {settings.openrouter_api_key}",
                     "Content-Type": "application/json",
-                    "HTTP-Referer": "https://sery2013.github.io/avizo.by/",
+                    "HTTP-Referer": "https://avizo.by/",
                     "X-Title": "Avizo BY parser",
                 },
                 timeout=90,
