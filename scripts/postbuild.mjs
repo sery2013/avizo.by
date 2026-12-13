@@ -1,5 +1,11 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
-import { generateSitemap, prerenderCities, prerenderListings, prerenderPrivacy } from './seo.mjs'
+import {
+  generateSitemap,
+  prerenderCities,
+  prerenderListings,
+  prerenderPrivacy,
+  prerenderSections,
+} from './seo.mjs'
 
 // GitHub Pages serves 404.html for unknown paths, so the SPA boots on deep links (/admin, /profile/...).
 await copyFile('dist/index.html', 'dist/404.html')
@@ -16,6 +22,7 @@ const urls = await generateSitemap(writeFile)
 const prerendered = await prerenderListings(readFile, writeFile, mkdir)
 await prerenderPrivacy(readFile, writeFile, mkdir)
 const cityPages = await prerenderCities(readFile, writeFile, mkdir)
+const sections = await prerenderSections(readFile, writeFile, mkdir)
 
 console.log(`postbuild: 404.html, .nojekyll, sw cache avizo-${buildId}`)
-console.log(`postbuild: sitemap ${urls} urls, prerendered ${prerendered} listings + ${cityPages} city pages + /privacy`)
+console.log(`postbuild: sitemap ${urls} urls, prerendered ${prerendered} listings + ${cityPages} city pages + ${sections} sections + /privacy`)

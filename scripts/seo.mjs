@@ -462,3 +462,95 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
   }
   return total
 }
+
+const SECTIONS = [
+  {
+    dir: 'apartments',
+    kind: 0,
+    title: 'Квартиры от собственников в Беларуси | Avizo BY',
+    description:
+      'Аренда квартир от собственников в городах Беларуси: фото, цена в BYN, район и телефон владельца. Без посредников и комиссии.',
+    heading: 'Квартиры в Беларуси',
+    intro: 'Долгосрочная аренда квартир от собственников: фото, цена в месяц, район и контакты.',
+  },
+  {
+    dir: 'masters',
+    kind: 1,
+    only: 'repair',
+    title: 'Мастера по ремонту в Беларуси | Avizo BY',
+    description:
+      'Проверенные мастера по ремонту в городах Беларуси: электрика, сантехника, отделка. Цены, отзывы и контакты.',
+    heading: 'Мастера и ремонт в Беларуси',
+    intro: 'Мастера по ремонту и отделке: электрика, сантехника, плитка, натяжные потолки.',
+  },
+  {
+    dir: 'services',
+    kind: 1,
+    title: 'Бытовые услуги в Беларуси | Avizo BY',
+    description:
+      'Бытовые услуги в городах Беларуси: уборка, грузоперевозки, репетиторы и другое. Цены и контакты исполнителей.',
+    heading: 'Бытовые услуги в Беларуси',
+    intro: 'Локальные услуги от частных исполнителей и небольших компаний.',
+  },
+  {
+    dir: 'deals',
+    kind: 2,
+    title: 'Скидки и акции в Беларуси | Avizo BY',
+    description:
+      'Акции и скидки магазинов и сервисов в городах Беларуси: условия, сроки действия и контакты.',
+    heading: 'Скидки и акции в Беларуси',
+    intro: 'Действующие акции местных магазинов, кафе и сервисов.',
+  },
+]
+
+/** Разделы каталога: /apartments, /masters, /services, /deals — без них эти адреса отдавали 404. */
+export async function prerenderSections(readFile, writeFile, mkdir) {
+  const shell = await readFile('dist/index.html', 'utf8')
+  const cache = new Map()
+  let total = 0
+
+  for (const section of SECTIONS) {
+    const kind = KINDS[section.kind]
+    if (!cache.has(kind.table)) {
+      cache.set(kind.table, await fetchListings(kind.table, kind.priceColumn))
+    }
+    const items = cache
+      .get(kind.table)
+      .filter((item) => !section.only || item.section === section.only)
+      .slice(0, 24)
+
+    const list = items
+      .map(
+        (item) =>
+          `<li><a href="${SITE_URL}/listing/${kind.path}/${item.id}/">${escapeHtml(item.title)}</a> — ${escapeHtml(item.city)}</li>`,
+      )
+      .join('')
+    const body = `<div style="max-width:820px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif">
+<h1 style="font-size:24px">${escapeHtml(section.heading)}</h1>
+<p>${escapeHtml(section.intro)}</p>
+<ul>${list}</ul>
+</div>`
+    const url = `${SITE_URL}/${section.dir}`
+
+    const html = shell
+      .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(section.title)}</title>`)
+      .replace(
+        /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
+        `<meta name="description" content="${escapeHtml(section.description)}" />`,
+      )
+      .replace(
+        /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
+        `<meta property="og:title" content="${escapeHtml(section.title)}" />`,
+      )
+      .replace(
+        /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
+        `<meta property="og:description" content="${escapeHtml(section.description)}" />`,
+      )
+      .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
+
+    await mkdir(`dist/${section.dir}`, { recursive: true })
+    await writeFile(`dist/${section.dir}/index.html`, setCanonical(html, url))
+    total += 1
+  }
+  return total
+}
