@@ -4,6 +4,7 @@ import { AtSign, Loader2, Lock, Mail, MailCheck } from 'lucide-react'
 import { Sheet } from './ui/Sheet'
 import { authErrorMessage, useAuth, YANDEX_PROVIDER } from '../hooks/useAuth'
 import { TELEGRAM_BOT } from '../lib/supabase'
+import { useSiteSettings } from '../hooks/useSiteSettings'
 import { TelegramLoginButton } from './TelegramLoginButton'
 import { useToast } from '../hooks/useToast'
 import { getEnabledAuthProviders } from '../lib/supabase'
@@ -48,6 +49,8 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
     user,
   } = useAuth()
   const { show } = useToast()
+  const { settings } = useSiteSettings()
+  const telegramBot = (settings?.telegram_bot || TELEGRAM_BOT).trim()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -254,13 +257,13 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
           </div>
         )}
 
-        {TELEGRAM_BOT && (
+        {telegramBot && (
           <div className="mt-2.5">
-            <TelegramLoginButton onError={(message) => show(message, 'error')} />
+            <TelegramLoginButton bot={telegramBot} onError={(message) => show(message, 'error')} />
           </div>
         )}
 
-        {(hasOAuth || TELEGRAM_BOT) && (
+        {(hasOAuth || telegramBot) && (
           <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-slate-100" />
             <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">или по email</span>

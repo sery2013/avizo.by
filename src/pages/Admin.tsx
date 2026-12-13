@@ -1421,6 +1421,7 @@ const EMPTY_SETTINGS: SiteSettings = {
   privacy_body: '',
   privacy_updated_at: null,
   metrika_id: '',
+  telegram_bot: '',
   home_limit: 9,
   notify_sound_enabled: true,
   notify_popup_enabled: true,
@@ -1457,6 +1458,12 @@ const SETTINGS_FIELDS: Array<{
     placeholder: 'avizo_by_news',
   },
   { key: 'instagram', label: 'Instagram', hint: 'Имя аккаунта без @', placeholder: 'avizo.by' },
+  {
+    key: 'telegram_bot',
+    label: 'Бот для входа через Telegram',
+    hint: 'Username бота без @ — включает кнопку «Войти через Telegram». Пусто — кнопки нет',
+    placeholder: 'avizo_by_login_bot',
+  },
   { key: 'address', label: 'Адрес', hint: 'Город, улица, офис — по желанию', placeholder: 'Минск, ул. Немига 5' },
   { key: 'working_hours', label: 'Часы работы', hint: 'Например, пн–пт 9:00–18:00', placeholder: 'пн–пт 9:00–18:00' },
   {

@@ -663,6 +663,7 @@ create table if not exists public.site_settings (
   privacy_body   text,
   privacy_updated_at timestamptz,
   metrika_id     text,
+  telegram_bot   text,
   home_limit     integer not null default 9,
   notify_sound_enabled boolean not null default true,
   notify_popup_enabled boolean not null default true,

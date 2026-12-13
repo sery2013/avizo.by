@@ -263,6 +263,7 @@ export interface SiteSettings {
   privacy_body: string | null
   privacy_updated_at: string | null
   metrika_id: string | null
+  telegram_bot: string | null
   home_limit: number
   notify_sound_enabled: boolean
   notify_popup_enabled: boolean

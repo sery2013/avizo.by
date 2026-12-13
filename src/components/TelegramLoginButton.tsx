@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { SUPABASE_ANON_KEY, SUPABASE_URL, TELEGRAM_BOT, getSupabase } from '../lib/supabase'
+import { SUPABASE_ANON_KEY, SUPABASE_URL, getSupabase } from '../lib/supabase'
 
 interface TelegramUser {
   id: number
@@ -23,13 +23,20 @@ declare global {
  * нужна только для позиционирования. Вход подтверждает edge-функция
  * telegram-auth: проверяет подпись и выдаёт одноразовый token_hash.
  */
-export function TelegramLoginButton({ onError }: { onError?: (message: string) => void }) {
+export function TelegramLoginButton({
+  bot,
+  onError,
+}: {
+  /** username бота без @; берётся из настроек в админке */
+  bot: string
+  onError?: (message: string) => void
+}) {
   const container = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     const node = container.current
-    if (!TELEGRAM_BOT || !node) return
+    if (!bot || !node) return
 
     const signIn = async (user: TelegramUser) => {
       setBusy(true)
@@ -58,7 +65,7 @@ export function TelegramLoginButton({ onError }: { onError?: (message: string) =
     const script = document.createElement('script')
     script.src = 'https://telegram.org/js/telegram-widget.js?22'
     script.async = true
-    script.setAttribute('data-telegram-login', TELEGRAM_BOT)
+    script.setAttribute('data-telegram-login', bot)
     script.setAttribute('data-size', 'large')
     script.setAttribute('data-radius', '12')
     script.setAttribute('data-userpic', 'false')
@@ -70,9 +77,9 @@ export function TelegramLoginButton({ onError }: { onError?: (message: string) =
       script.remove()
       delete window.onTelegramAuth
     }
-  }, [onError])
+  }, [bot, onError])
 
-  if (!TELEGRAM_BOT) return null
+  if (!bot) return null
 
   return (
     <div className="relative flex justify-center">

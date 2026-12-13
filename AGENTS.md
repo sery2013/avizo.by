@@ -292,9 +292,9 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 ## Вход через Telegram
 
-- Кнопка «Войти через Telegram» рисуется виджетом telegram.org и появляется только если
-  задан `VITE_TELEGRAM_BOT` (username бота без `@`); значение вшивается при сборке,
-  поэтому в GitHub Actions его нужно добавить как переменную/секрет репозитория.
+- Кнопка «Войти через Telegram» рисуется виджетом telegram.org. Username бота хранится
+  в `site_settings.telegram_bot` (без `@`) и меняется в админке → «Футер и контакты»;
+  пустое значение скрывает кнопку. `VITE_TELEGRAM_BOT` — только локальный фолбэк.
 - Проверка подписи и выдача сессии — edge-функция `supabase/functions/telegram-auth`
   (код в репозитории, деплой одним файлом без импортов через Management API).
   Секрет функции — `TELEGRAM_BOT_TOKEN`; `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY`
