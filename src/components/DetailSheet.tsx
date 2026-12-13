@@ -29,6 +29,7 @@ import { sendMessage } from '../lib/messages'
 import { RatingStars } from './ui/RatingStars'
 import { ReviewsSection } from './ReviewsSection'
 import { MasterWorks } from './MasterWorks'
+import { isFlyerSource } from './ListingCards'
 import { ReportPanel } from './ReportPanel'
 import type { FeedEntry } from '../lib/types'
 import { categoryLabel, sourceLabel } from '../lib/constants'
@@ -206,7 +207,12 @@ export function DetailContent({
   return (
     <div className="min-h-full bg-white">
       <div className="relative">
-        <Gallery photos={photos} title={item.title} kind={entry.kind} />
+        <Gallery
+          photos={photos}
+          title={item.title}
+          kind={entry.kind}
+          contain={entry.kind === 'deal' && isFlyerSource(item.source)}
+        />
 
         <div className="absolute left-3 top-3 flex gap-2">
           <button
@@ -660,7 +666,17 @@ function MetaGrid({ entry }: { entry: FeedEntry }) {
   )
 }
 
-function Gallery({ photos, title, kind }: { photos: string[]; title: string; kind: FeedEntry['kind'] }) {
+function Gallery({
+  photos,
+  title,
+  kind,
+  contain = false,
+}: {
+  photos: string[]
+  title: string
+  kind: FeedEntry['kind']
+  contain?: boolean
+}) {
   const [index, setIndex] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
   const Icon = kind === 'apartment' ? Building2 : kind === 'service' ? Wrench : Tag
@@ -714,7 +730,7 @@ function Gallery({ photos, title, kind }: { photos: string[]; title: string; kin
   }
 
   return (
-    <div className="relative h-[300px] w-full bg-slate-100">
+    <div className={cn('relative w-full', contain ? 'h-[460px] bg-white' : 'h-[300px] bg-slate-100')}>
       <div
         ref={ref}
         onScroll={onScroll}
@@ -725,7 +741,7 @@ function Gallery({ photos, title, kind }: { photos: string[]; title: string; kin
             key={photo + photoIndex}
             src={photo}
             alt={`${title} — фото ${photoIndex + 1}`}
-            className="h-full w-full shrink-0 snap-center object-cover"
+            className={cn('h-full w-full shrink-0 snap-center', contain ? 'object-contain' : 'object-cover')}
           />
         ))}
       </div>

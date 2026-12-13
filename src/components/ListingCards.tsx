@@ -238,11 +238,17 @@ export function ServiceCard({ entry, onOpen }: CardProps) {
   )
 }
 
+/** Листовки сетей: страницы вертикальные, показываем их целиком. */
+export function isFlyerSource(source: string | null | undefined) {
+  return source === 'salepost' || source === 'lovesales'
+}
+
 export function DealCard({ entry, onOpen }: CardProps) {
   if (entry.kind !== 'deal') return null
   const item = entry.item
   const vip = isPromoted(item)
   const cover = item.photos?.[0]
+  const flyer = isFlyerSource(item.source)
 
   return (
     <article
@@ -252,14 +258,17 @@ export function DealCard({ entry, onOpen }: CardProps) {
         vip && 'vip-card',
       )}
     >
-      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
+      <div className={cn('relative shrink-0 overflow-hidden', flyer ? 'aspect-[3/4] bg-white' : 'aspect-[4/3] bg-slate-100')}>
         {cover ? (
           <img
             src={cover}
             alt={item.title}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+            className={cn(
+              'h-full w-full transition duration-500',
+              flyer ? 'object-contain' : 'object-cover group-hover:scale-[1.03]',
+            )}
           />
         ) : (
           <PhotoFallback label={item.place_name || item.title} icon={<Tag size={22} />} />

@@ -43,6 +43,10 @@ function sanitizeSearch(value: string): string {
   return value.replace(/[,()%]/g, ' ').trim()
 }
 
+function todayIso() {
+  return new Date().toISOString().slice(0, 10)
+}
+
 function cityFilter(query: any, city: string) {
   return city && city !== ALL_CITIES ? query.eq('city', city) : query
 }
@@ -141,11 +145,13 @@ export async function fetchDeals(
     .from('local_deals')
     .select('*', { count: 'exact' })
     .eq('is_active', true)
+    .or(`valid_until.is.null,valid_until.gte.${todayIso()}`)
     .order('is_promoted', { ascending: false })
     .order('sort_at', { ascending: false })
     .order('id', { ascending: false })
 
-  query = cityFilter(query, city)
+  // Акции сетей действуют по всей стране — показываем их в любом городе.
+  if (city && city !== ALL_CITIES) query = query.or(`city.eq."${city}",city.eq."${ALL_CITIES}"`)
 
   const q = sanitizeSearch(filters.q)
   if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%,place_name.ilike.%${q}%`)
@@ -175,6 +181,7 @@ export async function fetchListingCounts(): Promise<ListingCounts> {
   const count = (table: string, section?: 'repair' | 'other') => {
     let query = sb.from(table).select('*', { count: 'exact', head: true }).eq('is_active', true)
     if (section) query = query.eq('section', section)
+    if (table === 'local_deals') query = query.or(`valid_until.is.null,valid_until.gte.${todayIso()}`)
     return query
   }
 
