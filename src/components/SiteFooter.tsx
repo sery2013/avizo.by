@@ -30,12 +30,14 @@ export function SiteFooter() {
     email && { icon: Mail, label: email, href: `mailto:${email}` },
     telegram && {
       icon: Send,
-      label: `Поддержка: ${telegram.startsWith('@') ? telegram : `@${telegram}`}`,
+      prefix: 'Поддержка:',
+      label: telegram.startsWith('@') ? telegram : `@${telegram}`,
       href: `https://t.me/${telegram.replace(/^@/, '')}`,
     },
     channel && {
       icon: Megaphone,
-      label: `Канал: ${channel.startsWith('@') ? channel : `@${channel}`}`,
+      prefix: 'Канал:',
+      label: channel.startsWith('@') ? channel : `@${channel}`,
       href: `https://t.me/${channel.replace(/^@/, '').replace(/^https?:\/\/t\.me\//i, '')}`,
     },
     instagram && {
@@ -45,7 +47,7 @@ export function SiteFooter() {
     },
     address && { icon: MapPin, label: address, href: null },
     hours && { icon: Clock, label: hours, href: null },
-  ].filter(Boolean) as { icon: typeof Phone; label: string; href: string | null }[]
+  ].filter(Boolean) as { icon: typeof Phone; label: string; href: string | null; prefix?: string }[]
 
   return (
     <footer className="mt-10 border-t border-slate-200/80 bg-white/70 px-4 pb-28 pt-8 lg:px-6 lg:pb-8">
@@ -94,16 +96,19 @@ export function SiteFooter() {
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Контакты</p>
             <ul className="mt-2.5 space-y-1.5 text-[13px] text-slate-600">
-              {contacts.map(({ icon: Icon, label, href }) => (
+              {contacts.map(({ icon: Icon, label, href, prefix }) => (
                 <li key={label} className="flex items-start gap-2">
                   <Icon size={14} className="mt-0.5 shrink-0 text-brand-600" />
-                  {href ? (
-                    <a href={href} className="transition hover:text-brand-600" target="_blank" rel="noreferrer">
-                      {label}
-                    </a>
-                  ) : (
-                    <span>{label}</span>
-                  )}
+                  <span className="min-w-0">
+                    {prefix ? <span className="mr-1 text-slate-500">{prefix}</span> : null}
+                    {href ? (
+                      <a href={href} className="font-medium transition hover:text-brand-600" target="_blank" rel="noreferrer">
+                        {label}
+                      </a>
+                    ) : (
+                      label
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
