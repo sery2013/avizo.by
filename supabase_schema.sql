@@ -655,6 +655,7 @@ create table if not exists public.site_settings (
   phone          text,
   email          text,
   telegram       text,
+  telegram_channel text,
   instagram      text,
   address        text,
   working_hours  text,

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Clock, Instagram, Mail, MapPin, Phone, Send } from 'lucide-react'
+import { Clock, Instagram, Mail, MapPin, Megaphone, Phone, Send } from 'lucide-react'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { POPULAR_CITIES, citySlug } from '../lib/constants'
 
@@ -17,6 +17,7 @@ export function SiteFooter() {
   const phone = settings?.phone?.trim()
   const email = settings?.email?.trim()
   const telegram = settings?.telegram?.trim()
+  const channel = settings?.telegram_channel?.trim()
   const instagram = settings?.instagram?.trim()
   const address = settings?.address?.trim()
   const hours = settings?.working_hours?.trim()
@@ -31,6 +32,11 @@ export function SiteFooter() {
       icon: Send,
       label: telegram.startsWith('@') ? telegram : `@${telegram}`,
       href: `https://t.me/${telegram.replace(/^@/, '')}`,
+    },
+    channel && {
+      icon: Megaphone,
+      label: `Канал: ${channel.startsWith('@') ? channel : `@${channel}`}`,
+      href: `https://t.me/${channel.replace(/^@/, '').replace(/^https?:\/\/t\.me\//i, '')}`,
     },
     instagram && {
       icon: Instagram,
