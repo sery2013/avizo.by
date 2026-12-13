@@ -1193,6 +1193,17 @@ def fifteen_stamp(label: str) -> str | None:
     return None
 
 
+def fifteen_get(session: requests.Session, url: str, attempts: int = 2) -> requests.Response | None:
+    """15.by иногда не отвечает с зарубежных адресов — один повтор, короткий таймаут."""
+    for attempt in range(attempts):
+        response = http_get(session, url, timeout=12)
+        if response is not None:
+            return response
+        if attempt + 1 < attempts:
+            time.sleep(5)
+    return None
+
+
 def fifteen_cards(page: str) -> list[str]:
     return re.split(r'<a class="card" href="', page)[1:]
 
@@ -1239,7 +1250,7 @@ def parse_fifteen_card(block: str) -> RawItem | None:
 
 
 def enrich_fifteen(session: requests.Session, item: RawItem) -> None:
-    response = http_get(session, item.source_url)
+    response = fifteen_get(session, item.source_url)
     if response is None:
         return
     page = response.text
@@ -1270,7 +1281,7 @@ def collect_fifteen(session: requests.Session, limit: int = 12) -> list[RawItem]
     for path in FIFTEEN_PAGES:
         if len(items) >= limit:
             break
-        response = http_get(session, FIFTEEN_BASE + path)
+        response = fifteen_get(session, FIFTEEN_BASE + path)
         if response is None:
             log(f"  15.by {path}: unavailable")
             continue
