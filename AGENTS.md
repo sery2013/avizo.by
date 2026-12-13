@@ -84,7 +84,8 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 ## Production
 
-- Live site: https://sery2013.github.io/avizo.by/ (GitHub Pages, `build_type: workflow`).
+- Live site: https://avizo.by/ (GitHub Pages, `build_type: workflow`, custom domain из `public/CNAME`).
+  Адрес `sery2013.github.io/avizo.by/` отдаёт 301 на домен.
 - Supabase project ref `mmwkrcmhedslwaefdkmc` (region `eu-west-1`); schema applied from
   `supabase_schema.sql`.
 - Repo secrets: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_ADMIN_EMAIL`.
