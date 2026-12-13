@@ -41,6 +41,17 @@ SERVICE_UNVIEWED_TTL_DAYS = 14
 DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты — объявления не публикуются"}
 RESERVED_SOURCES = ("anika", "fifteen", "vne")
 RESERVED_PER_SOURCE = 12
+SITE_URL = os.environ.get("SITE_URL", "https://sery2013.github.io/citypulse-by").rstrip("/")
+TELEGRAM_POST_LIMIT = 8
+VERIFY_PER_TABLE = 10
+VERIFY_TIMEOUT = 10
+DEAD_MARKERS = (
+    "объявление снято",
+    "снято с публикации",
+    "объявление не найдено",
+    "объявление удалено",
+    "объявление больше не доступно",
+)
 MAX_PHOTOS = 8
 PARSER_EMAIL = "parser@citypulse.by"
 
@@ -1776,9 +1787,63 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
     return None
 
 
-def save_item(sb: Supabase, item: RawItem, row: dict[str, Any], table: str, dry_run: bool) -> str:
+def titles_alike(left: str | None, right: str | None) -> bool:
+    def tokens(value: str | None) -> set[str]:
+        return {word for word in re.split(r"[^0-9a-zа-яё]+", (value or "").lower()) if len(word) > 2}
+
+    first, second = tokens(left), tokens(right)
+    if not first or not second:
+        return False
+    return len(first & second) / len(first | second) >= 0.6
+
+
+def same_listing(table: str, row: dict[str, Any], candidate: dict[str, Any]) -> bool:
+    """Один и тот же объект на разных площадках: совпали город и параметры."""
+    if (candidate.get("city") or "") != (row.get("city") or ""):
+        return False
+    if table == "apartments":
+        rooms_left, rooms_right = row.get("rooms"), candidate.get("rooms")
+        if rooms_left is not None and rooms_right is not None and rooms_left != rooms_right:
+            return False
+        price_left, price_right = to_float(row.get("price")), to_float(candidate.get("price"))
+        if price_left and price_right and abs(price_left - price_right) / max(price_left, price_right) > 0.12:
+            return False
+        area_left, area_right = to_float(row.get("area")), to_float(candidate.get("area"))
+        if area_left and area_right and abs(area_left - area_right) / max(area_left, area_right) > 0.15:
+            return False
+        return True
+    return titles_alike(row.get("title"), candidate.get("title"))
+
+
+def merge_into(sb: Supabase, table: str, candidate: dict[str, Any], item: RawItem, row: dict[str, Any], stamp: str) -> None:
+    merged = [entry for entry in (candidate.get("merged_sources") or []) if isinstance(entry, dict)]
+    known = {candidate.get("source")} | {entry.get("source") for entry in merged}
+    if item.source not in known:
+        merged.append(
+            {
+                "source": item.source,
+                "url": item.source_url,
+                "price": row.get("price") or row.get("price_from"),
+            }
+        )
+    patch: dict[str, Any] = {
+        "created_at": stamp,
+        "updated_at": stamp,
+        "is_active": True,
+        "merged_sources": merged,
+    }
+    price = to_float(row.get("price"))
+    current = to_float(candidate.get("price"))
+    if table == "apartments" and price and current and price < current:
+        patch["price"] = price
+    sb.patch(table, {"id": f"eq.{candidate['id']}"}, patch)
+
+
+def save_item(
+    sb: Supabase, item: RawItem, row: dict[str, Any], table: str, dry_run: bool
+) -> tuple[str, dict[str, Any] | None]:
     if dry_run:
-        return "dry-run"
+        return "dry-run", None
 
     existing = sb.get(
         table,
@@ -1792,22 +1857,144 @@ def save_item(sb: Supabase, item: RawItem, row: dict[str, Any], table: str, dry_
     stamp = now_utc().isoformat()
     if existing:
         sb.patch(table, {"id": f"eq.{existing[0]['id']}"}, {"created_at": stamp, "updated_at": stamp, "is_active": True})
-        return "refreshed"
+        return "refreshed", None
 
     if row.get("contact_phone"):
-        duplicates = sb.get(
-            table, {"select": "id", "contact_phone": f"eq.{row['contact_phone']}", "limit": "1"}
+        columns = "id,city,title,source,source_id,source_url,merged_sources"
+        if table == "apartments":
+            columns += ",price,rooms,area"
+        candidates = sb.get(
+            table,
+            {
+                "select": columns,
+                "contact_phone": f"eq.{row['contact_phone']}",
+                "limit": "20",
+            },
         )
-        if duplicates:
-            sb.patch(
-                table,
-                {"id": f"eq.{duplicates[0]['id']}"},
-                {"created_at": stamp, "updated_at": stamp, "is_active": True},
-            )
-            return "duplicate-phone"
+        for candidate in candidates:
+            if same_listing(table, row, candidate):
+                merge_into(sb, table, candidate, item, row, stamp)
+                return "merged", None
 
     created = sb.insert(table, row)
-    return "created" if created else "failed"
+    return ("created", created) if created else ("failed", None)
+
+
+def verify_links(sb: Supabase, session: requests.Session, dry_run: bool) -> dict[str, int]:
+    """Проверяет, что объявления на площадках ещё живы: снятые скрываем."""
+    result: dict[str, int] = {"checked": 0, "dead": 0, "alive": 0, "unknown": 0}
+    stamp = now_utc().isoformat()
+    for table in ("apartments", "services", "local_deals"):
+        try:
+            rows = sb.get(
+                table,
+                {
+                    "select": "id,source_url",
+                    "source": "not.is.null",
+                    "source_url": "not.is.null",
+                    "is_active": "eq.true",
+                    "order": "checked_at.asc.nullsfirst",
+                    "limit": str(VERIFY_PER_TABLE),
+                },
+            )
+        except Exception as error:  # noqa: BLE001
+            log(f"verify {table}: {error}")
+            continue
+        for row in rows:
+            try:
+                response = session.get(row["source_url"], timeout=VERIFY_TIMEOUT)
+            except requests.RequestException:
+                result["checked"] += 1
+                result["unknown"] += 1
+                continue
+            result["checked"] += 1
+            body = response.text.lower()[:20000]
+            dead = response.status_code in (404, 410) or any(marker in body for marker in DEAD_MARKERS)
+            if dead:
+                result["dead"] += 1
+                if not dry_run:
+                    sb.patch(table, {"id": f"eq.{row['id']}"}, {"is_active": False, "checked_at": stamp})
+                log(f"  verify: снято с публикации — {row['source_url'][:70]}")
+            else:
+                result["alive"] += 1
+                if not dry_run:
+                    sb.patch(table, {"id": f"eq.{row['id']}"}, {"checked_at": stamp})
+            time.sleep(0.3)
+    log(f"verify: {result}")
+    return result
+
+
+def telegram_settings(sb: Supabase) -> tuple[str, str, bool]:
+    try:
+        rows = sb.get("integration_settings", {"select": "*", "id": "eq.main", "limit": "1"})
+    except Exception as error:  # noqa: BLE001
+        log(f"telegram: настройки недоступны ({error})")
+        return "", "", False
+    if not rows:
+        return "", "", False
+    row = rows[0]
+    token = (row.get("telegram_bot_token") or "").strip()
+    channel = (row.get("telegram_channel") or "").strip()
+    enabled = bool(row.get("telegram_posting")) and bool(token) and bool(channel)
+    return token, channel, enabled
+
+
+def telegram_caption(table: str, row: dict[str, Any], link: str) -> str:
+    icon = {"apartments": "🏠", "services": "🛠", "local_deals": "🎁"}.get(table, "📌")
+    heading = {"apartments": "Квартира", "services": "Услуга", "local_deals": "Акция"}.get(table, "Объявление")
+    lines = [f"{icon} <b>{html.escape(row.get('title') or '')}</b>", f"{heading} · {html.escape(row.get('city') or '')}"]
+    if table == "apartments":
+        price = to_float(row.get("price"))
+        unit = "в сутки" if row.get("price_unit") == "day" else "в месяц"
+        details = []
+        if row.get("rooms"):
+            details.append(f"{int(row['rooms'])}-комн.")
+        if row.get("area"):
+            details.append(f"{row['area']:.0f} м²")
+        if price:
+            details.append(f"{price:.0f} BYN {unit}")
+        if details:
+            lines.append(" · ".join(details))
+    elif row.get("price_from"):
+        lines.append(f"от {to_float(row['price_from']):.0f} BYN")
+    lines.append(f'<a href="{link}">Смотреть на CityPulse BY</a>')
+    return "\n".join(lines)[:1020]
+
+
+def telegram_post(session: requests.Session, token: str, channel: str, table: str, row: dict[str, Any]) -> bool:
+    kind = {"apartments": "apartment", "services": "service", "local_deals": "deal"}[table]
+    link = f"{SITE_URL}/listing/{kind}/{row['id']}/"
+    caption = telegram_caption(table, row, link)
+    photos = row.get("photos") or []
+    photo = photos[0] if isinstance(photos, list) and photos else None
+    api = f"https://api.telegram.org/bot{token}"
+    try:
+        if photo:
+            response = session.post(
+                f"{api}/sendPhoto",
+                json={"chat_id": channel, "photo": photo, "caption": caption, "parse_mode": "HTML"},
+                timeout=20,
+            )
+            if response.status_code < 400:
+                return True
+            log(f"  telegram photo failed {response.status_code}: {response.text[:120]}")
+        response = session.post(
+            f"{api}/sendMessage",
+            json={
+                "chat_id": channel,
+                "text": caption,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": False,
+            },
+            timeout=20,
+        )
+        if response.status_code >= 400:
+            log(f"  telegram failed {response.status_code}: {response.text[:160]}")
+            return False
+        return True
+    except Exception as error:  # noqa: BLE001
+        log(f"  telegram error: {error}")
+        return False
 
 
 def resolve_owner_id(sb: Supabase) -> str | None:
@@ -1857,6 +2044,8 @@ def main() -> int:
     parser.add_argument("--city", default="", help="only this city")
     parser.add_argument("--dry-run", action="store_true", help="collect and classify, do not write")
     parser.add_argument("--no-cleanup", action="store_true", help="skip stale rows cleanup")
+    parser.add_argument("--no-verify", action="store_true", help="skip source link verification")
+    parser.add_argument("--no-telegram", action="store_true", help="skip telegram publishing")
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika")
     parser.add_argument(
         "--extra-sources",
@@ -1939,8 +2128,9 @@ def main() -> int:
         log("fatal: parser profile not found (create parser@citypulse.by)")
         return 1
 
-    stats = {"created": 0, "refreshed": 0, "duplicate-phone": 0, "failed": 0, "skipped": 0, "dry-run": 0}
+    stats = {"created": 0, "refreshed": 0, "merged": 0, "failed": 0, "skipped": 0, "dry-run": 0}
     by_table: dict[str, int] = {}
+    to_publish: list[tuple[str, dict[str, Any]]] = []
     for index, item in enumerate(raw, start=1):
         parsed = llm_classify(item, settings, session)
         if not parsed or not parsed.get("keep"):
@@ -1954,12 +2144,29 @@ def main() -> int:
             continue
         table, row = built
         row["owner_id"] = owner_id if owner_id else "00000000-0000-4000-8000-000000000000"
-        outcome = save_item(sb, item, row, table, args.dry_run)
+        outcome, created = save_item(sb, item, row, table, args.dry_run)
         stats[outcome] = stats.get(outcome, 0) + 1
-        if outcome in ("created", "refreshed"):
+        if outcome in ("created", "refreshed", "merged"):
             by_table[table] = by_table.get(table, 0) + 1
+        if outcome == "created" and created and len(to_publish) < TELEGRAM_POST_LIMIT:
+            to_publish.append((table, created))
         log(f"[{index}/{len(raw)}] {outcome:15s} {table:12s} {row['city']:12s} {row['title'][:60]}")
         time.sleep(0.2 if settings.openrouter_api_key else 0)
+
+    if not args.no_verify:
+        verify_links(sb, session, args.dry_run)
+
+    if to_publish and not args.no_telegram and not args.dry_run:
+        token, channel, enabled = telegram_settings(sb)
+        if not enabled:
+            log("telegram: автопостинг выключен — включите его в админке (Интеграции)")
+        else:
+            posted = 0
+            for table, created in to_publish:
+                if telegram_post(session, token, channel, table, created):
+                    posted += 1
+                time.sleep(1.5)
+            log(f"telegram: опубликовано {posted} из {len(to_publish)}")
 
     if not args.no_cleanup:
         cleanup(sb, args.dry_run)

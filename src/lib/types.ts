@@ -12,6 +12,12 @@ export interface Profile {
   created_at: string
 }
 
+export interface MergedSource {
+  source: string
+  url: string | null
+  price: number | null
+}
+
 export interface Apartment {
   id: string
   owner_id: string
@@ -42,6 +48,8 @@ export interface Apartment {
   source: string | null
   source_id: string | null
   source_url: string | null
+  merged_sources: MergedSource[]
+  checked_at: string | null
   created_at: string
   updated_at: string
 }
@@ -75,6 +83,8 @@ export interface Service {
   source: string | null
   source_id: string | null
   source_url: string | null
+  merged_sources: MergedSource[]
+  checked_at: string | null
   created_at: string
   updated_at: string
 }
@@ -107,6 +117,8 @@ export interface LocalDeal {
   source: string | null
   source_id: string | null
   source_url: string | null
+  merged_sources: MergedSource[]
+  checked_at: string | null
   created_at: string
   updated_at: string
 }
@@ -228,6 +240,14 @@ export interface ContactSet {
   contact_instagram: string | null
 }
 
+export interface IntegrationSettings {
+  id: string
+  telegram_bot_token: string | null
+  telegram_channel: string | null
+  telegram_posting: boolean
+  updated_at: string
+}
+
 export interface SiteSettings {
   id: string
   brand_tagline: string | null
@@ -241,6 +261,7 @@ export interface SiteSettings {
   footer_note: string | null
   privacy_body: string | null
   privacy_updated_at: string | null
+  metrika_id: string | null
   home_limit: number
   notify_sound_enabled: boolean
   notify_popup_enabled: boolean

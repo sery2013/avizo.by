@@ -143,6 +143,11 @@ create table if not exists public.apartments (
   promoted_until    timestamptz,
   is_active         boolean not null default true,
   views             integer not null default 0,
+  source            text,
+  source_id         text,
+  source_url        text,
+  merged_sources    jsonb not null default '[]'::jsonb,
+  checked_at        timestamptz,
   created_at        timestamptz not null default now(),
   updated_at        timestamptz not null default now()
 );
@@ -178,6 +183,11 @@ create table if not exists public.services (
   reviews_count     integer not null default 0,
   is_promoted       boolean not null default false,
   promoted_until    timestamptz,
+  source            text,
+  source_id         text,
+  source_url        text,
+  merged_sources    jsonb not null default '[]'::jsonb,
+  checked_at        timestamptz,
   is_active         boolean not null default true,
   created_at        timestamptz not null default now(),
   updated_at        timestamptz not null default now()
@@ -214,6 +224,11 @@ create table if not exists public.local_deals (
   reviews_count     integer not null default 0,
   is_promoted       boolean not null default false,
   promoted_until    timestamptz,
+  source            text,
+  source_id         text,
+  source_url        text,
+  merged_sources    jsonb not null default '[]'::jsonb,
+  checked_at        timestamptz,
   is_active         boolean not null default true,
   created_at        timestamptz not null default now(),
   updated_at        timestamptz not null default now()
@@ -646,8 +661,34 @@ create table if not exists public.site_settings (
   footer_note    text,
   privacy_body   text,
   privacy_updated_at timestamptz,
+  metrika_id     text,
+  home_limit     integer not null default 9,
+  notify_sound_enabled boolean not null default true,
+  notify_popup_enabled boolean not null default true,
   updated_at     timestamptz not null default now()
 );
+
+-- Настройки интеграций: Telegram-канал для автопостинга.
+-- Таблица закрыта RLS: читать и писать может только админ.
+create table if not exists public.integration_settings (
+  id                 text primary key default 'main',
+  telegram_bot_token text,
+  telegram_channel   text,
+  telegram_posting   boolean not null default false,
+  updated_at         timestamptz not null default now()
+);
+
+alter table public.integration_settings enable row level security;
+
+drop policy if exists "integration settings admin" on public.integration_settings;
+create policy "integration settings admin" on public.integration_settings
+  for all to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+grant select, insert, update on public.integration_settings to authenticated;
+
+insert into public.integration_settings (id) values ('main') on conflict (id) do nothing;
 
 alter table public.site_settings enable row level security;
 

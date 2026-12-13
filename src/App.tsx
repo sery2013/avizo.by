@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AuthProvider } from './hooks/useAuth'
 import { BookmarksProvider } from './hooks/useBookmarks'
-import { CityProvider } from './hooks/useCity'
+import { CityProvider, useCity } from './hooks/useCity'
 import { ToastProvider } from './hooks/useToast'
 import { Header } from './components/Header'
 import { BottomNav } from './components/BottomNav'
@@ -18,6 +18,8 @@ import { SetupNotice } from './pages/SetupNotice'
 import { PrivacyPage } from './pages/PrivacyPage'
 import { isSupabaseConfigured } from './lib/supabase'
 import { trackEvent } from './lib/analytics'
+import { useMetrika } from './hooks/useMetrika'
+import { ALL_CITIES, cityFromSlug, citySlug } from './lib/constants'
 import { MessageNotifications } from './hooks/MessageNotifications'
 import { SearchX } from 'lucide-react'
 
@@ -36,9 +38,44 @@ function PageLoader() {
   )
 }
 
+const CITY_TABS: Record<string, 'home' | 'masters' | 'services' | 'deals'> = {
+  apartments: 'home',
+  masters: 'masters',
+  services: 'services',
+  deals: 'deals',
+}
+
+/** Городская страница: /city/grodno и /city/grodno/masters. */
+function CityPage() {
+  const { slug, tab } = useParams()
+  const navigate = useNavigate()
+  const { city, setCity } = useCity()
+  const target = cityFromSlug(slug)
+
+  useEffect(() => {
+    if (target && target !== city) setCity(target)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug])
+
+  // выбор другого города в шапке уводит на его страницу
+  useEffect(() => {
+    if (!target || city === target) return
+    if (city === ALL_CITIES) {
+      navigate('/apartments', { replace: true })
+      return
+    }
+    const next = citySlug(city)
+    if (next) navigate(`/city/${next}${tab ? `/${tab}` : ''}`, { replace: true })
+  }, [city, target, tab, navigate])
+
+  if (!target) return <NotFound />
+  return <FeedPage tab={CITY_TABS[tab ?? ''] ?? 'home'} citySlug={slug} />
+}
+
 function AppShell() {
   const location = useLocation()
   const [cityOpen, setCityOpen] = useState(false)
+  useMetrika()
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -62,6 +99,8 @@ function AppShell() {
             <Route path="/masters" element={<FeedPage tab="masters" />} />
             <Route path="/services" element={<FeedPage tab="services" />} />
             <Route path="/deals" element={<FeedPage tab="deals" />} />
+            <Route path="/city/:slug" element={<CityPage />} />
+            <Route path="/city/:slug/:tab" element={<CityPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/bookmarks" element={<BookmarksPage />} />
             <Route path="/profile/listings" element={<MyListingsPage />} />

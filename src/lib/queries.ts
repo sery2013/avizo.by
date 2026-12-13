@@ -7,6 +7,7 @@ import type {
   ContactSet,
   FeedEntry,
   FeedFilters,
+  IntegrationSettings,
   ItemType,
   LocalDeal,
   Profile,
@@ -810,6 +811,62 @@ export async function saveSiteSettings(patch: Partial<SiteSettings>): Promise<Si
     .single()
   if (error) throw error
   return data as SiteSettings
+}
+
+export async function fetchIntegrationSettings(): Promise<IntegrationSettings | null> {
+  const sb = getSupabase()
+  const { data, error } = await sb.from('integration_settings').select('*').eq('id', 'main').maybeSingle()
+  if (error) throw error
+  return (data as IntegrationSettings | null) ?? null
+}
+
+export async function saveIntegrationSettings(
+  patch: Partial<IntegrationSettings>,
+): Promise<IntegrationSettings> {
+  const sb = getSupabase()
+  const { data, error } = await sb
+    .from('integration_settings')
+    .upsert({ id: 'main', ...patch, updated_at: new Date().toISOString() }, { onConflict: 'id' })
+    .select('*')
+    .single()
+  if (error) throw error
+  return data as IntegrationSettings
+}
+
+export async function sendTelegramTest(token: string, channel: string): Promise<void> {
+  const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      chat_id: channel,
+      text: 'CityPulse BY: проверка связи. Автопостинг настроен верно.',
+    }),
+  })
+  const payload = (await response.json().catch(() => null)) as { ok?: boolean; description?: string } | null
+  if (!response.ok || !payload?.ok) {
+    throw new Error(payload?.description || `Telegram ответил кодом ${response.status}`)
+  }
+}
+
+export async function fetchSimilarListings(
+  kind: ListingKind,
+  city: string,
+  excludeId: string,
+  limit = 4,
+): Promise<FeedEntry[]> {
+  const sb = getSupabase()
+  const { data, error } = await sb
+    .from(tableFor(kind))
+    .select('*')
+    .eq('is_active', true)
+    .eq('city', city)
+    .neq('id', excludeId)
+    .order('sort_at', { ascending: false })
+    .limit(limit)
+  if (error) throw error
+  const rows = (data ?? []) as (Apartment | Service | LocalDeal)[]
+  const entryKind: FeedEntry['kind'] = kind === 'apartment' ? 'apartment' : kind === 'deal' ? 'deal' : 'service'
+  return rows.map((item) => ({ kind: entryKind, item }) as FeedEntry)
 }
 
 export async function uploadAvatar(file: File, userId: string): Promise<string> {

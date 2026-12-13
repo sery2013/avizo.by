@@ -208,3 +208,36 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   «Футер и документы»), дата редакции — `site_settings.privacy_updated_at`, обновляется только
   при изменении текста. Пустое поле → показывается `DEFAULT_PRIVACY_POLICY` из `src/lib/legal.ts`.
 - Разметка текста: `## ` — заголовок, `- ` — пункт списка, пустая строка — новый абзац.
+
+### Telegram-канал, проверка ссылок и склейка дублей
+
+- Автопостинг: токен бота и канал задаются в админке, вкладка «Интеграции» (таблица
+  `integration_settings`, RLS: только админ). Парсер читает их сервисным ключом
+  (`telegram_settings()`), публикует до `TELEGRAM_POST_LIMIT = 8` новых карточек за прогон,
+  фото уходит через `sendPhoto`, при ошибке — `sendMessage`. Ссылка в посте ведёт на
+  `SITE_URL/listing/<kind>/<id>/`.
+- Кнопка «Проверить связь» в админке вызывает `sendTelegramTest()` из `src/lib/queries.ts`
+  (прямой запрос к Bot API из браузера — токен и так лежит в БД).
+- `verify_links()` раз в прогон берёт до `VERIFY_PER_TABLE = 10` строк с `source_url`
+  (самые давно проверенные) и снимает с публикации те, что отдают 404/410 или текст из
+  `DEAD_MARKERS`. Живым ставит `checked_at` — по нему карточка показывает «проверено».
+  Отключается флагом `--no-verify` / `-f verify=false`.
+- `same_listing()` + `titles_alike()` склеивают одно объявление с разных площадок по телефону
+  и похожему заголовку: источники складываются в `merged_sources` (jsonb), карточка показывает
+  «на N площадках». Счётчик `merged` есть в статистике прогона. Отключается вместе с записью
+  только в `--dry-run`.
+
+## Интеграции и SEO
+
+- Яндекс.Метрика: номер счётчика хранится в `site_settings.metrika_id` (админка → «Интеграции»).
+  Хук `useMetrika()` подключает `mc.yandex.ru/metrika/tag.js` и шлёт `hit` на каждой смене
+  маршрута; `trackEvent()` дублирует события в цели (`reachGoal`). Пустой номер — счётчик не грузится.
+- Городские страницы: `/city/<slug>` и `/city/<slug>/<masters|services|deals>` (`CityPage` в
+  `src/App.tsx`). Slug считается транслитерацией (`citySlug()` в `src/lib/constants.ts`), список
+  городов и падежи лежат в `src/data/cities.json` и `src/data/city-in.json` — их же читает
+  `scripts/seo.mjs`, чтобы адреса в sitemap совпадали с фронтендом.
+- `prerenderCities()` в `scripts/seo.mjs` пишет статические `dist/city/<slug>/index.html`
+  со заголовком, описанием и списком ссылок на объявления города — только для городов, где есть
+  активные объявления. Sitemap получает эти адреса автоматически.
+- Страница объявления: блок «Поделиться» (`src/components/ShareRow.tsx`: Telegram, Viber,
+  WhatsApp, копирование) и «Похожие объявления» (`fetchSimilarListings()` — та же категория и город).

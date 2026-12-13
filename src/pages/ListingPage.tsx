@@ -3,9 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { DetailContent } from '../components/DetailSheet'
 import { AuthSheet } from '../components/AuthSheet'
 import { useBookmarks } from '../hooks/useBookmarks'
-import { fetchListing, type ListingKind } from '../lib/queries'
+import { fetchListing, fetchSimilarListings, type ListingKind } from '../lib/queries'
+import { EntryCard } from '../components/ListingCards'
+import { ShareRow } from '../components/ShareRow'
 import type { FeedEntry } from '../lib/types'
 import { SITE_NAME, useSeo } from '../lib/seo'
+import { cityIn } from '../lib/constants'
 
 const KIND_MAP: Record<string, FeedEntry['kind']> = {
   apartment: 'apartment',
@@ -20,6 +23,7 @@ export function ListingPage() {
   const [entry, setEntry] = useState<FeedEntry | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading')
   const [authOpen, setAuthOpen] = useState(false)
+  const [similar, setSimilar] = useState<FeedEntry[]>([])
 
   const kind = KIND_MAP[rawKind]
 
@@ -51,6 +55,24 @@ export function ListingPage() {
   useEffect(() => {
     window.scrollTo({ top: 0 })
   }, [id])
+
+  useEffect(() => {
+    if (!entry) {
+      setSimilar([])
+      return
+    }
+    let active = true
+    fetchSimilarListings(entry.kind, entry.item.city, entry.item.id, 4)
+      .then((items) => {
+        if (active) setSimilar(items)
+      })
+      .catch(() => {
+        if (active) setSimilar([])
+      })
+    return () => {
+      active = false
+    }
+  }, [entry])
 
   const back = () => {
     if (window.history.length > 1) navigate(-1)
@@ -125,6 +147,25 @@ export function ListingPage() {
           toggle={toggle}
         />
       </div>
+      <div className="px-4 lg:px-0">
+        <ShareRow title={entry.item.title} />
+      </div>
+
+      {similar.length > 0 && (
+        <section className="mt-7 px-4 lg:px-0">
+          <h2 className="text-[15px] font-bold text-slate-900">Похожие объявления в {cityIn(entry.item.city)}</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {similar.map((item) => (
+              <EntryCard
+                key={item.item.id}
+                entry={item}
+                onOpen={(next) => navigate(`/listing/${next.kind}/${next.item.id}`)}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
       <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
   )

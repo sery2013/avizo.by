@@ -59,12 +59,13 @@ const TAB_META: Record<TabKey, { title: string; subtitle: string; placeholder: s
   },
 }
 
-export function FeedPage({ tab }: { tab: TabKey }) {
+export function FeedPage({ tab, citySlug }: { tab: TabKey; citySlug?: string }) {
   const navigate = useNavigate()
   const { city } = useCity()
   const meta = TAB_META[tab]
   const seoCity = city && city !== ALL_CITIES ? city : 'Беларусь'
-  const seoPath = tab === 'home' ? '/apartments' : `/${tab}`
+  const tabPath = tab === 'home' ? 'apartments' : tab
+  const seoPath = citySlug ? `/city/${citySlug}${tab === 'home' ? '' : `/${tabPath}`}` : `/${tabPath}`
   useSeo({
     title: `${meta.title} в ${seoCity} — ${SITE_NAME}`,
     description: `${meta.subtitle} в ${seoCity}. Актуальные объявления с фото, ценами и контактами на CityPulse BY.`,

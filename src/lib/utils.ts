@@ -67,6 +67,14 @@ export function timeAgo(iso: string): string {
   return `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}`
 }
 
+/** Объявление проверено на площадке-источнике в последние двое суток. */
+export function checkedRecently(iso: string | null | undefined): boolean {
+  if (!iso) return false
+  const time = new Date(iso).getTime()
+  if (Number.isNaN(time)) return false
+  return Date.now() - time < 48 * 60 * 60 * 1000
+}
+
 export function formatDate(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Clock, Instagram, Mail, MapPin, Phone, Send } from 'lucide-react'
 import { useSiteSettings } from '../hooks/useSiteSettings'
+import { POPULAR_CITIES, citySlug } from '../lib/constants'
 
 const NAV = [
   { to: '/', label: 'Главная' },
@@ -104,7 +105,24 @@ export function SiteFooter() {
         )}
       </div>
 
-      <div className="mx-auto mt-7 flex w-full max-w-[1120px] flex-col gap-1.5 border-t border-slate-100 pt-4 text-[11.5px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto mt-7 w-full max-w-[1120px] border-t border-slate-100 pt-4">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Города</p>
+        <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[12px] text-slate-500">
+          {POPULAR_CITIES.map((city) => {
+            const slug = citySlug(city)
+            if (!slug) return null
+            return (
+              <li key={city}>
+                <Link to={`/city/${slug}`} className="transition hover:text-brand-600">
+                  {city}
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+
+      <div className="mx-auto mt-5 flex w-full max-w-[1120px] flex-col gap-1.5 border-t border-slate-100 pt-4 text-[11.5px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p>© {new Date().getFullYear()} CityPulse BY</p>
           <Link to="/privacy" className="transition hover:text-brand-600">

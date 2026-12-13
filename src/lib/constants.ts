@@ -1,4 +1,6 @@
 import type { TabKey } from './types'
+import regionsData from '../data/cities.json'
+import cityInData from '../data/city-in.json'
 
 export const ALL_CITIES = 'Вся Беларусь'
 
@@ -9,192 +11,7 @@ export interface RegionDef {
   cities: string[]
 }
 
-export const REGIONS: RegionDef[] = [
-  {
-    id: 'minsk-city',
-    label: 'г. Минск',
-    short: 'Минск',
-    cities: ['Минск'],
-  },
-  {
-    id: 'brest',
-    label: 'Брестская область',
-    short: 'Брестская',
-    cities: [
-      'Брест',
-      'Барановичи',
-      'Пинск',
-      'Кобрин',
-      'Берёза',
-      'Лунинец',
-      'Ивацевичи',
-      'Столин',
-      'Жабинка',
-      'Пружаны',
-      'Дрогичин',
-      'Ганцевичи',
-      'Малорита',
-      'Каменец',
-      'Ляховичи',
-      'Иваново',
-      'Микашевичи',
-      'Белоозёрск',
-      'Давид-Городок',
-      'Высокое',
-      'Коссово',
-      'Телеханы',
-      'Антополь',
-    ],
-  },
-  {
-    id: 'vitebsk',
-    label: 'Витебская область',
-    short: 'Витебская',
-    cities: [
-      'Витебск',
-      'Орша',
-      'Новополоцк',
-      'Полоцк',
-      'Поставы',
-      'Глубокое',
-      'Лепель',
-      'Новолукомль',
-      'Городок',
-      'Барань',
-      'Толочин',
-      'Браслав',
-      'Миоры',
-      'Сенно',
-      'Чашники',
-      'Докшицы',
-      'Дубровно',
-      'Верхнедвинск',
-      'Шарковщина',
-      'Ушачи',
-      'Лиозно',
-      'Россоны',
-      'Бешенковичи',
-    ],
-  },
-  {
-    id: 'gomel',
-    label: 'Гомельская область',
-    short: 'Гомельская',
-    cities: [
-      'Гомель',
-      'Мозырь',
-      'Жлобин',
-      'Светлогорск',
-      'Речица',
-      'Калинковичи',
-      'Рогачёв',
-      'Добруш',
-      'Житковичи',
-      'Хойники',
-      'Петриков',
-      'Ельск',
-      'Буда-Кошелёво',
-      'Ветка',
-      'Чечерск',
-      'Корма',
-      'Наровля',
-      'Октябрьский',
-      'Лоев',
-      'Туров',
-      'Василевичи',
-      'Брагин',
-      'Лельчицы',
-    ],
-  },
-  {
-    id: 'grodno',
-    label: 'Гродненская область',
-    short: 'Гродненская',
-    cities: [
-      'Гродно',
-      'Лида',
-      'Слоним',
-      'Волковыск',
-      'Сморгонь',
-      'Новогрудок',
-      'Ошмяны',
-      'Мосты',
-      'Щучин',
-      'Дятлово',
-      'Вороново',
-      'Ивье',
-      'Кореличи',
-      'Свислочь',
-      'Берёзовка',
-      'Скидель',
-      'Островец',
-      'Зельва',
-      'Красносельский',
-      'Мир',
-    ],
-  },
-  {
-    id: 'minsk',
-    label: 'Минская область',
-    short: 'Минская',
-    cities: [
-      'Борисов',
-      'Солигорск',
-      'Жодино',
-      'Молодечно',
-      'Слуцк',
-      'Дзержинск',
-      'Вилейка',
-      'Смолевичи',
-      'Несвиж',
-      'Марьина Горка',
-      'Столбцы',
-      'Логойск',
-      'Березино',
-      'Любань',
-      'Клецк',
-      'Крупки',
-      'Мядель',
-      'Узда',
-      'Червень',
-      'Воложин',
-      'Копыль',
-      'Старые Дороги',
-      'Фаниполь',
-      'Заславль',
-      'Плещеницы',
-      'Смиловичи',
-    ],
-  },
-  {
-    id: 'mogilev',
-    label: 'Могилёвская область',
-    short: 'Могилёвская',
-    cities: [
-      'Могилёв',
-      'Бобруйск',
-      'Осиповичи',
-      'Горки',
-      'Кричев',
-      'Быхов',
-      'Шклов',
-      'Климовичи',
-      'Костюковичи',
-      'Чаусы',
-      'Славгород',
-      'Кировск',
-      'Мстиславль',
-      'Круглое',
-      'Белыничи',
-      'Глуск',
-      'Дрибин',
-      'Хотимск',
-      'Краснополье',
-      'Чериков',
-      'Кличев',
-    ],
-  },
-]
+export const REGIONS: RegionDef[] = regionsData as RegionDef[]
 
 /** Города для быстрого выбора в шапке и подсказках. */
 export const POPULAR_CITIES = [
@@ -313,15 +130,7 @@ export const SORT_OPTIONS: { value: 'new' | 'price_asc' | 'price_desc' | 'rating
   { value: 'rating', label: 'По рейтингу' },
 ]
 
-const CITY_IN_OVERRIDES: Record<string, string> = {
-  Любань: 'Любани',
-  Свислочь: 'Свислочи',
-  Барань: 'Барани',
-  'Старые Дороги': 'Старых Дорогах',
-  'Марьина Горка': 'Марьиной Горке',
-  'Буда-Кошелёво': 'Буде-Кошелёво',
-  'Давид-Городок': 'Давид-Городке',
-}
+const CITY_IN_OVERRIDES: Record<string, string> = cityInData
 
 /** «в Минске», «в Витебске» — предложный падеж для текстов интерфейса. */
 export function cityIn(city: string): string {
@@ -334,6 +143,66 @@ export function cityIn(city: string): string {
   if (/й$/.test(city)) return `${city.slice(0, -1)}м`
   if (/ь$/.test(city)) return `${city.slice(0, -1)}е`
   return `${city}е`
+}
+
+/** Человеческие названия площадок-источников для блока «есть также на…». */
+export const SOURCE_LABELS: Record<string, string> = {
+  onliner: 'Onliner',
+  realt: 'Realt.by',
+  gohome: 'GoHome.by',
+  domovita: 'Domovita',
+  anika: 'Anika.by',
+  fifteen: '15.by',
+  vne: 'Vne.by',
+  telegram: 'Telegram',
+  vk: 'ВКонтакте',
+  kufar: 'Kufar',
+}
+
+export function sourceLabel(source: string | null | undefined): string {
+  if (!source) return 'внешний сайт'
+  return SOURCE_LABELS[source] ?? source
+}
+
+const TRANSLIT: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i',
+  й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't',
+  у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '',
+  э: 'e', ю: 'yu', я: 'ya',
+}
+
+function transliterate(value: string): string {
+  return value
+    .toLowerCase()
+    .split('')
+    .map((char) => TRANSLIT[char] ?? char)
+    .join('')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+const slugToCity = new Map<string, string>()
+const cityToSlug = new Map<string, string>()
+
+for (const city of CITIES) {
+  if (city === ALL_CITIES) continue
+  const base = transliterate(city) || 'gorod'
+  let slug = base
+  let counter = 2
+  while (slugToCity.has(slug)) slug = `${base}-${counter++}`
+  slugToCity.set(slug, city)
+  cityToSlug.set(city, slug)
+}
+
+/** Адрес городской страницы: «Гродно» → grodno. */
+export function citySlug(city: string): string | null {
+  return cityToSlug.get(city) ?? null
+}
+
+/** Город по адресу страницы; null, если такого города нет. */
+export function cityFromSlug(slug: string | undefined): string | null {
+  if (!slug) return null
+  return slugToCity.get(slug.toLowerCase()) ?? null
 }
 
 export function categoriesForTab(tab: TabKey): CategoryDef[] {

@@ -32,12 +32,32 @@ function normalizePath(path: string): string {
   return clean.startsWith('/') ? clean : `/${clean}`
 }
 
+declare global {
+  interface Window {
+    ym?: ((...args: unknown[]) => void) & { a?: unknown[][]; l?: number }
+    citypulseMetrikaId?: string
+  }
+}
+
+/** Цели в Яндекс.Метрике повторяют внутренние события. */
+function metrikaGoal(event: TrackedEvent): void {
+  if (typeof window === 'undefined') return
+  const counterId = window.citypulseMetrikaId
+  if (!counterId || !window.ym) return
+  try {
+    window.ym(Number(counterId), 'reachGoal', event)
+  } catch {
+    // счётчик не должен ломать интерфейс
+  }
+}
+
 export function trackEvent(
   event: TrackedEvent,
   payload: { path?: string; kind?: string; id?: string; city?: string } = {},
 ): void {
-  if (!isSupabaseConfigured) return
   if (typeof navigator !== 'undefined' && navigator.webdriver) return
+  metrikaGoal(event)
+  if (!isSupabaseConfigured) return
   try {
     void getSupabase()
       .rpc('track_event', {

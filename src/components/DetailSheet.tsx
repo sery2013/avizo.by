@@ -31,7 +31,7 @@ import { ReviewsSection } from './ReviewsSection'
 import { MasterWorks } from './MasterWorks'
 import { ReportPanel } from './ReportPanel'
 import type { FeedEntry } from '../lib/types'
-import { categoryLabel } from '../lib/constants'
+import { categoryLabel, sourceLabel } from '../lib/constants'
 import { useBookmarks } from '../hooks/useBookmarks'
 import {
   cn,
@@ -529,16 +529,47 @@ export function DetailContent({
           />
         )}
 
-        {item.source_url && (
-          <a
-            href={item.source_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-5 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3.5 py-3 text-[12.5px] font-semibold text-slate-600"
-          >
-            <span>Источник: {item.source ?? 'внешний сайт'}</span>
-            <ExternalLink size={14} className="text-slate-400" />
-          </a>
+        {(item.source_url || item.merged_sources?.length) && (
+          <section className="mt-5 rounded-xl bg-slate-50 px-3.5 py-3">
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-slate-400">
+              {1 + (item.merged_sources?.length ?? 0) > 1
+                ? `Есть на ${1 + (item.merged_sources?.length ?? 0)} площадках`
+                : 'Источник объявления'}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {item.source_url && (
+                <a
+                  href={item.source_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[12.5px] font-semibold text-slate-600 ring-1 ring-slate-200"
+                >
+                  {sourceLabel(item.source)}
+                  <ExternalLink size={12} className="text-slate-400" />
+                </a>
+              )}
+              {(item.merged_sources ?? []).map((entry) =>
+                entry.url ? (
+                  <a
+                    key={`${entry.source}-${entry.url}`}
+                    href={entry.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[12.5px] font-semibold text-slate-600 ring-1 ring-slate-200"
+                  >
+                    {sourceLabel(entry.source)}
+                    {entry.price ? ` · ${Math.round(entry.price)} BYN` : ''}
+                    <ExternalLink size={12} className="text-slate-400" />
+                  </a>
+                ) : null,
+              )}
+            </div>
+            {item.checked_at && (
+              <p className="mt-2 text-[11.5px] text-slate-400">
+                Проверено {timeAgo(item.checked_at)} — объявление ещё активно на площадке.
+              </p>
+            )}
+          </section>
         )}
 
         <ReportPanel

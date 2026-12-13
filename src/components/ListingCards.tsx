@@ -15,8 +15,18 @@ import {
 import type { Ad, FeedEntry, ItemType } from '../lib/types'
 import { categoryLabel } from '../lib/constants'
 import { useBookmarks } from '../hooks/useBookmarks'
-import { cn, formatPrice, isPromoted, timeAgo, formatDateShort, unitLabel } from '../lib/utils'
+import { checkedRecently, cn, formatPrice, isPromoted, timeAgo, formatDateShort, unitLabel } from '../lib/utils'
 import { registerAdClick } from '../lib/queries'
+
+function SourcesBadge({ extra }: { extra: number }) {
+  if (!extra) return null
+  return (
+    <span className="chip bg-brand-50 text-brand-700">
+      <ExternalLink size={11} />
+      на {extra + 1} площадках
+    </span>
+  )
+}
 
 function SaveButton({ type, id }: { type: ItemType; id: string }) {
   const { isSaved, toggle } = useBookmarks()
@@ -138,6 +148,7 @@ export function ApartmentCard({ entry, onOpen }: CardProps) {
               {item.total_floors ? `/${item.total_floors}` : ''} эт.
             </span>
           )}
+          <SourcesBadge extra={item.merged_sources?.length ?? 0} />
         </div>
 
         <h3 className="mt-2 line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900">{item.title}</h3>
@@ -148,6 +159,9 @@ export function ApartmentCard({ entry, onOpen }: CardProps) {
             {[item.district, item.city].filter(Boolean).join(', ')}
           </span>
           <span className="shrink-0 text-slate-400">· {timeAgo(item.created_at)}</span>
+          {checkedRecently(item.checked_at) && (
+            <span className="shrink-0 font-semibold text-emerald-600">· проверено</span>
+          )}
         </div>
       </div>
     </article>
