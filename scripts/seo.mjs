@@ -112,6 +112,96 @@ Sitemap: ${SITE_URL}/sitemap.xml
   return entries.length
 }
 
+export async function prerenderPrivacy(readFile, writeFile, mkdir) {
+  const shell = await readFile('dist/index.html', 'utf8')
+  const fallback = await readFile('src/lib/privacy-policy.md', 'utf8')
+
+  let text = fallback
+  if (SUPABASE_URL && SUPABASE_KEY) {
+    try {
+      const response = await fetch(
+        `${SUPABASE_URL}/rest/v1/site_settings?select=privacy_body&id=eq.main`,
+        { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } },
+      )
+      if (response.ok) {
+        const [row] = await response.json()
+        if (row?.privacy_body?.trim()) text = row.privacy_body
+      }
+    } catch (error) {
+      console.warn(`seo: privacy settings -> ${error.message}`)
+    }
+  }
+
+  const blocks = []
+  let list = null
+  let paragraph = []
+  const flushParagraph = () => {
+    if (paragraph.length) {
+      blocks.push(`<p>${escapeHtml(paragraph.join(' '))}</p>`)
+      paragraph = []
+    }
+  }
+  const flushList = () => {
+    if (list) {
+      blocks.push(`<ul>${list.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`)
+      list = null
+    }
+  }
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line) {
+      flushParagraph()
+      flushList()
+      continue
+    }
+    if (line.startsWith('## ')) {
+      flushParagraph()
+      flushList()
+      blocks.push(`<h2>${escapeHtml(line.slice(3).trim())}</h2>`)
+      continue
+    }
+    if (line.startsWith('- ') || line.startsWith('— ')) {
+      flushParagraph()
+      list ??= []
+      list.push(line.slice(2).trim())
+      continue
+    }
+    flushList()
+    paragraph.push(line)
+  }
+  flushParagraph()
+  flushList()
+
+  const title = 'Политика конфиденциальности | CityPulse BY'
+  const description =
+    'Какие данные собирает CityPulse BY, зачем они нужны, кому передаются, сколько хранятся и как отозвать согласие на обработку.'
+  const url = `${SITE_URL}/privacy`
+
+  const html = shell
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
+    .replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
+      `<meta name="description" content="${escapeHtml(description)}" />`,
+    )
+    .replace(
+      /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:title" content="${escapeHtml(title)}" />`,
+    )
+    .replace(
+      /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
+      `<meta property="og:description" content="${escapeHtml(description)}" />`,
+    )
+    .replace('</head>', `  <link rel="canonical" href="${escapeHtml(url)}" />\n  </head>`)
+    .replace(
+      '<div id="root"></div>',
+      `<div id="root"><div style="max-width:820px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><h1 style="font-size:22px">Политика конфиденциальности</h1>${blocks.join('')}</div></div>`,
+    )
+
+  await mkdir('dist/privacy', { recursive: true })
+  await writeFile('dist/privacy/index.html', html)
+  return true
+}
+
 export async function prerenderListings(readFile, writeFile, mkdir) {
   const shell = await readFile('dist/index.html', 'utf8')
   let total = 0
