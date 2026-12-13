@@ -8,6 +8,7 @@ import { Header } from './components/Header'
 import { BottomNav } from './components/BottomNav'
 import { CitySheet } from './components/CitySheet'
 import { SiteFooter } from './components/SiteFooter'
+import { ScrollToTop } from './components/ScrollToTop'
 import { FeedPage } from './pages/FeedPage'
 import { HomePage } from './pages/Home'
 import { ProfilePage, BookmarksPage, MyListingsPage } from './pages/Profile'
@@ -126,6 +127,7 @@ function AppShell() {
 
       <SiteFooter />
       <BottomNav />
+      <ScrollToTop />
       <MessageNotifications />
       <CitySheet open={cityOpen} onClose={() => setCityOpen(false)} />
     </div>
