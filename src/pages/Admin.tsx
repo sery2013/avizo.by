@@ -399,7 +399,7 @@ function IntegrationsAdmin() {
 // Parser
 // ---------------------------------------------------------------------------
 
-const PARSER_URL = 'https://github.com/sery2013/citypulse-by/actions/workflows/parser.yml'
+const PARSER_URL = 'https://github.com/sery2013/avizo.by/actions/workflows/parser.yml'
 
 function ParserAdmin() {
   return (

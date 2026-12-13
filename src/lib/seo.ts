@@ -1,7 +1,15 @@
 import { useEffect } from 'react'
 
-export const SITE_URL = 'https://sery2013.github.io/citypulse-by'
+// При переезде на свой домен меняется только эта строка (и адреса в index.html, robots.txt, seo.mjs).
+export const SITE_URL = 'https://sery2013.github.io/avizo.by'
 export const SITE_NAME = 'Avizo BY'
+
+/** Путь страницы без префикса площадки: «/avizo.by/city/minsk» → «/city/minsk». */
+function pagePath(): string {
+  const base = import.meta.env.BASE_URL.replace(/\/+$/, '')
+  const full = window.location.pathname
+  return base && full.startsWith(base) ? full.slice(base.length) : full
+}
 
 interface SeoOptions {
   title: string
@@ -32,7 +40,7 @@ export function useSeo({ title, description, path, image, noindex, jsonLd }: Seo
     upsertMeta('property', 'og:title', title)
     upsertMeta('name', 'robots', noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large')
 
-    const url = `${SITE_URL}${path || window.location.pathname.replace(/^\/citypulse-by/, '')}`
+    const url = `${SITE_URL}${path || pagePath()}`
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
     if (!canonical) {
       canonical = document.createElement('link')

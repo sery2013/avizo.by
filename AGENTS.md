@@ -84,7 +84,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 ## Production
 
-- Live site: https://sery2013.github.io/citypulse-by/ (GitHub Pages, `build_type: workflow`).
+- Live site: https://sery2013.github.io/avizo.by/ (GitHub Pages, `build_type: workflow`).
 - Supabase project ref `mmwkrcmhedslwaefdkmc` (region `eu-west-1`); schema applied from
   `supabase_schema.sql`.
 - Repo secrets: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_ADMIN_EMAIL`.
@@ -249,7 +249,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   и не терять избранное: `citypulse:city`, `citypulse:bookmarks:v1`, `citypulse:message`,
   `citypulse_viewed:*`, `citypulse_session`, `parser@citypulse.by` (профиль-владелец
   импортированных объявлений).
-- Пока домен не подключён, сайт живёт на `https://sery2013.github.io/citypulse-by/`.
+- Пока домен не подключён, сайт живёт на `https://sery2013.github.io/avizo.by/`.
   Адреса зашиты в четырёх местах: `src/lib/seo.ts` (`SITE_URL`), `scripts/seo.mjs`
   (fallback `SITE_URL`), `index.html` (canonical, og:url, JSON-LD), `public/robots.txt`,
   плюс `scripts/autoparser.py` (ссылка в Telegram-постах).
