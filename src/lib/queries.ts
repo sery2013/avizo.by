@@ -222,18 +222,17 @@ export async function fetchLatestEntries(city: string, limit: number): Promise<F
       .limit(take)
   }
 
-  const [apartments, masters, services, deals] = await Promise.all([
+  // Акции на главную не выводим: там только объявления, акции живут в своём разделе.
+  const [apartments, masters, services] = await Promise.all([
     newest('apartments'),
     newest('services', (query) => query.eq('section', 'repair')),
     newest('services', (query) => query.eq('section', 'other')),
-    newest('local_deals'),
   ])
 
   const entries: FeedEntry[] = [
     ...((apartments.data ?? []) as Apartment[]).map((item) => ({ kind: 'apartment' as const, item })),
     ...((masters.data ?? []) as Service[]).map((item) => ({ kind: 'service' as const, item })),
     ...((services.data ?? []) as Service[]).map((item) => ({ kind: 'service' as const, item })),
-    ...((deals.data ?? []) as LocalDeal[]).map((item) => ({ kind: 'deal' as const, item })),
   ]
 
   return sortEntries(entries, 'new').slice(0, take)
