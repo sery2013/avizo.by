@@ -751,19 +751,23 @@ function Gallery({
   }
 
   return (
-    <div className={cn('relative w-full', contain ? 'h-[460px] bg-white' : 'h-[300px] bg-slate-100')}>
+    <div className={cn('relative w-full', contain ? 'bg-white' : 'bg-slate-100')}>
       <div
         ref={ref}
         onScroll={onScroll}
-        className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto"
+        className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
       >
         {photos.map((photo, photoIndex) => (
-          <img
+          <div
             key={photo + photoIndex}
-            src={photo}
-            alt={`${title} — фото ${photoIndex + 1}`}
-            className={cn('h-full w-full shrink-0 snap-center', contain ? 'object-contain' : 'object-cover')}
-          />
+            className={cn('w-full shrink-0 snap-center', contain ? 'h-[460px]' : 'aspect-[4/3] max-h-[70vh]')}
+          >
+            <img
+              src={photo}
+              alt={`${title} — фото ${photoIndex + 1}`}
+              className="h-full w-full object-contain"
+            />
+          </div>
         ))}
       </div>
 

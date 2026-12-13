@@ -30,7 +30,7 @@ export function SiteFooter() {
     email && { icon: Mail, label: email, href: `mailto:${email}` },
     telegram && {
       icon: Send,
-      label: telegram.startsWith('@') ? telegram : `@${telegram}`,
+      label: `Поддержка: ${telegram.startsWith('@') ? telegram : `@${telegram}`}`,
       href: `https://t.me/${telegram.replace(/^@/, '')}`,
     },
     channel && {
