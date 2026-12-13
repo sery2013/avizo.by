@@ -296,9 +296,11 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   в `site_settings.telegram_bot` (без `@`) и меняется в админке → «Футер и контакты»;
   пустое значение скрывает кнопку. `VITE_TELEGRAM_BOT` — только локальный фолбэк.
 - Проверка подписи и выдача сессии — edge-функция `supabase/functions/telegram-auth`
-  (код в репозитории, деплой одним файлом без импортов через Management API).
-  Секрет функции — `TELEGRAM_BOT_TOKEN`; `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY`
-  Supabase подставляет сам.
+  (код в репозитории, деплой одним файлом без импортов через Management API:
+  DELETE + POST `/v1/projects/{ref}/functions`). Токен бота функция читает из
+  `integration_settings.telegram_bot_token` (админка → «Telegram-канал»),
+  фолбэк — секрет `TELEGRAM_BOT_TOKEN`. `SUPABASE_URL` и
+  `SUPABASE_SERVICE_ROLE_KEY` Supabase подставляет сам.
 - Аккаунт Telegram-пользователя создаётся с синтетическим email `tg<id>@telegram.avizo.by`
   (email_confirmed), профиль создаёт существующий триггер `handle_new_user`.
   Клиент получает `token_hash` и вызывает `supabase.auth.verifyOtp({type:'magiclink'})`.

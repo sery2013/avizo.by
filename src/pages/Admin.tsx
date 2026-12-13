@@ -1461,7 +1461,7 @@ const SETTINGS_FIELDS: Array<{
   {
     key: 'telegram_bot',
     label: 'Бот для входа через Telegram',
-    hint: 'Username бота без @ — включает кнопку «Войти через Telegram». Пусто — кнопки нет',
+    hint: 'Username без @ — включает кнопку «Войти через Telegram». Токен этого же бота — в разделе «Telegram-канал» выше. Пусто — кнопки нет',
     placeholder: 'avizo_by_login_bot',
   },
   { key: 'address', label: 'Адрес', hint: 'Город, улица, офис — по желанию', placeholder: 'Минск, ул. Немига 5' },

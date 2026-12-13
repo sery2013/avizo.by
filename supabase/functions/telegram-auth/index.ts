@@ -5,8 +5,9 @@
 //
 // Без внешних зависимостей: функция ходит в Auth Admin API обычным fetch,
 // поэтому её можно заливать одним файлом.
-// Секреты: TELEGRAM_BOT_TOKEN; SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY
-// Supabase подставляет сам.
+// Токен бота берётся из админки (integration_settings.telegram_bot_token),
+// фолбэк — секрет функции TELEGRAM_BOT_TOKEN. SUPABASE_URL и
+// SUPABASE_SERVICE_ROLE_KEY Supabase подставляет сам.
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -37,10 +38,23 @@ Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405)
 
-  const botToken = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? ''
   const supabaseUrl = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-  if (!botToken || !supabaseUrl || !serviceKey) return json({ error: 'telegram login is not configured' }, 500)
+  if (!supabaseUrl || !serviceKey) return json({ error: 'telegram login is not configured' }, 500)
+
+  const headers = {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+    'Content-Type': 'application/json',
+  }
+
+  const settings = await fetch(
+    `${supabaseUrl}/rest/v1/integration_settings?select=telegram_bot_token&id=eq.main&limit=1`,
+    { headers },
+  )
+  const rows = settings.ok ? ((await settings.json()) as Array<{ telegram_bot_token: string | null }>) : []
+  const botToken = (rows[0]?.telegram_bot_token || Deno.env.get('TELEGRAM_BOT_TOKEN') || '').trim()
+  if (!botToken) return json({ error: 'telegram login is not configured' }, 500)
 
   let payload: Record<string, unknown>
   try {
@@ -65,11 +79,6 @@ Deno.serve(async (request) => {
   if (expected !== hash) return json({ error: 'invalid signature' }, 401)
   if (Math.floor(Date.now() / 1000) - authDate > MAX_AGE_SECONDS) return json({ error: 'stale auth_date' }, 401)
 
-  const headers = {
-    apikey: serviceKey,
-    Authorization: `Bearer ${serviceKey}`,
-    'Content-Type': 'application/json',
-  }
   const email = `tg${telegramId}@${EMAIL_DOMAIN}`
   const fullName = [payload.first_name, payload.last_name].filter(Boolean).join(' ')
 
