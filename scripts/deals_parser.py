@@ -232,13 +232,13 @@ def print_sql(rows: list[dict]) -> None:
         )
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=12, help="сколько листовок обработать")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--print-sql", action="store_true")
     parser.add_argument("--delay", type=float, default=0.7)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     cards = parse_index(fetch(BASE + "/"))
     today = dt.date.today()

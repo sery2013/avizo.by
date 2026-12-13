@@ -2037,6 +2037,23 @@ def cleanup(sb: Supabase, dry_run: bool) -> dict[str, int]:
     return removed
 
 
+DEALS_STALE_HOURS = 20
+
+
+def deals_are_stale(sb: Supabase) -> bool:
+    rows = sb.get(
+        "local_deals",
+        {"select": "updated_at", "source": "eq.salepost", "order": "updated_at.desc", "limit": "1"},
+    )
+    if not rows:
+        return True
+    try:
+        last = datetime.fromisoformat(str(rows[0].get("updated_at")).replace("Z", "+00:00"))
+    except ValueError:
+        return True
+    return (datetime.now(timezone.utc) - last) >= timedelta(hours=DEALS_STALE_HOURS)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Avizo BY autoparser")
     parser.add_argument("--limit", type=int, default=120, help="max items processed per run")
@@ -2046,6 +2063,7 @@ def main() -> int:
     parser.add_argument("--no-cleanup", action="store_true", help="skip stale rows cleanup")
     parser.add_argument("--no-verify", action="store_true", help="skip source link verification")
     parser.add_argument("--no-telegram", action="store_true", help="skip telegram publishing")
+    parser.add_argument("--no-deals", action="store_true", help="skip flyer refresh (salepost.by)")
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika")
     parser.add_argument(
         "--extra-sources",
@@ -2170,6 +2188,15 @@ def main() -> int:
 
     if not args.no_cleanup:
         cleanup(sb, args.dry_run)
+
+    if not args.no_deals and not args.dry_run and deals_are_stale(sb):
+        try:
+            import deals_parser
+
+            log("deals: обновляю листовки сетей")
+            deals_parser.main(["--limit", "40"])
+        except Exception as error:  # листовки не должны ломать основной парсер
+            log(f"deals: пропущено ({error})")
 
     elapsed = time.time() - started
     log(f"done in {elapsed:.1f}s: {stats} tables={by_table}")
