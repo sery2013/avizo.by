@@ -197,6 +197,17 @@ const CITY_SECTIONS = [
   { key: 'deals', tab: 'deals', title: 'Акции', heading: (where) => `Скидки и акции в ${where}`, path: 'deal' },
 ]
 
+/** Заменяет canonical и og:url шаблона, чтобы в странице остался ровно один адрес. */
+function setCanonical(html, url, extra = '') {
+  const head = `  <link rel="canonical" href="${escapeHtml(url)}" />
+  <meta property="og:url" content="${escapeHtml(url)}" />${extra ? `\n  ${extra}` : ''}
+  </head>`
+  return html
+    .replace(/\s*<link rel="canonical"[^>]*>/g, '')
+    .replace(/\s*<meta\s+property="og:url"[^>]*>/g, '')
+    .replace('</head>', head)
+}
+
 function renderCityPage(shell, { title, description, url, heading, intro, items, kindPath }) {
   const list = items
     .slice(0, 24)
@@ -211,7 +222,7 @@ function renderCityPage(shell, { title, description, url, heading, intro, items,
 <p>${escapeHtml(intro)}</p>
 <ul>${list}</ul>
 </div>`
-  return shell
+  const html = shell
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
     .replace(
       /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
@@ -225,8 +236,8 @@ function renderCityPage(shell, { title, description, url, heading, intro, items,
       /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
       `<meta property="og:description" content="${escapeHtml(description)}" />`,
     )
-    .replace('</head>', `  <link rel="canonical" href="${escapeHtml(url)}" />\n  </head>`)
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
+  return setCanonical(html, url)
 }
 
 /** Городские страницы: /city/grodno, /city/grodno/masters и т. д. */
@@ -377,14 +388,12 @@ export async function prerenderPrivacy(readFile, writeFile, mkdir) {
       /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
       `<meta property="og:description" content="${escapeHtml(description)}" />`,
     )
-    .replace('</head>', `  <link rel="canonical" href="${escapeHtml(url)}" />\n  </head>`)
     .replace(
       '<div id="root"></div>',
       `<div id="root"><div style="max-width:820px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><h1 style="font-size:22px">Политика конфиденциальности</h1>${blocks.join('')}</div></div>`,
     )
-
   await mkdir('dist/privacy', { recursive: true })
-  await writeFile('dist/privacy/index.html', html)
+  await writeFile('dist/privacy/index.html', setCanonical(html, url))
   return true
 }
 
@@ -418,7 +427,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
         },
       })
 
-      let html = shell
+      const html = shell
         .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
         .replace(
           /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
@@ -436,7 +445,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
           /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/,
           `<meta property="og:image" content="${escapeHtml(image)}" />`,
         )
-        .replace('</head>', `  <link rel="canonical" href="${escapeHtml(url)}" />\n  <script type="application/ld+json">${jsonLd}</script>\n  </head>`)
+
         .replace(
           '<div id="root"></div>',
           `<div id="root"><div style="max-width:880px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><h1 style="font-size:22px">${escapeHtml(item.title)}</h1><p style="color:#475569">${escapeHtml(item.city)} · ${escapeHtml(kind.label)}</p><p style="line-height:1.6;color:#334155">${escapeHtml(description)}</p></div></div>`,
@@ -444,7 +453,10 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
 
       const dir = `dist/listing/${kind.path}/${item.id}`
       await mkdir(dir, { recursive: true })
-      await writeFile(`${dir}/index.html`, html)
+      await writeFile(
+        `${dir}/index.html`,
+        setCanonical(html, url, `<script type="application/ld+json">${jsonLd}</script>`),
+      )
       total += 1
     }
   }
