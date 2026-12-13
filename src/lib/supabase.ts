@@ -13,6 +13,9 @@ export const ADMIN_EMAIL: string = (env.VITE_ADMIN_EMAIL || env.NEXT_PUBLIC_ADMI
   .trim()
   .toLowerCase()
 
+// Имя бота из @BotFather: включает кнопку «Войти через Telegram».
+export const TELEGRAM_BOT: string = (env.VITE_TELEGRAM_BOT || '').trim()
+
 export const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY)
 
 export async function getEnabledAuthProviders(): Promise<string[]> {

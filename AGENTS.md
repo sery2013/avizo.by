@@ -289,3 +289,17 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Вёрстка: `isFlyerSource()` в `ListingCards.tsx` включает вертикальную обложку (3:4,
   `object-contain`) и галерею в режиме `contain`; в карточке вместо «Связаться» —
   кнопка «Открыть в полном размере».
+
+## Вход через Telegram
+
+- Кнопка «Войти через Telegram» рисуется виджетом telegram.org и появляется только если
+  задан `VITE_TELEGRAM_BOT` (username бота без `@`); значение вшивается при сборке,
+  поэтому в GitHub Actions его нужно добавить как переменную/секрет репозитория.
+- Проверка подписи и выдача сессии — edge-функция `supabase/functions/telegram-auth`
+  (код в репозитории, деплой одним файлом без импортов через Management API).
+  Секрет функции — `TELEGRAM_BOT_TOKEN`; `SUPABASE_URL` и `SUPABASE_SERVICE_ROLE_KEY`
+  Supabase подставляет сам.
+- Аккаунт Telegram-пользователя создаётся с синтетическим email `tg<id>@telegram.avizo.by`
+  (email_confirmed), профиль создаёт существующий триггер `handle_new_user`.
+  Клиент получает `token_hash` и вызывает `supabase.auth.verifyOtp({type:'magiclink'})`.
+- В @BotFather обязательно `/setdomain` → `avizo.by`, иначе виджет не отдаст данные.

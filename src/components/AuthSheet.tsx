@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { AtSign, Loader2, Lock, Mail, MailCheck } from 'lucide-react'
 import { Sheet } from './ui/Sheet'
 import { authErrorMessage, useAuth, YANDEX_PROVIDER } from '../hooks/useAuth'
+import { TELEGRAM_BOT } from '../lib/supabase'
+import { TelegramLoginButton } from './TelegramLoginButton'
 import { useToast } from '../hooks/useToast'
 import { getEnabledAuthProviders } from '../lib/supabase'
 
@@ -252,7 +254,13 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
           </div>
         )}
 
-        {hasOAuth && (
+        {TELEGRAM_BOT && (
+          <div className="mt-2.5">
+            <TelegramLoginButton onError={(message) => show(message, 'error')} />
+          </div>
+        )}
+
+        {(hasOAuth || TELEGRAM_BOT) && (
           <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-slate-100" />
             <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">или по email</span>
