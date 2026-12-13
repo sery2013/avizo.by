@@ -283,7 +283,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Обновление встроено в `scripts/autoparser.py` (`deals_are_stale()` — не чаще раза в 20 часов,
   отключается флагом `--no-deals`), потому что токен деплоя не имеет scope `workflow`
   и отдельный workflow-файл запушить нельзя.
-- Листовки всероссийские по характеру: `city = 'Вся Беларусь'`, поэтому `fetchDeals()`
+- Листовки действуют по всей стране: `city = 'Вся Беларусь'`, поэтому `fetchDeals()`
   при выбранном городе добавляет `or(city.eq."<город>",city.eq."Вся Беларусь")`.
   Просроченные (`valid_until < сегодня`) скрываются на уровне запроса.
 - Вёрстка: `isFlyerSource()` в `ListingCards.tsx` включает вертикальную обложку (3:4,
