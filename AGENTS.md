@@ -270,3 +270,22 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   Если сделать это раньше — сайт отдаст 404 на ассеты и будет недоступен.
 - Переименование репозитория меняет адрес страницы (`/<новое-имя>/`), поэтому его делают
   вместе с переездом на домен, а не отдельно.
+
+## Акции: листовки сетей (salepost.by)
+
+- `scripts/deals_parser.py` собирает акционные листовки с salepost.by (обложка + страницы)
+  и пишет их в `local_deals` через upsert по `(source, source_id)`; `source='salepost'`,
+  `source_id` = слаг листовки (`evroopt`, `mila`, ...), `photos` = URL страниц (хотлинк, копий нет).
+- Уникальный индекс `local_deals_source_key` — обычный (не частичный): PostgREST/`ON CONFLICT`
+  не умеет выводить частичный индекс.
+- Запуск: `python scripts/deals_parser.py --limit 40` (нужны `SUPABASE_URL` и
+  `SUPABASE_SERVICE_ROLE_KEY`), `--dry-run` и `--print-sql` — для проверки без записи.
+- Обновление встроено в `scripts/autoparser.py` (`deals_are_stale()` — не чаще раза в 20 часов,
+  отключается флагом `--no-deals`), потому что токен деплоя не имеет scope `workflow`
+  и отдельный workflow-файл запушить нельзя.
+- Листовки всероссийские по характеру: `city = 'Вся Беларусь'`, поэтому `fetchDeals()`
+  при выбранном городе добавляет `or(city.eq."<город>",city.eq."Вся Беларусь")`.
+  Просроченные (`valid_until < сегодня`) скрываются на уровне запроса.
+- Вёрстка: `isFlyerSource()` в `ListingCards.tsx` включает вертикальную обложку (3:4,
+  `object-contain`) и галерею в режиме `contain`; в карточке вместо «Связаться» —
+  кнопка «Открыть в полном размере».
