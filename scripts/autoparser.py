@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CityPulse BY — autoparser of fresh listings from open Belarusian sources.
 
-Pipeline: collect (Onliner / Realt / GoHome / Telegram / VK / Kufar / Anika) -> classify with an LLM
+Pipeline: collect (Onliner / Realt / GoHome / Telegram / VK / Anika / 15.by / VNE) -> classify with an LLM
 through OpenRouter -> dedupe by (source, source_id) and phone -> upsert into Supabase
 -> drop stale imported rows.
 
@@ -35,6 +35,8 @@ UA = (
 FRESH_HOURS = 24
 APARTMENT_TTL_DAYS = 10
 SERVICE_TTL_DAYS = 30
+UNVIEWED_TTL_DAYS = 14
+DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты — объявления не публикуются"}
 MAX_PHOTOS = 8
 PARSER_EMAIL = "parser@citypulse.by"
 
@@ -958,56 +960,6 @@ def collect_vk(session: requests.Session, token: str, per_query: int = 20) -> li
     return items
 
 
-# ----------------------------------------------------------------------------- Kufar
-
-
-def kufar_time(value: Any) -> str | None:
-    if value in (None, ""):
-        return None
-    try:
-        stamp = int(float(value))
-    except (TypeError, ValueError):
-        parsed = parse_dt(str(value))
-        return parsed.isoformat() if parsed else None
-    return datetime.fromtimestamp(stamp / 1000, tz=timezone.utc).isoformat()
-
-
-def collect_kufar(session: requests.Session, limit: int = 30) -> list[RawItem]:
-    url = "https://api.kufar.by/search-api/v2/search/rendered-paginated"
-    params = {"cat": "1010", "size": limit, "lang": "ru", "sort": "lst.d"}
-    response = http_get(session, url, params=params, headers={"Referer": "https://www.kufar.by/"})
-    if response is None:
-        log("  kufar: unavailable (anti-bot), skipped")
-        return []
-    try:
-        ads = response.json().get("ads") or []
-    except ValueError:
-        return []
-    items: list[RawItem] = []
-    for ad in ads:
-        posted_at = kufar_time(ad.get("list_time"))
-        if not is_fresh(posted_at):
-            continue
-        city = resolve_city((ad.get("ad_parameters") or {}).get("city") if isinstance(ad.get("ad_parameters"), dict) else None)
-        text = clean_text(ad.get("subject") or "")
-        if city:
-            text = f"{text}\nГород: {city}"
-        items.append(
-            RawItem(
-                source="kufar",
-                source_id=f"kufar-{ad.get('ad_id')}",
-                source_url=ad.get("ad_link") or "https://www.kufar.by",
-                city_hint=city,
-                text=text,
-                photos=[ad.get("image")] if ad.get("image") else [],
-                phone=None,
-                posted_at=posted_at,
-            )
-        )
-    log(f"  kufar: {len(items)} fresh")
-    return items
-
-
 # ---------------------------------------------------------------------------- Anika
 
 ANIKA_BASE = "https://anika.by"
@@ -1185,6 +1137,304 @@ def collect_anika(
 
 
 
+# ---------------------------------------------------------------------------- 15.by
+
+
+FIFTEEN_BASE = "https://15.by"
+FIFTEEN_PAGES = ("/", "/uslugi/")
+FIFTEEN_MAX_AGE_DAYS = 21
+FIFTEEN_DELAY = 3.0  # robots.txt просит Crawl-delay: 3
+FIFTEEN_MONTHS = {
+    "янв": 1, "фев": 2, "мар": 3, "апр": 4, "ма": 5, "июн": 6,
+    "июл": 7, "авг": 8, "сен": 9, "окт": 10, "ноя": 11, "дек": 12,
+}
+FIFTEEN_REL_RE = re.compile(r"(\d+)\s*(минут|час|дн|день|дня|дней|недел|месяц)", re.I)
+FIFTEEN_ABS_RE = re.compile(r"(\d{1,2})\s+([а-яё]{3,})", re.I)
+
+
+def fifteen_stamp(label: str) -> str | None:
+    low = (label or "").strip().lower()
+    if not low:
+        return None
+    if "сегодня" in low or "только что" in low:
+        return now_utc().isoformat()
+    if "вчера" in low:
+        return (now_utc() - timedelta(days=1)).isoformat()
+
+    relative = FIFTEEN_REL_RE.search(low)
+    if relative:
+        amount = int(relative.group(1))
+        unit = relative.group(2)
+        if unit.startswith("минут"):
+            delta = timedelta(minutes=amount)
+        elif unit.startswith("час"):
+            delta = timedelta(hours=amount)
+        elif unit.startswith("недел"):
+            delta = timedelta(weeks=amount)
+        elif unit.startswith("месяц"):
+            delta = timedelta(days=30 * amount)
+        else:
+            delta = timedelta(days=amount)
+        return (now_utc() - delta).isoformat()
+
+    absolute = FIFTEEN_ABS_RE.match(low)
+    if absolute:
+        month = FIFTEEN_MONTHS.get(absolute.group(2)[:3])
+        if month is None:
+            return None
+        now = now_utc()
+        try:
+            stamp = datetime(now.year, month, int(absolute.group(1)), tzinfo=timezone.utc)
+        except ValueError:
+            return None
+        if stamp > now + timedelta(days=1):
+            stamp = stamp.replace(year=now.year - 1)
+        return stamp.isoformat()
+    return None
+
+
+def fifteen_cards(page: str) -> list[str]:
+    return re.split(r'<a class="card" href="', page)[1:]
+
+
+def parse_fifteen_card(block: str) -> RawItem | None:
+    id_found = re.match(r'(https://15\.by/\d+/)"', block)
+    if id_found is None:
+        return None
+    url = id_found.group(1)
+
+    date_found = re.search(r'class="card-date[^"]*">([^<]*)<', block)
+    stamp = fifteen_stamp(date_found.group(1)) if date_found else None
+    if not is_fresh(stamp, hours=24 * FIFTEEN_MAX_AGE_DAYS):
+        return None
+
+    title_found = re.search(r'class="card-title">([^<]*)<', block)
+    title = re.sub(r"\s*В избранное\s*$", "", clean_text(title_found.group(1))) if title_found else ""
+    if not title:
+        return None
+
+    category_found = re.search(r'class="card-cat">([^<]*)<', block)
+    category = clean_text(category_found.group(1)) if category_found else ""
+    city_found = re.search(r'class="card-city">([^<]*)<', block)
+    city = resolve_city(city_found.group(1)) if city_found else None
+    price_found = re.search(r'class="ad-price[^"]*">([^<]*)<', block)
+    price = clean_text(price_found.group(1)) if price_found else ""
+    image_found = re.search(r'<img[^>]+src="(https://15\.by/images/[^"]+)"', block)
+
+    parts = [
+        title,
+        f"Раздел: {category}" if category else "",
+        f"Город: {city}" if city else "",
+        f"Цена: {price}" if price else "",
+    ]
+    return RawItem(
+        source="fifteen",
+        source_id=f"15by-{url.rstrip('/').rsplit('/', 1)[-1]}",
+        source_url=url,
+        city_hint=city,
+        text="\n".join(part for part in parts if part),
+        photos=[image_found.group(1)] if image_found else [],
+        posted_at=stamp,
+    )
+
+
+def enrich_fifteen(session: requests.Session, item: RawItem) -> None:
+    response = http_get(session, item.source_url)
+    if response is None:
+        return
+    page = response.text
+
+    seller_start = page.find('class="seller-card"')
+    seller_block = page[seller_start : seller_start + 3000] if seller_start >= 0 else page
+    phone_found = re.search(r'class="phone-number[^"]*">([^<]+)<', seller_block)
+    phone = norm_phone(phone_found.group(1)) if phone_found else find_phone(clean_text(seller_block))
+    if phone:
+        item.phone = phone
+
+    name_found = re.search(
+        r'class="seller-name">\s*<span[^>]*>[^<]*</span>\s*<span>([^<]{2,60})</span>', page, re.S
+    )
+    if name_found:
+        item.contact_name = clean_text(name_found.group(1))[:60] or None
+
+    description_found = re.search(r'class="description-content">(.*?)</div>', page, re.S)
+    if description_found:
+        description = clamp(clean_text(description_found.group(1)), 0, 2000)
+        if description:
+            item.text = f"{item.text}\n{description}"
+
+
+def collect_fifteen(session: requests.Session, limit: int = 12) -> list[RawItem]:
+    items: list[RawItem] = []
+    seen: set[str] = set()
+    for path in FIFTEEN_PAGES:
+        if len(items) >= limit:
+            break
+        response = http_get(session, FIFTEEN_BASE + path)
+        if response is None:
+            log(f"  15.by {path}: unavailable")
+            continue
+        for block in fifteen_cards(response.text):
+            if len(items) >= limit:
+                break
+            item = parse_fifteen_card(block)
+            if item is None or item.source_id in seen:
+                continue
+            seen.add(item.source_id)
+            time.sleep(FIFTEEN_DELAY)
+            enrich_fifteen(session, item)
+            if not item.phone:
+                continue
+            items.append(item)
+    log(f"  15.by: {len(items)} fresh")
+    return items
+
+
+# ------------------------------------------------------------------------------ VNE
+
+
+VNE_BASE = "https://vne.by"
+VNE_PAGES = 6
+VNE_MAX_AGE_DAYS = 14
+VNE_MONTHS = {
+    "янв": 1, "фев": 2, "мар": 3, "апр": 4, "ма": 5, "июн": 6,
+    "июл": 7, "авг": 8, "сен": 9, "окт": 10, "ноя": 11, "дек": 12,
+}
+VNE_DATE_RE = re.compile(r"(\d{1,2})\s+([а-яё]+)\s+(\d{4})(?:\s+в\s+(\d{1,2}):(\d{2}))?", re.I)
+
+
+def vne_stamp(label: str) -> str | None:
+    found = VNE_DATE_RE.search(label or "")
+    if found is None:
+        return None
+    month = VNE_MONTHS.get(found.group(2)[:3].lower())
+    if month is None:
+        return None
+    try:
+        stamp = datetime(
+            int(found.group(3)),
+            month,
+            int(found.group(1)),
+            int(found.group(4) or 0),
+            int(found.group(5) or 0),
+            tzinfo=timezone.utc,
+        )
+    except ValueError:
+        return None
+    return stamp.isoformat()
+
+
+def vne_cards(page: str) -> list[str]:
+    return re.split(r'<div class="item-list">', page)[1:]
+
+
+def parse_vne_card(block: str) -> RawItem | None:
+    link = re.search(r"class=\"add-title\"><a href='([^']+)'>([^<]+)</a>", block)
+    if link is None:
+        return None
+    url = link.group(1)
+    title = clean_text(link.group(2))
+    if not title:
+        return None
+
+    date_found = re.search(r'class="date">\s*<i[^>]*></i>&nbsp;([^<]+)</span>', block)
+    stamp = vne_stamp(date_found.group(1)) if date_found else None
+    if not is_fresh(stamp, hours=24 * VNE_MAX_AGE_DAYS):
+        return None
+
+    id_found = re.search(r"/(\d+)-[^/]*\.html$", url)
+    if id_found is None:
+        return None
+
+    category_found = re.search(r'class="category">[^<]*<i[^>]*></i>([^<]+)<', block)
+    category = clean_text(category_found.group(1)) if category_found else ""
+    price_found = re.search(r'class="item-price">\s*([^<]+?)\s*</span>', block)
+    price = clean_text(price_found.group(1)) if price_found else ""
+    image_found = re.search(r'<img class="thumbnail[^"]*" src="([^"]+)"', block)
+
+    photo = ""
+    if image_found:
+        photo = image_found.group(1)
+        if photo.startswith("/"):
+            photo = VNE_BASE + photo
+
+    parts = [
+        title,
+        f"Раздел: {category}" if category else "",
+        f"Цена: {price}" if price else "",
+    ]
+    return RawItem(
+        source="vne",
+        source_id=f"vne-{id_found.group(1)}",
+        source_url=url,
+        city_hint=None,
+        text="\n".join(part for part in parts if part),
+        photos=[photo] if photo else [],
+        posted_at=stamp,
+    )
+
+
+def enrich_vne(session: requests.Session, item: RawItem) -> None:
+    response = http_get(session, item.source_url)
+    if response is None:
+        return
+    page = response.text
+
+    description_found = re.search(r'<ul class="Ads-options">.*?</ul>\s*<p>(.*?)</p>', page, re.S)
+    if description_found:
+        description = clamp(clean_text(description_found.group(1)), 0, 2000)
+        if description:
+            item.text = f"{item.text}\n{description}"
+
+    name_found = re.search(r'class=" icon-user">\s*</i>\s*([^<]{2,40})</span>', page)
+    if name_found:
+        item.contact_name = clean_text(name_found.group(1))[:40] or None
+
+    field_found = re.search(r'id="(f_\d+_\d+)"', page)
+    if field_found is None:
+        return
+    phone_response = http_get(
+        session,
+        f"{VNE_BASE}/ajax_data/phone/",
+        params={"data": field_found.group(1)},
+        headers={"X-Requested-With": "XMLHttpRequest", "Referer": item.source_url},
+    )
+    if phone_response is None:
+        return
+    try:
+        payload = phone_response.json()
+    except ValueError:
+        return
+    if payload.get("hide"):
+        return
+    item.phone = norm_phone(str(payload.get("phone") or ""))
+
+
+def collect_vne(session: requests.Session, limit: int = 12) -> list[RawItem]:
+    items: list[RawItem] = []
+    seen: set[str] = set()
+    for page_number in range(1, VNE_PAGES + 1):
+        if len(items) >= limit:
+            break
+        response = http_get(session, f"{VNE_BASE}/search/page{page_number}.html?")
+        if response is None:
+            continue
+        for block in vne_cards(response.text):
+            if len(items) >= limit:
+                break
+            item = parse_vne_card(block)
+            if item is None or item.source_id in seen:
+                continue
+            seen.add(item.source_id)
+            enrich_vne(session, item)
+            if not item.phone:
+                continue
+            items.append(item)
+            time.sleep(0.5)
+    log(f"  vne: {len(items)} fresh")
+    return items
+
+
 # ----------------------------------------------------------------------------- LLM
 
 
@@ -1312,7 +1562,7 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
     """Fallback when OpenRouter is not configured or is down."""
     text = item.text or ""
     low = text.lower()
-    if item.source in ("telegram", "vk", "kufar"):
+    if item.source in ("telegram", "vk"):
         # без LLM текстовые посты разбирать небезопасно — пропускаем до настройки ключа
         return {"keep": False, "reason": "llm key required for text sources"}
     if any(marker in low for marker in REALTOR_MARKERS):
@@ -1560,25 +1810,29 @@ def cleanup(sb: Supabase, dry_run: bool) -> dict[str, int]:
         "services": (now - timedelta(days=SERVICE_TTL_DAYS)).isoformat(),
         "local_deals": (now - timedelta(days=SERVICE_TTL_DAYS)).isoformat(),
     }
+    unviewed_threshold = (now - timedelta(days=UNVIEWED_TTL_DAYS)).isoformat()
     removed: dict[str, int] = {}
     for table, threshold in plan.items():
-        params = {
-            "select": "id",
-            "source": "not.is.null",
-            "created_at": f"lt.{threshold}",
-        }
-        try:
-            stale = sb.get(table, params)
-        except Exception as error:  # noqa: BLE001
-            log(f"cleanup {table}: {error}")
-            continue
+        stale_ids: set[str] = set()
+        for params in (
+            {"select": "id", "source": "not.is.null", "created_at": f"lt.{threshold}"},
+            {
+                "select": "id",
+                "source": "not.is.null",
+                "views": "eq.0",
+                "created_at": f"lt.{unviewed_threshold}",
+            },
+        ):
+            try:
+                stale_ids.update(row["id"] for row in sb.get(table, params))
+            except Exception as error:  # noqa: BLE001
+                log(f"cleanup {table}: {error}")
         if dry_run:
-            removed[table] = len(stale)
+            removed[table] = len(stale_ids)
             continue
         count = 0
-        for row in stale:
-            sb.delete(table, {"id": f"eq.{row['id']}"})
-            count += 1
+        for row_id in stale_ids:
+            count += sb.delete(table, {"id": f"eq.{row_id}"})
         removed[table] = count
     log(f"cleanup: {removed}")
     return removed
@@ -1591,10 +1845,10 @@ def main() -> int:
     parser.add_argument("--city", default="", help="only this city")
     parser.add_argument("--dry-run", action="store_true", help="collect and classify, do not write")
     parser.add_argument("--no-cleanup", action="store_true", help="skip stale rows cleanup")
-    parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,kufar,anika")
+    parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika")
     parser.add_argument(
         "--extra-sources",
-        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika"),
+        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika,fifteen,vne"),
         help="sources always added on top of --sources (comma separated, empty to disable)",
     )
     args = parser.parse_args()
@@ -1611,6 +1865,9 @@ def main() -> int:
         extra = extra.strip()
         if extra and extra not in selected:
             selected.append(extra)
+    for disabled in [name for name in selected if name in DISABLED_SOURCES]:
+        selected.remove(disabled)
+        log(f"source {disabled} disabled: {DISABLED_SOURCES[disabled]}")
     cities = [CITIES[args.city]] if args.city in CITIES else list(CITIES.values())
 
     log(f"collect: {len(cities)} cities, sources={selected}")
@@ -1633,10 +1890,12 @@ def main() -> int:
         add("vk", lambda: collect_vk(session, settings.vk_service_token))
     if "gohome" in selected:
         add("gohome", lambda: collect_gohome(session))
-    if "kufar" in selected:
-        add("kufar", lambda: collect_kufar(session))
     if "anika" in selected:
         add("anika", lambda: collect_anika(session))
+    if "fifteen" in selected:
+        add("fifteen", lambda: collect_fifteen(session))
+    if "vne" in selected:
+        add("vne", lambda: collect_vne(session))
 
     before = len(raw)
     seen: set[str] = set()

@@ -186,3 +186,16 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Проверенные источники: onliner, realt, gohome, vk, kufar (в CI; локально 403), anika.
   Заблокированы и не парсятся: minsk.oirr.by (403), ceny.by (403), edc.sale (captcha),
   tolkai.by (телефон только через `/ajax/`, запрещён robots.txt).
+
+### Источники и удаление
+
+- Включены: onliner, realt, gohome, telegram, vk, anika, fifteen (15.by), vne (vne.by).
+- Kufar отключён (`DISABLED_SOURCES`): площадка не отдаёт телефон, объявления не публикуются.
+  Код удалён, чтобы не тратить запросы к LLM.
+- 15.by: карточки с главной и `/uslugi/`, телефон в блоке `seller-card` (в HTML, скрыт кнопкой),
+  robots.txt просит паузу 3 с — `FIFTEEN_DELAY`. Объявления живут 15 дней, поэтому окно 21 день.
+- vne.by: карточки `/search/pageN.html?`, телефон через `GET /ajax_data/phone/?data=f_<id>`,
+  город на площадке не указан — определяется из текста.
+- Удаление старых объявлений парсера: квартиры старше 10 дней, услуги/акции старше 30 дней,
+  плюс любые строки парсера без просмотров старше 14 дней (`UNVIEWED_TTL_DAYS`). Объявления
+  пользователей (source = null) не удаляются никогда.
