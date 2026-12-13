@@ -138,7 +138,7 @@ export function AdminPage() {
         </button>
         <div className="min-w-0">
           <h1 className="text-[18px] font-extrabold leading-tight tracking-tight text-slate-900">Админ-панель</h1>
-          <p className="text-[11.5px] text-slate-500">CityPulse BY · управление сервисом</p>
+          <p className="text-[11.5px] text-slate-500">Avizo BY · управление сервисом</p>
         </div>
         <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-[10.5px] font-semibold text-white">
           <ShieldCheck size={12} />
@@ -319,7 +319,7 @@ function IntegrationsAdmin() {
             <input
               value={telegram.telegram_channel ?? ''}
               onChange={(event) => setTelegram({ ...telegram, telegram_channel: event.target.value })}
-              placeholder="@citypulse_by"
+              placeholder="@avizo_by"
               className="field mt-1 w-full"
             />
             <span className="mt-1 block text-[11px] text-slate-400">
@@ -1442,14 +1442,14 @@ const SETTINGS_FIELDS: Array<{
   {
     key: 'about',
     label: 'О проекте',
-    hint: '1–3 предложения: что делает CityPulse BY',
+    hint: '1–3 предложения: что делает Avizo BY',
     placeholder: 'Жильё, мастера и услуги в городах Беларуси…',
     textarea: true,
   },
   { key: 'phone', label: 'Телефон', hint: 'Показывается ссылкой «позвонить»', placeholder: '+375 29 000-00-00' },
-  { key: 'email', label: 'E-mail', hint: 'Почта для связи', placeholder: 'hello@citypulse.by' },
-  { key: 'telegram', label: 'Telegram', hint: 'Имя аккаунта без @', placeholder: 'citypulse_by' },
-  { key: 'instagram', label: 'Instagram', hint: 'Имя аккаунта без @', placeholder: 'citypulse.by' },
+  { key: 'email', label: 'E-mail', hint: 'Почта для связи', placeholder: 'hello@avizo.by' },
+  { key: 'telegram', label: 'Telegram', hint: 'Имя аккаунта без @', placeholder: 'avizo_by' },
+  { key: 'instagram', label: 'Instagram', hint: 'Имя аккаунта без @', placeholder: 'avizo.by' },
   { key: 'address', label: 'Адрес', hint: 'Город, улица, офис — по желанию', placeholder: 'Минск, ул. Немига 5' },
   { key: 'working_hours', label: 'Часы работы', hint: 'Например, пн–пт 9:00–18:00', placeholder: 'пн–пт 9:00–18:00' },
   {

@@ -7,7 +7,7 @@ type YmFunction = ((...args: unknown[]) => void) & { a?: unknown[][]; l?: number
 declare global {
   interface Window {
     ym?: YmFunction
-    citypulseMetrikaId?: string
+    avizoMetrikaId?: string
   }
 }
 
@@ -21,7 +21,7 @@ export function useMetrika() {
 
   useEffect(() => {
     if (!counterId) return
-    window.citypulseMetrikaId = counterId
+    window.avizoMetrikaId = counterId
 
     if (!window.ym) {
       const stub: YmFunction = (...args: unknown[]) => {

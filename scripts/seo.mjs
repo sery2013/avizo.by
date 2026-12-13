@@ -260,7 +260,7 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
     if (baseItems.length) {
       const heading = `Объявления в ${where}`
       const html = renderCityPage(shell, {
-        title: `${heading} — квартиры, мастера и услуги | CityPulse BY`,
+        title: `${heading} — квартиры, мастера и услуги | Avizo BY`,
         description: `Все объявления в ${where}: ${baseItems.length} актуальных предложений с фото, ценами и контактами. Квартиры от собственников, мастера и услуги рядом.`,
         url: `${SITE_URL}/city/${slug}`,
         heading,
@@ -279,7 +279,7 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
       const suffix = section.tab ? `/${section.tab}` : ''
       const url = `${SITE_URL}/city/${slug}${suffix}`
       const heading = section.heading(where)
-      const title = `${heading} — объявления с фото и ценами | CityPulse BY`
+      const title = `${heading} — объявления с фото и ценами | Avizo BY`
       const description = `${section.title} в ${where}: ${items.length} актуальных объявлений с фото, ценами и контактами. Обновляется автоматически.`
       const html = renderCityPage(shell, {
         title,
@@ -358,9 +358,9 @@ export async function prerenderPrivacy(readFile, writeFile, mkdir) {
   flushParagraph()
   flushList()
 
-  const title = 'Политика конфиденциальности | CityPulse BY'
+  const title = 'Политика конфиденциальности | Avizo BY'
   const description =
-    'Какие данные собирает CityPulse BY, зачем они нужны, кому передаются, сколько хранятся и как отозвать согласие на обработку.'
+    'Какие данные собирает Avizo BY, зачем они нужны, кому передаются, сколько хранятся и как отозвать согласие на обработку.'
   const url = `${SITE_URL}/privacy`
 
   const html = shell
@@ -394,8 +394,8 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
   for (const kind of KINDS) {
     const items = await fetchListings(kind.table, kind.priceColumn)
     for (const item of items) {
-      const title = `${item.title} — ${item.city} | CityPulse BY`
-      const description = (item.description || `${kind.label} в ${item.city}: ${item.title}. Контакты и фото на CityPulse BY.`)
+      const title = `${item.title} — ${item.city} | Avizo BY`
+      const description = (item.description || `${kind.label} в ${item.city}: ${item.title}. Контакты и фото на Avizo BY.`)
         .replace(/\s+/g, ' ')
         .slice(0, 300)
       const url = `${SITE_URL}/listing/${kind.path}/${item.id}/`
@@ -408,7 +408,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
         description,
         image: [image],
         url,
-        brand: { '@type': 'Brand', name: 'CityPulse BY' },
+        brand: { '@type': 'Brand', name: 'Avizo BY' },
         offers: {
           '@type': 'Offer',
           price: item[kind.priceColumn] ?? 0,

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 export const SITE_URL = 'https://sery2013.github.io/citypulse-by'
-export const SITE_NAME = 'CityPulse BY'
+export const SITE_NAME = 'Avizo BY'
 
 interface SeoOptions {
   title: string

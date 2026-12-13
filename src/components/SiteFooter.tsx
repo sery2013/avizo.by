@@ -60,7 +60,7 @@ export function SiteFooter() {
             </span>
             <div>
               <p className="text-[15px] font-extrabold leading-none tracking-tight text-slate-900">
-                CityPulse <span className="text-brand-600">BY</span>
+                Avizo <span className="text-brand-600">BY</span>
               </p>
               <p className="mt-1 text-[10.5px] font-medium uppercase tracking-[0.14em] text-slate-400">{tagline}</p>
             </div>
@@ -124,7 +124,7 @@ export function SiteFooter() {
 
       <div className="mx-auto mt-5 flex w-full max-w-[1120px] flex-col gap-1.5 border-t border-slate-100 pt-4 text-[11.5px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <p>© {new Date().getFullYear()} CityPulse BY</p>
+          <p>© {new Date().getFullYear()} Avizo BY</p>
           <Link to="/privacy" className="transition hover:text-brand-600">
             Политика конфиденциальности
           </Link>

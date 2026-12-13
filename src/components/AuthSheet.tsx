@@ -139,7 +139,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Вход в CityPulse BY" subtitle="Избранное, объявления и отзывы — в одном аккаунте">
+    <Sheet open={open} onClose={onClose} title="Вход в Avizo BY" subtitle="Избранное, объявления и отзывы — в одном аккаунте">
       <div className="px-5 pb-7">
         {pendingEmail ? (
           <div>

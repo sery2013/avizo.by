@@ -60,7 +60,7 @@ const ogSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"
     <g transform="translate(0 0) scale(${132 / 512})">${mark}</g>
   </g>
   <text x="250" y="300" font-family="DejaVu Sans, Arial, sans-serif" font-size="72" font-weight="bold" fill="#0f172a">
-    CityPulse <tspan fill="#2563eb">BY</tspan>
+    Avizo <tspan fill="#2563eb">BY</tspan>
   </text>
   <text x="252" y="356" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" fill="#64748b">
     Квартиры · Мастера · Услуги · Акции

@@ -68,7 +68,7 @@ export function FeedPage({ tab, citySlug }: { tab: TabKey; citySlug?: string }) 
   const seoPath = citySlug ? `/city/${citySlug}${tab === 'home' ? '' : `/${tabPath}`}` : `/${tabPath}`
   useSeo({
     title: `${meta.title} в ${seoCity} — ${SITE_NAME}`,
-    description: `${meta.subtitle} в ${seoCity}. Актуальные объявления с фото, ценами и контактами на CityPulse BY.`,
+    description: `${meta.subtitle} в ${seoCity}. Актуальные объявления с фото, ценами и контактами на Avizo BY.`,
     path: seoPath,
   })
 

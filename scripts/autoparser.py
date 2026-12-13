@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CityPulse BY — autoparser of fresh listings from open Belarusian sources.
+"""Avizo BY — autoparser of fresh listings from open Belarusian sources.
 
 Pipeline: collect (Onliner / Realt / GoHome / Telegram / VK / Anika / 15.by / VNE) -> classify with an LLM
 through OpenRouter -> dedupe by (source, source_id) and phone -> upsert into Supabase
@@ -1464,7 +1464,7 @@ def collect_vne(session: requests.Session, limit: int = 12) -> list[RawItem]:
 # ----------------------------------------------------------------------------- LLM
 
 
-SYSTEM_PROMPT = """Ты — редактор-классификатор объявлений для сервиса CityPulse BY (Беларусь).
+SYSTEM_PROMPT = """Ты — редактор-классификатор объявлений для сервиса Avizo BY (Беларусь).
 На вход приходит сырой пост или карточка объявления. Верни ТОЛЬКО JSON без пояснений.
 
 Задача: отбросить мусор и вернуть чистые данные для публикации.
@@ -1541,7 +1541,7 @@ def llm_classify(item: RawItem, settings: Settings, session: requests.Session) -
                     "Authorization": f"Bearer {settings.openrouter_api_key}",
                     "Content-Type": "application/json",
                     "HTTP-Referer": "https://sery2013.github.io/citypulse-by/",
-                    "X-Title": "CityPulse BY parser",
+                    "X-Title": "Avizo BY parser",
                 },
                 timeout=90,
             )
@@ -1957,7 +1957,7 @@ def telegram_caption(table: str, row: dict[str, Any], link: str) -> str:
             lines.append(" · ".join(details))
     elif row.get("price_from"):
         lines.append(f"от {to_float(row['price_from']):.0f} BYN")
-    lines.append(f'<a href="{link}">Смотреть на CityPulse BY</a>')
+    lines.append(f'<a href="{link}">Смотреть на Avizo BY</a>')
     return "\n".join(lines)[:1020]
 
 
@@ -2038,7 +2038,7 @@ def cleanup(sb: Supabase, dry_run: bool) -> dict[str, int]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="CityPulse BY autoparser")
+    parser = argparse.ArgumentParser(description="Avizo BY autoparser")
     parser.add_argument("--limit", type=int, default=120, help="max items processed per run")
     parser.add_argument("--per-city", type=int, default=6, help="max Onliner items per city")
     parser.add_argument("--city", default="", help="only this city")

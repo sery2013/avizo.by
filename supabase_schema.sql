@@ -1,5 +1,5 @@
 -- ============================================================================
---  CityPulse BY — Supabase schema
+--  Avizo BY — Supabase schema
 --  Run this file in Supabase → SQL Editor (once, on a fresh project).
 --  Tables: profiles, apartments, services, local_deals, ads, bookmarks, reviews
 --  Storage bucket: listings (public read, per-user write)

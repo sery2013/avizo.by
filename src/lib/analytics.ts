@@ -35,14 +35,14 @@ function normalizePath(path: string): string {
 declare global {
   interface Window {
     ym?: ((...args: unknown[]) => void) & { a?: unknown[][]; l?: number }
-    citypulseMetrikaId?: string
+    avizoMetrikaId?: string
   }
 }
 
 /** Цели в Яндекс.Метрике повторяют внутренние события. */
 function metrikaGoal(event: TrackedEvent): void {
   if (typeof window === 'undefined') return
-  const counterId = window.citypulseMetrikaId
+  const counterId = window.avizoMetrikaId
   if (!counterId || !window.ym) return
   try {
     window.ym(Number(counterId), 'reachGoal', event)

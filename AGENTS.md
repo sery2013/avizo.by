@@ -2,7 +2,7 @@
 
 ## Project
 
-CityPulse BY — mobile-first PWA (Vite + React + TypeScript + Tailwind) for housing, tradesmen,
+Avizo BY — mobile-first PWA (Vite + React + TypeScript + Tailwind) for housing, tradesmen,
 services and local deals in Belarusian cities. Static build (`dist/`) deployed to GitHub Pages;
 Supabase is the only backend and is called directly from the browser.
 
@@ -241,3 +241,23 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   активные объявления. Sitemap получает эти адреса автоматически.
 - Страница объявления: блок «Поделиться» (`src/components/ShareRow.tsx`: Telegram, Viber,
   WhatsApp, копирование) и «Похожие объявления» (`fetchSimilarListings()` — та же категория и город).
+
+## Бренд и переезд на домен avizo.by
+
+- Публичное имя сервиса — **Avizo BY** (домен `avizo.by`). Прежнее имя CityPulse в коде
+  заменено; внутренние ключи намеренно оставлены прежними, чтобы не разлогинивать людей
+  и не терять избранное: `citypulse:city`, `citypulse:bookmarks:v1`, `citypulse:message`,
+  `citypulse_viewed:*`, `citypulse_session`, `parser@citypulse.by` (профиль-владелец
+  импортированных объявлений).
+- Пока домен не подключён, сайт живёт на `https://sery2013.github.io/citypulse-by/`.
+  Адреса зашиты в четырёх местах: `src/lib/seo.ts` (`SITE_URL`), `scripts/seo.mjs`
+  (fallback `SITE_URL`), `index.html` (canonical, og:url, JSON-LD), `public/robots.txt`,
+  плюс `scripts/autoparser.py` (ссылка в Telegram-постах).
+- Переезд делается одним коммитом, только после того как DNS домена указывает на GitHub Pages:
+  `public/CNAME` = `avizo.by`, `base` в `vite.config.ts` → `/` (workflow задаёт
+  `VITE_BASE=/<repo>/`, поэтому при своём домене константа должна игнорировать env),
+  `SITE_URL` в `scripts/seo.mjs` и `src/lib/seo.ts` → `https://avizo.by`,
+  адреса в `index.html`, `public/robots.txt`, `scripts/autoparser.py`.
+  Если сделать это раньше — сайт отдаст 404 на ассеты и будет недоступен.
+- Переименование репозитория меняет адрес страницы (`/<новое-имя>/`), поэтому его делают
+  вместе с переездом на домен, а не отдельно.

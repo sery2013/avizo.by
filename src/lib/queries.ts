@@ -839,7 +839,7 @@ export async function sendTelegramTest(token: string, channel: string): Promise<
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       chat_id: channel,
-      text: 'CityPulse BY: проверка связи. Автопостинг настроен верно.',
+      text: 'Avizo BY: проверка связи. Автопостинг настроен верно.',
     }),
   })
   const payload = (await response.json().catch(() => null)) as { ok?: boolean; description?: string } | null

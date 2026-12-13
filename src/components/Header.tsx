@@ -49,7 +49,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         </div>
         <div className="min-w-0">
           <div className="truncate text-[16px] font-extrabold leading-none tracking-tight text-slate-900">
-            CityPulse <span className="text-brand-600">BY</span>
+            Avizo <span className="text-brand-600">BY</span>
           </div>
           <div className="mt-1 hidden truncate text-[10.5px] font-medium uppercase tracking-[0.14em] text-slate-400 min-[400px]:block">
             городской сервис

@@ -11,7 +11,7 @@ export function ShareRow({ title }: { title: string }) {
   const { show } = useToast()
   const [copied, setCopied] = useState(false)
   const url = typeof window === 'undefined' ? '' : window.location.href.split('?')[0]
-  const text = `${title} — CityPulse BY`
+  const text = `${title} — Avizo BY`
 
   const copy = async () => {
     try {

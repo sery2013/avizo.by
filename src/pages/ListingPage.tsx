@@ -82,7 +82,7 @@ export function ListingPage() {
   const seo = entry
     ? {
         title: `${entry.item.title} — ${entry.item.city} | ${SITE_NAME}`,
-        description: (entry.item.description || `${entry.item.city}: ${entry.item.title}. Фото, цена и контакты на CityPulse BY.`)
+        description: (entry.item.description || `${entry.item.city}: ${entry.item.title}. Фото, цена и контакты на Avizo BY.`)
           .replace(/\s+/g, ' ')
           .slice(0, 300),
         path: `/listing/${rawKind}/${id}/`,

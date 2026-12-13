@@ -49,7 +49,7 @@ export function SetupNotice() {
           </div>
           <div>
             <p className="text-[17px] font-extrabold leading-none tracking-tight text-slate-900">
-              CityPulse <span className="text-brand-600">BY</span>
+              Avizo <span className="text-brand-600">BY</span>
             </p>
             <p className="mt-1 text-[10.5px] font-medium uppercase tracking-[0.14em] text-slate-400">городской сервис</p>
           </div>

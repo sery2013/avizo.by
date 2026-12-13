@@ -9,7 +9,7 @@ await writeFile('dist/.nojekyll', '')
 const swPath = 'dist/sw.js'
 const sw = await readFile(swPath, 'utf8')
 const buildId = Date.now().toString(36)
-const patched = sw.replace(/const VERSION = '[^']*'/, `const VERSION = 'citypulse-${buildId}'`)
+const patched = sw.replace(/const VERSION = '[^']*'/, `const VERSION = 'avizo-${buildId}'`)
 if (patched !== sw) await writeFile(swPath, patched)
 
 const urls = await generateSitemap(writeFile)
@@ -17,5 +17,5 @@ const prerendered = await prerenderListings(readFile, writeFile, mkdir)
 await prerenderPrivacy(readFile, writeFile, mkdir)
 const cityPages = await prerenderCities(readFile, writeFile, mkdir)
 
-console.log(`postbuild: 404.html, .nojekyll, sw cache citypulse-${buildId}`)
+console.log(`postbuild: 404.html, .nojekyll, sw cache avizo-${buildId}`)
 console.log(`postbuild: sitemap ${urls} urls, prerendered ${prerendered} listings + ${cityPages} city pages + /privacy`)

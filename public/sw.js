@@ -1,4 +1,4 @@
-/* CityPulse BY service worker: app shell + runtime cache, Supabase requests pass through. */
+/* Avizo BY service worker: app shell + runtime cache, Supabase requests pass through. */
 const VERSION = 'citypulse-v1'
 const CACHE = `${VERSION}-static`
 const BASE = new URL('./', self.location).pathname

@@ -127,7 +127,7 @@ export function ProfilePage() {
               <UserIcon size={24} />
             </div>
             <h1 className="mt-4 text-[21px] font-extrabold leading-tight tracking-tight">
-              Войдите в CityPulse BY
+              Войдите в Avizo BY
             </h1>
             <p className="mt-1.5 max-w-[290px] text-[13px] leading-relaxed text-white/80">
               Сохраняйте объявления, размещайте свои и оставляйте отзывы мастерам и заведениям.
@@ -371,7 +371,7 @@ export function ProfilePage() {
       </button>
 
       <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-400">
-        CityPulse BY · объявления публикуют пользователи
+        Avizo BY · объявления публикуют пользователи
         <br />
         Мы не берём комиссию за просмотры
       </p>
