@@ -1647,13 +1647,22 @@ def parse_weekend_detail(page: str, url: str) -> RawItem | None:
         return None
     address = ", ".join(part for part in parts[city_index + 1 :] if part)
 
-    photos: list[str] = []
+    # CDN weekend.by отдаёт картинку только с подписью в query (?w=...&s=...),
+    # поэтому храним полный URL, а не только путь.
+    best: dict[str, tuple[int, str]] = {}
     for found in re.finditer(
-        r"(?:https:)?//storage\.weekend\.by/cache/property/(\d+)/([\w\-.]+\.(?:jpe?g|png|webp))", page
+        r"((?:https:)?//storage\.weekend\.by/cache/property/\d+/[\w\-.]+\.(?:jpe?g|png|webp)\?[^\"'\s)<>]+)",
+        page,
     ):
-        url_photo = f"https://storage.weekend.by/cache/property/{found.group(1)}/{found.group(2)}"
-        if url_photo not in photos:
-            photos.append(url_photo)
+        url_photo = html.unescape(found.group(1))
+        if url_photo.startswith("//"):
+            url_photo = "https:" + url_photo
+        name = url_photo.split("?")[0].rsplit("/", 1)[-1]
+        width_found = re.search(r"[?&]w=(\d+)", url_photo)
+        width = int(width_found.group(1)) if width_found else 0
+        if name not in best or width > best[name][0]:
+            best[name] = (width, url_photo)
+    photos = [url_photo for _, url_photo in best.values()]
 
     phone = None
     for raw in re.findall(r'href="tel:([^"]+)"', page):
