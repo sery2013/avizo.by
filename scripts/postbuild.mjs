@@ -15,6 +15,10 @@ const siteName = await applyHomeMeta(readFile, writeFile)
 await copyFile('dist/index.html', 'dist/404.html')
 await writeFile('dist/.nojekyll', '')
 
+// Демо-страницы открываются по прямой ссылке, поэтому кладём для них оболочку SPA.
+await mkdir('dist/demo/seller', { recursive: true })
+await copyFile('dist/index.html', 'dist/demo/seller/index.html')
+
 // A fresh cache name per deploy makes the service worker drop stale shells and assets.
 const swPath = 'dist/sw.js'
 const sw = await readFile(swPath, 'utf8')
