@@ -10,8 +10,8 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   Heart,
+  Info,
   Instagram,
   MapPin,
   Maximize2,
@@ -449,17 +449,6 @@ export function DetailContent({
               </div>
 
             </>
-          ) : item.source_url ? (
-            <a
-              href={item.source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
-              className="mt-2.5 flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
-            >
-              <ExternalLink size={16} />
-              Контакты на источнике
-            </a>
           ) : (
             <p className="mt-2 rounded-xl bg-slate-50 px-3.5 py-3 text-[13px] text-slate-500">
               Автор не указал контакты. Попробуйте написать позже.
@@ -640,6 +629,18 @@ export function DetailContent({
             onAuthRequired={onAuthRequired}
           />
         )}
+
+        <section className="mt-5 rounded-xl bg-slate-50 px-3.5 py-3">
+          <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-slate-400">
+            <Info size={13} />
+            Важно знать
+          </p>
+          <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">
+            Avizo BY — доска объявлений. Администрация не участвует в сделках и не несёт ответственности за качество
+            товаров и услуг, достоверность описаний, оплату и другие последствия покупок. Проверяйте продавца,
+            документы и товар, договаривайтесь напрямую.
+          </p>
+        </section>
 
         <ReportPanel
           itemType={entry.kind === 'service' ? 'service' : entry.kind === 'deal' ? 'deal' : 'apartment'}

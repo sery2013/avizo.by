@@ -450,3 +450,16 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Количество объявлений на главной задаётся в админке (`site_settings.home_limit`,
   3–24).
 - Демо-страницы удалены полностью: маршрутов `/demo*` больше нет.
+
+## Контакты и ответственность
+
+- Публикуем только объявления с контактами: хотя бы одно из полей `contact_phone`,
+  `contact_telegram`, `contact_viber`, `contact_instagram`. Проверка — в
+  `src/pages/ListingEditor.tsx`, фильтр `HAS_CONTACT` — в `src/lib/queries.ts`
+  (ленты, счётчики, главная) и в `scripts/seo.mjs` (sitemap и пререндер).
+- Акции (`local_deals`) без контактов разрешены: у них есть место и адрес.
+- Парсер (`scripts/autoparser.py`) пропускает карточки без контактов
+  (`CONTACTLESS_SOURCES` пуст).
+- В карточке объявления под отзывами выводится блок «Важно знать»: администрация
+  не участвует в сделках и не отвечает за последствия покупок.
+- Ссылок на площадки-источники в интерфейсе нет.

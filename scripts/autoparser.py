@@ -35,8 +35,8 @@ UA = (
 )
 FRESH_HOURS = 12
 TEXT_SOURCES = {"telegram", "vk"}
-# Каналы-ленты публикуют карточки объявлений без телефона, но со ссылкой на оригинал.
-CONTACTLESS_SOURCES = {"telegram"}
+# Публикуем только объявления с контактами: карточки без телефона/Telegram/Viber не берём.
+CONTACTLESS_SOURCES: set[str] = set()
 USD_BYN_FALLBACK = 3.0
 NBRB_USD_URL = "https://api.nbrb.by/exrates/rates/USD"
 

@@ -124,7 +124,13 @@ async function fetchListings(table, priceColumn) {
   if (table === 'services') columns.push('section', 'category')
   if (table === 'apartments') columns.push('rooms')
   if (table !== 'apartments') columns.push('rating', 'reviews_count')
-  const url = `${SUPABASE_URL}/rest/v1/${table}?select=${columns.join(',')}&is_active=eq.true&order=created_at.desc&limit=2000`
+  const withContact =
+    table === 'local_deals'
+      ? ''
+      : `&or=${encodeURIComponent(
+          '(contact_phone.not.is.null,contact_telegram.not.is.null,contact_viber.not.is.null,contact_instagram.not.is.null)',
+        )}`
+  const url = `${SUPABASE_URL}/rest/v1/${table}?select=${columns.join(',')}&is_active=eq.true&order=created_at.desc&limit=2000${withContact}`
   const response = await fetch(url, {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
   })

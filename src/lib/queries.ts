@@ -65,6 +65,14 @@ function priceBounds(filters: FeedFilters) {
 // Feeds
 // ---------------------------------------------------------------------------
 
+/** Объявления без единого контакта не публикуем в ленте. */
+const HAS_CONTACT = [
+  'contact_phone.not.is.null',
+  'contact_telegram.not.is.null',
+  'contact_viber.not.is.null',
+  'contact_instagram.not.is.null',
+].join(',')
+
 export async function fetchApartments(
   city: string,
   filters: FeedFilters,
@@ -72,7 +80,7 @@ export async function fetchApartments(
   pageSize = FEED_PAGE_SIZE,
 ): Promise<FeedPage<Apartment>> {
   const sb = getSupabase()
-  let query = sb.from('apartments').select('*', { count: 'exact' }).eq('is_active', true)
+  let query = sb.from('apartments').select('*', { count: 'exact' }).eq('is_active', true).or(HAS_CONTACT)
   query =
     filters.sort === 'price_asc' || filters.sort === 'price_desc'
       ? query
@@ -108,7 +116,12 @@ export async function fetchServices(
   pageSize = FEED_PAGE_SIZE,
 ): Promise<FeedPage<Service>> {
   const sb = getSupabase()
-  let query = sb.from('services').select('*', { count: 'exact' }).eq('is_active', true).eq('section', section)
+  let query = sb
+    .from('services')
+    .select('*', { count: 'exact' })
+    .eq('is_active', true)
+    .eq('section', section)
+    .or(HAS_CONTACT)
   query =
     filters.sort === 'price_asc' || filters.sort === 'price_desc'
       ? query
@@ -181,6 +194,7 @@ export async function fetchListingCounts(): Promise<ListingCounts> {
   const sb = getSupabase()
   const count = (table: string, section?: 'repair' | 'other') => {
     let query = sb.from(table).select('*', { count: 'exact', head: true }).eq('is_active', true)
+    if (table !== 'local_deals') query = query.or(HAS_CONTACT)
     if (section) query = query.eq('section', section)
     if (table === 'local_deals') query = query.or(`valid_until.is.null,valid_until.gte.${todayIso()}`)
     return query
@@ -214,7 +228,7 @@ export async function fetchLatestEntries(city: string, limit: number): Promise<F
   const sb = getSupabase()
   const take = Math.max(1, limit)
   const newest = (table: string, extra?: (query: any) => any) => {
-    let query = sb.from(table).select('*').eq('is_active', true)
+    let query = sb.from(table).select('*').eq('is_active', true).or(HAS_CONTACT)
     if (extra) query = extra(query)
     return cityFilter(query, city)
       .order('is_promoted', { ascending: false })

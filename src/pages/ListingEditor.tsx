@@ -243,7 +243,15 @@ export function ListingEditor() {
       next.price = 'Укажите цену аренды'
     }
     if (kind === 'deal' && !form.placeName.trim()) next.placeName = 'Укажите заведение'
-    if (!form.phone.trim() && !form.telegram.trim()) next.phone = 'Укажите телефон или Telegram'
+    if (
+      kind !== 'deal' &&
+      !form.phone.trim() &&
+      !form.telegram.trim() &&
+      !form.viber.trim() &&
+      !form.instagram.trim()
+    ) {
+      next.phone = 'Нужен хотя бы один контакт: телефон, Telegram, Viber или Instagram'
+    }
     setErrors(next)
     return Object.keys(next).length === 0
   }
@@ -663,6 +671,10 @@ export function ListingEditor() {
         </FormSection>
 
         <FormSection title="Контакты">
+          <p className="text-[11.5px] leading-snug text-slate-400">
+            Нужен хотя бы один способ связи: телефон, Telegram, Viber или Instagram. Без контактов объявление
+            не опубликуется.
+          </p>
           <Field label="Имя">
             <input
               value={form.contactName}
