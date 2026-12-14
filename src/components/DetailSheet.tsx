@@ -30,6 +30,7 @@ import { Sheet } from './ui/Sheet'
 import { SafeImage } from './SafeImage'
 import { useAuth } from '../hooks/useAuth'
 import { bumpListing, deleteListing, promoteListing } from '../lib/queries'
+import { fetchPublicSeller, type PublicSeller } from '../lib/phoneVerification'
 import { trackEvent } from '../lib/analytics'
 import { sendMessage } from '../lib/messages'
 import { RatingStars } from './ui/RatingStars'
@@ -49,6 +50,7 @@ import {
   safeExternalUrl,
   plural,
   emailHref,
+  initials,
   instagramHref,
   maskPhone,
   isPromoted,
@@ -105,6 +107,7 @@ export function DetailContent({
   const [phoneCopied, setPhoneCopied] = useState(false)
   const [canDial, setCanDial] = useState(false)
   const [contactsOpen, setContactsOpen] = useState(false)
+  const [seller, setSeller] = useState<PublicSeller | null>(null)
   const canMessage = Boolean(item.owner_id) && !item.source && item.owner_id !== user?.id
   const [promoted, setPromoted] = useState(vip)
   const [promoteBusy, setPromoteBusy] = useState(false)
@@ -118,6 +121,22 @@ export function DetailContent({
   const canBump = isAdmin
   const isOwner = Boolean(item.owner_id) && item.owner_id === user?.id
   const canManage = isAdmin || isOwner
+
+  useEffect(() => {
+    if (!item.owner_id || item.owner_id === user?.id) {
+      setSeller(null)
+      return
+    }
+    let active = true
+    fetchPublicSeller(item.owner_id)
+      .then((profile) => {
+        if (active) setSeller(profile)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [item.owner_id, user?.id])
 
   useEffect(() => {
     trackEvent('listing_view', { kind: type, id: item.id, city: item.city })
@@ -377,6 +396,33 @@ export function DetailContent({
             </div>
           )}
         </section>
+
+        {seller && (
+          <button
+            type="button"
+            onClick={() => navigate(`/seller/${seller.id}`)}
+            className="mt-5 flex w-full items-center gap-3 rounded-2xl bg-slate-50 p-3 text-left ring-1 ring-slate-200/70 transition active:scale-[.995]"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-brand-500 to-indigo-600 text-[13px] font-bold text-white">
+              {seller.avatar_url ? (
+                <img src={seller.avatar_url} alt={seller.name} className="h-10 w-10 object-cover" />
+              ) : (
+                initials(seller.name, '')
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1 text-[13px] font-semibold text-slate-900">
+                {seller.name}
+                {seller.phone_verified && <BadgeCheck size={14} className="text-emerald-500" />}
+              </span>
+              <span className="block truncate text-[11.5px] text-slate-500">
+                {seller.phone_verified ? 'Номер подтверждён' : 'Номер не подтверждён'} · {seller.listings}{' '}
+                {plural(seller.listings, 'объявление', 'объявления', 'объявлений')}
+              </span>
+            </span>
+            <ChevronRight size={16} className="shrink-0 text-slate-400" />
+          </button>
+        )}
 
         {entry.kind === 'deal' && isFlyerSource(entry.item.source) ? (
           <section className="mt-6">

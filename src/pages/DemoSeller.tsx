@@ -290,8 +290,10 @@ export function DemoSellerPage() {
             <div>
               <h2 className="text-[14px] font-bold text-slate-900">Вы продавец? Подтвердите номер</h2>
               <p className="mt-1 text-[12px] leading-relaxed text-slate-600">
-                Код придёт в Telegram, без SMS и звонков. После подтверждения в профиле и объявлениях
-                появляется зелёная галочка, а покупатели видят, что номер настоящий.
+                Без SMS и звонков: код приходит в Telegram. После проверки появляется зелёная галочка.
+              </p>
+              <p className="mt-1.5 text-[11.5px] font-medium text-brand-800">
+                1. Введите номер · 2. Код в Telegram · 3. Введите 4 цифры
               </p>
             </div>
           </div>

@@ -8,6 +8,9 @@ export interface Profile {
   full_name: string | null
   avatar_url: string | null
   phone: string | null
+  phone_verified_at?: string | null
+  telegram_chat_id?: number | null
+  telegram_username?: string | null
   is_admin: boolean
   created_at: string
 }

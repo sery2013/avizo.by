@@ -121,7 +121,9 @@ def link_chats(sb: Any, token: str, session: requests.Session) -> int:
         return 0
 
     if not payload.get("ok"):
-        log(f"telegram: getUpdates {payload.get('description', '')}")
+        # 409 — включён webhook (supabase/functions/telegram-bot), привязка идёт там
+        if payload.get("error_code") != 409:
+            log(f"telegram: getUpdates {payload.get('description', '')}")
         return 0
 
     linked = 0

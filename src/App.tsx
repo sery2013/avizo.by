@@ -31,6 +31,7 @@ const ListingEditor = lazy(() =>
 )
 const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminPage })))
 const DemoSellerPage = lazy(() => import('./pages/DemoSeller').then((m) => ({ default: m.DemoSellerPage })))
+const SellerPage = lazy(() => import('./pages/SellerPage').then((m) => ({ default: m.SellerPage })))
 
 function PageLoader() {
   return (
@@ -173,6 +174,7 @@ function AppShell() {
             <Route path="/listing/:kind/:id" element={<ListingPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/demo/seller" element={<DemoSellerPage />} />
+            <Route path="/seller/:id" element={<SellerPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

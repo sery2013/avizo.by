@@ -15,6 +15,7 @@ import {
   MailWarning,
   MessageSquare,
   Pencil,
+  Phone,
   Plus,
   ShieldCheck,
   Sparkles,
@@ -27,6 +28,7 @@ import { useToast } from '../hooks/useToast'
 import { useUnreadMessages } from '../hooks/useUnreadMessages'
 import { useSavedSearches } from '../hooks/useSavedSearches'
 import { AuthSheet } from '../components/AuthSheet'
+import { PhoneVerifySheet } from '../components/PhoneVerifySheet'
 import { MyEntryRow } from '../components/ListingCards'
 import { ListingStatsBlock } from '../components/ListingStatsBlock'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -46,6 +48,11 @@ import { ThemeToggle } from '../components/ui/ThemeToggle'
 import { usePriceDrops, type PriceKind } from '../lib/priceHistory'
 
 const DROPS_SEEN_KEY = 'avizo-drops-seen'
+
+function maskPhone(phone: string): string {
+  const local = phone.replace(/\D/g, '').slice(-9)
+  return `+375 (${local.slice(0, 2)}) ${local.slice(2, 5)}-••-${local.slice(7)}`
+}
 
 function readDropsSeen(): number {
   try {
@@ -80,7 +87,8 @@ function itemTypeOf(entry: FeedEntry): ItemType {
 
 export function ProfilePage() {
   const navigate = useNavigate()
-  const { user, profile, isAdmin, loading, signOut, displayName, updateProfile, emailConfirmed } = useAuth()
+  const { user, profile, isAdmin, loading, signOut, displayName, updateProfile, emailConfirmed, refreshProfile } =
+    useAuth()
   const avatarInput = useRef<HTMLInputElement>(null)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const { items: bookmarkItems, count: bookmarksCount } = useBookmarks()
@@ -92,6 +100,7 @@ export function ProfilePage() {
   const unreadMessages = useUnreadMessages()
   const [authOpen, setAuthOpen] = useState(false)
   const [myCount, setMyCount] = useState<number | null>(null)
+  const [verifyOpen, setVerifyOpen] = useState(false)
   const [nameOpen, setNameOpen] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const [nameBusy, setNameBusy] = useState(false)
@@ -353,6 +362,41 @@ export function ProfilePage() {
         <ChevronRight size={18} className="text-white/70" />
       </button>
 
+      <div className="mt-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5">
+        <div className="flex items-start gap-3">
+          <span
+            className={cn(
+              'grid h-9 w-9 shrink-0 place-items-center rounded-xl',
+              profile?.phone_verified_at ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-50 text-slate-500',
+            )}
+          >
+            {profile?.phone_verified_at ? <BadgeCheck size={17} /> : <Phone size={17} />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px] font-semibold text-slate-900">Номер телефона</p>
+            {profile?.phone_verified_at ? (
+              <p className="mt-0.5 truncate text-[11.5px] font-medium text-emerald-700">
+                Подтверждён{profile.phone ? ` · ${maskPhone(profile.phone)}` : ''}
+              </p>
+            ) : (
+              <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500">
+                Подтвердите номер - появится зелёная галочка и больше откликов
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setVerifyOpen(true)}
+            className="shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 text-[12px] font-semibold text-brand-700"
+          >
+            {profile?.phone_verified_at ? 'Изменить' : 'Подтвердить'}
+          </button>
+        </div>
+        <p className="mt-2 border-t border-slate-100 pt-2 text-[11px] leading-relaxed text-slate-400">
+          1. Введите номер · 2. Код придёт в Telegram · 3. Введите 4 цифры
+        </p>
+      </div>
+
       <div className="mt-3.5 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5">
         <MenuRow
           icon={<Building2 size={18} />}
@@ -425,6 +469,12 @@ export function ProfilePage() {
         <br />
         Мы не берём комиссию за просмотры
       </p>
+
+      <PhoneVerifySheet
+        open={verifyOpen}
+        onClose={() => setVerifyOpen(false)}
+        onVerified={() => void refreshProfile()}
+      />
     </div>
   )
 }

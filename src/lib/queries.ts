@@ -708,6 +708,36 @@ export async function fetchMyEntries(userId: string): Promise<FeedEntry[]> {
   return entries.sort((a, b) => new Date(b.item.created_at).getTime() - new Date(a.item.created_at).getTime())
 }
 
+export async function fetchSellerEntries(ownerId: string): Promise<FeedEntry[]> {
+  const sb = getSupabase()
+  const [apartments, services, deals] = await Promise.all([
+    sb.from('apartments').select('*').eq('owner_id', ownerId).eq('is_active', true).order('sort_at', { ascending: false }).limit(40),
+    sb.from('services').select('*').eq('owner_id', ownerId).eq('is_active', true).order('created_at', { ascending: false }).limit(40),
+    sb.from('local_deals').select('*').eq('owner_id', ownerId).eq('is_active', true).order('created_at', { ascending: false }).limit(40),
+  ])
+  const error = apartments.error || services.error || deals.error
+  if (error) throw error
+
+  const entries: FeedEntry[] = []
+  ;((apartments.data ?? []) as Apartment[]).forEach((item) => entries.push({ kind: 'apartment', item }))
+  ;((services.data ?? []) as Service[]).forEach((item) => entries.push({ kind: 'service', item }))
+  ;((deals.data ?? []) as LocalDeal[]).forEach((item) => entries.push({ kind: 'deal', item }))
+  return entries.sort((a, b) => new Date(b.item.created_at).getTime() - new Date(a.item.created_at).getTime())
+}
+
+export async function fetchReviewsFor(ids: string[]): Promise<Review[]> {
+  if (!ids.length) return []
+  const sb = getSupabase()
+  const { data, error } = await sb
+    .from('reviews')
+    .select('*')
+    .in('item_id', ids)
+    .order('created_at', { ascending: false })
+    .limit(30)
+  if (error) throw error
+  return (data ?? []) as Review[]
+}
+
 export async function setListingActive(kind: ListingKind, id: string, active: boolean): Promise<void> {
   const sb = getSupabase()
   const { error } = await sb.from(tableFor(kind)).update({ is_active: active }).eq('id', id)
