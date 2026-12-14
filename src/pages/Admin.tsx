@@ -7,6 +7,7 @@ import { cn } from '../lib/utils'
 import { type AdminTab, ADMIN_TAB_GROUPS } from './admin/shared'
 import { AdsAdmin } from './admin/AdsAdmin'
 import { AiSettingsAdmin } from './admin/AiSettingsAdmin'
+import { AuthAdmin } from './admin/AuthAdmin'
 import { ContentAdmin } from './admin/ContentAdmin'
 import { IntegrationsAdmin } from './admin/IntegrationsAdmin'
 import { ModerationAdmin } from './admin/ModerationAdmin'
@@ -107,6 +108,7 @@ export function AdminPage() {
         {tab === 'parser' && <ParserAdmin />}
         {tab === 'footer' && <SettingsAdmin />}
         {tab === 'integrations' && <IntegrationsAdmin />}
+        {tab === 'auth' && <AuthAdmin />}
       </div>
     </div>
   )

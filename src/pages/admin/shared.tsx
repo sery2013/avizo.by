@@ -4,6 +4,7 @@ import {
   Building2,
   Flag,
   Megaphone,
+  KeyRound,
   PanelBottom,
   Plug,
   RefreshCw,
@@ -27,6 +28,7 @@ export type AdminTab =
   | 'parser'
   | 'footer'
   | 'integrations'
+  | 'auth'
 
 export function kindOf(entry: FeedEntry): ListingKind {
   if (entry.kind === 'apartment') return 'apartment'
@@ -72,6 +74,7 @@ export const ADMIN_TAB_GROUPS: { title: string; items: { key: AdminTab; label: s
     items: [
       { key: 'footer', label: 'Футер и документы', icon: PanelBottom },
       { key: 'integrations', label: 'Интеграции', icon: Plug },
+      { key: 'auth', label: 'Входы', icon: KeyRound },
     ],
   },
 ]
@@ -211,6 +214,7 @@ export const EMPTY_SETTINGS: SiteSettings = {
   privacy_updated_at: null,
   metrika_id: '',
   telegram_bot: '',
+  google_client_id: '',
   home_limit: 9,
   notify_sound_enabled: true,
   notify_popup_enabled: true,
