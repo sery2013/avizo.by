@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Check,
   Building2,
+  Copy,
   Eye,
   CalendarDays,
   ChevronLeft,
@@ -12,7 +13,6 @@ import {
   ExternalLink,
   Heart,
   Instagram,
-  Link2,
   MapPin,
   Maximize2,
   MessageCircle,
@@ -29,7 +29,6 @@ import { useAuth } from '../hooks/useAuth'
 import { bumpListing, deleteListing, promoteListing } from '../lib/queries'
 import { trackEvent } from '../lib/analytics'
 import { sendMessage } from '../lib/messages'
-import { SITE_URL } from '../lib/seo'
 import { RatingStars } from './ui/RatingStars'
 import { ReviewsSection } from './ReviewsSection'
 import { MasterWorks } from './MasterWorks'
@@ -41,6 +40,7 @@ import { useBookmarks } from '../hooks/useBookmarks'
 import {
   cn,
   formatDate,
+  formatPhone,
   formatPrice,
   plural,
   instagramHref,
@@ -94,7 +94,7 @@ export function DetailContent({
   const [messageOpen, setMessageOpen] = useState(false)
   const [messageText, setMessageText] = useState('')
   const [messageState, setMessageState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
-  const [linkCopied, setLinkCopied] = useState(false)
+  const [phoneCopied, setPhoneCopied] = useState(false)
   const canMessage = Boolean(item.owner_id) && !item.source && item.owner_id !== user?.id
   const [promoted, setPromoted] = useState(vip)
   const [promoteBusy, setPromoteBusy] = useState(false)
@@ -194,29 +194,23 @@ export function DetailContent({
     setMessageText('')
   }
 
-  const copyLink = async () => {
-    const url = `${SITE_URL}/listing/${type}/${item.id}/`
+  const copyPhone = async () => {
+    const value = formatPhone(item.contact_phone)
+    if (!value) return
     try {
-      await navigator.clipboard.writeText(url)
-      setLinkCopied(true)
-      window.setTimeout(() => setLinkCopied(false), 2000)
+      await navigator.clipboard.writeText(value)
+      setPhoneCopied(true)
+      window.setTimeout(() => setPhoneCopied(false), 2000)
     } catch {
-      window.prompt('Скопируйте ссылку', url)
+      window.prompt('Скопируйте номер', value)
     }
   }
 
-  const contacts = [
-    { key: 'phone', label: 'Позвонить', icon: Phone, href: telHref(item.contact_phone), tone: 'bg-brand-600 text-white' },
-    { key: 'telegram', label: 'Telegram', icon: Send, href: telegramHref(item.contact_telegram), tone: 'bg-sky-500 text-white' },
-    { key: 'viber', label: 'Viber', icon: MessageCircle, href: viberHref(item.contact_viber || item.contact_phone), tone: 'bg-violet-600 text-white' },
-    {
-      key: 'instagram',
-      label: 'Instagram',
-      icon: Instagram,
-      href: instagramHref(item.contact_instagram),
-      tone: 'bg-gradient-to-br from-fuchsia-500 to-rose-500 text-white',
-    },
-  ].filter((contact) => Boolean(contact.href))
+  const phoneTel = telHref(item.contact_phone)
+  const telegramLink = telegramHref(item.contact_telegram)
+  const viberLink = viberHref(item.contact_viber || item.contact_phone)
+  const instagramLink = instagramHref(item.contact_instagram)
+  const hasContacts = Boolean(phoneTel || telegramLink || viberLink || instagramLink)
 
   const tab = entry.kind === 'service' ? (entry.item.section === 'repair' ? 'masters' : 'services') : 'deals'
 
@@ -370,50 +364,87 @@ export function DetailContent({
         <section className="mt-6">
           <h2 className="text-[15px] font-bold text-slate-900">Связаться</h2>
           {item.contact_name && <p className="mt-1 text-[13px] text-slate-500">{item.contact_name}</p>}
-          {contacts.length ? (
-            <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-              {contacts.map(({ key, label, icon: Icon, href, tone }) => (
-                <a
-                  key={key}
-                  href={href as string}
-                  target={key === 'phone' ? undefined : '_blank'}
-                  rel="noopener noreferrer"
-                  onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
-                  className={cn(
-                    'flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-[13.5px] font-semibold shadow-sm transition active:scale-[.98]',
-                    tone,
-                  )}
-                >
-                  <Icon size={16} />
-                  {label}
-                </a>
-              ))}
-            </div>
+
+          {hasContacts ? (
+            <>
+              {phoneTel && (
+                <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-2.5">
+                  <a
+                    href={phoneTel}
+                    onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
+                    className="text-[15px] font-bold tabular-nums text-slate-900"
+                  >
+                    {formatPhone(item.contact_phone)}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => void copyPhone()}
+                    className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200 transition active:scale-[.98]"
+                  >
+                    {phoneCopied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                    {phoneCopied ? 'Скопирован' : 'Копировать'}
+                  </button>
+                </div>
+              )}
+
+              <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                {phoneTel && (
+                  <a
+                    href={phoneTel}
+                    onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                  >
+                    <Phone size={16} />
+                    Позвонить
+                  </a>
+                )}
+                {telegramLink && (
+                  <a
+                    href={telegramLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                  >
+                    <Send size={16} />
+                    Написать в Telegram
+                  </a>
+                )}
+                {viberLink && (
+                  <a
+                    href={viberLink}
+                    onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-violet-600 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                  >
+                    <MessageCircle size={16} />
+                    Viber
+                  </a>
+                )}
+                {instagramLink && (
+                  <a
+                    href={instagramLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-fuchsia-500 to-rose-500 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                  >
+                    <Instagram size={16} />
+                    Instagram
+                  </a>
+                )}
+              </div>
+
+              {viberLink && !phoneTel && (
+                <p className="mt-1.5 text-[11.5px] text-slate-400">
+                  Viber открывается только на телефоне. На компьютере номер можно скопировать.
+                </p>
+              )}
+            </>
           ) : (
             <p className="mt-2 rounded-xl bg-slate-50 px-3.5 py-3 text-[13px] text-slate-500">
               Автор не указал контакты. Попробуйте написать позже.
             </p>
           )}
-
-          <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-            <a
-              href={`https://t.me/share/url?url=${encodeURIComponent(`${SITE_URL}/listing/${type}/${item.id}/`)}&text=${encodeURIComponent(`${item.title} — ${item.city}`)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
-            >
-              <Send size={16} />
-              В Telegram
-            </a>
-            <button
-              type="button"
-              onClick={() => void copyLink()}
-              className="flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-3 text-[13.5px] font-semibold text-slate-700 shadow-sm transition active:scale-[.98]"
-            >
-              {linkCopied ? <Check size={16} className="text-emerald-600" /> : <Link2 size={16} />}
-              {linkCopied ? 'Скопировано' : 'Ссылка'}
-            </button>
-          </div>
         </section>
         )}
 

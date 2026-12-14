@@ -132,6 +132,12 @@ export function normalizePhone(raw: string | null | undefined): string {
   return digits
 }
 
+export function formatPhone(raw: string | null | undefined): string {
+  const value = normalizePhone(raw)
+  const match = /^\+375(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(value)
+  return match ? `+375 ${match[1]} ${match[2]}-${match[3]}-${match[4]}` : value
+}
+
 export function telHref(phone: string | null | undefined): string | null {
   const value = normalizePhone(phone)
   return value ? `tel:${value}` : null
