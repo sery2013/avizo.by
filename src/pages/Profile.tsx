@@ -28,6 +28,7 @@ import { useUnreadMessages } from '../hooks/useUnreadMessages'
 import { useSavedSearches } from '../hooks/useSavedSearches'
 import { AuthSheet } from '../components/AuthSheet'
 import { MyEntryRow } from '../components/ListingCards'
+import { ListingStatsBlock } from '../components/ListingStatsBlock'
 import { EmptyState } from '../components/ui/EmptyState'
 import { RowSkeleton } from '../components/ui/Skeleton'
 import {
@@ -627,6 +628,7 @@ export function MyListingsPage() {
                 key={`${entry.kind}-${entry.item.id}`}
                 entry={entry}
                 onOpen={() => navigate(`/edit/${kind}/${entry.item.id}`)}
+                stats={<ListingStatsBlock kind={kind} id={entry.item.id} active={entry.item.is_active} onBumped={load} />}
                 actions={
                   <>
                     <ActionButton

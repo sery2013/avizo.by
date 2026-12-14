@@ -17,7 +17,7 @@ import {
   type SavedSearch,
 } from '../lib/savedSearches'
 import { errorMessage } from '../lib/queries'
-import { REPAIR_CATEGORIES, cityIn, citySlug } from '../lib/constants'
+import { REPAIR_CATEGORIES, citySlug } from '../lib/constants'
 import { plural } from '../lib/utils'
 
 function feedPath(search: SavedSearch): string {
@@ -39,8 +39,7 @@ function feedPath(search: SavedSearch): string {
 
 function summary(search: SavedSearch): string {
   const parts: string[] = []
-  if (search.city) parts.push(cityIn(search.city))
-  else parts.push('вся Беларусь')
+  parts.push(search.city ?? 'вся Беларусь')
   if (search.rooms) parts.push(`${search.rooms} комн.`)
   if (search.price_min) parts.push(`от ${search.price_min} BYN`)
   if (search.price_max) parts.push(`до ${search.price_max} BYN`)

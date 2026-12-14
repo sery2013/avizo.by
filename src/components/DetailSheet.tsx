@@ -585,6 +585,7 @@ export function DetailContent({
           <ReviewsSection
             itemType={entry.kind === 'service' ? 'service' : 'deal'}
             itemId={item.id}
+            ownerId={item.owner_id}
             onAuthRequired={onAuthRequired}
           />
         )}

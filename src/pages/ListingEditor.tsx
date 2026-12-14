@@ -78,6 +78,7 @@ interface FormState {
   telegram: string
   viber: string
   instagram: string
+  autoReply: string
 }
 
 const EMPTY_FORM: FormState = {
@@ -103,6 +104,7 @@ const EMPTY_FORM: FormState = {
   telegram: '',
   viber: '',
   instagram: '',
+  autoReply: '',
 }
 
 function num(value: string): number | null {
@@ -119,6 +121,7 @@ function formFromItem(kind: ListingKind, item: Apartment | Service | LocalDeal):
     viber: item.contact_viber ?? '',
     instagram: item.contact_instagram ?? '',
   }
+  const autoReply = (item as { auto_reply?: string | null }).auto_reply ?? ''
   const base: FormState = {
     ...EMPTY_FORM,
     title: item.title,
@@ -126,6 +129,7 @@ function formFromItem(kind: ListingKind, item: Apartment | Service | LocalDeal):
     address: item.address ?? '',
     description: item.description,
     photos: item.photos ?? [],
+    autoReply,
     ...contacts,
   }
   if (kind === 'apartment') {
@@ -272,6 +276,7 @@ export function ListingEditor() {
       validUntil: form.validUntil || null,
       photos: form.photos,
       contacts,
+      autoReply: form.autoReply,
     }
 
     setSaving(true)
@@ -617,6 +622,21 @@ export function ListingEditor() {
           <p className="text-right text-[11px] text-slate-400">{form.description.length}/4000</p>
         </FormSection>
 
+        <FormSection title="Автоответ" hint="Необязательно">
+          <Field label="Ответ на первое сообщение">
+            <textarea
+              value={form.autoReply}
+              onChange={(event) => update('autoReply', event.target.value.slice(0, 600))}
+              rows={3}
+              placeholder="Например: Здравствуйте! Квартира свободна, могу показать сегодня после 18:00."
+              className="field resize-none text-[13.5px]"
+            />
+          </Field>
+          <p className="text-[11.5px] leading-snug text-slate-400">
+            Отправим автоматически, когда вам впервые напишут по этому объявлению. Дальше отвечаете сами.
+          </p>
+        </FormSection>
+
         <FormSection title="Контакты">
           <Field label="Имя">
             <input
@@ -684,10 +704,13 @@ export function ListingEditor() {
   )
 }
 
-function FormSection({ title, children }: { title: string; children: ReactNode }) {
+function FormSection({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section className="card p-4">
-      <h2 className="mb-3 text-[13px] font-bold uppercase tracking-wide text-slate-400">{title}</h2>
+      <h2 className="mb-3 flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-slate-400">
+        {title}
+        {hint && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold normal-case text-slate-500">{hint}</span>}
+      </h2>
       <div className="space-y-3">{children}</div>
     </section>
   )

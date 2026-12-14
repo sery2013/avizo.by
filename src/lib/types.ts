@@ -193,6 +193,8 @@ export interface Review {
   rating: number
   comment: string | null
   author_name: string | null
+  reply: string | null
+  replied_at: string | null
   created_at: string
   updated_at: string
 }

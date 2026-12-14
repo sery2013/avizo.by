@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MessageSquare, Star } from 'lucide-react'
 import type { ItemType, Review } from '../lib/types'
-import { fetchReviews, submitReview } from '../lib/queries'
+import { fetchReviews, replyToReview, submitReview } from '../lib/queries'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { RatingStars, StarPicker } from './ui/RatingStars'
@@ -11,10 +11,11 @@ import { formatDateShort, initials } from '../lib/utils'
 interface ReviewsSectionProps {
   itemType: ItemType
   itemId: string
+  ownerId?: string | null
   onAuthRequired: () => void
 }
 
-export function ReviewsSection({ itemType, itemId, onAuthRequired }: ReviewsSectionProps) {
+export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: ReviewsSectionProps) {
   const { user, profile } = useAuth()
   const { show } = useToast()
   const [reviews, setReviews] = useState<Review[]>([])
@@ -24,6 +25,9 @@ export function ReviewsSection({ itemType, itemId, onAuthRequired }: ReviewsSect
   const [submitting, setSubmitting] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [replyFor, setReplyFor] = useState<string | null>(null)
+  const [replyDraft, setReplyDraft] = useState('')
+  const [replyBusy, setReplyBusy] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -53,6 +57,22 @@ export function ReviewsSection({ itemType, itemId, onAuthRequired }: ReviewsSect
   }, [reviews])
 
   const ownReview = reviews.find((review) => review.user_id === user?.id)
+  const isOwner = Boolean(user && ownerId && user.id === ownerId)
+
+  const saveReply = async (review: Review) => {
+    setReplyBusy(true)
+    try {
+      await replyToReview(review.id, replyDraft)
+      setReplyFor(null)
+      setReplyDraft('')
+      show(replyDraft.trim() ? 'Ответ опубликован' : 'Ответ удалён', 'success')
+      await load()
+    } catch (replyError) {
+      show(replyError instanceof Error ? replyError.message : 'Не удалось сохранить ответ', 'error')
+    } finally {
+      setReplyBusy(false)
+    }
+  }
   const visible = expanded ? reviews : reviews.slice(0, 3)
 
   const handleSubmit = async () => {
@@ -167,6 +187,66 @@ export function ReviewsSection({ itemType, itemId, onAuthRequired }: ReviewsSect
                     <p className="mt-1.5 whitespace-pre-line text-[13px] leading-relaxed text-slate-600">
                       {review.comment}
                     </p>
+                  )}
+
+                  {review.reply && (
+                    <div className="mt-2 rounded-xl border-l-2 border-brand-300 bg-brand-50/60 px-3 py-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-700">
+                        Ответ автора{review.replied_at ? ` · ${formatDateShort(review.replied_at)}` : ''}
+                      </p>
+                      <p className="mt-1 whitespace-pre-line text-[12.5px] leading-relaxed text-slate-600">
+                        {review.reply}
+                      </p>
+                    </div>
+                  )}
+
+                  {isOwner && review.user_id !== user?.id && (
+                    replyFor === review.id ? (
+                      <div className="mt-2">
+                        <textarea
+                          value={replyDraft}
+                          onChange={(event) => setReplyDraft(event.target.value.slice(0, 1000))}
+                          rows={3}
+                          placeholder="Ответьте на отзыв: уточните детали, предложите решение"
+                          className="field resize-none text-[13px]"
+                        />
+                        <div className="mt-1.5 flex items-center justify-between">
+                          <span className="text-[11px] text-slate-400">{replyDraft.length}/1000</span>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReplyFor(null)
+                                setReplyDraft('')
+                              }}
+                              className="rounded-lg bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-500 ring-1 ring-slate-200"
+                            >
+                              Отмена
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void saveReply(review)}
+                              disabled={replyBusy}
+                              className="btn-primary px-3 py-1.5 text-[12px]"
+                            >
+                              {replyBusy ? 'Сохраняем…' : 'Опубликовать'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReplyFor(review.id)
+                          setReplyDraft(review.reply ?? '')
+                        }}
+                        className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-brand-700"
+                      >
+                        <MessageSquare size={13} />
+                        {review.reply ? 'Изменить ответ' : 'Ответить на отзыв'}
+                      </button>
+                    )
                   )}
                 </div>
               </div>

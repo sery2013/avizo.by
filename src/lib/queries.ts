@@ -361,6 +361,68 @@ export async function submitReview(params: {
   if (error) throw error
 }
 
+export interface ModerationItem {
+  kind: ItemType
+  id: string
+  title: string
+  city: string
+  created_at: string
+  is_active: boolean
+  ai_status: 'ok' | 'suspect' | 'spam' | 'offtopic' | null
+  ai_reason: string | null
+}
+
+const MODERATION_TABLES: Record<ItemType, 'apartments' | 'services' | 'local_deals'> = {
+  apartment: 'apartments',
+  service: 'services',
+  deal: 'local_deals',
+}
+
+/** Объявления, которые модель пометила как подозрительные, и ещё непроверенные. */
+export async function fetchModerationQueue(limit = 60): Promise<ModerationItem[]> {
+  const sb = getSupabase()
+  const kinds: ItemType[] = ['apartment', 'service', 'deal']
+  const lists = await Promise.all(
+    kinds.map(async (kind) => {
+      const { data, error } = await sb
+        .from(MODERATION_TABLES[kind])
+        .select('id, title, city, created_at, is_active, ai_status, ai_reason')
+        .eq('is_active', true)
+        .or('ai_status.is.null,ai_status.neq.ok')
+        .order('created_at', { ascending: false })
+        .limit(limit)
+      if (error) throw error
+      return ((data ?? []) as Omit<ModerationItem, 'kind'>[]).map((row) => ({ ...row, kind }))
+    }),
+  )
+  return lists
+    .flat()
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, limit)
+}
+
+export async function setModerationStatus(
+  kind: ItemType,
+  id: string,
+  status: 'ok' | 'suspect' | 'spam' | 'offtopic',
+): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb
+    .from(MODERATION_TABLES[kind])
+    .update({ ai_status: status, ai_checked_at: new Date().toISOString() })
+    .eq('id', id)
+  if (error) throw error
+}
+
+export async function replyToReview(reviewId: string, reply: string): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb
+    .from('reviews')
+    .update({ reply: reply.trim() || null, replied_at: reply.trim() ? new Date().toISOString() : null })
+    .eq('id', reviewId)
+  if (error) throw error
+}
+
 // ---------------------------------------------------------------------------
 // Bookmarks
 // ---------------------------------------------------------------------------
@@ -471,6 +533,7 @@ export interface ListingInput {
   validUntil?: string | null
   photos: string[]
   contacts: ContactSet
+  autoReply?: string | null
 }
 
 export function itemTypeFor(kind: ListingKind): ItemType {
@@ -502,7 +565,7 @@ function basePayload(input: ListingInput, userId: string) {
 }
 
 function payloadFor(input: ListingInput, userId: string) {
-  const base = basePayload(input, userId)
+  const base = { ...basePayload(input, userId), auto_reply: input.autoReply?.trim() || null }
   if (input.kind === 'apartment') {
     return {
       ...base,
@@ -607,6 +670,24 @@ export async function bumpListing(kind: ListingKind, id: string): Promise<void> 
   const sb = getSupabase()
   const { error } = await sb.from(tableFor(kind)).update({ bumped_at: new Date().toISOString() }).eq('id', id)
   if (error) throw error
+}
+
+export interface ListingStats {
+  views: number
+  calls: number
+  saved: number
+  messages: number
+  expires_at: string | null
+  bumped_at: string | null
+}
+
+/** Просмотры, звонки, избранное и срок публикации — только для автора и админа. */
+export async function fetchListingStats(kind: ListingKind, id: string): Promise<ListingStats | null> {
+  const sb = getSupabase()
+  const { data, error } = await sb.rpc('listing_stats', { p_kind: itemTypeFor(kind), p_id: id })
+  if (error) throw error
+  const stats = data as ListingStats | null
+  return stats && Object.keys(stats).length > 0 ? stats : null
 }
 
 // ---------------------------------------------------------------------------

@@ -374,10 +374,12 @@ export function MyEntryRow({
   entry,
   onOpen,
   actions,
+  stats,
 }: {
   entry: FeedEntry
   onOpen?: () => void
   actions: ReactNode
+  stats?: ReactNode
 }) {
   const title = entry.item.title
   const cover = entry.item.photos?.[0]
@@ -431,6 +433,7 @@ export function MyEntryRow({
           )}
         </div>
       </div>
+      {stats}
       <div className="mt-3 flex flex-wrap gap-2">{actions}</div>
     </div>
   )
