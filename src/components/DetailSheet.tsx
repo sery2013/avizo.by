@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowUp,
   BadgeCheck,
+  Check,
   Building2,
   Eye,
   CalendarDays,
@@ -11,6 +12,7 @@ import {
   ExternalLink,
   Heart,
   Instagram,
+  Link2,
   MapPin,
   Maximize2,
   MessageCircle,
@@ -27,6 +29,7 @@ import { useAuth } from '../hooks/useAuth'
 import { bumpListing, deleteListing, promoteListing } from '../lib/queries'
 import { trackEvent } from '../lib/analytics'
 import { sendMessage } from '../lib/messages'
+import { SITE_URL } from '../lib/seo'
 import { RatingStars } from './ui/RatingStars'
 import { ReviewsSection } from './ReviewsSection'
 import { MasterWorks } from './MasterWorks'
@@ -91,6 +94,7 @@ export function DetailContent({
   const [messageOpen, setMessageOpen] = useState(false)
   const [messageText, setMessageText] = useState('')
   const [messageState, setMessageState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
+  const [linkCopied, setLinkCopied] = useState(false)
   const canMessage = Boolean(item.owner_id) && !item.source && item.owner_id !== user?.id
   const [promoted, setPromoted] = useState(vip)
   const [promoteBusy, setPromoteBusy] = useState(false)
@@ -188,6 +192,17 @@ export function DetailContent({
     }
     setMessageState('sent')
     setMessageText('')
+  }
+
+  const copyLink = async () => {
+    const url = `${SITE_URL}/listing/${type}/${item.id}/`
+    try {
+      await navigator.clipboard.writeText(url)
+      setLinkCopied(true)
+      window.setTimeout(() => setLinkCopied(false), 2000)
+    } catch {
+      window.prompt('Скопируйте ссылку', url)
+    }
   }
 
   const contacts = [
@@ -379,6 +394,26 @@ export function DetailContent({
               Автор не указал контакты. Попробуйте написать позже.
             </p>
           )}
+
+          <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+            <a
+              href={`https://t.me/share/url?url=${encodeURIComponent(`${SITE_URL}/listing/${type}/${item.id}/`)}&text=${encodeURIComponent(`${item.title} — ${item.city}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+            >
+              <Send size={16} />
+              В Telegram
+            </a>
+            <button
+              type="button"
+              onClick={() => void copyLink()}
+              className="flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-3 text-[13.5px] font-semibold text-slate-700 shadow-sm transition active:scale-[.98]"
+            >
+              {linkCopied ? <Check size={16} className="text-emerald-600" /> : <Link2 size={16} />}
+              {linkCopied ? 'Скопировано' : 'Ссылка'}
+            </button>
+          </div>
         </section>
         )}
 

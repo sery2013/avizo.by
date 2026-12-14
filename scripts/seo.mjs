@@ -121,7 +121,9 @@ async function fetchListings(table, priceColumn) {
   if (!SUPABASE_URL || !SUPABASE_KEY) return []
   const columns = ['id', 'title', 'description', 'city', 'photos', 'created_at', 'is_active']
   if (priceColumn) columns.push(priceColumn)
-  if (table === 'services') columns.push('section')
+  if (table === 'services') columns.push('section', 'category')
+  if (table === 'apartments') columns.push('rooms')
+  if (table !== 'apartments') columns.push('rating', 'reviews_count')
   const url = `${SUPABASE_URL}/rest/v1/${table}?select=${columns.join(',')}&is_active=eq.true&order=created_at.desc&limit=2000`
   const response = await fetch(url, {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
@@ -217,6 +219,12 @@ export async function generateSitemap(writeFile) {
   }
   console.log(`seo: ${cityPages} city pages in sitemap`)
 
+  const filterTargets = await collectFilterTargets()
+  for (const target of filterTargets) {
+    entries.push({ loc: `${SITE_URL}${target.path}`, priority: target.priority, lastmod: new Date().toISOString().slice(0, 10) })
+  }
+  console.log(`seo: ${filterTargets.length} filter pages in sitemap`)
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${entries
@@ -254,6 +262,198 @@ const CITY_SECTIONS = [
   { key: 'deals', tab: 'deals', title: 'Акции', heading: (where) => `Скидки и акции в ${where}`, path: 'deal' },
 ]
 
+const CATEGORY_LABELS = {
+  remont: 'Ремонт квартир',
+  santehnika: 'Сантехника',
+  elektrika: 'Электрика',
+  stroyka: 'Стройка и отделка',
+  mebel: 'Мебель на заказ',
+  plitka: 'Плитка и укладка',
+  okna: 'Окна и двери',
+  kondicionery: 'Кондиционеры',
+  auto: 'Авто и сервис',
+  beauty: 'Красота и бьюти',
+  cargo: 'Грузоперевозки',
+  tutors: 'Репетиторы',
+  cleaning: 'Уборка',
+  pets: 'Питомцы',
+  events: 'Праздники и фото',
+  other: 'Другое',
+}
+
+const ROOM_WORD = { 1: '1-комнатная', 2: '2-комнатная', 3: '3-комнатная' }
+
+function plural(count, one, few, many) {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 === 1 && mod100 !== 11) return one
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
+  return many
+}
+
+function breadcrumbJsonLd(crumbs) {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((crumb, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: crumb.name,
+      item: `${SITE_URL}${crumb.path}`,
+    })),
+  })
+}
+
+function faqJsonLd(pairs) {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: pairs.map(([question, answer]) => ({
+      '@type': 'Question',
+      name: question,
+      acceptedAnswer: { '@type': 'Answer', text: answer },
+    })),
+  })
+}
+
+function breadcrumbHtml(crumbs) {
+  const parts = crumbs.map((crumb, index) => {
+    const isLast = index === crumbs.length - 1
+    const label = escapeHtml(crumb.name)
+    const link = isLast ? label : `<a href="${SITE_URL}${crumb.path}">${label}</a>`
+    return index ? `<span aria-hidden="true"> › </span>${link}` : link
+  })
+  return `<nav style="font-size:13px;color:#64748b;margin-bottom:12px">${parts.join('')}</nav>`
+}
+
+function faqHtml(pairs) {
+  if (!pairs.length) return ''
+  const rows = pairs
+    .map(([question, answer]) => `<h3 style="font-size:15px;margin:14px 0 4px">${escapeHtml(question)}</h3><p style="margin:0">${escapeHtml(answer)}</p>`)
+    .join('')
+  return `<h2 style="font-size:18px;margin:24px 0 0">Частые вопросы</h2>${rows}`
+}
+
+/** Страницы под частые запросы: «1-комнатная в Гомеле», «сантехника в Бресте». */
+async function collectFilterTargets() {
+  const slugs = await loadCitySlugs()
+  const apartments = await fetchListings('apartments', 'price')
+  const services = await fetchListings('services', 'price_from')
+  const targets = []
+
+  const roomBuckets = new Map()
+  for (const item of apartments) {
+    const rooms = Number(item.rooms)
+    if (!rooms || rooms < 1 || rooms > 3) continue
+    const key = `${item.city}|${rooms}`
+    const bucket = roomBuckets.get(key) ?? []
+    bucket.push(item)
+    roomBuckets.set(key, bucket)
+  }
+  for (const [key, items] of roomBuckets) {
+    if (items.length < 3) continue
+    const [city, rooms] = key.split('|')
+    const slug = slugs.get(city)
+    if (!slug) continue
+    targets.push({
+      kind: 'apartment',
+      city,
+      slug,
+      tab: 'apartments',
+      rooms: Number(rooms),
+      items,
+      path: `/city/${slug}/apartments/${rooms}-komnatnye`,
+      priority: '0.8',
+    })
+  }
+
+  const serviceBuckets = new Map()
+  for (const item of services) {
+    const tab = item.section === 'repair' ? 'masters' : 'services'
+    const key = `${item.city}|${tab}|${item.category}`
+    const bucket = serviceBuckets.get(key) ?? []
+    bucket.push(item)
+    serviceBuckets.set(key, bucket)
+  }
+  for (const [key, items] of serviceBuckets) {
+    if (items.length < 2) continue
+    const [city, tab, category] = key.split('|')
+    const slug = slugs.get(city)
+    if (!slug) continue
+    targets.push({
+      kind: 'service',
+      city,
+      slug,
+      tab,
+      category,
+      items,
+      path: `/city/${slug}/${tab}/${category}`,
+      priority: '0.7',
+    })
+  }
+
+  return targets
+}
+
+function filterPageCopy(target, where) {
+  const count = target.items.length
+  const prices = target.items
+    .map((item) => Number(item.price ?? item.price_from))
+    .filter((value) => Number.isFinite(value) && value > 0)
+  const minPrice = prices.length ? Math.round(Math.min(...prices)) : null
+
+  if (target.rooms) {
+    const word = ROOM_WORD[target.rooms]
+    return {
+      heading: `${word} квартира в ${where}`,
+      title: `${word} квартира в ${where} — ${count} ${plural(count, 'объявление', 'объявления', 'объявлений')} | ${SITE_NAME}`,
+      description: `Аренда ${word.replace('-комнатная', '-комнатных')} квартир в ${where}: ${count} ${plural(count, 'актуальное объявление', 'актуальных объявления', 'актуальных объявлений')} с фото и телефоном.${minPrice ? ` Цены от ${minPrice} BYN в месяц.` : ''} Без посредников.`,
+      intro: `${count} ${plural(count, 'объявление', 'объявления', 'объявлений')} ${word.replace('-комнатная', '-комнатной')} квартиры в ${where}. Фото, цена в BYN, район и контакты владельца.`,
+      faq: [
+        [
+          `Сколько стоит ${word} квартира в ${where}?`,
+          minPrice
+            ? `Сейчас в базе ${count} ${plural(count, 'объявление', 'объявления', 'объявлений')}, минимальная цена — ${minPrice} BYN в месяц. Цены зависят от района, этажа и состояния квартиры.`
+            : `В базе ${count} ${plural(count, 'объявление', 'объявления', 'объявлений')}; цена указана в каждом объявлении и зависит от района и состояния квартиры.`,
+        ],
+        [
+          'Есть ли квартиры от собственников?',
+          'Да. Объявления с пометкой «Собственник» публикуют владельцы — без комиссии агентству.',
+        ],
+        [
+          'Как связаться с владельцем?',
+          'В каждом объявлении есть телефон и кнопки Telegram/Viber. Позвонить можно без регистрации.',
+        ],
+      ],
+    }
+  }
+
+  const label = CATEGORY_LABELS[target.category] ?? target.category
+  const isMaster = target.tab === 'masters'
+  return {
+    heading: `${label} в ${where}`,
+    title: `${label} в ${where} — ${count} ${isMaster ? plural(count, 'мастер', 'мастера', 'мастеров') : plural(count, 'предложение', 'предложения', 'предложений')} | ${SITE_NAME}`,
+    description: `${label} в ${where}: ${count} ${isMaster ? plural(count, 'проверенный мастер', 'проверенных мастера', 'проверенных мастеров') : plural(count, 'актуальное предложение', 'актуальных предложения', 'актуальных предложений')}.${minPrice ? ` Цены от ${minPrice} BYN.` : ''} Фото работ, отзывы и телефон.`,
+    intro: `${count} ${isMaster ? plural(count, 'мастер', 'мастера', 'мастеров') : plural(count, 'исполнитель', 'исполнителя', 'исполнителей')} по направлению «${label}» в ${where}. Цены, отзывы и контакты.`,
+    faq: [
+      [
+        `Сколько стоит ${label.toLowerCase()} в ${where}?`,
+        minPrice
+          ? `Цены начинаются от ${minPrice} BYN. Точную стоимость мастер называет после уточнения объёма работ.`
+          : 'Стоимость зависит от объёма работ — уточняйте у мастера по телефону.',
+      ],
+      [
+        'Есть ли отзывы?',
+        'Да, под карточкой мастера видны оценки и отзывы тех, кто уже заказывал работу.',
+      ],
+      [
+        'Как заказать?',
+        'Позвоните по номеру из объявления или напишите сообщение прямо на сайте — мастер ответит в переписке.',
+      ],
+    ],
+  }
+}
+
 /** Заменяет canonical и og:url шаблона, чтобы в странице остался ровно один адрес. */
 function setCanonical(html, url, extra = '') {
   const head = `  <link rel="canonical" href="${escapeHtml(url)}" />
@@ -265,7 +465,7 @@ function setCanonical(html, url, extra = '') {
     .replace('</head>', head)
 }
 
-function renderCityPage(shell, { title, description, url, heading, intro, items, kindPath }) {
+function renderCityPage(shell, { title, description, url, heading, intro, items, kindPath, crumbs = [], faq = [] }) {
   const list = items
     .slice(0, 24)
     .map((item) => {
@@ -275,9 +475,10 @@ function renderCityPage(shell, { title, description, url, heading, intro, items,
     })
     .join('')
   const body = `<div style="max-width:820px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif">
-<h1 style="font-size:24px">${escapeHtml(heading)}</h1>
+${breadcrumbHtml(crumbs)}<h1 style="font-size:24px">${escapeHtml(heading)}</h1>
 <p>${escapeHtml(intro)}</p>
 <ul>${list}</ul>
+${faqHtml(faq)}
 </div>`
   const html = shell
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
@@ -294,7 +495,11 @@ function renderCityPage(shell, { title, description, url, heading, intro, items,
       `<meta property="og:description" content="${escapeHtml(description)}" />`,
     )
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
-  return setCanonical(html, url)
+  const extra = [crumbs.length ? breadcrumbJsonLd(crumbs) : '', faq.length ? faqJsonLd(faq) : '']
+    .filter(Boolean)
+    .map((json) => `<script type="application/ld+json">${json}</script>`)
+    .join('\n  ')
+  return setCanonical(html, url, extra)
 }
 
 /** Городские страницы: /city/grodno, /city/grodno/masters и т. д. */
@@ -335,6 +540,10 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
         intro: `${baseItems.length} объявлений в ${where}. Цены в белорусских рублях, контакты продавцов без посредников.`,
         items: baseItems,
         kindPath: bucket.apartments.length ? 'apartment' : bucket.masters.length ? 'service' : 'service',
+        crumbs: [
+          { name: 'Главная', path: '/' },
+          { name: city, path: `/city/${slug}` },
+        ],
       })
       await mkdir(`dist/city/${slug}`, { recursive: true })
       await writeFile(`dist/city/${slug}/index.html`, html)
@@ -357,12 +566,56 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
         intro: `${items.length} объявлений в ${where}. Цены в белорусских рублях, контакты продавцов без посредников.`,
         items,
         kindPath: section.path,
+        crumbs: [
+          { name: 'Главная', path: '/' },
+          { name: city, path: `/city/${slug}` },
+          { name: section.title, path: `/city/${slug}${suffix}` },
+        ],
       })
       await mkdir(`dist/city/${slug}${suffix}`, { recursive: true })
       await writeFile(`dist/city/${slug}${suffix}/index.html`, html)
       pages += 1
     }
   }
+  return pages
+}
+
+/** Страницы под запросы: /city/gomel/apartments/1-komnatnye, /city/brest/masters/santehnika. */
+export async function prerenderFilterPages(readFile, writeFile, mkdir) {
+  const shell = await readFile('dist/index.html', 'utf8')
+  const overrides = await loadCityIn()
+  const targets = await collectFilterTargets()
+  let pages = 0
+
+  for (const target of targets) {
+    const where = cityIn(target.city, overrides)
+    const copy = filterPageCopy(target, where)
+    const sectionName = target.rooms ? 'Квартиры' : target.tab === 'masters' ? 'Мастера' : 'Услуги'
+    const sectionPath = target.rooms ? '/apartments' : `/${target.tab}`
+
+    const html = renderCityPage(shell, {
+      title: copy.title,
+      description: copy.description,
+      url: `${SITE_URL}${target.path}`,
+      heading: copy.heading,
+      intro: copy.intro,
+      items: target.items,
+      kindPath: target.kind,
+      crumbs: [
+        { name: 'Главная', path: '/' },
+        { name: sectionName, path: sectionPath },
+        { name: target.city, path: `/city/${target.slug}` },
+        { name: copy.heading, path: target.path },
+      ],
+      faq: copy.faq,
+    })
+
+    const dir = `dist${target.path}`
+    await mkdir(dir, { recursive: true })
+    await writeFile(`${dir}/index.html`, html)
+    pages += 1
+  }
+
   return pages
 }
 
@@ -456,6 +709,7 @@ export async function prerenderPrivacy(readFile, writeFile, mkdir) {
 
 export async function prerenderListings(readFile, writeFile, mkdir) {
   const shell = await readFile('dist/index.html', 'utf8')
+  const slugs = await loadCitySlugs()
   let total = 0
   for (const kind of KINDS) {
     const items = await fetchListings(kind.table, kind.priceColumn)
@@ -467,6 +721,8 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
       const url = `${SITE_URL}/listing/${kind.path}/${item.id}/`
       const image = Array.isArray(item.photos) && item.photos.length ? item.photos[0] : `${SITE_URL}/icons/og-image.png`
 
+      const ratingValue = Number(item.rating)
+      const reviewsCount = Number(item.reviews_count)
       const jsonLd = JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'Product',
@@ -475,6 +731,17 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
         image: [image],
         url,
         brand: { '@type': 'Brand', name: SITE_NAME },
+        ...(reviewsCount > 0 && ratingValue > 0
+          ? {
+              aggregateRating: {
+                '@type': 'AggregateRating',
+                ratingValue,
+                reviewCount: reviewsCount,
+                bestRating: 5,
+                worstRating: 1,
+              },
+            }
+          : {}),
         offers: {
           '@type': 'Offer',
           price: item[kind.priceColumn] ?? 0,
@@ -483,6 +750,15 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
           url,
         },
       })
+      const sectionPath = kind.path === 'apartment' ? '/apartments' : kind.path === 'service' ? '/services' : '/deals'
+      const citySlug = slugs.get(item.city)
+      const crumbs = [
+        { name: 'Главная', path: '/' },
+        { name: kind.label, path: sectionPath },
+        ...(citySlug ? [{ name: item.city, path: `/city/${citySlug}` }] : []),
+        { name: item.title, path: `/listing/${kind.path}/${item.id}/` },
+      ]
+      const crumbsJsonLd = breadcrumbJsonLd(crumbs)
 
       const html = shell
         .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
@@ -505,14 +781,18 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
 
         .replace(
           '<div id="root"></div>',
-          `<div id="root"><div style="max-width:880px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><h1 style="font-size:22px">${escapeHtml(item.title)}</h1><p style="color:#475569">${escapeHtml(item.city)} · ${escapeHtml(kind.label)}</p><p style="line-height:1.6;color:#334155">${escapeHtml(description)}</p></div></div>`,
+          `<div id="root"><div style="max-width:880px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif">${breadcrumbHtml(crumbs)}<h1 style="font-size:22px">${escapeHtml(item.title)}</h1><p style="color:#475569">${escapeHtml(item.city)} · ${escapeHtml(kind.label)}</p><p style="line-height:1.6;color:#334155">${escapeHtml(description)}</p></div></div>`,
         )
 
       const dir = `dist/listing/${kind.path}/${item.id}`
       await mkdir(dir, { recursive: true })
       await writeFile(
         `${dir}/index.html`,
-        setCanonical(html, url, `<script type="application/ld+json">${jsonLd}</script>`),
+        setCanonical(
+          html,
+          url,
+          `<script type="application/ld+json">${jsonLd}</script>\n  <script type="application/ld+json">${crumbsJsonLd}</script>`,
+        ),
       )
       total += 1
     }
@@ -529,6 +809,11 @@ const SECTIONS = [
       'Аренда квартир от собственников в городах Беларуси: фото, цена в BYN, район и телефон владельца. Без посредников и комиссии.',
     heading: 'Квартиры в Беларуси',
     intro: 'Долгосрочная аренда квартир от собственников: фото, цена в месяц, район и контакты.',
+    faq: [
+      ['Сколько стоит аренда квартиры в Беларуси?', 'В Минске однокомнатные квартиры сдаются примерно от 300–400 BYN, в областных городах — дешевле. Цена зависит от города, района и состояния квартиры.'],
+      ['Можно ли снять квартиру без посредников?', 'Да, объявления с пометкой «Собственник» публикуют владельцы. Комиссию за просмотр мы не берём.'],
+      ['Как забронировать квартиру?', 'Позвоните владельцу по номеру из объявления или напишите в Telegram/Viber — контакты указаны в карточке.'],
+    ],
   },
   {
     dir: 'masters',
@@ -539,6 +824,11 @@ const SECTIONS = [
       'Проверенные мастера по ремонту в городах Беларуси: электрика, сантехника, отделка. Цены, отзывы и контакты.',
     heading: 'Мастера и ремонт в Беларуси',
     intro: 'Мастера по ремонту и отделке: электрика, сантехника, плитка, натяжные потолки.',
+    faq: [
+      ['Как найти мастера в своём городе?', 'Выберите город в шапке сайта — останутся только мастера, которые работают рядом.'],
+      ['Сколько стоит вызов мастера?', 'Цена указана в объявлении: за час, за работу или за выезд. Точную стоимость мастер называет после уточнения задачи.'],
+      ['Можно ли посмотреть примеры работ?', 'Да, у мастеров по ремонту есть блок «Примеры работ» с фотографиями и отзывами клиентов.'],
+    ],
   },
   {
     dir: 'services',
@@ -548,6 +838,11 @@ const SECTIONS = [
       'Бытовые услуги в городах Беларуси: уборка, грузоперевозки, репетиторы и другое. Цены и контакты исполнителей.',
     heading: 'Бытовые услуги в Беларуси',
     intro: 'Локальные услуги от частных исполнителей и небольших компаний.',
+    faq: [
+      ['Какие услуги можно найти?', 'Уборка, грузоперевозки, репетиторы, красота, автосервис, праздники и другие бытовые задачи.'],
+      ['Как договориться о цене?', 'Цена «от» указана в объявлении, итоговую стоимость исполнитель называет после уточнения объёма работ.'],
+      ['Как связаться с исполнителем?', 'Позвоните или напишите сообщение прямо на сайте — ответ придёт в раздел «Сообщения».'],
+    ],
   },
   {
     dir: 'deals',
@@ -557,6 +852,11 @@ const SECTIONS = [
       'Акции и скидки магазинов и сервисов в городах Беларуси: условия, сроки действия и контакты.',
     heading: 'Скидки и акции в Беларуси',
     intro: 'Действующие акции местных магазинов, кафе и сервисов.',
+    faq: [
+      ['Как воспользоваться акцией?', 'Покажите карточку акции на телефоне или назовите условия продавцу — подробности указаны в объявлении.'],
+      ['Акции обновляются?', 'Да, новые предложения добавляются ежедневно, а просроченные снимаются автоматически.'],
+      ['Можно ли добавить свою акцию?', 'Да, размещение бесплатное — нажмите «Разместить объявление» и выберите раздел «Акции».'],
+    ],
   },
 ]
 
@@ -582,10 +882,15 @@ export async function prerenderSections(readFile, writeFile, mkdir) {
           `<li><a href="${SITE_URL}/listing/${kind.path}/${item.id}/">${escapeHtml(item.title)}</a> — ${escapeHtml(item.city)}</li>`,
       )
       .join('')
+    const crumbs = [
+      { name: 'Главная', path: '/' },
+      { name: section.heading.replace(' в Беларуси', ''), path: `/${section.dir}` },
+    ]
     const body = `<div style="max-width:820px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif">
-<h1 style="font-size:24px">${escapeHtml(section.heading)}</h1>
+${breadcrumbHtml(crumbs)}<h1 style="font-size:24px">${escapeHtml(section.heading)}</h1>
 <p>${escapeHtml(section.intro)}</p>
 <ul>${list}</ul>
+${faqHtml(section.faq ?? [])}
 </div>`
     const url = `${SITE_URL}/${section.dir}`
 
@@ -605,8 +910,12 @@ export async function prerenderSections(readFile, writeFile, mkdir) {
       )
       .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
 
+    const extra = [breadcrumbJsonLd(crumbs), section.faq?.length ? faqJsonLd(section.faq) : '']
+      .filter(Boolean)
+      .map((json) => `<script type="application/ld+json">${json}</script>`)
+      .join('\n  ')
     await mkdir(`dist/${section.dir}`, { recursive: true })
-    await writeFile(`dist/${section.dir}/index.html`, setCanonical(html, url))
+    await writeFile(`dist/${section.dir}/index.html`, setCanonical(html, url, extra))
     total += 1
   }
   return total

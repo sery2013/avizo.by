@@ -21,6 +21,7 @@ import { isSupabaseConfigured } from './lib/supabase'
 import { trackEvent } from './lib/analytics'
 import { useMetrika } from './hooks/useMetrika'
 import { ALL_CITIES, cityFromSlug, citySlug } from './lib/constants'
+import { parsePreset } from './lib/presets'
 import { MessageNotifications } from './hooks/MessageNotifications'
 import { SearchX } from 'lucide-react'
 
@@ -49,7 +50,7 @@ const CITY_TABS: Record<string, 'home' | 'masters' | 'services' | 'deals'> = {
 
 /** Городская страница: /city/grodno и /city/grodno/masters. */
 function CityPage() {
-  const { slug, tab } = useParams()
+  const { slug, tab, sub } = useParams()
   const navigate = useNavigate()
   const { city, setCity } = useCity()
   const target = cityFromSlug(slug)
@@ -75,11 +76,12 @@ function CityPage() {
       return
     }
     const next = citySlug(city)
-    if (next) navigate(`/city/${next}${tab ? `/${tab}` : ''}`, { replace: true })
-  }, [city, target, tab, navigate])
+    if (next) navigate(`/city/${next}${tab ? `/${tab}` : ''}${sub ? `/${sub}` : ''}`, { replace: true })
+  }, [city, target, tab, sub, navigate])
 
   if (!target) return <NotFound />
-  return <FeedPage tab={CITY_TABS[tab ?? ''] ?? 'home'} citySlug={slug} />
+  const feedTab = CITY_TABS[tab ?? ''] ?? 'home'
+  return <FeedPage tab={feedTab} citySlug={slug} preset={parsePreset(sub, feedTab)} />
 }
 
 function AppShell() {
@@ -111,6 +113,7 @@ function AppShell() {
             <Route path="/deals" element={<FeedPage tab="deals" />} />
             <Route path="/city/:slug" element={<CityPage />} />
             <Route path="/city/:slug/:tab" element={<CityPage />} />
+            <Route path="/city/:slug/:tab/:sub" element={<CityPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/bookmarks" element={<BookmarksPage />} />
             <Route path="/profile/listings" element={<MyListingsPage />} />

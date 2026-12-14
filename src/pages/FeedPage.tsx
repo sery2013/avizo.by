@@ -4,6 +4,7 @@ import { AlertCircle, ChevronDown, SearchX, SlidersHorizontal, X } from 'lucide-
 import type { Ad, FeedEntry, FeedFilters, TabKey } from '../lib/types'
 import { emptyFilters } from '../lib/types'
 import { ALL_CITIES, categoriesForTab, categoryLabel, cityIn } from '../lib/constants'
+import { presetLabel, type FeedPreset } from '../lib/presets'
 import { useCity } from '../hooks/useCity'
 import { useSeo, useSiteMeta } from '../lib/seo'
 import {
@@ -59,7 +60,15 @@ const TAB_META: Record<TabKey, { title: string; subtitle: string; placeholder: s
   },
 }
 
-export function FeedPage({ tab, citySlug }: { tab: TabKey; citySlug?: string }) {
+export function FeedPage({
+  tab,
+  citySlug,
+  preset,
+}: {
+  tab: TabKey
+  citySlug?: string
+  preset?: FeedPreset
+}) {
   const navigate = useNavigate()
   const { city } = useCity()
   const meta = TAB_META[tab]
@@ -67,21 +76,30 @@ export function FeedPage({ tab, citySlug }: { tab: TabKey; citySlug?: string }) 
   const { pathname } = useLocation()
   // Главная страница: название и описание берём из админки целиком.
   const isRoot = pathname.replace(/\/+$/, '') === '' || pathname.replace(/\/+$/, '') === '/index.html'
-  const seoCity = city && city !== ALL_CITIES ? city : 'Беларусь'
+  const seoCity = city && city !== ALL_CITIES ? cityIn(city) : 'Беларусь'
+  const presetTitle = preset ? presetLabel(preset, tab) : ''
   const tabPath = tab === 'home' ? 'apartments' : tab
   const seoPath = citySlug ? `/city/${citySlug}${tab === 'home' ? '' : `/${tabPath}`}` : `/${tabPath}`
   useSeo({
-    title: isRoot ? site.title : `${meta.title} в ${seoCity} — ${site.name}`,
+    title: isRoot
+      ? site.title
+      : presetTitle
+        ? `${presetTitle} в ${seoCity} — ${site.name}`
+        : `${meta.title} в ${seoCity} — ${site.name}`,
     description: isRoot
       ? site.description
-      : `${meta.subtitle} в ${seoCity}. Актуальные объявления с фото, ценами и контактами на ${site.name}.`,
-    path: seoPath,
+      : presetTitle
+        ? `${presetTitle} в ${seoCity}: актуальные объявления с фото, ценами и контактами на ${site.name}.`
+        : `${meta.subtitle} в ${seoCity}. Актуальные объявления с фото, ценами и контактами на ${site.name}.`,
+    path: preset ? `${seoPath}/${preset.slug}` : seoPath,
   })
 
   const [searchParams, setSearchParams] = useSearchParams()
   const [filters, setFilters] = useState<FeedFilters>(() => ({
     ...emptyFilters,
     q: searchParams.get('q') ?? '',
+    rooms: preset?.rooms ? [preset.rooms] : [],
+    category: preset?.category ?? '',
   }))
   const [debouncedQ, setDebouncedQ] = useState('')
   const [entries, setEntries] = useState<FeedEntry[]>([])
@@ -121,6 +139,16 @@ export function FeedPage({ tab, citySlug }: { tab: TabKey; citySlug?: string }) 
     const timer = window.setTimeout(() => setDebouncedQ(filters.q), 350)
     return () => window.clearTimeout(timer)
   }, [filters.q])
+
+  useEffect(() => {
+    setFilters((prev) => ({
+      ...prev,
+      rooms: preset?.rooms ? [preset.rooms] : [],
+      category: preset?.category ?? '',
+    }))
+    // preset приходит из адреса; объект пересоздаётся на каждый рендер
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [preset?.slug])
 
   useEffect(() => {
     let active = true
