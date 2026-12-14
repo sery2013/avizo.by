@@ -373,3 +373,15 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   (`kvartira_brest`, `kvartiramogilev`, `prorab_by`, `baraholka1minsk`,
   `baraholkavgrodno`, `Belarus_Earth`, `newBarahol`, `MinskStroikaRemont`)
   отдают пустую страницу — их без userbot или бота-админа не распарсить.
+- Акции (`local_deals`) собирает `scripts/deals_parser.py` (листовки salepost.by)
+  плюс `scripts/deals_sources.py` (агрегаторы: `hotskidki`, `reklamnyeigry` —
+  WordPress-ленты `/feed/`, `skidy` — карточки `/deals/<id>`, `lovesales` —
+  `sitemap-leaflets.xml`). Шаг запускается из `autoparser.main()`, только когда
+  `deals_are_stale()` (`DEALS_STALE_HOURS = 4`) и не dry-run.
+- Дедупликация акций: (1) `source + source_id` (unique-индекс, upsert);
+  (2) кросс-источник — та же сеть (`place_name`) и срок окончания в пределах
+  ±7 дней считается одной листовкой (`same_flyer`); (3) карточки, уже
+  лежащие в базе, не дозагружаются — страницы открываются только для новых.
+- `skidkaonline.by` отдаёт 403 (антибот) — не парсится. `skidkiest.by` —
+  зеркало листовок тех же сетей (поддомены на магазин), поэтому пропущено:
+  дало бы дубли с salepost/lovesales.
