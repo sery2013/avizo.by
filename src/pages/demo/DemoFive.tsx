@@ -8,7 +8,6 @@ import { useCity } from '../../hooks/useCity'
 import { useSiteSettings } from '../../hooks/useSiteSettings'
 import { EntryCard } from '../../components/ListingCards'
 import { Header } from '../../components/Header'
-import { useDemoSurface } from './shared'
 
 const SECTIONS = [
   {
@@ -41,8 +40,16 @@ const SECTIONS = [
   },
 ]
 
+function useOldHomeSurface() {
+  useEffect(() => {
+    const html = document.documentElement
+    html.classList.add('demo-surface-5')
+    return () => html.classList.remove('demo-surface-5')
+  }, [])
+}
+
 export function DemoFive() {
-  useDemoSurface(5)
+  useOldHomeSurface()
   const navigate = useNavigate()
   const { city, setCity } = useCity()
   const [query, setQuery] = useState('')

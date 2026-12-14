@@ -30,11 +30,6 @@ const ListingEditor = lazy(() =>
   import('./pages/ListingEditor').then((m) => ({ default: m.ListingEditor })),
 )
 const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminPage })))
-const DemoPage = lazy(() => import('./pages/Demo').then((m) => ({ default: m.DemoPage })))
-const DemoOne = lazy(() => import('./pages/demo/DemoOne').then((m) => ({ default: m.DemoOne })))
-const DemoTwo = lazy(() => import('./pages/demo/DemoTwo').then((m) => ({ default: m.DemoTwo })))
-const DemoThree = lazy(() => import('./pages/demo/DemoThree').then((m) => ({ default: m.DemoThree })))
-const DemoFour = lazy(() => import('./pages/demo/DemoFour').then((m) => ({ default: m.DemoFour })))
 const DemoFive = lazy(() => import('./pages/demo/DemoFive').then((m) => ({ default: m.DemoFive })))
 
 function PageLoader() {
@@ -103,8 +98,8 @@ function AppShell() {
     trackEvent('page_view', { path: location.pathname })
   }, [location.pathname])
 
-  // Демо-дизайны живут со своей шапкой и навигацией.
-  const designDemo = /^\/demo-[1-5]\/?$/.test(location.pathname)
+  // Старая главная (/demo-5) живёт со своей шапкой и навигацией.
+  const designDemo = /^\/demo-5\/?$/.test(location.pathname)
 
   return (
     <div className="app-frame">
@@ -136,11 +131,6 @@ function AppShell() {
             <Route path="/listing/:kind/:id" element={<ListingPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/admin" element={<AdminPage />} />
-            <Route path="/demo" element={<DemoPage />} />
-            <Route path="/demo-1" element={<DemoOne />} />
-            <Route path="/demo-2" element={<DemoTwo />} />
-            <Route path="/demo-3" element={<DemoThree />} />
-            <Route path="/demo-4" element={<DemoFour />} />
             <Route path="/demo-5" element={<DemoFive />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

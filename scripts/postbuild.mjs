@@ -11,32 +11,16 @@ import {
 
 const siteName = await applyHomeMeta(readFile, writeFile)
 
-// /demo — страница макетов: отдаём её как настоящий адрес (200) и закрываем от индексации.
 const shell = await readFile('dist/index.html', 'utf8')
-await mkdir('dist/demo', { recursive: true })
-await writeFile(
-  'dist/demo/index.html',
-  shell
-    .replace(/<title>[\s\S]*?<\/title>/, '<title>Макеты новых функций — Avizo BY</title>')
-    .replace(/<meta\s+name="robots"[^>]*>/, '<meta name="robots" content="noindex,follow" />'),
-)
 
-// Демо-дизайны: настоящие адреса (200), но закрыты от индексации.
-for (const [n, label] of [
-  [1, 'тёплый'],
-  [2, 'прохладный'],
-  [3, 'зелёный'],
-  [4, 'главная с компактными карточками'],
-  [5, 'старая главная'],
-]) {
-  await mkdir(`dist/demo-${n}`, { recursive: true })
-  await writeFile(
-    `dist/demo-${n}/index.html`,
-    shell
-      .replace(/<title>[\s\S]*?<\/title>/, `<title>Демо-дизайн ${n} (${label}) — Avizo BY</title>`)
-      .replace(/<meta\s+name="robots"[^>]*>/, '<meta name="robots" content="noindex,nofollow" />'),
-  )
-}
+// Старая главная: настоящий адрес (200), но закрыта от индексации.
+await mkdir('dist/demo-5', { recursive: true })
+await writeFile(
+  'dist/demo-5/index.html',
+  shell
+    .replace(/<title>[\s\S]*?<\/title>/, '<title>Старая главная — Avizo BY</title>')
+    .replace(/<meta\s+name="robots"[^>]*>/, '<meta name="robots" content="noindex,nofollow" />'),
+)
 
 // GitHub Pages serves 404.html for unknown paths, so the SPA boots on deep links (/admin, /profile/...).
 await copyFile('dist/index.html', 'dist/404.html')

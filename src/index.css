@@ -258,35 +258,11 @@
 
 /* ── Демо-дизайны ───────────────────────────────────────────────────────────
    Каждый вариант красит страницу под себя, независимо от темы сайта. */
-html.demo-surface-1,
-html.demo-surface-1 body {
-  background-color: #fbf7f2 !important;
-  background-image: none !important;
-}
-html.demo-surface-2,
-html.demo-surface-2 body {
-  background-color: #f2f5fa !important;
-  background-image: none !important;
-}
-html.demo-surface-3,
-html.demo-surface-3 body {
-  background-color: #f5f8f5 !important;
-  background-image: none !important;
-}
-html.demo-surface-4,
-html.demo-surface-4 body {
-  background-color: #f8fafc !important;
-  background-image: none !important;
-}
 html.demo-surface-5,
 html.demo-surface-5 body {
   background-color: #f8fafc !important;
   background-image: none !important;
 }
-html.demo-surface-1 .app-frame,
-html.demo-surface-2 .app-frame,
-html.demo-surface-3 .app-frame,
-html.demo-surface-4 .app-frame,
 html.demo-surface-5 .app-frame {
   background-color: transparent !important;
   border-color: transparent !important;
