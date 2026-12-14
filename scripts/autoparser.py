@@ -35,6 +35,8 @@ UA = (
 )
 FRESH_HOURS = 12
 TEXT_SOURCES = {"telegram", "vk"}
+# Каналы-ленты публикуют карточки объявлений без телефона, но со ссылкой на оригинал.
+CONTACTLESS_SOURCES = {"telegram"}
 USD_BYN_FALLBACK = 3.0
 NBRB_USD_URL = "https://api.nbrb.by/exrates/rates/USD"
 
@@ -1740,7 +1742,7 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
     phone = norm_phone(parsed.get("contact_phone")) or item.phone or find_phone(item.text)
     telegram = (parsed.get("contact_telegram") or find_telegram(item.text) or "").lstrip("@") or None
     viber = norm_phone(parsed.get("contact_viber")) or None
-    if not phone and not telegram and not viber:
+    if not phone and not telegram and not viber and item.source not in CONTACTLESS_SOURCES:
         return None
 
     title = clamp(str(parsed.get("title") or ""), 5, 120)
@@ -1782,8 +1784,8 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
             "total_floors": to_int(parsed.get("total_floors")),
             "district": (str(parsed.get("district") or "").strip() or None),
             "address": (str(parsed.get("address") or "").strip() or None),
-            "photos": photos or ([COVERS["apartment"]] if phone else []),
-            "is_owner": True,
+            "photos": photos or [COVERS["apartment"]],
+            "is_owner": bool(phone),
         }
         return "apartments", row
 
