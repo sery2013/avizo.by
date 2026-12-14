@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Briefcase, Building2, Heart, MapPin, Percent, Plus, Search, Star, Wrench } from 'lucide-react'
+import { ArrowRight, Briefcase, Building2, Percent, Plus, Search, Wrench } from 'lucide-react'
 import type { FeedEntry } from '../../lib/types'
 import { ALL_CITIES, POPULAR_CITIES } from '../../lib/constants'
 import { fetchLatestEntries } from '../../lib/queries'
 import { useCity } from '../../hooks/useCity'
-import { useBookmarks } from '../../hooks/useBookmarks'
-import { usePriceDrop } from '../../lib/priceHistory'
-import { cn } from '../../lib/utils'
 import { Header } from '../../components/Header'
-import { cardInfo, listingHref, useDemoSurface } from './shared'
+import { CompactEntryCard } from '../../components/CompactEntryCard'
+import { useDemoSurface } from './shared'
 
 const SECTIONS = [
   {
@@ -41,68 +39,6 @@ const SECTIONS = [
     tone: 'from-rose-500 to-pink-600',
   },
 ]
-
-function CompactCard({ entry }: { entry: FeedEntry }) {
-  const card = cardInfo(entry)
-  const drop = usePriceDrop(card.kind === 'deal' ? null : card.kind, card.id)
-  const { isSaved, toggle } = useBookmarks()
-  const saved = isSaved(card.kind, card.id)
-
-  return (
-    <article className="relative flex gap-3 rounded-xl bg-[#FFFFFF] p-2.5 shadow-card ring-1 ring-slate-900/5 transition hover:ring-brand-200 active:scale-[.995]">
-      <Link to={listingHref(card)} className="relative shrink-0 overflow-hidden rounded-lg bg-slate-100">
-        {card.photo ? (
-          <img src={card.photo} alt={card.title} loading="lazy" className="h-[96px] w-[96px] object-cover" />
-        ) : (
-          <div className="h-[96px] w-[96px] bg-gradient-to-br from-slate-100 to-brand-50" />
-        )}
-        {card.tag && (
-          <span className="absolute left-1 top-1 max-w-[88px] truncate rounded bg-[#FFFFFF]/90 px-1 py-0.5 text-[8.5px] font-bold uppercase tracking-tight text-brand-700">
-            {card.tag}
-          </span>
-        )}
-      </Link>
-
-      <div className="min-w-0 flex-1 pr-7">
-        <div className="flex items-baseline gap-2">
-          <p className="text-[16.5px] font-extrabold leading-none tracking-tight text-slate-900">{card.price}</p>
-          {drop && (
-            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
-              −{drop.diff}
-            </span>
-          )}
-        </div>
-        <Link to={listingHref(card)} className="mt-1 block line-clamp-2 text-[13px] font-semibold leading-snug text-slate-900">
-          {card.title}
-        </Link>
-        <p className="mt-0.5 truncate text-[11px] text-slate-500">{card.meta.join(' · ')}</p>
-        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
-          <MapPin size={11} className="shrink-0 text-slate-400" />
-          <span className="truncate">{card.city}</span>
-          <span className="shrink-0 text-slate-400">· {card.created}</span>
-          {card.rating !== null && (
-            <span className="ml-auto flex shrink-0 items-center gap-0.5 font-semibold text-slate-700">
-              <Star size={10} className="fill-amber-400 text-amber-400" />
-              {card.rating.toFixed(1)}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <button
-        type="button"
-        aria-label="В избранное"
-        onClick={() => void toggle(card.kind, card.id)}
-        className={cn(
-          'absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full transition active:scale-90',
-          saved ? 'bg-rose-50 text-rose-500' : 'bg-slate-50 text-slate-500',
-        )}
-      >
-        <Heart size={14} fill={saved ? 'currentColor' : 'none'} />
-      </button>
-    </article>
-  )
-}
 
 export function DemoFour() {
   useDemoSurface(4)
@@ -220,7 +156,7 @@ export function DemoFour() {
         {latest.length ? (
           <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
             {latest.map((entry) => (
-              <CompactCard key={`${entry.kind}-${entry.item.id}`} entry={entry} />
+              <CompactEntryCard key={`${entry.kind}-${entry.item.id}`} entry={entry} />
             ))}
           </div>
         ) : (

@@ -86,6 +86,9 @@ export function DemoPage() {
           <Link to="/demo-4" className="rounded-full bg-brand-600 px-3.5 py-1.5 text-[12px] font-semibold text-white">
             Главная · компактные карточки
           </Link>
+          <Link to="/demo-5" className="rounded-full bg-slate-700 px-3.5 py-1.5 text-[12px] font-semibold text-white">
+            Старая главная
+          </Link>
         </div>
       </div>
 

@@ -27,6 +27,7 @@ for (const [n, label] of [
   [2, 'прохладный'],
   [3, 'зелёный'],
   [4, 'главная с компактными карточками'],
+  [5, 'старая главная'],
 ]) {
   await mkdir(`dist/demo-${n}`, { recursive: true })
   await writeFile(

@@ -6,7 +6,7 @@ import { ALL_CITIES, POPULAR_CITIES } from '../lib/constants'
 import { fetchLatestEntries } from '../lib/queries'
 import { useCity } from '../hooks/useCity'
 import { useSiteSettings } from '../hooks/useSiteSettings'
-import { EntryCard } from '../components/ListingCards'
+import { CompactEntryCard } from '../components/CompactEntryCard'
 import { AuthSheet } from '../components/AuthSheet'
 
 const SECTIONS = [
@@ -151,13 +151,9 @@ export function HomePage() {
       </div>
 
       {latest.length ? (
-        <div className="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
           {latest.map((entry) => (
-            <EntryCard
-              key={`${entry.kind}-${entry.item.id}`}
-              entry={entry}
-              onOpen={() => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
-            />
+            <CompactEntryCard key={`${entry.kind}-${entry.item.id}`} entry={entry} />
           ))}
         </div>
       ) : (
