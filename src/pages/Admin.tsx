@@ -188,28 +188,30 @@ export function AdminPage() {
         </span>
       </div>
 
-      <div className="mt-3.5 space-y-2">
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
         {ADMIN_TAB_GROUPS.map((group) => (
-          <div key={group.title} className="rounded-xl bg-slate-200/50 p-1.5">
-            <p className="px-2 pb-1 pt-0.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-500">
-              {group.title}
-            </p>
-            <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
-              {group.items.map(({ key, label, icon: Icon }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setTab(key)}
-                  className={cn(
-                    'flex items-center justify-center gap-1.5 rounded-lg py-2 text-[12.5px] font-semibold transition',
-                    tab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700',
-                  )}
-                >
-                  <Icon size={15} />
-                  {label}
-                </button>
-              ))}
-            </div>
+          <div
+            key={group.title}
+            title={group.title}
+            className="flex flex-wrap items-center gap-0.5 rounded-xl border border-slate-200 bg-white/70 p-0.5"
+          >
+            {group.items.map(({ key, label, icon: Icon }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                aria-current={tab === key ? 'page' : undefined}
+                className={cn(
+                  'flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[12px] font-semibold transition sm:px-2.5',
+                  tab === key
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                )}
+              >
+                <Icon size={14} />
+                {label}
+              </button>
+            ))}
           </div>
         ))}
       </div>
