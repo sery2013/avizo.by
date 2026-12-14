@@ -154,12 +154,21 @@ export function AuthAdmin() {
             Сохранить
           </button>
           <a
-            href="https://console.cloud.google.com/auth/clients"
+            href="https://console.cloud.google.com/auth/clients?project=blackbiz-406610"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
           >
             Google Cloud
+            <ExternalLink size={12} className="text-slate-400" />
+          </a>
+          <a
+            href="https://console.cloud.google.com/auth/audience?project=blackbiz-406610"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
+          >
+            Публикация приложения
             <ExternalLink size={12} className="text-slate-400" />
           </a>
           <a
