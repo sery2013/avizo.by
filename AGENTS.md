@@ -441,3 +441,20 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - `sortEntries(entries, sort, near)` поддерживает `sort === 'near'`; при таком
   сортировке лента грузит до `NEARBY_FETCH_SIZE = 600` объявлений города,
   пагинация скрывается, объявления без координат уходят в конец.
+
+## Демо-дизайны /demo-1, /demo-2, /demo-3
+
+- Три варианта оформления ленты на настоящих данных: `src/pages/demo/DemoOne.tsx`
+  (светлый минимализм, кремовый + изумрудный), `DemoTwo.tsx` (тёмный неон,
+  лаймовый акцент, компактные строки), `DemoThree.tsx` (журнальный контраст,
+  белый + чёрный + оранжевый).
+- Общая часть — `src/pages/demo/shared.ts`: `useDemoFeed` (24 объявления по
+  вкладке через `fetchApartments`/`fetchServices`/`fetchDeals`), `cardInfo`
+  (единый набор полей для карточки), `useDemoSurface` (класс `demo-surface-N`
+  на `<html>`, чтобы демо не зависело от тёмной темы).
+- В демо работают: поиск, вкладки, сортировка (включая «Ближайшие»), радиус и
+  расстояния (`useNearby`), карта (`ListingsMap`), избранное, бейдж снижения
+  цены, переход на `/listing/...`.
+- Глобальная шапка, футер и нижнее меню на этих адресах скрыты (проверка
+  `designDemo` в `src/App.tsx`), страницы закрыты от индексации в
+  `scripts/postbuild.mjs`.

@@ -21,6 +21,21 @@ await writeFile(
     .replace(/<meta\s+name="robots"[^>]*>/, '<meta name="robots" content="noindex,follow" />'),
 )
 
+// Демо-дизайны: настоящие адреса (200), но закрыты от индексации.
+for (const [n, label] of [
+  [1, 'светлый'],
+  [2, 'неон'],
+  [3, 'контраст'],
+]) {
+  await mkdir(`dist/demo-${n}`, { recursive: true })
+  await writeFile(
+    `dist/demo-${n}/index.html`,
+    shell
+      .replace(/<title>[\s\S]*?<\/title>/, `<title>Демо-дизайн ${n} (${label}) — Avizo BY</title>`)
+      .replace(/<meta\s+name="robots"[^>]*>/, '<meta name="robots" content="noindex,nofollow" />'),
+  )
+}
+
 // GitHub Pages serves 404.html for unknown paths, so the SPA boots on deep links (/admin, /profile/...).
 await copyFile('dist/index.html', 'dist/404.html')
 await writeFile('dist/.nojekyll', '')

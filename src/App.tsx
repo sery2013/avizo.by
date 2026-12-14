@@ -31,6 +31,9 @@ const ListingEditor = lazy(() =>
 )
 const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminPage })))
 const DemoPage = lazy(() => import('./pages/Demo').then((m) => ({ default: m.DemoPage })))
+const DemoOne = lazy(() => import('./pages/demo/DemoOne').then((m) => ({ default: m.DemoOne })))
+const DemoTwo = lazy(() => import('./pages/demo/DemoTwo').then((m) => ({ default: m.DemoTwo })))
+const DemoThree = lazy(() => import('./pages/demo/DemoThree').then((m) => ({ default: m.DemoThree })))
 
 function PageLoader() {
   return (
@@ -98,13 +101,18 @@ function AppShell() {
     trackEvent('page_view', { path: location.pathname })
   }, [location.pathname])
 
+  // Демо-дизайны живут со своей шапкой и навигацией.
+  const designDemo = /^\/demo-[123]\/?$/.test(location.pathname)
+
   return (
     <div className="app-frame">
-      <div className="sticky top-0 z-40 bg-slate-50/90 backdrop-blur-xl">
-        <Header onOpenCity={() => setCityOpen(true)} />
-      </div>
+      {!designDemo && (
+        <div className="sticky top-0 z-40 bg-slate-50/90 backdrop-blur-xl">
+          <Header onOpenCity={() => setCityOpen(true)} />
+        </div>
+      )}
 
-      <main className="pb-24 lg:pb-10">
+      <main className={designDemo ? '' : 'pb-24 lg:pb-10'}>
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -127,13 +135,16 @@ function AppShell() {
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/admin" element={<AdminPage />} />
             <Route path="/demo" element={<DemoPage />} />
+            <Route path="/demo-1" element={<DemoOne />} />
+            <Route path="/demo-2" element={<DemoTwo />} />
+            <Route path="/demo-3" element={<DemoThree />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </main>
 
-      <SiteFooter />
-      <BottomNav />
+      {!designDemo && <SiteFooter />}
+      {!designDemo && <BottomNav />}
       <ScrollToTop />
       <MessageNotifications />
       <CitySheet open={cityOpen} onClose={() => setCityOpen(false)} />

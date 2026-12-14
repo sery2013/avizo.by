@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
   Bell,
@@ -65,6 +66,24 @@ export function DemoPage() {
           Так будут выглядеть новые возможности. Данные вымышленные, кнопки не работают — это только
           внешний вид, чтобы вы выбрали, что делаем.
         </p>
+      </div>
+
+      <div className="mt-4 rounded-2xl bg-white px-4 py-3.5 ring-1 ring-slate-900/5">
+        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-slate-400">Новый дизайн ленты</p>
+        <p className="mt-1 text-[13px] text-slate-600">
+          Три готовых варианта на настоящих объявлениях — сравните и скажите, какой ближе.
+        </p>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          <Link to="/demo-1" className="rounded-full bg-emerald-600 px-3.5 py-1.5 text-[12px] font-semibold text-white">
+            Вариант 1 · светлый
+          </Link>
+          <Link to="/demo-2" className="rounded-full bg-slate-900 px-3.5 py-1.5 text-[12px] font-semibold text-lime-300">
+            Вариант 2 · неон
+          </Link>
+          <Link to="/demo-3" className="rounded-full bg-orange-600 px-3.5 py-1.5 text-[12px] font-semibold text-white">
+            Вариант 3 · контраст
+          </Link>
+        </div>
       </div>
 
       <div className="no-scrollbar -mx-4 mt-4 flex gap-1.5 overflow-x-auto px-4">

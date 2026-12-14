@@ -255,3 +255,28 @@
 .dark .border-slate-50 { border-color: rgba(148, 163, 184, 0.1); }
 .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(148, 163, 184, 0.14); }
 .dark .divide-slate-50 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(148, 163, 184, 0.1); }
+
+/* ── Демо-дизайны ───────────────────────────────────────────────────────────
+   Каждый вариант красит страницу под себя, независимо от темы сайта. */
+html.demo-surface-1,
+html.demo-surface-1 body {
+  background-color: #f6f2ea !important;
+  background-image: none !important;
+}
+html.demo-surface-2,
+html.demo-surface-2 body {
+  background-color: #070a0f !important;
+  background-image: none !important;
+}
+html.demo-surface-3,
+html.demo-surface-3 body {
+  background-color: #ffffff !important;
+  background-image: none !important;
+}
+html.demo-surface-1 .app-frame,
+html.demo-surface-2 .app-frame,
+html.demo-surface-3 .app-frame {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
