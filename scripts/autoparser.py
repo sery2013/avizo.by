@@ -1593,6 +1593,9 @@ WEEKEND_CATEGORY_SLUGS = {
 }
 
 
+# «продана», «сдана», «снято с продажи» — объявление уже неактуально
+DEAD_LISTING_RE = re.compile(r"продан[ао]|сдан[ао]|снят[оа] с|больше не сда", re.IGNORECASE)
+
 WEEKEND_SECTIONS: dict[str, dict[str, str]] = {
     "kupit-kvartiru": {"deal_type": "sale", "property_type": "apartment", "price_unit": "total"},
     "kvartiry-na-sutki": {"deal_type": "rent_daily", "property_type": "apartment", "price_unit": "day"},
@@ -1830,6 +1833,9 @@ def collect_weekend(session: requests.Session, per_section: int = 6) -> list[Raw
             url = "https://weekend.by" + path
             item = parse_weekend_card(block, url, section)
             if item is None:
+                continue
+            headline = str(item.extra.get("title") or "").strip()
+            if headline and DEAD_LISTING_RE.search(headline):
                 continue
             if not enrich_weekend_detail(session, item, url):
                 continue
