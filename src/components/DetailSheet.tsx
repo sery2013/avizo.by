@@ -95,6 +95,7 @@ export function DetailContent({
   const [messageText, setMessageText] = useState('')
   const [messageState, setMessageState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [phoneCopied, setPhoneCopied] = useState(false)
+  const [canDial, setCanDial] = useState(false)
   const canMessage = Boolean(item.owner_id) && !item.source && item.owner_id !== user?.id
   const [promoted, setPromoted] = useState(vip)
   const [promoteBusy, setPromoteBusy] = useState(false)
@@ -193,6 +194,10 @@ export function DetailContent({
     setMessageState('sent')
     setMessageText('')
   }
+
+  useEffect(() => {
+    setCanDial(window.matchMedia('(pointer: coarse)').matches)
+  }, [])
 
   const copyPhone = async () => {
     const value = formatPhone(item.contact_phone)
@@ -369,13 +374,19 @@ export function DetailContent({
             <>
               {phoneTel && (
                 <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-2.5">
-                  <a
-                    href={phoneTel}
-                    onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
-                    className="text-[15px] font-bold tabular-nums text-slate-900"
-                  >
-                    {formatPhone(item.contact_phone)}
-                  </a>
+                  {canDial ? (
+                    <a
+                      href={phoneTel}
+                      onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
+                      className="text-[15px] font-bold tabular-nums text-slate-900"
+                    >
+                      {formatPhone(item.contact_phone)}
+                    </a>
+                  ) : (
+                    <span className="text-[15px] font-bold tabular-nums text-slate-900">
+                      {formatPhone(item.contact_phone)}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() => void copyPhone()}
@@ -388,7 +399,7 @@ export function DetailContent({
               )}
 
               <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-                {phoneTel && (
+                {phoneTel && canDial && (
                   <a
                     href={phoneTel}
                     onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
@@ -410,7 +421,7 @@ export function DetailContent({
                     Написать в Telegram
                   </a>
                 )}
-                {viberLink && (
+                {viberLink && canDial && (
                   <a
                     href={viberLink}
                     onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
@@ -434,11 +445,6 @@ export function DetailContent({
                 )}
               </div>
 
-              {viberLink && !phoneTel && (
-                <p className="mt-1.5 text-[11.5px] text-slate-400">
-                  Viber открывается только на телефоне. На компьютере номер можно скопировать.
-                </p>
-              )}
             </>
           ) : (
             <p className="mt-2 rounded-xl bg-slate-50 px-3.5 py-3 text-[13px] text-slate-500">
