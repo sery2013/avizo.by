@@ -42,7 +42,7 @@ const NEARBY_FETCH_SIZE = 600
 const TAB_META: Record<TabKey, { title: string; subtitle: string; placeholder: string; kind: string; empty: string }> = {
   home: {
     title: 'Квартиры',
-    subtitle: 'Долгосрочная аренда от собственников',
+    subtitle: 'Аренда квартир: долгосрочно и посуточно',
     placeholder: 'Город, район или адрес',
     kind: 'apartment',
     empty: 'квартиру',
@@ -121,6 +121,7 @@ export function FeedPage({
     priceMax: searchParams.get('priceMax') ?? '',
     category: preset?.category ?? searchParams.get('category') ?? '',
     district: searchParams.get('district') ?? '',
+    rent: searchParams.get('rent') === 'day' ? 'day' : searchParams.get('rent') === 'month' ? 'month' : '',
   }))
   const [debouncedQ, setDebouncedQ] = useState('')
   const [entries, setEntries] = useState<FeedEntry[]>([])
@@ -138,7 +139,7 @@ export function FeedPage({
   const [stories, setStories] = useState<Ad[]>([])
   const [storiesLoading, setStoriesLoading] = useState(true)
 
-  const { district, priceMin, priceMax, category, sort } = filters
+  const { district, priceMin, priceMax, category, sort, rent } = filters
   const roomsKey = filters.rooms.join(',')
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
 
@@ -157,7 +158,7 @@ export function FeedPage({
     if (page !== 1) goToPage(1)
     // фильтры и город всегда возвращают на первую страницу
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, city, tab])
+  }, [debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, rent, city, tab])
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQ(filters.q), 350)
@@ -201,6 +202,7 @@ export function FeedPage({
       priceMin,
       priceMax,
       category,
+      rent,
       sort,
     }
     const wholeCity = Boolean(nearby.near) || sort === 'near'
@@ -222,7 +224,7 @@ export function FeedPage({
       fetchFeedAds(tab, city),
     ])
     return { items: sortEntries(result.items, sort, nearby.near), total: result.total, ads: feedAds }
-  }, [city, tab, debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, page, reloadKey, nearby.near])
+  }, [city, tab, debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, rent, page, reloadKey, nearby.near])
 
   useEffect(() => {
     let active = true
@@ -340,6 +342,12 @@ export function FeedPage({
                 onRemove={() => setFilters((prev) => ({ ...prev, category: '' }))}
               />
             )}
+            {rent && (
+              <FilterChip
+                label={rent === 'day' ? 'Посуточно' : 'Длительно'}
+                onRemove={() => setFilters((prev) => ({ ...prev, rent: '' }))}
+              />
+            )}
             <button
               type="button"
               onClick={resetFilters}
@@ -348,6 +356,29 @@ export function FeedPage({
               <X size={11} />
               Сбросить
             </button>
+          </div>
+        )}
+
+        {tab === 'home' && (
+          <div className="no-scrollbar -mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4">
+            {([
+              ['', 'Все'],
+              ['month', 'Длительно'],
+              ['day', 'Посуточно'],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value || 'all'}
+                type="button"
+                onClick={() => setFilters((prev) => ({ ...prev, rent: value }))}
+                aria-pressed={rent === value}
+                className={cn(
+                  'chip shrink-0',
+                  rent === value ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200',
+                )}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         )}
 

@@ -46,7 +46,7 @@ APARTMENT_UNVIEWED_TTL_DAYS = 10
 SERVICE_TTL_DAYS = 30
 SERVICE_UNVIEWED_TTL_DAYS = 14
 DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты - объявления не публикуются"}
-RESERVED_SOURCES = ("anika", "fifteen", "vne")
+RESERVED_SOURCES = ("anika", "fifteen", "vne", "weekend", "posutki")
 RESERVED_PER_SOURCE = 12
 SITE_URL = os.environ.get("SITE_URL", "https://avizo.by").rstrip("/")
 TELEGRAM_POST_LIMIT = 8
@@ -1563,6 +1563,286 @@ contact_viber - телефон для Viber или null.
 Если keep=false: {"keep": false, "reason": "кратко почему"}."""
 
 
+
+# ----------------------------------------------------------------------- Weekend.by
+
+WEEKEND_SLUGS: dict[str, str] = {
+    "Минск": "minsk",
+    "Гродно": "grodno",
+    "Брест": "brest",
+    "Витебск": "vitebsk",
+    "Гомель": "gomel",
+    "Могилёв": "mogilev",
+    "Барановичи": "baranovichi",
+    "Бобруйск": "bobrujsk",
+    "Пинск": "pinsk",
+    "Лида": "lida",
+    "Солигорск": "soligorsk",
+    "Новополоцк": "novopolock",
+    "Орша": "orsha",
+    "Мозырь": "mozyr",
+}
+WEEKEND_CATEGORY_SLUGS = {
+    "odnokomnatnye",
+    "dvuhkomnatnye",
+    "trehkomnatnye",
+    "mnogokomnatnye",
+    "studii",
+    "kvartiry",
+    "na-sutki",
+}
+
+
+def weekend_listing_paths(page: str, slug: str, limit: int) -> list[str]:
+    paths: list[str] = []
+    for tag in re.findall(r"<a\b[^>]*>", page):
+        if "city-listing-card" not in tag or "data-id=" not in tag:
+            continue
+        href = re.search(r'href="([^"]+)"', tag)
+        if href is None:
+            continue
+        path = href.group(1)
+        if not path.startswith(f"/{slug}/kvartiry-na-sutki/"):
+            continue
+        if path.rsplit("/", 1)[-1] in WEEKEND_CATEGORY_SLUGS or path in paths:
+            continue
+        paths.append(path)
+        if len(paths) >= limit:
+            break
+    return paths
+
+
+def parse_weekend_detail(page: str, url: str) -> RawItem | None:
+    title_found = re.search(r'<meta property="og:title" content="([^"]*)"', page)
+    if not title_found:
+        return None
+    title = html.unescape(title_found.group(1))
+
+    price = None
+    if found := re.search(r"цена:\s*([\d\s\u00a0]+)\s*BYN", title, re.I):
+        price = to_float(re.sub(r"[^\d]", "", found.group(1)))
+    if price is None:
+        if found := re.search(r'"price"\s*:\s*(\d+)', page):
+            price = to_float(found.group(1))
+    if not price:
+        return None
+
+    rooms = None
+    if found := re.search(r"(\d)-комнатн", title):
+        rooms = int(found.group(1))
+    elif "студи" in title.lower():
+        rooms = 1
+
+    body = re.sub(r"^снять\s+", "", title, flags=re.I)
+    body = re.sub(r",?\s*цена:.*$", "", body, flags=re.I)
+    parts = [clean_text(part) for part in body.split(",")]
+    city = None
+    city_index = None
+    for index, part in enumerate(parts):
+        city = resolve_city(part)
+        if city:
+            city_index = index
+            break
+    if not city or city_index is None:
+        return None
+    address = ", ".join(part for part in parts[city_index + 1 :] if part)
+
+    photos: list[str] = []
+    for found in re.finditer(
+        r"(?:https:)?//storage\.weekend\.by/cache/property/(\d+)/([\w\-.]+\.(?:jpe?g|png|webp))", page
+    ):
+        url_photo = f"https://storage.weekend.by/cache/property/{found.group(1)}/{found.group(2)}"
+        if url_photo not in photos:
+            photos.append(url_photo)
+
+    phone = None
+    for raw in re.findall(r'href="tel:([^"]+)"', page):
+        phone = norm_phone(raw)
+        if phone:
+            break
+
+    description = ""
+    if found := re.search(r'<meta name="description" content="([^"]*)"', page):
+        description = clean_text(html.unescape(found.group(1))).rstrip(".")
+
+    text_parts = [
+        title,
+        f"Адрес: {address}" if address else "",
+        f"Город: {city}",
+        f"Цена: {price:.0f} BYN/сутки",
+        description,
+    ]
+    return RawItem(
+        source="weekend",
+        source_id=f"weekend-{url.rstrip('/').rsplit('/', 1)[-1]}",
+        source_url=url,
+        city_hint=city,
+        text="\n".join(part for part in text_parts if part),
+        photos=photos[:MAX_PHOTOS],
+        phone=phone,
+        extra={
+            "type": "apartment",
+            "rooms": rooms,
+            "price": price,
+            "price_unit": "day",
+            "address": address or None,
+        },
+    )
+
+
+def collect_weekend(session: requests.Session, per_city: int = 4) -> list[RawItem]:
+    items: list[RawItem] = []
+    pairs = list(WEEKEND_SLUGS.items())
+    # сдвиг по часам: за прогон в лимит попадают разные города, а не только Минск
+    shift = int(time.time() // 3600) % len(pairs)
+    for city_name, slug in pairs[shift:] + pairs[:shift]:
+        response = http_get(session, f"https://weekend.by/{slug}/kvartiry-na-sutki")
+        if response is None:
+            continue
+        added = 0
+        for path in weekend_listing_paths(response.text, slug, per_city * 3):
+            if added >= per_city:
+                break
+            url = "https://weekend.by" + path
+            detail = http_get(session, url)
+            if detail is None:
+                continue
+            item = parse_weekend_detail(detail.text, url)
+            if item:
+                items.append(item)
+                added += 1
+            time.sleep(0.3)
+        log(f"  weekend {city_name}: {added}")
+        time.sleep(0.3)
+    return items
+
+
+# ------------------------------------------------------------------------ Posutki.by
+
+POSUTKI_SITE_PHONE = "375333556699"
+
+
+def parse_posutki_detail(page: str, url: str) -> RawItem | None:
+    title_found = re.search(r'<meta property="og:title" content="([^"]*)"', page)
+    if not title_found:
+        return None
+    title = clean_text(html.unescape(title_found.group(1)))
+
+    price = None
+    if found := re.search(r"от\s*([\d\s\u00a0]+)\s*р", title):
+        price = to_float(re.sub(r"[^\d]", "", found.group(1)))
+    if not price:
+        return None
+
+    rooms = None
+    if found := re.search(r"(\d)-к\s+квартир", title):
+        rooms = int(found.group(1))
+    elif "студи" in title.lower():
+        rooms = 1
+
+    area = None
+    if found := re.search(r"(\d+[.,]?\d*)\s*м²", title):
+        area = to_float(found.group(1).replace(",", "."))
+
+    address_part = ""
+    if found := re.search(r"по адресу\s+(.+?)(?:,\s*от\s|$)", title):
+        address_part = found.group(1)
+    parts = [clean_text(part) for part in address_part.split(",")]
+    city = None
+    district = None
+    street: list[str] = []
+    for part in parts:
+        if not part:
+            continue
+        if resolve_city(part):
+            city = resolve_city(part)
+        elif "р-н" in part:
+            district = part
+        else:
+            street.append(part)
+    if not city:
+        return None
+    address = ", ".join(street) or None
+
+    floor = None
+    total_floors = None
+    plain = re.sub(r"<[^>]+>", " ", page)
+    plain = re.sub(r"\s+", " ", plain)
+    if found := re.search(r"Этаж\s+(\d+)\s+из\s+(\d+)", plain):
+        floor = int(found.group(1))
+        total_floors = int(found.group(2))
+
+    photos: list[str] = []
+    for found in re.finditer(
+        r"https://posutki\.by/uploads/properties/[\w\-.]+\.(?:webp|jpe?g|png)", page
+    ):
+        if found.group(0) not in photos:
+            photos.append(found.group(0))
+
+    phone = None
+    for raw in re.findall(r"\+?375\d{9}", page):
+        if raw.lstrip("+") != POSUTKI_SITE_PHONE:
+            phone = norm_phone(raw)
+            break
+
+    description = ""
+    if found := re.search(r'<meta name="description" content="([^"]*)"', page):
+        description = clean_text(html.unescape(found.group(1)))
+        description = re.sub(r"\s*Смотрите на Посутки\.by\s*$", "", description)
+
+    text_parts = [
+        title,
+        f"Адрес: {address}" if address else "",
+        f"Район: {district}" if district else "",
+        f"Город: {city}",
+        f"Цена: {price:.0f} BYN/сутки",
+        description,
+    ]
+    listing_id = url.rstrip("/").rsplit("/", 1)[-1]
+    return RawItem(
+        source="posutki",
+        source_id=f"posutki-{listing_id}",
+        source_url=url,
+        city_hint=city,
+        text="\n".join(part for part in text_parts if part),
+        photos=photos[:MAX_PHOTOS],
+        phone=phone,
+        extra={
+            "type": "apartment",
+            "rooms": rooms,
+            "area": area,
+            "floor": floor,
+            "total_floors": total_floors,
+            "price": price,
+            "price_unit": "day",
+            "address": address,
+            "district": district,
+        },
+    )
+
+
+def collect_posutki(session: requests.Session, limit: int = 40) -> list[RawItem]:
+    response = http_get(session, "https://posutki.by/sitemap.xml")
+    if response is None:
+        return []
+    urls = re.findall(r"<loc>(https://posutki\.by/kvartiry/\d+/?)</loc>", response.text)
+    if not urls:
+        return []
+    start = (int(time.time() // 3600) * limit) % len(urls)
+    window = (urls[start:] + urls[:start])[:limit]
+    items: list[RawItem] = []
+    for url in window:
+        detail = http_get(session, url)
+        if detail is None:
+            continue
+        item = parse_posutki_detail(detail.text, url)
+        if item:
+            items.append(item)
+        time.sleep(0.35)
+    log(f"  posutki: {len(items)} from {len(window)} pages")
+    return items
+
+
 def llm_classify(item: RawItem, settings: Settings, session: requests.Session) -> dict[str, Any] | None:
     if not settings.openrouter_api_key:
         return heuristic_classify(item)
@@ -1647,7 +1927,7 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
         return {"keep": False, "reason": "llm key required for text sources"}
     if any(marker in low for marker in REALTOR_MARKERS):
         return {"keep": False, "reason": "realtor"}
-    daily = any(marker in low for marker in DAILY_RENT_MARKERS)
+    daily = item.extra.get("price_unit") == "day" or any(marker in low for marker in DAILY_RENT_MARKERS)
     if any(marker in low for marker in DEMAND_MARKERS):
         return {"keep": False, "reason": "demand, not an offer"}
     phone = item.phone or find_phone(text)
@@ -1785,7 +2065,9 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
         if rooms is not None:
             rooms = max(0, min(10, rooms))
         area = to_float(parsed.get("area"))
-        unit = "day" if str(parsed.get("price_unit") or "").strip() == "day" else "month"
+        unit = "day" if (
+            item.extra.get("price_unit") == "day" or str(parsed.get("price_unit") or "").strip() == "day"
+        ) else "month"
         low, high = (10, 3000) if unit == "day" else (100, 20000)
         if not low <= price <= high:
             return None
@@ -2287,7 +2569,7 @@ def main() -> int:
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika")
     parser.add_argument(
         "--extra-sources",
-        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika,fifteen,vne"),
+        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika,fifteen,vne,weekend,posutki"),
         help="sources always added on top of --sources (comma separated, empty to disable)",
     )
     args = parser.parse_args()
@@ -2335,6 +2617,10 @@ def main() -> int:
         add("fifteen", lambda: collect_fifteen(session))
     if "vne" in selected:
         add("vne", lambda: collect_vne(session))
+    if "weekend" in selected:
+        add("weekend", lambda: collect_weekend(session))
+    if "posutki" in selected:
+        add("posutki", lambda: collect_posutki(session))
 
     before = len(raw)
     seen: set[str] = set()

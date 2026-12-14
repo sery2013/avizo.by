@@ -231,6 +231,7 @@ export type FeedEntry =
 export interface FeedFilters {
   q: string
   district: string
+  rent: '' | 'month' | 'day'
   rooms: number[]
   priceMin: string
   priceMax: string
@@ -241,6 +242,7 @@ export interface FeedFilters {
 export const emptyFilters: FeedFilters = {
   q: '',
   district: '',
+  rent: '',
   rooms: [],
   priceMin: '',
   priceMax: '',

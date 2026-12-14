@@ -29,6 +29,7 @@ export function countActiveFilters(filters: FeedFilters, tab: TabKey): number {
   if (filters.priceMin.trim()) count += 1
   if (filters.priceMax.trim()) count += 1
   if (tab !== 'home' && filters.category) count += 1
+  if (tab === 'home' && filters.rent) count += 1
   if (filters.sort !== 'new') count += 1
   return count
 }

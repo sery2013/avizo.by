@@ -204,19 +204,33 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - `--extra-sources` (env `PARSER_EXTRA_SOURCES`, по умолчанию `anika`): добавляет источники поверх `--sources`.
   Сделано потому, что список источников в `parser.yml` нельзя править — токен без scope `workflow`.
 - Перед LLM стоит дешёвый префильтр `looks_like_noise()`: дубли, риелторы, «сниму».
-- Проверенные источники: onliner, realt, gohome, vk, kufar (в CI; локально 403), anika.
+- Проверенные источники: onliner, realt, gohome, vk, kufar (в CI; локально 403), anika,
+  weekend, posutki.
   Заблокированы и не парсятся: minsk.oirr.by (403), ceny.by (403), edc.sale (captcha),
   tolkai.by (телефон только через `/ajax/`, запрещён robots.txt).
 
 ### Источники и удаление
 
-- Включены: onliner, realt, gohome, telegram, vk, anika, fifteen (15.by), vne (vne.by).
+- Включены: onliner, realt, gohome, telegram, vk, anika, fifteen (15.by), vne (vne.by),
+  weekend (weekend.by), posutki (posutki.by).
 - Kufar отключён (`DISABLED_SOURCES`): площадка не отдаёт телефон, объявления не публикуются.
   Код удалён, чтобы не тратить запросы к LLM.
 - 15.by: карточки с главной и `/uslugi/`, телефон в блоке `seller-card` (в HTML, скрыт кнопкой),
   robots.txt просит паузу 3 с — `FIFTEEN_DELAY`. Объявления живут 15 дней, поэтому окно 21 день.
 - vne.by: карточки `/search/pageN.html?`, телефон через `GET /ajax_data/phone/?data=f_<id>`,
   город на площадке не указан — определяется из текста.
+- weekend.by: посуточная аренда, страницы городов `/{slug}/kvartiry-na-sutki`. Ссылки на
+  объявления берутся только из карточек `a.city-listing-card` с `data-id` — остальные ссылки
+  на странице ведут в категории (районы, число комнат). Телефон в `tel:`, фото на
+  `storage.weekend.by/cache/property/...` (в HTML бывают протокол-относительные `//`).
+  Слаги городов в `WEEKEND_SLUGS`; Новополоцк — `novopolock`. Порядок городов сдвигается
+  по часам, иначе в лимит всегда попадал бы Минск.
+- posutki.by: Next.js, каталог по городам грузится через `/api/` (запрещён robots.txt), поэтому
+  обход идёт по `sitemap.xml` → `/kvartiry/<id>/`. Телефон владельца есть в HTML, служебный
+  номер сайта `+375333556699` отфильтрован. Окно URL сдвигается по часам, чтобы за несколько
+  прогонов обойти все карточки.
+- Посуточно/долгосрочно в ленте: `FeedFilters.rent` (`'' | 'month' | 'day'`), запрос
+  `apartments.price_unit`, чипы «Все / Длительно / Посуточно» в `FeedPage` (вкладка «Квартиры»).
 - Удаление старых объявлений парсера зависит от просмотров: квартиры без просмотров — 10 дней,
   просмотренные — 21 день; услуги/акции — 14 и 30 дней. Объявления пользователей
   (source = null) не удаляются никогда.

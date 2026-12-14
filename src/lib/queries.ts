@@ -98,6 +98,7 @@ export async function fetchApartments(
   const q = sanitizeSearch(filters.q)
   if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%,address.ilike.%${q}%`)
   if (filters.district) query = query.eq('district', filters.district)
+  if (filters.rent) query = query.eq('price_unit', filters.rent)
   if (filters.rooms.length) query = query.in('rooms', filters.rooms)
 
   const { min, max } = priceBounds(filters)
