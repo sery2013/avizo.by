@@ -449,6 +449,4 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   сетка 1/2/3 колонки. Данные для карточки собирает `src/lib/cardInfo.ts`.
 - Количество объявлений на главной задаётся в админке (`site_settings.home_limit`,
   3–24).
-- Прежняя главная с крупными карточками сохранена как `/demo-5`
-  (`src/pages/demo/DemoFive.tsx`), закрыта от индексации в `scripts/postbuild.mjs`.
-  Остальные демо-варианты удалены.
+- Демо-страницы удалены полностью: маршрутов `/demo*` больше нет.

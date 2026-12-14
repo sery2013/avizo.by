@@ -30,7 +30,6 @@ const ListingEditor = lazy(() =>
   import('./pages/ListingEditor').then((m) => ({ default: m.ListingEditor })),
 )
 const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminPage })))
-const DemoFive = lazy(() => import('./pages/demo/DemoFive').then((m) => ({ default: m.DemoFive })))
 
 function PageLoader() {
   return (
@@ -98,18 +97,14 @@ function AppShell() {
     trackEvent('page_view', { path: location.pathname })
   }, [location.pathname])
 
-  // Старая главная (/demo-5) живёт со своей шапкой и навигацией.
-  const designDemo = /^\/demo-5\/?$/.test(location.pathname)
 
   return (
     <div className="app-frame">
-      {!designDemo && (
-        <div className="sticky top-0 z-40 bg-slate-50/90 backdrop-blur-xl">
-          <Header onOpenCity={() => setCityOpen(true)} />
-        </div>
-      )}
+      <div className="sticky top-0 z-40 bg-slate-50/90 backdrop-blur-xl">
+        <Header onOpenCity={() => setCityOpen(true)} />
+      </div>
 
-      <main className={designDemo ? '' : 'pb-24 lg:pb-10'}>
+      <main className="pb-24 lg:pb-10">
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -131,14 +126,13 @@ function AppShell() {
             <Route path="/listing/:kind/:id" element={<ListingPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/admin" element={<AdminPage />} />
-            <Route path="/demo-5" element={<DemoFive />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </main>
 
-      {!designDemo && <SiteFooter />}
-      {!designDemo && <BottomNav />}
+      <SiteFooter />
+      <BottomNav />
       <ScrollToTop />
       <MessageNotifications />
       <CitySheet open={cityOpen} onClose={() => setCityOpen(false)} />

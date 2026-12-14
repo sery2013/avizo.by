@@ -258,13 +258,3 @@
 
 /* ── Демо-дизайны ───────────────────────────────────────────────────────────
    Каждый вариант красит страницу под себя, независимо от темы сайта. */
-html.demo-surface-5,
-html.demo-surface-5 body {
-  background-color: #f8fafc !important;
-  background-image: none !important;
-}
-html.demo-surface-5 .app-frame {
-  background-color: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-}
