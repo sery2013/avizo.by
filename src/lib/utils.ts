@@ -150,6 +150,16 @@ export function viberHref(phone: string | null | undefined): string | null {
   return value ? `viber://chat?number=${encodeURIComponent(value)}` : null
 }
 
+export function emailHref(email: string | null | undefined): string | null {
+  const value = email?.trim() || ''
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? `mailto:${value}` : null
+}
+
+export function whatsappHref(phone: string | null | undefined): string | null {
+  const digits = normalizePhone(phone).replace(/\D/g, '')
+  return digits.length >= 10 ? `https://wa.me/${digits}` : null
+}
+
 export function instagramHref(handle: string | null | undefined): string | null {
   if (!handle) return null
   const clean = handle.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/$/, '')

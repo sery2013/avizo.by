@@ -13,6 +13,7 @@ import {
   Heart,
   Info,
   Instagram,
+  Mail,
   MapPin,
   Maximize2,
   MessageCircle,
@@ -44,6 +45,7 @@ import {
   formatPhone,
   formatPrice,
   plural,
+  emailHref,
   instagramHref,
   isPromoted,
   telegramHref,
@@ -51,6 +53,7 @@ import {
   timeAgo,
   unitLabel,
   viberHref,
+  whatsappHref,
 } from '../lib/utils'
 
 interface DetailSheetProps {
@@ -216,7 +219,9 @@ export function DetailContent({
   const telegramLink = telegramHref(item.contact_telegram)
   const viberLink = viberHref(item.contact_viber || item.contact_phone)
   const instagramLink = instagramHref(item.contact_instagram)
-  const hasContacts = Boolean(phoneTel || telegramLink || viberLink || instagramLink)
+  const emailLink = emailHref(item.contact_email)
+  const whatsappLink = whatsappHref(item.contact_whatsapp || item.contact_phone)
+  const hasContacts = Boolean(phoneTel || telegramLink || viberLink || instagramLink || emailLink || whatsappLink)
 
   const tab = entry.kind === 'service' ? (entry.item.section === 'repair' ? 'masters' : 'services') : 'deals'
 
@@ -444,6 +449,28 @@ export function DetailContent({
                   >
                     <Instagram size={16} />
                     Instagram
+                  </a>
+                )}
+                {item.contact_whatsapp && whatsappLink && (
+                  <a
+                    href={whatsappLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                  >
+                    <MessageCircle size={16} />
+                    WhatsApp
+                  </a>
+                )}
+                {emailLink && (
+                  <a
+                    href={emailLink}
+                    onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-slate-700 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                  >
+                    <Mail size={16} />
+                    Email
                   </a>
                 )}
               </div>

@@ -38,6 +38,8 @@ export interface Apartment {
   contact_telegram: string | null
   contact_viber: string | null
   contact_instagram: string | null
+  contact_email: string | null
+  contact_whatsapp: string | null
   is_owner: boolean
   is_promoted: boolean
   promoted_until: string | null
@@ -75,6 +77,8 @@ export interface Service {
   contact_telegram: string | null
   contact_viber: string | null
   contact_instagram: string | null
+  contact_email: string | null
+  contact_whatsapp: string | null
   rating: number
   reviews_count: number
   is_promoted: boolean
@@ -112,6 +116,8 @@ export interface LocalDeal {
   contact_telegram: string | null
   contact_viber: string | null
   contact_instagram: string | null
+  contact_email: string | null
+  contact_whatsapp: string | null
   rating: number
   reviews_count: number
   is_promoted: boolean
@@ -247,6 +253,8 @@ export interface ContactSet {
   contact_telegram: string | null
   contact_viber: string | null
   contact_instagram: string | null
+  contact_email: string | null
+  contact_whatsapp: string | null
 }
 
 export interface IntegrationSettings {

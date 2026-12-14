@@ -454,7 +454,8 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 ## Контакты и ответственность
 
 - Публикуем только объявления с контактами: хотя бы одно из полей `contact_phone`,
-  `contact_telegram`, `contact_viber`, `contact_instagram`. Проверка — в
+  `contact_telegram`, `contact_viber`, `contact_instagram`, `contact_email`,
+  `contact_whatsapp`. Проверка — в
   `src/pages/ListingEditor.tsx`, фильтр `HAS_CONTACT` — в `src/lib/queries.ts`
   (ленты, счётчики, главная) и в `scripts/seo.mjs` (sitemap и пререндер).
 - Акции (`local_deals`) без контактов разрешены: у них есть место и адрес.

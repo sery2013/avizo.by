@@ -80,6 +80,8 @@ interface FormState {
   telegram: string
   viber: string
   instagram: string
+  email: string
+  whatsapp: string
   autoReply: string
   lat: number | null
   lng: number | null
@@ -108,6 +110,8 @@ const EMPTY_FORM: FormState = {
   telegram: '',
   viber: '',
   instagram: '',
+  email: '',
+  whatsapp: '',
   autoReply: '',
   lat: null,
   lng: null,
@@ -126,6 +130,8 @@ function formFromItem(kind: ListingKind, item: Apartment | Service | LocalDeal):
     telegram: item.contact_telegram ?? '',
     viber: item.contact_viber ?? '',
     instagram: item.contact_instagram ?? '',
+    email: item.contact_email ?? '',
+    whatsapp: item.contact_whatsapp ?? '',
   }
   const autoReply = (item as { auto_reply?: string | null }).auto_reply ?? ''
   const point = { lat: item.lat ?? null, lng: item.lng ?? null }
@@ -248,9 +254,14 @@ export function ListingEditor() {
       !form.phone.trim() &&
       !form.telegram.trim() &&
       !form.viber.trim() &&
-      !form.instagram.trim()
+      !form.instagram.trim() &&
+      !form.email.trim() &&
+      !form.whatsapp.trim()
     ) {
-      next.phone = 'Нужен хотя бы один контакт: телефон, Telegram, Viber или Instagram'
+      next.phone = 'Нужен хотя бы один контакт: телефон, Telegram, Viber, Instagram, email или WhatsApp'
+    }
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      next.email = 'Проверьте адрес почты'
     }
     setErrors(next)
     return Object.keys(next).length === 0
@@ -271,6 +282,8 @@ export function ListingEditor() {
       contact_telegram: form.telegram.trim() || null,
       contact_viber: form.viber.trim() || null,
       contact_instagram: form.instagram.trim() || null,
+      contact_email: form.email.trim() || null,
+      contact_whatsapp: form.whatsapp.trim() || null,
     }
     const payload: ListingInput = {
       kind,
@@ -672,8 +685,8 @@ export function ListingEditor() {
 
         <FormSection title="Контакты">
           <p className="text-[11.5px] leading-snug text-slate-400">
-            Нужен хотя бы один способ связи: телефон, Telegram, Viber или Instagram. Без контактов объявление
-            не опубликуется.
+            Нужен хотя бы один способ связи: телефон, Telegram, Viber, Instagram, email или WhatsApp. Без
+            контактов объявление не опубликуется.
           </p>
           <Field label="Имя">
             <input
@@ -710,11 +723,31 @@ export function ListingEditor() {
               />
             </Field>
           </div>
-          <Field label="Instagram">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Instagram">
+              <input
+                value={form.instagram}
+                onChange={(event) => update('instagram', event.target.value)}
+                placeholder="@profile"
+                className="field"
+              />
+            </Field>
+            <Field label="WhatsApp" error={errors.whatsapp}>
+              <input
+                value={form.whatsapp}
+                onChange={(event) => update('whatsapp', event.target.value)}
+                inputMode="tel"
+                placeholder="+375…"
+                className="field"
+              />
+            </Field>
+          </div>
+          <Field label="Email" error={errors.email}>
             <input
-              value={form.instagram}
-              onChange={(event) => update('instagram', event.target.value)}
-              placeholder="@profile"
+              value={form.email}
+              onChange={(event) => update('email', event.target.value)}
+              inputMode="email"
+              placeholder="mail@example.com"
               className="field"
             />
           </Field>

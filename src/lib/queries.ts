@@ -71,6 +71,8 @@ const HAS_CONTACT = [
   'contact_telegram.not.is.null',
   'contact_viber.not.is.null',
   'contact_instagram.not.is.null',
+  'contact_email.not.is.null',
+  'contact_whatsapp.not.is.null',
 ].join(',')
 
 export async function fetchApartments(
@@ -593,6 +595,8 @@ function basePayload(input: ListingInput, userId: string) {
     contact_telegram: input.contacts.contact_telegram?.trim() || null,
     contact_viber: input.contacts.contact_viber?.trim() || null,
     contact_instagram: input.contacts.contact_instagram?.trim() || null,
+    contact_email: input.contacts.contact_email?.trim() || null,
+    contact_whatsapp: input.contacts.contact_whatsapp?.trim() || null,
   }
 }
 
