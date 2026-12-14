@@ -314,3 +314,29 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Клиент: `useSiteMeta()` в `src/lib/seo.ts` (название в `<title>`, логотип шапки и футера).
 - Сборка: `scripts/seo.mjs` (`SITE_META`, `applyHomeMeta`) подставляет значения
   в `dist/index.html` и заголовки всех пререндеренных страниц.
+
+
+## Контакты в объявлении
+
+- Поля: `contact_phone`, `contact_telegram`, `contact_viber`, `contact_instagram`
+  (в форме публикации — блок «Контакты»).
+- `DetailSheet` показывает номер текстом + «Копировать». Кнопки «Позвонить» и
+  «Viber» рендерятся только на сенсорных устройствах (`pointer: coarse`),
+  потому что на десктопе `tel:` и `viber:` не работают.
+- «Написать в Telegram» ведёт на `t.me/<handle>` и появляется только если
+  автор указал Telegram. Кнопки «Поделиться» живут отдельно, в блоке «Поделиться».
+
+## Парсер: подводные камни
+
+- `guard_listing_promotion()` запрещает менять `created_at`/`is_promoted` кому
+  угодно, кроме админа. Парсер работает под service-role (без `auth.uid()`),
+  поэтому в функции есть явная проверка
+  `request.jwt.claims->>'role' = 'service_role'` — иначе обновление
+  («refreshed») падало с 400 и объявления не обновлялись.
+- GitHub-расписание `*/30` на этом репозитории фактически срабатывает 1–2 раза
+  в сутки, поэтому `parser.yml` после правки делает несколько прогонов подряд
+  (`LOOPS`, по умолчанию 16 с паузой 600 с, job timeout 355 мин).
+- Правка файлов `.github/workflows/*` требует у токена scope `workflow`,
+  иначе push отклоняется.
+- Источник `telegram` отдаёт 403 «bot is not a member of the channel chat»,
+  пока бот не добавлен админом в каналы.
