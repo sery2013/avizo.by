@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   BadgeCheck,
+  BellRing,
   Bookmark,
   Building2,
   Camera,
@@ -24,6 +25,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useBookmarks } from '../hooks/useBookmarks'
 import { useToast } from '../hooks/useToast'
 import { useUnreadMessages } from '../hooks/useUnreadMessages'
+import { useSavedSearches } from '../hooks/useSavedSearches'
 import { AuthSheet } from '../components/AuthSheet'
 import { MyEntryRow } from '../components/ListingCards'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -58,6 +60,8 @@ export function ProfilePage() {
   const avatarInput = useRef<HTMLInputElement>(null)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const { count: bookmarksCount } = useBookmarks()
+  const { rows: savedSearches } = useSavedSearches()
+  const savedNewCount = savedSearches.reduce((sum, row) => sum + row.count, 0)
   const { show } = useToast()
   const unreadMessages = useUnreadMessages()
   const [authOpen, setAuthOpen] = useState(false)
@@ -335,6 +339,14 @@ export function ProfilePage() {
           label="Избранное"
           value={bookmarksCount}
           onClick={() => navigate('/profile/bookmarks')}
+        />
+        <MenuRow
+          icon={<BellRing size={18} />}
+          label="Мои подборки"
+          hint="Уведомления о новых объявлениях"
+          value={savedNewCount > 0 ? savedNewCount : savedSearches.length || undefined}
+          accent={savedNewCount > 0}
+          onClick={() => navigate('/profile/searches')}
         />
         <MenuRow
           icon={<MessageSquare size={18} />}

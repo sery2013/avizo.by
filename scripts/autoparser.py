@@ -2186,6 +2186,14 @@ def main() -> int:
                 time.sleep(1.5)
             log(f"telegram: опубликовано {posted} из {len(to_publish)}")
 
+    if not args.dry_run:
+        try:
+            import notifier
+
+            notifier.run(sb, settings, session)
+        except Exception as error:  # noqa: BLE001 - бот и модерация не должны ронять парсер
+            log(f"notifier: пропущено ({type(error).__name__}: {error})")
+
     if not args.no_cleanup:
         cleanup(sb, args.dry_run)
 

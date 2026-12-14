@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertCircle, ChevronDown, SearchX, SlidersHorizontal, X } from 'lucide-react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { AlertCircle, Bell, BellRing, ChevronDown, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import type { Ad, FeedEntry, FeedFilters, TabKey } from '../lib/types'
 import { emptyFilters } from '../lib/types'
 import { ALL_CITIES, categoriesForTab, categoryLabel, cityIn } from '../lib/constants'
 import { presetLabel, type FeedPreset } from '../lib/presets'
 import { useCity } from '../hooks/useCity'
+import { useAuth } from '../hooks/useAuth'
+import { useSavedSearches } from '../hooks/useSavedSearches'
 import { useSeo, useSiteMeta } from '../lib/seo'
 import {
   errorMessage,
@@ -27,6 +29,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { Pagination } from '../components/ui/Pagination'
 import { BackButton } from '../components/BackButton'
 import { AuthSheet } from '../components/AuthSheet'
+import { SaveSearchSheet } from '../components/SaveSearchSheet'
 import { plural } from '../lib/utils'
 
 const TAB_META: Record<TabKey, { title: string; subtitle: string; placeholder: string; kind: string; empty: string }> = {
@@ -71,6 +74,9 @@ export function FeedPage({
 }) {
   const navigate = useNavigate()
   const { city } = useCity()
+  const { user } = useAuth()
+  const { rows: savedSearchRows } = useSavedSearches()
+  const topNewSearch = savedSearchRows.filter((row) => row.count > 0).sort((a, b) => b.count - a.count)[0]
   const meta = TAB_META[tab]
   const site = useSiteMeta()
   const { pathname } = useLocation()
@@ -98,8 +104,16 @@ export function FeedPage({
   const [filters, setFilters] = useState<FeedFilters>(() => ({
     ...emptyFilters,
     q: searchParams.get('q') ?? '',
-    rooms: preset?.rooms ? [preset.rooms] : [],
-    category: preset?.category ?? '',
+    rooms: preset?.rooms
+      ? [preset.rooms]
+      : (searchParams.get('rooms') ?? '')
+          .split(',')
+          .map(Number)
+          .filter((value) => Number.isFinite(value) && value > 0),
+    priceMin: searchParams.get('priceMin') ?? '',
+    priceMax: searchParams.get('priceMax') ?? '',
+    category: preset?.category ?? searchParams.get('category') ?? '',
+    district: searchParams.get('district') ?? '',
   }))
   const [debouncedQ, setDebouncedQ] = useState('')
   const [entries, setEntries] = useState<FeedEntry[]>([])
@@ -109,6 +123,7 @@ export function FeedPage({
   const [error, setError] = useState<string | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
+  const [saveSearchOpen, setSaveSearchOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
 
   const [stories, setStories] = useState<Ad[]>([])
@@ -233,6 +248,19 @@ export function FeedPage({
     <div>
       <Stories stories={stories} loading={storiesLoading} />
 
+      {user && topNewSearch && (
+        <div className="mx-4 mt-3 flex items-center gap-2.5 rounded-2xl bg-brand-50 px-3.5 py-3 ring-1 ring-brand-100 lg:mx-6">
+          <BellRing size={16} className="shrink-0 text-brand-600" />
+          <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-brand-900">
+            Новое по подборке «{topNewSearch.search.title}»: {topNewSearch.count}{' '}
+            {plural(topNewSearch.count, 'объявление', 'объявления', 'объявлений')}
+          </p>
+          <Link to="/profile/searches" className="shrink-0 text-[12px] font-semibold text-brand-700">
+            Показать
+          </Link>
+        </div>
+      )}
+
       <div className="px-4 pt-3 lg:px-6">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -295,6 +323,26 @@ export function FeedPage({
             </button>
           </div>
         )}
+
+        <div className="mt-2.5 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              if (!user) {
+                setAuthOpen(true)
+                return
+              }
+              setSaveSearchOpen(true)
+            }}
+            className="flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-2 text-[12.5px] font-semibold text-brand-700 ring-1 ring-brand-100 transition active:scale-[.98]"
+          >
+            <Bell size={14} />
+            Следить за поиском
+          </button>
+          <Link to="/profile/searches" className="text-[12px] font-semibold text-slate-500">
+            Мои подборки
+          </Link>
+        </div>
 
         <div className="mb-3 mt-4 flex items-center justify-between gap-2">
           <p className="text-[12.5px] text-slate-500">
@@ -389,6 +437,14 @@ export function FeedPage({
         onApply={setFilters}
       />
 
+
+      <SaveSearchSheet
+        open={saveSearchOpen}
+        onClose={() => setSaveSearchOpen(false)}
+        tab={tab}
+        city={city}
+        filters={filters}
+      />
 
       <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>

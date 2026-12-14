@@ -12,6 +12,7 @@ import { ScrollToTop } from './components/ScrollToTop'
 import { FeedPage } from './pages/FeedPage'
 import { HomePage } from './pages/Home'
 import { ProfilePage, BookmarksPage, MyListingsPage } from './pages/Profile'
+import { SavedSearchesPage } from './pages/SavedSearchesPage'
 import { ListingPage } from './pages/ListingPage'
 import { MessageThreadPage } from './pages/MessageThreadPage'
 import { MessagesPage } from './pages/MessagesPage'
@@ -117,6 +118,7 @@ function AppShell() {
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/profile/bookmarks" element={<BookmarksPage />} />
             <Route path="/profile/listings" element={<MyListingsPage />} />
+            <Route path="/profile/searches" element={<SavedSearchesPage />} />
             <Route path="/profile/messages" element={<MessagesPage />} />
             <Route path="/profile/messages/:kind/:listingId/:peerId" element={<MessageThreadPage />} />
             <Route path="/new" element={<ListingEditor />} />
