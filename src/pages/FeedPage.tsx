@@ -1,11 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertCircle, Bell, BellRing, ChevronDown, List, MapIcon, SearchX, SlidersHorizontal, X } from 'lucide-react'
+import { AlertCircle, Bell, BellRing, ChevronDown, List, Locate, MapIcon, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import type { Ad, FeedEntry, FeedFilters, TabKey } from '../lib/types'
 import { emptyFilters } from '../lib/types'
 import { ALL_CITIES, categoriesForTab, categoryLabel, cityIn } from '../lib/constants'
 import { presetLabel, type FeedPreset } from '../lib/presets'
 import { useCity } from '../hooks/useCity'
+import { RADIUS_OPTIONS, parseNearParam, useNearby } from '../hooks/useNearby'
 import { useAuth } from '../hooks/useAuth'
 import { useSavedSearches } from '../hooks/useSavedSearches'
 import { useSeo, useSiteMeta } from '../lib/seo'
@@ -30,9 +31,13 @@ import { Pagination } from '../components/ui/Pagination'
 import { BackButton } from '../components/BackButton'
 import { AuthSheet } from '../components/AuthSheet'
 import { SaveSearchSheet } from '../components/SaveSearchSheet'
+import { hasCoords, distanceKm } from '../lib/geo'
 import { cn, plural } from '../lib/utils'
 
 const ListingsMap = lazy(() => import('../components/ListingsMap'))
+
+// Радиус ищем по всему городу, а не по одной странице ленты.
+const NEARBY_FETCH_SIZE = 300
 
 const TAB_META: Record<TabKey, { title: string; subtitle: string; placeholder: string; kind: string; empty: string }> = {
   home: {
@@ -124,6 +129,7 @@ export function FeedPage({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [mapView, setMapView] = useState(false)
+  const nearby = useNearby(parseNearParam(searchParams.get('near')))
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
   const [saveSearchOpen, setSaveSearchOpen] = useState(false)
@@ -197,23 +203,25 @@ export function FeedPage({
       category,
       sort,
     }
+    const pageArg = nearby.near ? 1 : page
+    const pageSize = nearby.near ? NEARBY_FETCH_SIZE : FEED_PAGE_SIZE
     const [result, feedAds] = await Promise.all([
       (async () => {
         if (tab === 'home') {
-          const data = await fetchApartments(city, effective, page)
+          const data = await fetchApartments(city, effective, pageArg, pageSize)
           return { items: data.items.map((item): FeedEntry => ({ kind: 'apartment', item })), total: data.total }
         }
         if (tab === 'masters' || tab === 'services') {
-          const data = await fetchServices(tab === 'masters' ? 'repair' : 'other', city, effective, page)
+          const data = await fetchServices(tab === 'masters' ? 'repair' : 'other', city, effective, pageArg, pageSize)
           return { items: data.items.map((item): FeedEntry => ({ kind: 'service', item })), total: data.total }
         }
-        const data = await fetchDeals(city, effective, page)
+        const data = await fetchDeals(city, effective, pageArg, pageSize)
         return { items: data.items.map((item): FeedEntry => ({ kind: 'deal', item })), total: data.total }
       })(),
       fetchFeedAds(tab, city),
     ])
     return { items: sortEntries(result.items, sort), total: result.total, ads: feedAds }
-  }, [city, tab, debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, page, reloadKey])
+  }, [city, tab, debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, page, reloadKey, nearby.near])
 
   useEffect(() => {
     let active = true
@@ -241,7 +249,17 @@ export function FeedPage({
     }
   }, [load])
 
-  const rows = interleaveAds(entries, page === 1 ? ads : [], 5)
+  const visibleEntries = useMemo(() => {
+    if (!nearby.near) return entries
+    return entries.filter(
+      (entry) =>
+        hasCoords(entry.item) &&
+        distanceKm(nearby.near!, { lat: entry.item.lat as number, lng: entry.item.lng as number }) <=
+          nearby.radius / 1000,
+    )
+  }, [entries, nearby.near, nearby.radius])
+
+  const rows = interleaveAds(visibleEntries, page === 1 && !nearby.near ? ads : [], 5)
   const activeFilters = countActiveFilters(filters, tab)
   const categories = categoriesForTab(tab)
 
@@ -347,21 +365,68 @@ export function FeedPage({
           </Link>
         </div>
 
+        {nearby.near && (
+          <div className="no-scrollbar -mx-4 mt-2 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5">
+            {RADIUS_OPTIONS.map((option) => (
+              <button
+                key={option.meters}
+                type="button"
+                onClick={() => nearby.setRadius(option.meters)}
+                className={cn(
+                  'shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition',
+                  nearby.radius === option.meters
+                    ? 'bg-slate-900 text-white'
+                    : 'bg-white text-slate-600 ring-1 ring-slate-200',
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={nearby.clear}
+              className="shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold text-slate-500"
+            >
+              Сбросить
+            </button>
+          </div>
+        )}
+        {nearby.error && <p className="mt-2 text-[12px] text-rose-600">{nearby.error}</p>}
+
         <div className="mb-3 mt-4 flex items-center justify-between gap-2">
           <p className="text-[12.5px] text-slate-500">
             {loading
               ? 'Загружаем объявления…'
-              : `${total} ${plural(total, 'объявление', 'объявления', 'объявлений')}${
-                  debouncedQ ? ` по запросу «${debouncedQ}»` : ''
-                }`}
+              : nearby.near
+                ? `${visibleEntries.length} ${plural(visibleEntries.length, 'объявление', 'объявления', 'объявлений')} в радиусе ${nearby.label}`
+                : `${total} ${plural(total, 'объявление', 'объявления', 'объявлений')}${
+                    debouncedQ ? ` по запросу «${debouncedQ}»` : ''
+                  }`}
           </p>
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => setMapView((value) => !value)}
+              onClick={nearby.locate}
+              aria-pressed={Boolean(nearby.near)}
               className={cn(
-                'flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold',
-                mapView ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-100' : 'text-slate-600',
+                'flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition',
+                nearby.near
+                  ? 'bg-brand-600 text-white'
+                  : 'bg-white text-slate-600 ring-1 ring-slate-200 active:scale-[.98]',
+              )}
+            >
+              {nearby.near ? <X size={13} /> : <Locate size={13} />}
+              {nearby.near ? nearby.label : nearby.busy ? 'Ищем…' : 'Рядом'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapView((value) => !value)}
+              aria-pressed={mapView}
+              className={cn(
+                'flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition active:scale-[.98]',
+                mapView
+                  ? 'bg-brand-600 text-white'
+                  : 'bg-white text-slate-700 ring-1 ring-slate-200',
               )}
             >
               {mapView ? <List size={13} /> : <MapIcon size={13} />}
@@ -396,6 +461,19 @@ export function FeedPage({
               Повторить
             </button>
           </div>
+        ) : entries.length > 0 && visibleEntries.length === 0 ? (
+          <EmptyState
+            icon={<SearchX size={30} />}
+            title={`В радиусе ${nearby.label} пусто`}
+            description="Попробуйте больший радиус или снимите фильтр — покажем все объявления города."
+            actionLabel="Увеличить радиус"
+            onAction={() => nearby.setRadius(Math.min(5000, nearby.radius * 3))}
+            secondary={
+              <button type="button" onClick={nearby.clear} className="text-[12.5px] font-semibold text-brand-600">
+                Сбросить радиус
+              </button>
+            }
+          />
         ) : entries.length === 0 ? (
           <EmptyState
             icon={<SearchX size={30} />}
@@ -418,8 +496,11 @@ export function FeedPage({
         ) : mapView ? (
           <Suspense fallback={<div className="h-[420px] animate-pulse rounded-2xl bg-slate-100" />}>
             <ListingsMap
-              entries={entries}
+              entries={visibleEntries}
               city={city}
+              near={nearby.near}
+              radius={nearby.radius}
+              radiusLabel={nearby.label}
               onOpen={(entry) => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
             />
           </Suspense>
@@ -438,8 +519,16 @@ export function FeedPage({
                 ),
               )}
             </div>
-            <Pagination page={page} pageSize={FEED_PAGE_SIZE} total={total} onChange={goToPage} />
-            {total <= FEED_PAGE_SIZE && (
+            {!nearby.near && (
+              <Pagination page={page} pageSize={FEED_PAGE_SIZE} total={total} onChange={goToPage} />
+            )}
+            {nearby.near ? (
+              <div className="pb-2 text-center">
+                <p className="text-[11.5px] text-slate-400">
+                  Показаны объявления в радиусе {nearby.label} из всех актуальных в городе
+                </p>
+              </div>
+            ) : total <= FEED_PAGE_SIZE && (
               <div className="pb-2 text-center">
                 <p className="text-[11.5px] text-slate-400">
                   {categories.length > 0 && activeFilters === 0

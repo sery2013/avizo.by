@@ -14,6 +14,7 @@ export interface Message {
   body: string
   created_at: string
   read_at: string | null
+  is_auto?: boolean | null
 }
 
 export async function sendMessage(input: {
@@ -44,6 +45,16 @@ export async function sendMessage(input: {
     from_contact: input.fromContact || null,
     body: input.body.trim().slice(0, 2000),
   })
+  if (!error) {
+    // Автоответ автора объявления создаёт функция на сервере; ждём её,
+    // чтобы он появился в переписке сразу после отправки.
+    const { error: replyError } = await client.rpc('send_auto_reply', {
+      p_kind: input.kind,
+      p_id: input.id,
+      p_to: input.toUser,
+    })
+    if (replyError) console.warn('auto reply:', replyError.message)
+  }
   return { error: error ? error.message : null }
 }
 

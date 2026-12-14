@@ -394,11 +394,13 @@ export function MyEntryRow({
   onOpen,
   actions,
   stats,
+  badge,
 }: {
   entry: FeedEntry
   onOpen?: () => void
   actions: ReactNode
   stats?: ReactNode
+  badge?: ReactNode
 }) {
   const title = entry.item.title
   const cover = entry.item.photos?.[0]
@@ -444,6 +446,7 @@ export function MyEntryRow({
             <span className="text-slate-300">·</span>
             {timeAgo(entry.item.created_at)}
           </p>
+          {badge && <div className="mt-1.5">{badge}</div>}
           {vip && (
             <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600">
               <Sparkles size={11} />

@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import L from 'leaflet'
 import { Circle, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { Locate, X } from 'lucide-react'
 import type { FeedEntry } from '../lib/types'
 import { cityCenter, distanceKm, hasCoords, type LatLng } from '../lib/geo'
-import { cn, formatPrice, plural, priceOf } from '../lib/utils'
+import { formatPrice, plural, priceOf } from '../lib/utils'
 
 const priceIcon = (label: string, active = false, approximate = false) =>
   L.divIcon({
@@ -28,13 +27,6 @@ function priceText(entry: FeedEntry): string {
   return price === null ? 'Цена по договорённости' : formatPrice(price)
 }
 
-const RADIUS_OPTIONS = [
-  { meters: 500, label: '500 м' },
-  { meters: 1000, label: '1 км' },
-  { meters: 3000, label: '3 км' },
-  { meters: 5000, label: '5 км' },
-]
-
 function FitBounds({ points }: { points: LatLng[] }) {
   const map = useMap()
   useEffect(() => {
@@ -45,36 +37,31 @@ function FitBounds({ points }: { points: LatLng[] }) {
   return null
 }
 
-function FlyTo({ point }: { point: LatLng | null }) {
+function FlyTo({ point, radius }: { point: LatLng; radius: number }) {
   const map = useMap()
   useEffect(() => {
-    if (point) map.flyTo([point.lat, point.lng], 14, { duration: 0.6 })
-  }, [map, point])
+    const zoom = radius <= 1000 ? 15 : radius <= 3000 ? 13 : 12
+    map.flyTo([point.lat, point.lng], zoom, { duration: 0.6 })
+  }, [map, point, radius])
   return null
 }
 
 export default function ListingsMap({
   entries,
   city,
+  near,
+  radius,
+  radiusLabel,
   onOpen,
 }: {
   entries: FeedEntry[]
   city: string
+  near: LatLng | null
+  radius: number
+  radiusLabel: string
   onOpen: (entry: FeedEntry) => void
 }) {
-  const [me, setMe] = useState<LatLng | null>(null)
-  const [radius, setRadius] = useState(1000)
-  const [error, setError] = useState<string | null>(null)
-  const [locating, setLocating] = useState(false)
-
   const allPlaced = useMemo(() => entries.filter((entry) => hasCoords(entry.item)), [entries])
-
-  const placed = useMemo(() => {
-    if (!me) return allPlaced
-    return allPlaced.filter(
-      (entry) => distanceKm(me, { lat: entry.item.lat as number, lng: entry.item.lng as number }) <= radius / 1000,
-    )
-  }, [allPlaced, me, radius])
 
   const center = allPlaced.length
     ? { lat: allPlaced[0].item.lat as number, lng: allPlaced[0].item.lng as number }
@@ -84,91 +71,30 @@ export default function ListingsMap({
     [allPlaced],
   )
 
-  const locate = () => {
-    if (!('geolocation' in navigator)) {
-      setError('Телефон не поддерживает определение местоположения')
-      return
-    }
-    setLocating(true)
-    setError(null)
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setMe({ lat: position.coords.latitude, lng: position.coords.longitude })
-        setLocating(false)
-      },
-      () => {
-        setError('Не удалось определить местоположение — разрешите доступ к геолокации')
-        setLocating(false)
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
-    )
-  }
-
-  const radiusLabel = RADIUS_OPTIONS.find((option) => option.meters === radius)?.label ?? `${radius} м`
-
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={me ? () => setMe(null) : locate}
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition',
-            me ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50',
-          )}
-        >
-          {me ? <X size={13} /> : <Locate size={13} />}
-          {me ? 'Сбросить' : locating ? 'Ищем вас…' : 'Рядом со мной'}
-        </button>
-
-        {me &&
-          RADIUS_OPTIONS.map((option) => (
-            <button
-              key={option.meters}
-              type="button"
-              onClick={() => setRadius(option.meters)}
-              className={cn(
-                'rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition',
-                radius === option.meters
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50',
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-
-        {me && (
-          <span className="text-[12px] text-slate-500">
-            {placed.length} {plural(placed.length, 'объявление', 'объявления', 'объявлений')} в радиусе {radiusLabel}
-          </span>
-        )}
-      </div>
-
-      {error && <p className="mb-2 text-[12px] text-rose-600">{error}</p>}
-
       <div className="h-[420px] overflow-hidden rounded-2xl ring-1 ring-slate-200">
         <MapContainer center={[center.lat, center.lng]} zoom={12} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          {me ? <FlyTo point={me} /> : <FitBounds points={points} />}
+          {near ? <FlyTo point={near} radius={radius} /> : <FitBounds points={points} />}
 
-          {me && (
+          {near && (
             <>
-              <Marker position={[me.lat, me.lng]} icon={meIcon()}>
+              <Marker position={[near.lat, near.lng]} icon={meIcon()}>
                 <Popup>Вы здесь</Popup>
               </Marker>
               <Circle
-                center={[me.lat, me.lng]}
+                center={[near.lat, near.lng]}
                 radius={radius}
                 pathOptions={{ color: '#3b5bfd', weight: 2, fillColor: '#3b5bfd', fillOpacity: 0.08 }}
               />
             </>
           )}
 
-          {placed.map((entry) => (
+          {allPlaced.map((entry) => (
             <Marker
               key={`${entry.kind}-${entry.item.id}`}
               position={[entry.item.lat as number, entry.item.lng as number]}
@@ -184,9 +110,9 @@ export default function ListingsMap({
                   <p style={{ margin: '4px 0 8px', fontSize: 12, color: '#64748b' }}>
                     {entry.item.city} · {priceText(entry)}
                   </p>
-                  {me && (
+                  {near && (
                     <p style={{ margin: '0 0 8px', fontSize: 11, color: '#64748b' }}>
-                      {distanceKm(me, { lat: entry.item.lat as number, lng: entry.item.lng as number }).toFixed(1)} км от вас
+                      {distanceKm(near, { lat: entry.item.lat as number, lng: entry.item.lng as number }).toFixed(1)} км от вас
                     </p>
                   )}
                   {entry.item.geo_accuracy === 'city' && (
@@ -208,16 +134,13 @@ export default function ListingsMap({
         </MapContainer>
       </div>
       <p className="mt-2 text-center text-[11.5px] text-slate-400">
-        {me
-          ? placed.length > 0
-            ? `В радиусе ${radiusLabel} — ${placed.length} ${plural(placed.length, 'объявление', 'объявления', 'объявлений')}`
+        {near
+          ? allPlaced.length > 0
+            ? `В радиусе ${radiusLabel} — ${allPlaced.length} ${plural(allPlaced.length, 'объявление', 'объявления', 'объявлений')}`
             : `В радиусе ${radiusLabel} ничего нет — увеличьте радиус`
-          : placed.length > 0
-            ? `На карте ${placed.length} ${plural(placed.length, 'объявление', 'объявления', 'объявлений')} с точкой`
+          : allPlaced.length > 0
+            ? `На карте ${allPlaced.length} ${plural(allPlaced.length, 'объявление', 'объявления', 'объявлений')} с точкой`
             : 'Пока ни у одного объявления нет точки на карте'}
-        {!me &&
-          entries.length > allPlaced.length &&
-          ` · ещё ${entries.length - allPlaced.length} без точки — смотрите списком`}
       </p>
     </div>
   )

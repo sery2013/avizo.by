@@ -126,6 +126,25 @@ export function usePriceDrop(kind: PriceKind | null | undefined, id: string | un
   return cache.get(keyOf(kind, id)) ?? null
 }
 
+/**
+ * Снижения цены для списка объявлений (избранное, мои объявления).
+ * Возвращает словарь `kind:id` → скидка; null, если цена не падала.
+ */
+export function usePriceDrops(refs: { kind: PriceKind; id: string }[]) {
+  useSyncExternalStore(subscribe, snapshot, snapshot)
+  const key = refs.map((ref) => keyOf(ref.kind, ref.id)).join('|')
+  useEffect(() => {
+    refs.forEach((ref) => request(ref.kind, ref.id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+
+  const result: Record<string, PriceDrop | null> = {}
+  refs.forEach((ref) => {
+    result[keyOf(ref.kind, ref.id)] = cache.get(keyOf(ref.kind, ref.id)) ?? null
+  })
+  return result
+}
+
 /** Полная история цены для страницы объявления. */
 export async function fetchPriceHistory(kind: PriceKind, id: string): Promise<PriceDrop | null> {
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString()

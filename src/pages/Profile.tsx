@@ -41,8 +41,30 @@ import {
   type ListingKind,
 } from '../lib/queries'
 import type { FeedEntry, ItemType } from '../lib/types'
-import { cn, initials, plural } from '../lib/utils'
+import { cn, formatNumber, initials, plural } from '../lib/utils'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
+import { usePriceDrops, type PriceKind } from '../lib/priceHistory'
+
+const DROPS_SEEN_KEY = 'avizo-drops-seen'
+
+function readDropsSeen(): number {
+  try {
+    return Number(localStorage.getItem(DROPS_SEEN_KEY) ?? 0) || 0
+  } catch {
+    return 0
+  }
+}
+
+/** Цены, которые изменились после прошлого просмотра избранного. */
+function countFreshDrops(drops: Record<string, { changedAt: string } | null>, seenAt: number): number {
+  return Object.values(drops).filter((drop) => drop && new Date(drop.changedAt).getTime() > seenAt).length
+}
+
+function bookmarksToRefs(items: { item_type: ItemType; item_id: string }[]) {
+  return items
+    .filter((item) => item.item_type === 'apartment' || item.item_type === 'service')
+    .map((item) => ({ kind: item.item_type as PriceKind, id: item.item_id }))
+}
 
 function kindOf(entry: FeedEntry): ListingKind {
   if (entry.kind === 'apartment') return 'apartment'
@@ -61,7 +83,9 @@ export function ProfilePage() {
   const { user, profile, isAdmin, loading, signOut, displayName, updateProfile, emailConfirmed } = useAuth()
   const avatarInput = useRef<HTMLInputElement>(null)
   const [avatarBusy, setAvatarBusy] = useState(false)
-  const { count: bookmarksCount } = useBookmarks()
+  const { items: bookmarkItems, count: bookmarksCount } = useBookmarks()
+  const bookmarkDrops = usePriceDrops(useMemo(() => bookmarksToRefs(bookmarkItems), [bookmarkItems]))
+  const dropCount = Object.values(bookmarkDrops).filter(Boolean).length
   const { rows: savedSearches } = useSavedSearches()
   const savedNewCount = savedSearches.reduce((sum, row) => sum + row.count, 0)
   const { show } = useToast()
@@ -339,7 +363,9 @@ export function ProfilePage() {
         <MenuRow
           icon={<Heart size={18} />}
           label="Избранное"
+          hint={dropCount > 0 ? `${dropCount} ${plural(dropCount, 'объявление', 'объявления', 'объявлений')} подешевело` : 'Сохранённые объявления'}
           value={bookmarksCount}
+          accent={dropCount > 0}
           onClick={() => navigate('/profile/bookmarks')}
         />
         <MenuRow
@@ -491,9 +517,81 @@ export function BookmarksPage() {
     [entries, filter],
   )
 
+  const drops = usePriceDrops(useMemo(() => bookmarksToRefs(items), [items]))
+  const droppedEntries = entries.filter((entry) => drops[`${entry.kind}:${entry.item.id}`])
+  const [seenAt, setSeenAt] = useState(readDropsSeen)
+  const freshDrops = countFreshDrops(drops, seenAt)
+
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 pt-3 lg:px-6">
       <PageHeader title="Избранное" subtitle={`${entries.length} ${plural(entries.length, 'объявление', 'объявления', 'объявлений')}`} />
+
+      {droppedEntries.length > 0 && (
+        <div className="mt-3 rounded-2xl bg-emerald-50 p-3.5 ring-1 ring-emerald-600/15">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-[13.5px] font-semibold text-emerald-800">
+                {freshDrops > 0 ? 'Новые снижения цены' : 'Цены снизились'}
+              </p>
+              <p className="mt-0.5 text-[11.5px] text-emerald-700/80">
+                {droppedEntries.length}{' '}
+                {plural(droppedEntries.length, 'объявление', 'объявления', 'объявлений')} из избранного подешевело
+              </p>
+            </div>
+            {freshDrops > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const now = Date.now()
+                  try {
+                    localStorage.setItem(DROPS_SEEN_KEY, String(now))
+                  } catch {
+                    /* приватный режим — просто скрываем метку на этот раз */
+                  }
+                  setSeenAt(now)
+                }}
+                className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-600/15"
+              >
+                Отметить просмотренным
+              </button>
+            )}
+          </div>
+          <div className="mt-2.5 space-y-1.5">
+            {droppedEntries.slice(0, 5).map((entry) => {
+              const drop = drops[`${entry.kind}:${entry.item.id}`]
+              if (!drop) return null
+              const isFresh = new Date(drop.changedAt).getTime() > seenAt
+              return (
+                <button
+                  key={`${entry.kind}-${entry.item.id}`}
+                  type="button"
+                  onClick={() => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl bg-white/80 px-3 py-2 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[12.5px] font-semibold text-slate-800">
+                      {entry.item.title}
+                    </span>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-slate-500">
+                      <span className="line-through">{formatNumber(drop.from)}</span>
+                      <span className="text-slate-300">→</span>
+                      <span className="font-semibold text-slate-700">{formatNumber(drop.to)} BYN</span>
+                      {isFresh && (
+                        <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-white">
+                          новое
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                    −{formatNumber(drop.diff)}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1">
         {[
@@ -534,6 +632,13 @@ export function BookmarksPage() {
                 key={`${entry.kind}-${entry.item.id}`}
                 entry={entry}
                 onOpen={() => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
+                badge={
+                  drops[`${entry.kind}:${entry.item.id}`] ? (
+                    <span className="chip bg-emerald-50 text-emerald-700">
+                      Цена снизилась на {formatNumber(drops[`${entry.kind}:${entry.item.id}`]!.diff)} BYN
+                    </span>
+                  ) : undefined
+                }
                 actions={
                   <button
                     type="button"

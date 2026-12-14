@@ -399,10 +399,13 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   бейдж «Цена снижена на N BYN», сравнение с медианой похожих объявлений).
   Бейдж в карточках — `src/components/ListingCards.tsx`. Сравнение с медианой
   показывается только при 5+ похожих объявлениях и разнице 3–60%.
-- Карта (`src/components/ListingsMap.tsx`): кнопка «Рядом со мной» через
-  `navigator.geolocation`, радиусы 500 м / 1 км / 3 км / 5 км, круг и фильтр
-  маркеров по `distanceKm()` из `src/lib/geo.ts`. Радиус фильтрует только
-  маркеры карты, список остаётся полным.
+- Карта и радиус (`src/components/ListingsMap.tsx`, `src/hooks/useNearby.ts`):
+  состояние «рядом со мной» живёт в `FeedPage` и общее для списка и карты —
+  кнопка «Рядом», чипы 500 м / 1 км / 3 км / 5 км, круг и точка «Вы здесь».
+  Радиус фильтрует и маркеры, и список; при включённом радиусе лента грузит
+  до `NEARBY_FETCH_SIZE = 300` объявлений города, чтобы фильтр не зависел от
+  страницы пагинации. Ссылку можно шарить: `?near=53.9023,27.5619`
+  (`parseNearParam`).
 - Тёмная тема: `darkMode: 'class'`, класс `dark` на `<html>` ставит инлайн-скрипт
   в `index.html` до первой отрисовки (без вспышки). Состояние — `src/lib/theme.ts`
   (`useTheme`, ключ `avizo-theme`, режимы light/dark/system, слушатель
@@ -411,3 +414,18 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   светлых утилитах, тёмная тема — слой переопределений в конце `src/index.css`:
   новые экраны подхватываются автоматически, если используют `bg-white`,
   `bg-slate-50/100`, `text-slate-*`, `border-slate-*`, `ring-slate-*`.
+
+## Снижения цены в избранном и автоответ
+
+- Избранное (`src/pages/Profile.tsx`, `BookmarksPage`): `usePriceDrops()`
+  из `src/lib/priceHistory.ts` отдаёт снижения по списку объявлений одним
+  запросом на тип; блок «Новые снижения цены» показывает было → стало,
+  метку «новое» (по ключу `avizo-drops-seen` в localStorage) и кнопку
+  «Отметить просмотренным». В профиле строка «Избранное» подсвечивается,
+  если что-то подешевело.
+- Автоответ: поле `auto_reply` в объявлении (`ListingEditor`), отправляет
+  функция `public.send_auto_reply(kind, id, to_user)` из
+  `db/migrations/20261215_auto_reply.sql` (SECURITY DEFINER, только на первое
+  сообщение в переписке, ставит `messages.is_auto = true`). Клиент вызывает
+  её в `src/lib/messages.ts` после отправки сообщения; в переписке у такого
+  сообщения подпись «автоответ».

@@ -216,6 +216,7 @@ export function MessageThreadPage() {
                 >
                   <p className="whitespace-pre-line break-words">{message.body}</p>
                   <p className={cn('mt-1 text-right text-[10px]', mine ? 'text-white/70' : 'text-slate-400')}>
+                    {message.is_auto ? 'автоответ · ' : ''}
                     {clock(message.created_at)}
                     {mine && message.read_at ? ' · прочитано' : ''}
                   </p>
