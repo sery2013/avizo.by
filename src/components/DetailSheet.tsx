@@ -446,6 +446,17 @@ export function DetailContent({
               </div>
 
             </>
+          ) : item.source_url ? (
+            <a
+              href={item.source_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
+              className="mt-2.5 flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+            >
+              <ExternalLink size={16} />
+              Контакты на источнике
+            </a>
           ) : (
             <p className="mt-2 rounded-xl bg-slate-50 px-3.5 py-3 text-[13px] text-slate-500">
               Автор не указал контакты. Попробуйте написать позже.
