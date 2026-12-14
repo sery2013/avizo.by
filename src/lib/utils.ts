@@ -150,6 +150,13 @@ export function viberHref(phone: string | null | undefined): string | null {
   return value ? `viber://chat?number=${encodeURIComponent(value)}` : null
 }
 
+/** Прячет последние цифры номера: +375 29 564-••-•• */
+export function maskPhone(raw: string | null | undefined): string {
+  const value = formatPhone(raw)
+  if (!value) return ''
+  return value.replace(/\d{2}-\d{2}$/, '••-••')
+}
+
 export function emailHref(email: string | null | undefined): string | null {
   const value = email?.trim() || ''
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? `mailto:${value}` : null

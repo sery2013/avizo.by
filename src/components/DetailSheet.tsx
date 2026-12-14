@@ -14,6 +14,7 @@ import {
   Info,
   Instagram,
   Mail,
+  ExternalLink,
   MapPin,
   Maximize2,
   MessageCircle,
@@ -44,9 +45,11 @@ import {
   formatDate,
   formatPhone,
   formatPrice,
+  safeExternalUrl,
   plural,
   emailHref,
   instagramHref,
+  maskPhone,
   isPromoted,
   telegramHref,
   telHref,
@@ -100,6 +103,7 @@ export function DetailContent({
   const [messageState, setMessageState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [phoneCopied, setPhoneCopied] = useState(false)
   const [canDial, setCanDial] = useState(false)
+  const [contactsOpen, setContactsOpen] = useState(false)
   const canMessage = Boolean(item.owner_id) && !item.source && item.owner_id !== user?.id
   const [promoted, setPromoted] = useState(vip)
   const [promoteBusy, setPromoteBusy] = useState(false)
@@ -223,6 +227,10 @@ export function DetailContent({
   const whatsappLink = whatsappHref(item.contact_whatsapp || item.contact_phone)
   const hasContacts = Boolean(phoneTel || telegramLink || viberLink || instagramLink || emailLink || whatsappLink)
 
+  useEffect(() => {
+    setContactsOpen(false)
+  }, [item.id])
+
   const tab = entry.kind === 'service' ? (entry.item.section === 'repair' ? 'masters' : 'services') : 'deals'
 
   return (
@@ -326,6 +334,18 @@ export function DetailContent({
 
         <MetaGrid entry={entry} />
 
+        {entry.kind === 'deal' && entry.item.website_url && safeExternalUrl(entry.item.website_url) && (
+          <a
+            href={safeExternalUrl(entry.item.website_url) ?? undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-slate-50 px-3.5 py-2.5 text-[13px] font-semibold text-brand-700 ring-1 ring-slate-200 transition active:scale-[.98]"
+          >
+            Сайт заведения
+            <ExternalLink size={13} className="text-slate-400" />
+          </a>
+        )}
+
         {entry.kind === 'service' && entry.item.section === 'repair' && <MasterWorks serviceId={item.id} />}
 
         {item.description && (
@@ -379,6 +399,24 @@ export function DetailContent({
           {item.contact_name && <p className="mt-1 text-[13px] text-slate-500">{item.contact_name}</p>}
 
           {hasContacts ? (
+            !contactsOpen ? (
+              <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-3">
+                <span className="text-[15px] font-bold tabular-nums text-slate-900">
+                  {phoneTel ? maskPhone(item.contact_phone) : 'Контакты скрыты'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setContactsOpen(true)
+                    trackEvent('contact_reveal', { kind: type, id: item.id, city: item.city })
+                  }}
+                  className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200 transition active:scale-[.98]"
+                >
+                  <Eye size={14} />
+                  Показать
+                </button>
+              </div>
+            ) : (
             <>
               {phoneTel && (
                 <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-2.5">
@@ -476,6 +514,7 @@ export function DetailContent({
               </div>
 
             </>
+            )
           ) : (
             <p className="mt-2 rounded-xl bg-slate-50 px-3.5 py-3 text-[13px] text-slate-500">
               Автор не указал контакты. Попробуйте написать позже.

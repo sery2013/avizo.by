@@ -24,7 +24,7 @@ import { useToast } from '../hooks/useToast'
 import { PhotoUploader } from '../components/PhotoUploader'
 import { PortfolioUploader } from '../components/PortfolioUploader'
 import { AuthSheet } from '../components/AuthSheet'
-import { cn } from '../lib/utils'
+import { cn, safeExternalUrl } from '../lib/utils'
 
 const MapPicker = lazy(() => import('../components/MapPicker'))
 
@@ -71,6 +71,7 @@ interface FormState {
   totalFloors: string
   experienceYears: string
   placeName: string
+  websiteUrl: string
   discount: string
   validUntil: string
   description: string
@@ -101,6 +102,7 @@ const EMPTY_FORM: FormState = {
   totalFloors: '',
   experienceYears: '',
   placeName: '',
+  websiteUrl: '',
   discount: '',
   validUntil: '',
   description: '',
@@ -165,6 +167,7 @@ function formFromItem(kind: ListingKind, item: Apartment | Service | LocalDeal):
       ...base,
       category: deal.category,
       placeName: deal.place_name ?? '',
+      websiteUrl: deal.website_url ?? '',
       discount: deal.discount ?? '',
       validUntil: deal.valid_until ?? '',
     }
@@ -248,7 +251,12 @@ export function ListingEditor() {
     if (kind === 'apartment' && (!num(form.price) || Number(num(form.price)) <= 0)) {
       next.price = 'Укажите цену аренды'
     }
-    if (kind === 'deal' && !form.placeName.trim()) next.placeName = 'Укажите заведение'
+    if (kind === 'deal' && !form.placeName.trim() && !form.websiteUrl.trim()) {
+      next.placeName = 'Укажите заведение или ссылку на сайт'
+    }
+    if (form.websiteUrl.trim() && !safeExternalUrl(form.websiteUrl)) {
+      next.websiteUrl = 'Ссылка должна начинаться с https://'
+    }
     if (
       kind !== 'deal' &&
       !form.phone.trim() &&
@@ -293,6 +301,7 @@ export function ListingEditor() {
       district: form.district,
       address: form.address,
       placeName: form.placeName,
+      websiteUrl: form.websiteUrl,
       category: form.category || categories[0]?.value,
       rooms: kind === 'apartment' ? num(form.rooms) : null,
       price: num(form.price),
@@ -492,14 +501,25 @@ export function ListingEditor() {
           </div>
 
           {kind === 'deal' ? (
-            <Field label="Заведение" error={errors.placeName}>
-              <input
-                value={form.placeName}
-                onChange={(event) => update('placeName', event.target.value)}
-                placeholder="Название кафе, салона, магазина"
-                className="field"
-              />
-            </Field>
+            <>
+              <Field label="Заведение" error={errors.placeName}>
+                <input
+                  value={form.placeName}
+                  onChange={(event) => update('placeName', event.target.value)}
+                  placeholder="Название кафе, салона, магазина"
+                  className="field"
+                />
+              </Field>
+              <Field label="Сайт заведения (необязательно)" error={errors.websiteUrl}>
+                <input
+                  value={form.websiteUrl}
+                  onChange={(event) => update('websiteUrl', event.target.value)}
+                  inputMode="url"
+                  placeholder="https://example.by"
+                  className="field"
+                />
+              </Field>
+            </>
           ) : (
             <Field label="Адрес или ориентир">
               <input

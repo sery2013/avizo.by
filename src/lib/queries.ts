@@ -553,6 +553,7 @@ export interface ListingInput {
   district?: string
   address?: string
   placeName?: string
+  websiteUrl?: string
   category?: string
   rooms?: number | null
   price?: number | null
@@ -624,6 +625,7 @@ function payloadFor(input: ListingInput, userId: string) {
       ...base,
       category: input.category || 'services',
       place_name: input.placeName?.trim() || null,
+      website_url: input.websiteUrl?.trim() || null,
       discount: input.discount?.trim() || null,
       valid_until: input.validUntil || null,
     }

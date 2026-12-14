@@ -107,6 +107,7 @@ export interface LocalDeal {
   city: string
   category: string
   place_name: string | null
+  website_url: string | null
   address: string | null
   discount: string | null
   valid_until: string | null

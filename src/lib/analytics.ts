@@ -1,6 +1,6 @@
 import { getSupabase, isSupabaseConfigured } from './supabase'
 
-export type TrackedEvent = 'page_view' | 'listing_view' | 'contact_click'
+export type TrackedEvent = 'page_view' | 'listing_view' | 'contact_click' | 'contact_reveal'
 
 const SESSION_KEY = 'citypulse_session'
 let cachedSession: string | null = null

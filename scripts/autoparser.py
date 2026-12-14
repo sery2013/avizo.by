@@ -291,6 +291,19 @@ def clean_text(value: str) -> str:
     return text.strip()
 
 
+SOURCE_MENTION_RE = re.compile(
+    r"(просмотрите этот каталог|на сайте или в мобильном приложении|love\s*sales|salepost|"
+    r"источник|подробнее на|перейти на сайт|https?://|t\.me/|vk\.com/)",
+    re.I,
+)
+
+
+def strip_source_mentions(text: str) -> str:
+    """Убирает из описания упоминания площадки, откуда взята акция."""
+    sentences = re.split(r"(?<=[.!?])\s+", text or "")
+    return " ".join(part.strip() for part in sentences if part.strip() and not SOURCE_MENTION_RE.search(part)).strip()
+
+
 def clamp(value: str, low: int, high: int) -> str:
     text = (value or "").strip()
     if len(text) > high:
@@ -1815,6 +1828,8 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
         return "services", row
 
     if kind == "deal":
+        description = strip_source_mentions(description)
+        common["description"] = description
         category = str(parsed.get("category") or "").strip()
         if category not in DEAL_CATEGORIES:
             category = "services"
