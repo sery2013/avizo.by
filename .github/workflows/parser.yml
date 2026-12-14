@@ -2,8 +2,8 @@ name: Autoparser
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
-    - cron: '7,37 * * * *'
+    - cron: '0 */2 * * *'
+    - cron: '40 */3 * * *'
   workflow_dispatch:
     inputs:
       limit:
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   parse:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 120
 
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +54,7 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then
             args+=(--dry-run)
           fi
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then LOOPS=16; else LOOPS=1; fi
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then LOOPS=2; else LOOPS=1; fi
           for i in $(seq 1 "$LOOPS"); do
             echo "::group::Прогон $i из $LOOPS"
             python scripts/autoparser.py "${args[@]}" || echo "прогон $i завершился с ошибкой"
