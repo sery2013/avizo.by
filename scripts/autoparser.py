@@ -1773,11 +1773,14 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
         if rooms is not None:
             rooms = max(0, min(10, rooms))
         area = to_float(parsed.get("area"))
-        unit = str(parsed.get("price_unit") or "month").strip()
+        unit = "day" if str(parsed.get("price_unit") or "").strip() == "day" else "month"
+        low, high = (10, 3000) if unit == "day" else (100, 20000)
+        if not low <= price <= high:
+            return None
         row = {
             **common,
             "price": price,
-            "price_unit": "day" if unit == "day" else "month",
+            "price_unit": unit,
             "rooms": rooms,
             "area": area if area and 5 <= area <= 500 else None,
             "floor": to_int(parsed.get("floor")),
