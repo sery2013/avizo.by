@@ -183,7 +183,7 @@ export function DemoVerifySheet({ open, onClose }: { open: boolean; onClose: () 
               href="https://t.me/avizo_by_bot"
               target="_blank"
               rel="noreferrer"
-              className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-4 py-2.5 text-[12.5px] font-semibold text-slate-700"
+              className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-brand-50 px-4 py-2.5 text-[12.5px] font-semibold text-brand-700 ring-1 ring-brand-100"
             >
               <Send size={14} />
               Открыть Telegram

@@ -282,12 +282,14 @@ export function DemoSellerPage() {
           </div>
         )}
 
-        <section className="mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 p-4 text-white">
-          <div className="flex items-start gap-2">
-            <BellRing size={18} className="mt-0.5 text-amber-300" />
+        <section className="mt-4 rounded-2xl bg-gradient-to-br from-brand-50 via-white to-indigo-50 p-4 shadow-card ring-1 ring-brand-100">
+          <div className="flex items-start gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-brand-600 ring-1 ring-brand-100">
+              <BellRing size={17} />
+            </span>
             <div>
-              <h2 className="text-[14px] font-bold">Вы продавец? Подтвердите номер</h2>
-              <p className="mt-1 text-[12px] leading-relaxed text-slate-300">
+              <h2 className="text-[14px] font-bold text-slate-900">Вы продавец? Подтвердите номер</h2>
+              <p className="mt-1 text-[12px] leading-relaxed text-slate-600">
                 Код придёт в Telegram, без SMS и звонков. После подтверждения в профиле и объявлениях
                 появляется зелёная галочка, а покупатели видят, что номер настоящий.
               </p>
@@ -296,7 +298,7 @@ export function DemoSellerPage() {
           <button
             type="button"
             onClick={() => setVerifyOpen(true)}
-            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-900"
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm shadow-brand-600/20 transition active:scale-[.99]"
           >
             Посмотреть, как это работает
             <ChevronRight size={15} />
