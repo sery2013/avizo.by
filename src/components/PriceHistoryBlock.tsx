@@ -113,7 +113,7 @@ export function PriceHistoryBlock({ entry }: { entry: FeedEntry }) {
               : `На ${Math.abs(cheaperPercent)}% дороже типичной цены`}
           </p>
           <p className="mt-0.5 text-[11.5px] text-slate-500">
-            Медианная цена похожих объявлений в городе — {formatNumber(district.average)} BYN (по{' '}
+            Медианная цена похожих объявлений в городе - {formatNumber(district.average)} BYN (по{' '}
             {district.count} {plural(district.count, 'объявлению', 'объявлениям', 'объявлениям')})
           </p>
         </div>

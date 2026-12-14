@@ -41,7 +41,7 @@ function parse(text: string): Block[] {
       blocks.push({ kind: 'heading', text: line.slice(3).trim() })
       continue
     }
-    if (line.startsWith('- ') || line.startsWith('— ')) {
+    if (line.startsWith('- ') || line.startsWith('- ')) {
       flushParagraph()
       list ??= []
       list.push(line.slice(2).trim())

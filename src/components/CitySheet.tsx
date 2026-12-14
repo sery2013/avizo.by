@@ -53,7 +53,7 @@ export function CitySheet({ open, onClose }: { open: boolean; onClose: () => voi
       open={open}
       onClose={onClose}
       title="Город"
-      subtitle="Вся Беларусь или конкретный город — 6 областей, 137 городов"
+      subtitle="Вся Беларусь или конкретный город - 6 областей, 137 городов"
     >
       <div className="px-5 pb-8">
         <div className="relative mb-3">

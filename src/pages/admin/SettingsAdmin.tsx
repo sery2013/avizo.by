@@ -101,8 +101,8 @@ export function SettingsAdmin() {
         <p className="text-[14px] font-bold text-slate-900">Название и описание для поисковиков</p>
         <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
           Так сайт выглядит в Яндексе и Google: заголовок строкой и описание под ним. Эти же значения
-          попадают в ссылки при пересылке в Telegram и соцсети. Пустое поле — показываем значение по умолчанию.
-          Посетители увидят правки сразу, а поисковики — после ближайшего обновления сайта.
+          попадают в ссылки при пересылке в Telegram и соцсети. Пустое поле - показываем значение по умолчанию.
+          Посетители увидят правки сразу, а поисковики - после ближайшего обновления сайта.
         </p>
       </div>
 
@@ -122,8 +122,8 @@ export function SettingsAdmin() {
           <div>
             <p className="text-[14px] font-bold text-slate-900">Политика конфиденциальности</p>
             <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-              Отдельная страница, ссылка на неё — внизу каждой страницы сайта. Разметка простая: строка с «## »
-              в начале становится заголовком, с «- » — пунктом списка, пустая строка — новый абзац.
+              Отдельная страница, ссылка на неё - внизу каждой страницы сайта. Разметка простая: строка с «## »
+              в начале становится заголовком, с «- » - пунктом списка, пустая строка - новый абзац.
             </p>
           </div>
           <Link
@@ -148,7 +148,7 @@ export function SettingsAdmin() {
               Своя редакция · {form.privacy_body.trim().length} символов
             </span>
           ) : (
-            <span className="text-[11.5px] text-slate-400">Пусто — показывается готовый текст по умолчанию</span>
+            <span className="text-[11.5px] text-slate-400">Пусто - показывается готовый текст по умолчанию</span>
           )}
         </div>
 
@@ -167,7 +167,7 @@ export function SettingsAdmin() {
               month: 'long',
               year: 'numeric',
             })}
-            » — дата обновится при сохранении изменённого текста.
+            » - дата обновится при сохранении изменённого текста.
           </p>
         ) : null}
       </div>
@@ -194,7 +194,7 @@ export const SETTINGS_FIELDS: Array<{
     key: 'site_name',
     group: 'seo',
     label: 'Название сайта',
-    hint: 'Логотип, заголовок вкладки и подпись в результатах поиска. Пусто — Avizo BY',
+    hint: 'Логотип, заголовок вкладки и подпись в результатах поиска. Пусто - Avizo BY',
     placeholder: 'Avizo BY',
     max: 30,
   },
@@ -202,8 +202,8 @@ export const SETTINGS_FIELDS: Array<{
     key: 'seo_title',
     group: 'seo',
     label: 'Заголовок главной страницы',
-    hint: 'Строка, которую видно в Яндексе и Google. Оптимально 50–70 символов. Пусто — значение по умолчанию',
-    placeholder: 'Avizo BY — квартиры, мастера, услуги и акции в городах Беларуси',
+    hint: 'Строка, которую видно в Яндексе и Google. Оптимально 50-70 символов. Пусто - значение по умолчанию',
+    placeholder: 'Avizo BY - квартиры, мастера, услуги и акции в городах Беларуси',
     textarea: true,
     max: 70,
   },
@@ -211,7 +211,7 @@ export const SETTINGS_FIELDS: Array<{
     key: 'seo_description',
     group: 'seo',
     label: 'Описание для поисковиков',
-    hint: '2 предложения под заголовком в поиске. Оптимально 140–165 символов',
+    hint: '2 предложения под заголовком в поиске. Оптимально 140-165 символов',
     placeholder: 'Квартиры от собственников, мастера по ремонту, услуги и скидки в городах Беларуси…',
     textarea: true,
     max: 165,
@@ -225,7 +225,7 @@ export const SETTINGS_FIELDS: Array<{
   {
     key: 'about',
     label: 'О проекте',
-    hint: '1–3 предложения: что делает Avizo BY',
+    hint: '1-3 предложения: что делает Avizo BY',
     placeholder: 'Жильё, мастера и услуги в городах Беларуси…',
     textarea: true,
   },
@@ -235,18 +235,18 @@ export const SETTINGS_FIELDS: Array<{
   {
     key: 'telegram_channel',
     label: 'Канал в Telegram',
-    hint: 'Имя канала без @ — появится отдельной строкой в контактах',
+    hint: 'Имя канала без @ - появится отдельной строкой в контактах',
     placeholder: 'avizo_by_news',
   },
   { key: 'instagram', label: 'Instagram', hint: 'Имя аккаунта без @', placeholder: 'avizo.by' },
   {
     key: 'telegram_bot',
     label: 'Бот для входа через Telegram',
-    hint: 'Username без @ — включает кнопку «Войти через Telegram». Токен этого же бота — в разделе «Telegram-канал» выше. Пусто — кнопки нет',
+    hint: 'Username без @ - включает кнопку «Войти через Telegram». Токен этого же бота - в разделе «Telegram-канал» выше. Пусто - кнопки нет',
     placeholder: 'avizo_by_login_bot',
   },
-  { key: 'address', label: 'Адрес', hint: 'Город, улица, офис — по желанию', placeholder: 'Минск, ул. Немига 5' },
-  { key: 'working_hours', label: 'Часы работы', hint: 'Например, пн–пт 9:00–18:00', placeholder: 'пн–пт 9:00–18:00' },
+  { key: 'address', label: 'Адрес', hint: 'Город, улица, офис - по желанию', placeholder: 'Минск, ул. Немига 5' },
+  { key: 'working_hours', label: 'Часы работы', hint: 'Например, пн-пт 9:00-18:00', placeholder: 'пн-пт 9:00-18:00' },
   {
     key: 'footer_note',
     label: 'Строка внизу',

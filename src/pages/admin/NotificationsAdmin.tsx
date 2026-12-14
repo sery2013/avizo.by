@@ -64,7 +64,7 @@ export function NotificationsAdmin() {
           Уведомления о сообщениях
         </p>
         <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-          Когда пользователю пишут по объявлению, сообщение приходит в реальном времени — без перезагрузки
+          Когда пользователю пишут по объявлению, сообщение приходит в реальном времени - без перезагрузки
           страницы. Звук и всплывающая подсказка включаются здесь.
         </p>
       </div>
@@ -74,7 +74,7 @@ export function NotificationsAdmin() {
           checked={form.notify_sound_enabled}
           onChange={(value) => void toggle('notify_sound_enabled', value)}
           label="Звук нового сообщения"
-          hint="Короткий сигнал в браузере, как в соцсетях. Звук включается после первого клика по сайту — так требуют браузеры."
+          hint="Короткий сигнал в браузере, как в соцсетях. Звук включается после первого клика по сайту - так требуют браузеры."
         />
         <Toggle
           checked={form.notify_popup_enabled}
@@ -88,12 +88,12 @@ export function NotificationsAdmin() {
         <p className="text-[12.5px] font-bold text-slate-800">Как это работает</p>
         <ul className="mt-1.5 space-y-1.5 text-[11.5px] leading-relaxed text-slate-500">
           <li>
-            Доставка сообщений идёт через <b className="text-slate-700">Supabase Realtime</b> — это встроенный
+            Доставка сообщений идёт через <b className="text-slate-700">Supabase Realtime</b> - это встроенный
             канал проекта, отдельные сервисы вроде Pusher не нужны: нет аккаунтов, ключей и оплаты.
           </li>
           <li>
             Pusher (и его аналоги) требует серверный секретный ключ, поэтому подключить его только из браузера
-            нельзя. Если понадобится именно Pusher — нужен серверный посредник (Supabase Edge Function),
+            нельзя. Если понадобится именно Pusher - нужен серверный посредник (Supabase Edge Function),
             это отдельная задача.
           </li>
           <li>Сообщения хранятся в базе и не теряются, даже если получатель был офлайн.</li>

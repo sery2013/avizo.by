@@ -192,7 +192,7 @@ export function MessageThreadPage() {
 
         {messages?.length === 0 && (
           <p className="rounded-xl bg-white px-3 py-4 text-center text-[12.5px] text-slate-500 ring-1 ring-slate-900/5">
-            Переписки пока нет — напишите первым.
+            Переписки пока нет - напишите первым.
           </p>
         )}
 
@@ -255,7 +255,7 @@ export function MessageThreadPage() {
           {sending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
         </button>
       </div>
-      <p className="mt-1 text-[10.5px] text-slate-400">Enter — отправить, Shift+Enter — новая строка</p>
+      <p className="mt-1 text-[10.5px] text-slate-400">Enter - отправить, Shift+Enter - новая строка</p>
     </div>
   )
 }

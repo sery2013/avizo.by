@@ -85,7 +85,7 @@ async function flush(kind: PriceKind) {
       cache.set(keyOf(kind, id), buildDrop(grouped.get(id) ?? []))
     }
   } catch {
-    // Историю цен показываем как необязательное дополнение — без неё карточка работает.
+    // Историю цен показываем как необязательное дополнение - без неё карточка работает.
     for (const id of ids) cache.set(keyOf(kind, id), null)
   }
   notify()
@@ -171,7 +171,7 @@ export interface DistrictAverage {
   count: number
 }
 
-/** Средняя цена похожих объявлений в городе — для сравнения «дороже/дешевле рынка». */
+/** Средняя цена похожих объявлений в городе - для сравнения «дороже/дешевле рынка». */
 export async function fetchDistrictAverage(city: string, rooms: number | null): Promise<DistrictAverage | null> {
   if (!city) return null
   let query = getSupabase()

@@ -117,7 +117,7 @@ export default function ListingsMap({
                   )}
                   {entry.item.geo_accuracy === 'city' && (
                     <p style={{ margin: '0 0 8px', fontSize: 11, color: '#94a3b8' }}>
-                      Точка примерная — в пределах города
+                      Точка примерная - в пределах города
                     </p>
                   )}
                   <button
@@ -136,8 +136,8 @@ export default function ListingsMap({
       <p className="mt-2 text-center text-[11.5px] text-slate-400">
         {near
           ? allPlaced.length > 0
-            ? `В радиусе ${radiusLabel} — ${allPlaced.length} ${plural(allPlaced.length, 'объявление', 'объявления', 'объявлений')}`
-            : `В радиусе ${radiusLabel} ничего нет — увеличьте радиус`
+            ? `В радиусе ${radiusLabel} - ${allPlaced.length} ${plural(allPlaced.length, 'объявление', 'объявления', 'объявлений')}`
+            : `В радиусе ${radiusLabel} ничего нет - увеличьте радиус`
           : allPlaced.length > 0
             ? `На карте ${allPlaced.length} ${plural(allPlaced.length, 'объявление', 'объявления', 'объявлений')} с точкой`
             : 'Пока ни у одного объявления нет точки на карте'}

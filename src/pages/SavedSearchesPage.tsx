@@ -74,7 +74,7 @@ export function SavedSearchesPage() {
     try {
       const token = await createTelegramLinkToken()
       window.open(`https://t.me/${bot || 'avizo_by_login_bot'}?start=${token}`, '_blank', 'noopener')
-      show('Нажмите «Start» в боте — привязка займёт до получаса', 'info')
+      show('Нажмите «Start» в боте - привязка займёт до получаса', 'info')
     } catch (error) {
       show(errorMessage(error), 'error')
     } finally {
@@ -87,7 +87,7 @@ export function SavedSearchesPage() {
     try {
       const link = await fetchTelegramLink()
       setTelegram(link)
-      show(link.chatId ? 'Telegram привязан' : 'Пока не привязан — нажмите Start в боте', link.chatId ? 'success' : 'info')
+      show(link.chatId ? 'Telegram привязан' : 'Пока не привязан - нажмите Start в боте', link.chatId ? 'success' : 'info')
     } catch (error) {
       show(errorMessage(error), 'error')
     } finally {
@@ -116,7 +116,7 @@ export function SavedSearchesPage() {
         <PageHeader title="Мои подборки" subtitle="Войдите, чтобы сохранять поиски" />
         <EmptyState
           title="Нужен вход"
-          description="Подборки привязаны к аккаунту — так уведомления приходят именно вам."
+          description="Подборки привязаны к аккаунту - так уведомления приходят именно вам."
         />
       </div>
     )
@@ -139,7 +139,7 @@ export function SavedSearchesPage() {
             <p className="mt-0.5 text-[11.5px] leading-snug text-slate-500">
               {telegram.chatId
                 ? `Привязан${telegram.username ? `: @${telegram.username}` : ''}. Новые объявления придут в чат с ботом.`
-                : 'Подключите бота — и новые объявления по подборкам будут приходить сообщением.'}
+                : 'Подключите бота - и новые объявления по подборкам будут приходить сообщением.'}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {telegram.chatId ? (
@@ -198,7 +198,7 @@ export function SavedSearchesPage() {
           <EmptyState
             icon={<Bell size={28} />}
             title="Подборок пока нет"
-            description="Настройте фильтры в разделе и нажмите «Следить за поиском» — пришлём, когда появится подходящее объявление."
+            description="Настройте фильтры в разделе и нажмите «Следить за поиском» - пришлём, когда появится подходящее объявление."
             actionLabel="Перейти к квартирам"
             onAction={() => navigate('/apartments')}
           />

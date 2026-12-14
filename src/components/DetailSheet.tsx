@@ -131,7 +131,7 @@ export function DetailContent({
       try {
         window.sessionStorage.setItem(key, String(Date.now()))
       } catch {
-        // приватный режим — просто не запоминаем
+        // приватный режим - просто не запоминаем
       }
       setViews((current) => current + 1)
     }
@@ -702,7 +702,7 @@ export function DetailContent({
             Важно знать
           </p>
           <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">
-            Avizo BY — доска объявлений. Администрация не участвует в сделках и не несёт ответственности за качество
+            Avizo BY - доска объявлений. Администрация не участвует в сделках и не несёт ответственности за качество
             товаров и услуг, достоверность описаний, оплату и другие последствия покупок. Проверяйте продавца,
             документы и товар, договаривайтесь напрямую.
           </p>
@@ -875,7 +875,7 @@ function Gallery({
           >
             <img
               src={photo}
-              alt={`${title} — фото ${photoIndex + 1}`}
+              alt={`${title} - фото ${photoIndex + 1}`}
               className="h-full w-full object-contain"
             />
           </div>

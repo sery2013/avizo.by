@@ -160,7 +160,7 @@ export function HomePage() {
         <div className="mt-3 rounded-2xl bg-white p-6 text-center shadow-card ring-1 ring-slate-900/5">
           <p className="text-[14px] font-semibold text-slate-800">Пока нет объявлений</p>
           <p className="mx-auto mt-1 max-w-[46ch] text-[12.5px] leading-relaxed text-slate-500">
-            Станьте первым: разместите квартиру, услугу или акцию — публикация занимает пару минут и ничего не стоит.
+            Станьте первым: разместите квартиру, услугу или акцию - публикация занимает пару минут и ничего не стоит.
           </p>
           <button
             type="button"
@@ -177,7 +177,7 @@ export function HomePage() {
         <div>
           <p className="text-[15px] font-bold">Есть что предложить?</p>
           <p className="mt-0.5 text-[12.5px] text-white/70">
-            Квартира, услуга, мастер или акция — разместите бесплатно и без модерации.
+            Квартира, услуга, мастер или акция - разместите бесплатно и без модерации.
           </p>
         </div>
         <button

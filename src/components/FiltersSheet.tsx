@@ -180,7 +180,7 @@ export function FiltersSheet({ open, onClose, tab, city, filters, onApply }: Fil
                 placeholder="от"
                 className="field"
               />
-              <span className="text-slate-300">—</span>
+              <span className="text-slate-300">-</span>
               <input
                 value={draft.priceMax}
                 onChange={(event) => setDraft((prev) => ({ ...prev, priceMax: event.target.value.replace(/[^\d]/g, '') }))}

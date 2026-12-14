@@ -265,7 +265,7 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
         </div>
       ) : (
         <p className="mt-3 rounded-xl border border-dashed border-slate-200 px-3.5 py-4 text-center text-[12.5px] text-slate-400">
-          Отзывов пока нет — станьте первым
+          Отзывов пока нет - станьте первым
         </p>
       )}
     </section>

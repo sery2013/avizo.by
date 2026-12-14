@@ -7,7 +7,7 @@ export function ParserAdmin() {
       <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-900/5">
         <h2 className="text-[15px] font-bold text-slate-900">Автопарсер объявлений</h2>
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-500">
-          GitHub собирает новые объявления с площадок несколько раз в час. Если объявлений давно не прибавлялось —
+          GitHub собирает новые объявления с площадок несколько раз в час. Если объявлений давно не прибавлялось -
           запустите сбор вручную: откроется страница парсера, нажмите там «Run workflow», затем ещё раз «Run workflow».
         </p>
         <a
@@ -19,7 +19,7 @@ export function ParserAdmin() {
           <RefreshCw size={15} />
           Открыть парсер на GitHub
         </a>
-        <p className="mt-2 text-[11.5px] text-slate-400">Сбор идёт порциями по 8–12 минут, новые объявления появляются сразу после каждой порции.</p>
+        <p className="mt-2 text-[11.5px] text-slate-400">Сбор идёт порциями по 8-12 минут, новые объявления появляются сразу после каждой порции.</p>
       </div>
 
       <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-900/5">

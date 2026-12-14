@@ -78,7 +78,7 @@ async function loadLocalEnv() {
       if (match && !process.env[match[1]]) process.env[match[1]] = match[2].trim()
     }
   } catch {
-    // no local env file — CI passes values directly
+    // no local env file - CI passes values directly
   }
 }
 
@@ -89,7 +89,7 @@ const SUPABASE_KEY = process.env.VITE_SUPABASE_ANON_KEY
 
 const FALLBACK_META = {
   name: 'Avizo BY',
-  title: 'Avizo BY — квартиры, мастера, услуги и акции в городах Беларуси',
+  title: 'Avizo BY - квартиры, мастера, услуги и акции в городах Беларуси',
   description:
     'Квартиры от собственников, проверенные мастера по ремонту, бытовые услуги и скидки магазинов в Минске, Гомеле, Гродно, Бресте и других городах Беларуси. Публикация объявлений бесплатна.',
 }
@@ -412,19 +412,19 @@ function filterPageCopy(target, where) {
     const word = ROOM_WORD[target.rooms]
     return {
       heading: `${word} квартира в ${where}`,
-      title: `${word} квартира в ${where} — ${count} ${plural(count, 'объявление', 'объявления', 'объявлений')} | ${SITE_NAME}`,
+      title: `${word} квартира в ${where} - ${count} ${plural(count, 'объявление', 'объявления', 'объявлений')} | ${SITE_NAME}`,
       description: `Аренда ${word.replace('-комнатная', '-комнатных')} квартир в ${where}: ${count} ${plural(count, 'актуальное объявление', 'актуальных объявления', 'актуальных объявлений')} с фото и телефоном.${minPrice ? ` Цены от ${minPrice} BYN в месяц.` : ''} Без посредников.`,
       intro: `${count} ${plural(count, 'объявление', 'объявления', 'объявлений')} ${word.replace('-комнатная', '-комнатной')} квартиры в ${where}. Фото, цена в BYN, район и контакты владельца.`,
       faq: [
         [
           `Сколько стоит ${word} квартира в ${where}?`,
           minPrice
-            ? `Сейчас в базе ${count} ${plural(count, 'объявление', 'объявления', 'объявлений')}, минимальная цена — ${minPrice} BYN в месяц. Цены зависят от района, этажа и состояния квартиры.`
+            ? `Сейчас в базе ${count} ${plural(count, 'объявление', 'объявления', 'объявлений')}, минимальная цена - ${minPrice} BYN в месяц. Цены зависят от района, этажа и состояния квартиры.`
             : `В базе ${count} ${plural(count, 'объявление', 'объявления', 'объявлений')}; цена указана в каждом объявлении и зависит от района и состояния квартиры.`,
         ],
         [
           'Есть ли квартиры от собственников?',
-          'Да. Объявления с пометкой «Собственник» публикуют владельцы — без комиссии агентству.',
+          'Да. Объявления с пометкой «Собственник» публикуют владельцы - без комиссии агентству.',
         ],
         [
           'Как связаться с владельцем?',
@@ -438,7 +438,7 @@ function filterPageCopy(target, where) {
   const isMaster = target.tab === 'masters'
   return {
     heading: `${label} в ${where}`,
-    title: `${label} в ${where} — ${count} ${isMaster ? plural(count, 'мастер', 'мастера', 'мастеров') : plural(count, 'предложение', 'предложения', 'предложений')} | ${SITE_NAME}`,
+    title: `${label} в ${where} - ${count} ${isMaster ? plural(count, 'мастер', 'мастера', 'мастеров') : plural(count, 'предложение', 'предложения', 'предложений')} | ${SITE_NAME}`,
     description: `${label} в ${where}: ${count} ${isMaster ? plural(count, 'проверенный мастер', 'проверенных мастера', 'проверенных мастеров') : plural(count, 'актуальное предложение', 'актуальных предложения', 'актуальных предложений')}.${minPrice ? ` Цены от ${minPrice} BYN.` : ''} Фото работ, отзывы и телефон.`,
     intro: `${count} ${isMaster ? plural(count, 'мастер', 'мастера', 'мастеров') : plural(count, 'исполнитель', 'исполнителя', 'исполнителей')} по направлению «${label}» в ${where}. Цены, отзывы и контакты.`,
     faq: [
@@ -446,7 +446,7 @@ function filterPageCopy(target, where) {
         `Сколько стоит ${label.toLowerCase()} в ${where}?`,
         minPrice
           ? `Цены начинаются от ${minPrice} BYN. Точную стоимость мастер называет после уточнения объёма работ.`
-          : 'Стоимость зависит от объёма работ — уточняйте у мастера по телефону.',
+          : 'Стоимость зависит от объёма работ - уточняйте у мастера по телефону.',
       ],
       [
         'Есть ли отзывы?',
@@ -454,7 +454,7 @@ function filterPageCopy(target, where) {
       ],
       [
         'Как заказать?',
-        'Позвоните по номеру из объявления или напишите сообщение прямо на сайте — мастер ответит в переписке.',
+        'Позвоните по номеру из объявления или напишите сообщение прямо на сайте - мастер ответит в переписке.',
       ],
     ],
   }
@@ -477,7 +477,7 @@ function renderCityPage(shell, { title, description, url, heading, intro, items,
     .map((item) => {
       const price = item.price ?? item.price_from
       const priceLabel = price ? `${Math.round(price)} BYN` : ''
-      return `<li><a href="${SITE_URL}/listing/${kindPath}/${item.id}/">${escapeHtml(item.title)}</a>${priceLabel ? ` — ${priceLabel}` : ''}</li>`
+      return `<li><a href="${SITE_URL}/listing/${kindPath}/${item.id}/">${escapeHtml(item.title)}</a>${priceLabel ? ` - ${priceLabel}` : ''}</li>`
     })
     .join('')
   const body = `<div style="max-width:820px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif">
@@ -539,7 +539,7 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
     if (baseItems.length) {
       const heading = `Объявления в ${where}`
       const html = renderCityPage(shell, {
-        title: `${heading} — квартиры, мастера и услуги | ${SITE_NAME}`,
+        title: `${heading} - квартиры, мастера и услуги | ${SITE_NAME}`,
         description: `Все объявления в ${where}: ${baseItems.length} актуальных предложений с фото, ценами и контактами. Квартиры от собственников, мастера и услуги рядом.`,
         url: `${SITE_URL}/city/${slug}`,
         heading,
@@ -562,7 +562,7 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
       const suffix = section.tab ? `/${section.tab}` : ''
       const url = `${SITE_URL}/city/${slug}${suffix}`
       const heading = section.heading(where)
-      const title = `${heading} — объявления с фото и ценами | ${SITE_NAME}`
+      const title = `${heading} - объявления с фото и ценами | ${SITE_NAME}`
       const description = `${section.title} в ${where}: ${items.length} актуальных объявлений с фото, ценами и контактами. Обновляется автоматически.`
       const html = renderCityPage(shell, {
         title,
@@ -673,7 +673,7 @@ export async function prerenderPrivacy(readFile, writeFile, mkdir) {
       blocks.push(`<h2>${escapeHtml(line.slice(3).trim())}</h2>`)
       continue
     }
-    if (line.startsWith('- ') || line.startsWith('— ')) {
+    if (line.startsWith('- ') || line.startsWith('- ')) {
       flushParagraph()
       list ??= []
       list.push(line.slice(2).trim())
@@ -720,7 +720,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
   for (const kind of KINDS) {
     const items = await fetchListings(kind.table, kind.priceColumn)
     for (const item of items) {
-      const title = `${item.title} — ${item.city} | ${SITE_NAME}`
+      const title = `${item.title} - ${item.city} | ${SITE_NAME}`
       const description = (item.description || `${kind.label} в ${item.city}: ${item.title}. Контакты и фото на ${SITE_NAME}.`)
         .replace(/\s+/g, ' ')
         .slice(0, 300)
@@ -816,9 +816,9 @@ const SECTIONS = [
     heading: 'Квартиры в Беларуси',
     intro: 'Долгосрочная аренда квартир от собственников: фото, цена в месяц, район и контакты.',
     faq: [
-      ['Сколько стоит аренда квартиры в Беларуси?', 'В Минске однокомнатные квартиры сдаются примерно от 300–400 BYN, в областных городах — дешевле. Цена зависит от города, района и состояния квартиры.'],
+      ['Сколько стоит аренда квартиры в Беларуси?', 'В Минске однокомнатные квартиры сдаются примерно от 300-400 BYN, в областных городах - дешевле. Цена зависит от города, района и состояния квартиры.'],
       ['Можно ли снять квартиру без посредников?', 'Да, объявления с пометкой «Собственник» публикуют владельцы. Комиссию за просмотр мы не берём.'],
-      ['Как забронировать квартиру?', 'Позвоните владельцу по номеру из объявления или напишите в Telegram/Viber — контакты указаны в карточке.'],
+      ['Как забронировать квартиру?', 'Позвоните владельцу по номеру из объявления или напишите в Telegram/Viber - контакты указаны в карточке.'],
     ],
   },
   {
@@ -831,7 +831,7 @@ const SECTIONS = [
     heading: 'Мастера и ремонт в Беларуси',
     intro: 'Мастера по ремонту и отделке: электрика, сантехника, плитка, натяжные потолки.',
     faq: [
-      ['Как найти мастера в своём городе?', 'Выберите город в шапке сайта — останутся только мастера, которые работают рядом.'],
+      ['Как найти мастера в своём городе?', 'Выберите город в шапке сайта - останутся только мастера, которые работают рядом.'],
       ['Сколько стоит вызов мастера?', 'Цена указана в объявлении: за час, за работу или за выезд. Точную стоимость мастер называет после уточнения задачи.'],
       ['Можно ли посмотреть примеры работ?', 'Да, у мастеров по ремонту есть блок «Примеры работ» с фотографиями и отзывами клиентов.'],
     ],
@@ -847,7 +847,7 @@ const SECTIONS = [
     faq: [
       ['Какие услуги можно найти?', 'Уборка, грузоперевозки, репетиторы, красота, автосервис, праздники и другие бытовые задачи.'],
       ['Как договориться о цене?', 'Цена «от» указана в объявлении, итоговую стоимость исполнитель называет после уточнения объёма работ.'],
-      ['Как связаться с исполнителем?', 'Позвоните или напишите сообщение прямо на сайте — ответ придёт в раздел «Сообщения».'],
+      ['Как связаться с исполнителем?', 'Позвоните или напишите сообщение прямо на сайте - ответ придёт в раздел «Сообщения».'],
     ],
   },
   {
@@ -859,14 +859,14 @@ const SECTIONS = [
     heading: 'Скидки и акции в Беларуси',
     intro: 'Действующие акции местных магазинов, кафе и сервисов.',
     faq: [
-      ['Как воспользоваться акцией?', 'Покажите карточку акции на телефоне или назовите условия продавцу — подробности указаны в объявлении.'],
+      ['Как воспользоваться акцией?', 'Покажите карточку акции на телефоне или назовите условия продавцу - подробности указаны в объявлении.'],
       ['Акции обновляются?', 'Да, новые предложения добавляются ежедневно, а просроченные снимаются автоматически.'],
-      ['Можно ли добавить свою акцию?', 'Да, размещение бесплатное — нажмите «Разместить объявление» и выберите раздел «Акции».'],
+      ['Можно ли добавить свою акцию?', 'Да, размещение бесплатное - нажмите «Разместить объявление» и выберите раздел «Акции».'],
     ],
   },
 ]
 
-/** Разделы каталога: /apartments, /masters, /services, /deals — без них эти адреса отдавали 404. */
+/** Разделы каталога: /apartments, /masters, /services, /deals - без них эти адреса отдавали 404. */
 export async function prerenderSections(readFile, writeFile, mkdir) {
   const shell = await readFile('dist/index.html', 'utf8')
   const cache = new Map()
@@ -885,7 +885,7 @@ export async function prerenderSections(readFile, writeFile, mkdir) {
     const list = items
       .map(
         (item) =>
-          `<li><a href="${SITE_URL}/listing/${kind.path}/${item.id}/">${escapeHtml(item.title)}</a> — ${escapeHtml(item.city)}</li>`,
+          `<li><a href="${SITE_URL}/listing/${kind.path}/${item.id}/">${escapeHtml(item.title)}</a> - ${escapeHtml(item.city)}</li>`,
       )
       .join('')
     const crumbs = [

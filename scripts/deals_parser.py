@@ -84,7 +84,7 @@ CARD_RE = re.compile(
     r'<a[^>]+href="(?:https?:)?//salepost\.by/([\w\-]+)-salebook"[^>]*>(.*?)</a>',
     re.S,
 )
-PERIOD_RE = re.compile(r"(\d{2}\.\d{2}\.\d{4})\s*[–—-]\s*(\d{2}\.\d{2}\.\d{4})")
+PERIOD_RE = re.compile(r"(\d{2}\.\d{2}\.\d{4})\s*[–--]\s*(\d{2}\.\d{2}\.\d{4})")
 COVER_RE = re.compile(r'src="(?:https?:)?(//salepost\.by/salebook/([\w\-]+)/([\w\-]+)\.jpg)"')
 TITLE_RE = re.compile(r"<title>(.*?)</title>", re.S)
 
@@ -156,9 +156,9 @@ def parse_flyer(card: dict) -> Flyer:
     promo = title
     if chain.lower() in promo.lower():
         promo = re.sub(re.escape(chain), "", promo, count=1, flags=re.I)
-    promo = re.sub(r"^[\s.:,–—-]+", "", promo)
+    promo = re.sub(r"^[\s.:,---]+", "", promo)
     promo = PERIOD_RE.sub("", promo)
-    promo = re.sub(r"\b[Сс]\s+\d{2}\.\d{2}\.\d{4}.*$", "", promo).strip(" .,–—-")
+    promo = re.sub(r"\b[Сс]\s+\d{2}\.\d{2}\.\d{4}.*$", "", promo).strip(" .,---")
     return Flyer(
         slug=card["slug"],
         chain=chain,
@@ -177,7 +177,7 @@ def to_row(flyer: Flyer) -> dict:
         "title": heading[:120],
         "description": (
             f"Акционная листовка сети «{flyer.chain}», действует {span}. "
-            "Все предложения и цены — на страницах листовки."
+            "Все предложения и цены - на страницах листовки."
         ),
         "city": NATIONWIDE,
         "category": "shops" if flyer.slug in SHOPS else "food",

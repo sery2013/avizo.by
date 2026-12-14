@@ -270,7 +270,7 @@ export function ProfilePage() {
 
         <div className="mt-4 grid grid-cols-2 gap-2">
           <div className="rounded-xl bg-slate-50 px-3 py-2.5 text-center">
-            <p className="text-[18px] font-extrabold text-slate-900">{myCount ?? '—'}</p>
+            <p className="text-[18px] font-extrabold text-slate-900">{myCount ?? '-'}</p>
             <p className="text-[11px] text-slate-500">мои объявления</p>
           </div>
           <div className="rounded-xl bg-slate-50 px-3 py-2.5 text-center">
@@ -397,7 +397,7 @@ export function ProfilePage() {
       <div className="mt-3.5 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5">
         <p className="text-[13.5px] font-semibold text-slate-800">Оформление</p>
         <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500">
-          Тёмная тема меньше утомляет глаза вечером. «Как в телефоне» — включается сама вместе с системной настройкой.
+          Тёмная тема меньше утомляет глаза вечером. «Как в телефоне» - включается сама вместе с системной настройкой.
         </p>
         <div className="mt-2.5">
           <ThemeToggle />
@@ -546,7 +546,7 @@ export function BookmarksPage() {
                   try {
                     localStorage.setItem(DROPS_SEEN_KEY, String(now))
                   } catch {
-                    /* приватный режим — просто скрываем метку на этот раз */
+                    /* приватный режим - просто скрываем метку на этот раз */
                   }
                   setSeenAt(now)
                 }}
@@ -621,7 +621,7 @@ export function BookmarksPage() {
           <EmptyState
             icon={<Heart size={28} />}
             title="Пока пусто"
-            description="Нажимайте на сердечко в объявлениях — они появятся здесь и синхронизируются с аккаунтом."
+            description="Нажимайте на сердечко в объявлениях - они появятся здесь и синхронизируются с аккаунтом."
             actionLabel="Смотреть объявления"
             onAction={() => navigate('/')}
           />
@@ -731,7 +731,7 @@ export function MyListingsPage() {
           <EmptyState
             icon={<Building2 size={28} />}
             title="Объявлений ещё нет"
-            description="Разместите квартиру, услугу или акцию — это бесплатно и занимает минуту."
+            description="Разместите квартиру, услугу или акцию - это бесплатно и занимает минуту."
             actionLabel="Разместить"
             onAction={() => navigate('/new')}
           />

@@ -124,7 +124,7 @@ export const SORT_OPTIONS: { value: 'new' | 'price_asc' | 'price_desc' | 'rating
 
 const CITY_IN_OVERRIDES: Record<string, string> = cityInData
 
-/** «в Минске», «в Витебске» — предложный падеж для текстов интерфейса. */
+/** «в Минске», «в Витебске» - предложный падеж для текстов интерфейса. */
 export function cityIn(city: string): string {
   if (city === ALL_CITIES) return 'Беларуси'
   const override = CITY_IN_OVERRIDES[city]

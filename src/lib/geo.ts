@@ -3,7 +3,7 @@ export interface LatLng {
   lng: number
 }
 
-/** Центры городов Беларуси — нужны для карты, когда у объявления нет точных координат. */
+/** Центры городов Беларуси - нужны для карты, когда у объявления нет точных координат. */
 const CITY_COORDS: Record<string, LatLng> = {
   Минск: { lat: 53.9023, lng: 27.5619 },
   Гомель: { lat: 52.4412, lng: 30.9878 },
@@ -49,7 +49,7 @@ export function hasCoords(value: { lat?: number | null; lng?: number | null }): 
 }
 
 
-/** «850 м» / «1,2 км» — как показываем расстояние в карточках. */
+/** «850 м» / «1,2 км» - как показываем расстояние в карточках. */
 export function formatDistance(km: number): string {
   if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} м`
   return `${km.toFixed(1).replace('.', ',')} км`

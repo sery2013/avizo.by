@@ -166,7 +166,7 @@ export async function fetchDeals(
     .order('sort_at', { ascending: false })
     .order('id', { ascending: false })
 
-  // Акции сетей действуют по всей стране — показываем их в любом городе.
+  // Акции сетей действуют по всей стране - показываем их в любом городе.
   if (city && city !== ALL_CITIES) query = query.or(`city.eq."${city}",city.eq."${ALL_CITIES}"`)
 
   const q = sanitizeSearch(filters.q)
@@ -189,7 +189,7 @@ export interface ListingCounts {
 
 let countsCache: { at: number; value: ListingCounts } | null = null
 
-/** Количество активных объявлений по разделам — для счётчика в футере. */
+/** Количество активных объявлений по разделам - для счётчика в футере. */
 export async function fetchListingCounts(): Promise<ListingCounts> {
   if (countsCache && Date.now() - countsCache.at < 60 * 1000) return countsCache.value
 
@@ -225,7 +225,7 @@ export async function fetchListingCounts(): Promise<ListingCounts> {
   return value
 }
 
-/** Свежие объявления всех разделов — для главной страницы. */
+/** Свежие объявления всех разделов - для главной страницы. */
 export async function fetchLatestEntries(city: string, limit: number): Promise<FeedEntry[]> {
   const sb = getSupabase()
   const take = Math.max(1, limit)
@@ -724,7 +724,7 @@ export interface ListingStats {
   bumped_at: string | null
 }
 
-/** Просмотры, звонки, избранное и срок публикации — только для автора и админа. */
+/** Просмотры, звонки, избранное и срок публикации - только для автора и админа. */
 export async function fetchListingStats(kind: ListingKind, id: string): Promise<ListingStats | null> {
   const sb = getSupabase()
   const { data, error } = await sb.rpc('listing_stats', { p_kind: itemTypeFor(kind), p_id: id })

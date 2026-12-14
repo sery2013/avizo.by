@@ -144,7 +144,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title="Вход в Avizo BY" subtitle="Избранное, объявления и отзывы — в одном аккаунте">
+    <Sheet open={open} onClose={onClose} title="Вход в Avizo BY" subtitle="Избранное, объявления и отзывы - в одном аккаунте">
       <div className="px-5 pb-7">
         {pendingEmail ? (
           <div>
@@ -154,10 +154,10 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
             <h3 className="mt-3 text-[16px] font-extrabold tracking-tight text-slate-900">Подтвердите почту</h3>
             <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-600">
               Мы отправили письмо на <span className="font-semibold text-slate-900">{pendingEmail}</span>. Откройте его и
-              нажмите «Подтвердить email» — после этого вход в аккаунт станет доступен.
+              нажмите «Подтвердить email» - после этого вход в аккаунт станет доступен.
             </p>
             <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[11.5px] leading-relaxed text-amber-800">
-              Письма нет? Проверьте папки «Спам» и «Промоакции» — отправитель
+              Письма нет? Проверьте папки «Спам» и «Промоакции» - отправитель
               <span className="font-semibold"> no-reply@mail.app.supabase.io</span>. Письмо иногда идёт до 2 минут.
             </p>
 
@@ -225,7 +225,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
               }}
               className="mt-2 w-full rounded-xl py-2.5 text-[13px] font-semibold text-slate-500 transition hover:text-slate-800"
             >
-              Я уже подтвердил — войти
+              Я уже подтвердил - войти
             </button>
           </div>
         ) : (

@@ -88,7 +88,7 @@ export function ContentAdmin() {
           ? 'Загружаем…'
           : entries.length === 0
             ? '0 записей'
-            : `${pageStart + 1}–${pageStart + visibleEntries.length} из ${entries.length} ${plural(entries.length, 'запись', 'записи', 'записей')}`}
+            : `${pageStart + 1}-${pageStart + visibleEntries.length} из ${entries.length} ${plural(entries.length, 'запись', 'записи', 'записей')}`}
       </p>
 
       <div className="mt-2.5 space-y-2.5">
@@ -133,7 +133,7 @@ export function ContentAdmin() {
                     {vipActive && (
                       <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-amber-600">
                         <Sparkles size={10} />
-                        VIP до {item.promoted_until ? formatDateShort(item.promoted_until) : '—'}
+                        VIP до {item.promoted_until ? formatDateShort(item.promoted_until) : '-'}
                       </p>
                     )}
                   </div>

@@ -60,7 +60,7 @@ export function SetupNotice() {
         </h1>
         <p className="mt-2 text-[13.5px] leading-relaxed text-slate-500">
           Приложение полностью статическое и работает напрямую с вашей базой. Пока не заданы ключи, лента
-          намеренно пустая — демо-данных нет.
+          намеренно пустая - демо-данных нет.
         </p>
 
         <div className="mt-6 space-y-3">
@@ -75,7 +75,7 @@ export function SetupNotice() {
           <Step
             icon={<KeyRound size={17} />}
             title="2. Добавьте ключи"
-            text="Создайте .env.local в корне проекта (или задайте переменные в GitHub Actions). Anon key публичный — это нормально, доступ ограничивают RLS-политики."
+            text="Создайте .env.local в корне проекта (или задайте переменные в GitHub Actions). Anon key публичный - это нормально, доступ ограничивают RLS-политики."
           >
             <CopyBlock code={ENV_EXAMPLE} />
           </Step>
@@ -107,13 +107,13 @@ export function SetupNotice() {
           </p>
           <CopyBlock code="update public.profiles set is_admin = true where email = 'you@example.com';" />
           <p className="mt-2 text-[11.5px] leading-relaxed text-slate-400">
-            Тот же email укажите в NEXT_PUBLIC_ADMIN_EMAIL — кнопка админки появится в профиле. Реальный доступ
+            Тот же email укажите в NEXT_PUBLIC_ADMIN_EMAIL - кнопка админки появится в профиле. Реальный доступ
             всё равно проверяется RLS на сервере.
           </p>
         </div>
 
         <p className="mt-6 text-center text-[11px] text-slate-400">
-          Подробная инструкция — в README.md репозитория
+          Подробная инструкция - в README.md репозитория
         </p>
       </div>
     </div>

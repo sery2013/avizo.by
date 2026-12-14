@@ -68,7 +68,7 @@ interface CardProps {
   near?: LatLng | null
 }
 
-/** Расстояние от пользователя до объявления — показываем, только если он разрешил геолокацию. */
+/** Расстояние от пользователя до объявления - показываем, только если он разрешил геолокацию. */
 function distanceLabel(near: LatLng | null | undefined, item: { lat?: number | null; lng?: number | null }): string | null {
   if (!near || !hasCoords(item)) return null
   return formatDistance(distanceKm(near, { lat: item.lat as number, lng: item.lng as number }))
@@ -453,7 +453,7 @@ export function MyEntryRow({
           {vip && (
             <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600">
               <Sparkles size={11} />
-              VIP до {entry.item.promoted_until ? formatDateShort(entry.item.promoted_until) : '—'}
+              VIP до {entry.item.promoted_until ? formatDateShort(entry.item.promoted_until) : '-'}
             </span>
           )}
         </div>

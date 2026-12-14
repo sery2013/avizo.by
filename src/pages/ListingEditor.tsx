@@ -366,7 +366,7 @@ export function ListingEditor() {
     return (
       <div className="mx-auto w-full max-w-[880px] px-4 pt-4 lg:px-6">
         <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900">Что разместим?</h1>
-        <p className="mt-0.5 text-[12.5px] text-slate-500">Выберите раздел — публикация займёт пару минут</p>
+        <p className="mt-0.5 text-[12.5px] text-slate-500">Выберите раздел - публикация займёт пару минут</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
           {VALID_KINDS.map((value) => {
             const meta = KIND_META[value]
@@ -446,7 +446,7 @@ export function ListingEditor() {
                   ? '2-комнатная квартира у метро'
                   : kind === 'deal'
                     ? 'Скидка 20% на кофе'
-                    : 'Опытный сантехник — выезд за 30 минут'
+                    : 'Опытный сантехник - выезд за 30 минут'
               }
               className="field"
             />
@@ -774,7 +774,7 @@ export function ListingEditor() {
         </FormSection>
 
         <div className="rounded-xl bg-slate-100/70 px-3.5 py-3 text-[11.5px] leading-relaxed text-slate-500">
-          Публикуя объявление, вы подтверждаете достоверность данных. VIP-продвижение и модерация — через
+          Публикуя объявление, вы подтверждаете достоверность данных. VIP-продвижение и модерация - через
           администратора сервиса.
         </div>
 

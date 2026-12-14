@@ -8,7 +8,7 @@ export const RADIUS_OPTIONS = [
   { meters: 5000, label: '5 км' },
 ]
 
-/** Разбирает ссылку вида `?near=53.9023,27.5619` — так можно поделиться точкой поиска. */
+/** Разбирает ссылку вида `?near=53.9023,27.5619` - так можно поделиться точкой поиска. */
 export function parseNearParam(value: string | null): LatLng | null {
   if (!value) return null
   const [lat, lng] = value.split(',').map(Number)
@@ -46,7 +46,7 @@ export function useNearby(initial: LatLng | null = null) {
         setBusy(false)
       },
       () => {
-        setError('Не удалось определить местоположение — разрешите доступ к геолокации')
+        setError('Не удалось определить местоположение - разрешите доступ к геолокации')
         setBusy(false)
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },

@@ -97,8 +97,8 @@ export function FeedPage({
     title: isRoot
       ? site.title
       : presetTitle
-        ? `${presetTitle} в ${seoCity} — ${site.name}`
-        : `${meta.title} в ${seoCity} — ${site.name}`,
+        ? `${presetTitle} в ${seoCity} - ${site.name}`
+        : `${meta.title} в ${seoCity} - ${site.name}`,
     description: isRoot
       ? site.description
       : presetTitle
@@ -485,7 +485,7 @@ export function FeedPage({
           <EmptyState
             icon={<SearchX size={30} />}
             title={`В радиусе ${nearby.label} пусто`}
-            description="Попробуйте больший радиус или снимите фильтр — покажем все объявления города."
+            description="Попробуйте больший радиус или снимите фильтр - покажем все объявления города."
             actionLabel="Увеличить радиус"
             onAction={() => nearby.setRadius(Math.min(5000, nearby.radius * 3))}
             secondary={

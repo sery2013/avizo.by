@@ -119,7 +119,7 @@ export function ModerationAdmin() {
       <div className="card p-4">
         <p className="text-[14px] font-bold text-slate-900">Проверка объявлений</p>
         <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-          Модель проверяет новые объявления каждые полчаса и помечает подозрительные. Здесь — очередь на ручную
+          Модель проверяет новые объявления каждые полчаса и помечает подозрительные. Здесь - очередь на ручную
           проверку: {flagged.length} с замечаниями и {unchecked.length} ещё не проверенных.
         </p>
 
@@ -135,7 +135,7 @@ export function ModerationAdmin() {
               Выбрать на странице
             </label>
             <span className="text-[12px] text-slate-400">
-              {pageStart + 1}–{pageStart + visibleItems.length} из {items.length} · выбрано: {selected.size}
+              {pageStart + 1}-{pageStart + visibleItems.length} из {items.length} · выбрано: {selected.size}
             </span>
             <div className="ml-auto flex gap-2">
               <button

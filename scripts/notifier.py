@@ -27,10 +27,10 @@ TABLE_LABEL = {"apartments": "Квартира", "services": "Услуга", "lo
 MODERATION_PROMPT = (
     "Ты модератор доски объявлений в Беларуси. Оцени объявление и верни строго JSON:\n"
     '{"verdict": "ok|suspect|spam|offtopic", "reason": "до 80 символов по-русски"}\n'
-    "ok — нормальное объявление по теме раздела;\n"
-    "suspect — похоже на мошенничество, просит предоплату, нереальная цена, подозрительный текст;\n"
-    "spam — реклама сторонних сайтов, казино, крипта, заработок;\n"
-    "offtopic — товар или услуга не того раздела (например, iPhone в квартирах)."
+    "ok - нормальное объявление по теме раздела;\n"
+    "suspect - похоже на мошенничество, просит предоплату, нереальная цена, подозрительный текст;\n"
+    "spam - реклама сторонних сайтов, казино, крипта, заработок;\n"
+    "offtopic - товар или услуга не того раздела (например, iPhone в квартирах)."
 )
 
 
@@ -246,7 +246,7 @@ def notify_saved_searches(sb: Any, token: str, session: requests.Session, limit:
                 "Объявление",
             )
             price = money(item.get("price"))
-            tail = f" — {price}" if price else ""
+            tail = f" - {price}" if price else ""
             lines.append(f"\n• {html.escape(item.get('title') or '')} ({label}, {html.escape(item.get('city') or '')}){tail}")
         if len(matches) > 5:
             lines.append(f"\n…и ещё {len(matches) - 5}")
@@ -351,10 +351,10 @@ def run(sb: Any, settings: Any, session: requests.Session) -> None:
         try:
             linked = link_chats(sb, token, session)
             if linked:
-                log(f"telegram: привязано чатов — {linked}")
+                log(f"telegram: привязано чатов - {linked}")
             sent = notify_saved_searches(sb, token, session)
             if sent:
-                log(f"telegram: отправлено подборок — {sent}")
+                log(f"telegram: отправлено подборок - {sent}")
         except Exception as error:  # noqa: BLE001 - уведомления не должны ронять парсер
             log(f"telegram: пропущено ({type(error).__name__}: {error})")
 

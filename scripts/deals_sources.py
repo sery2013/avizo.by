@@ -117,7 +117,7 @@ def guess_category(title: str, default: str) -> str:
 
 def clean_rss_title(title: str) -> str:
     title = re.sub(r"\s+(?:январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)\w*\s+\d{4}$", "", title, flags=re.I)
-    return title.strip(" ,—-")
+    return title.strip(" ,--")
 
 
 def cover_or_logo(url: str) -> str:
@@ -249,9 +249,9 @@ def enrich_skidy(candidate: Candidate) -> Candidate:
         candidate.photos = [COVER]
         return candidate
     title = meta(html, "og:title") or candidate.title
-    title = re.sub(r"\s*[—–-]\s*скидка.*$", "", title, flags=re.I)
+    title = re.sub(r"\s*[-]\s*скидка.*$", "", title, flags=re.I)
     title = re.sub(r",\s*(?:Минске|Гродно|Бресте|Витебске|Гомеле|Могилёве|Бобруйске)$", "", title, flags=re.I)
-    candidate.title = title.strip(" ,—-")
+    candidate.title = title.strip(" ,--")
     candidate.description = meta(html, "og:description")
     candidate.photos = [cover_or_logo(meta(html, "og:image"))]
     crumbs = re.findall(r'"name":"([^"]{2,40})"', html)
@@ -334,7 +334,7 @@ def enrich_lovesales(candidate: Candidate) -> Candidate:
         if stem not in best or url.endswith(".webp"):
             best[stem] = url
     candidate.photos = [best[stem] for stem in sorted(best, key=lambda value: int(re.search(r"image(\d+)", value).group(1)))][:24] or [cover_or_logo(og_image)]
-    place = re.search(r"каталог\s+(.+?)(?:\s*[-–—]|$)", candidate.title, re.I)
+    place = re.search(r"каталог\s+(.+?)(?:\s*[-]|$)", candidate.title, re.I)
     if place:
         candidate.place_name = place.group(1).strip()
     return candidate

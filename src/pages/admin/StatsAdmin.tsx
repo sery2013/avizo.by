@@ -350,7 +350,7 @@ export function AnalyticsBlock() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12px] font-semibold text-slate-800">{row.title || 'Без названия'}</p>
                       <p className="truncate text-[10.5px] text-slate-400">
-                        {TAB_LABELS[row.kind === 'apartment' ? 'home' : row.kind === 'deal' ? 'deals' : 'services']} · {row.city || '—'}
+                        {TAB_LABELS[row.kind === 'apartment' ? 'home' : row.kind === 'deal' ? 'deals' : 'services']} · {row.city || '-'}
                       </p>
                     </div>
                     <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-slate-600">

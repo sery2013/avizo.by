@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Avizo BY — autoparser of fresh listings from open Belarusian sources.
+"""Avizo BY - autoparser of fresh listings from open Belarusian sources.
 
 Pipeline: collect (Onliner / Realt / GoHome / Telegram / VK / Anika / 15.by / VNE) -> classify with an LLM
 through OpenRouter -> dedupe by (source, source_id) and phone -> upsert into Supabase
@@ -45,7 +45,7 @@ APARTMENT_TTL_DAYS = 21
 APARTMENT_UNVIEWED_TTL_DAYS = 10
 SERVICE_TTL_DAYS = 30
 SERVICE_UNVIEWED_TTL_DAYS = 14
-DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты — объявления не публикуются"}
+DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты - объявления не публикуются"}
 RESERVED_SOURCES = ("anika", "fifteen", "vne")
 RESERVED_PER_SOURCE = 12
 SITE_URL = os.environ.get("SITE_URL", "https://avizo.by").rstrip("/")
@@ -232,7 +232,7 @@ def is_fresh(value: str | None, hours: int = FRESH_HOURS) -> bool:
 
 
 def fetch_usd_rate(session: requests.Session) -> float:
-    """Официальный курс НБРБ на сегодня; при сбое — запасное значение."""
+    """Официальный курс НБРБ на сегодня; при сбое - запасное значение."""
     try:
         response = session.get(NBRB_USD_URL, params={"parammode": "2"}, timeout=15)
         rate = float(response.json().get("Cur_OfficialRate") or 0)
@@ -316,7 +316,7 @@ def shorten(value: str, limit: int = 90) -> str:
     if len(text) <= limit:
         return text
     cut = text[:limit].rsplit(" ", 1)[0]
-    return cut.rstrip(" ,.-—:;") + "…"
+    return cut.rstrip(" ,.--:;") + "…"
 
 
 def to_float(value: Any) -> float | None:
@@ -1251,7 +1251,7 @@ def fifteen_stamp(label: str) -> str | None:
 
 
 def fifteen_get(session: requests.Session, url: str, attempts: int = 2) -> requests.Response | None:
-    """15.by иногда не отвечает с зарубежных адресов — один повтор, короткий таймаут."""
+    """15.by иногда не отвечает с зарубежных адресов - один повтор, короткий таймаут."""
     for attempt in range(attempts):
         response = http_get(session, url, timeout=12)
         if response is not None:
@@ -1506,7 +1506,7 @@ def collect_vne(session: requests.Session, limit: int = 12) -> list[RawItem]:
 # ----------------------------------------------------------------------------- LLM
 
 
-SYSTEM_PROMPT = """Ты — редактор-классификатор объявлений для сервиса Avizo BY (Беларусь).
+SYSTEM_PROMPT = """Ты - редактор-классификатор объявлений для сервиса Avizo BY (Беларусь).
 На вход приходит сырой пост или карточка объявления. Верни ТОЛЬКО JSON без пояснений.
 
 Задача: отбросить мусор и вернуть чистые данные для публикации.
@@ -1517,41 +1517,41 @@ SYSTEM_PROMPT = """Ты — редактор-классификатор объя
 - объявления не про Беларусь или не про один из городов: Минск, Гродно, Брест, Витебск, Гомель, Могилёв, Барановичи, Бобруйск, Пинск, Лида, Солигорск, Новополоцк, Орша, Мозырь.
 
 СЧИТАЙ НОРМАЛЬНЫМ (keep=true), даже если в тексте нет телефона:
-- одна карточка объявления с ценой, адресом, площадью и ссылкой на площадку (kufar, realt, onliner) —
+- одна карточка объявления с ценой, адресом, площадью и ссылкой на площадку (kufar, realt, onliner) -
   контакты оставь null, человек откроет оригинал по ссылке source_url;
 - канал-агрегатор, который публикует такие карточки по одной.
 Отклоняй только подборки из нескольких вариантов в одном посте и явную рекламу агентств
 («подбор квартир», «база квартир», «комиссия», «УНП», «лицензия»).
 
 ТИП (type):
-- apartment — аренда квартиры от собственника: долгосрочная или посуточная;
-- repair — мастер ремонта/стройки/сантехник/электрик/плиточник/мебельщик;
-- service — прочие услуги: авто, красота, грузоперевозки, уборка, репетиторы, праздники, питомцы;
-- deal — акция или скидка заведения города.
+- apartment - аренда квартиры от собственника: долгосрочная или посуточная;
+- repair - мастер ремонта/стройки/сантехник/электрик/плиточник/мебельщик;
+- service - прочие услуги: авто, красота, грузоперевозки, уборка, репетиторы, праздники, питомцы;
+- deal - акция или скидка заведения города.
 
 ПОЛЯ:
-title — 20–90 символов, по-русски, без КАПСА и эмодзи, без слов «срочно», «торг»;
+title - 20-90 символов, по-русски, без КАПСА и эмодзи, без слов «срочно», «торг»;
           для посуточной аренды добавь слово «посуточно»;
-description — 1–3 предложения по существу (что предлагается, условия, район), без ссылок на другие сайты и без телефона внутри текста;
-city — строго одно из названий городов выше;
-district — район города или null;
-address — улица и дом, если есть, иначе null;
-rooms — число комнат (0 для студии), только для квартир;
-area — площадь м² числом, только для квартир;
-floor, total_floors — этаж и этажность, только для квартир;
-price — число в BYN (для квартир за месяц или за сутки, для услуг за час/работу/выезд, для акции null);
-        если в тексте цена в долларах ($, USD, у.е.) — пересчитай в BYN по курсу __USD_RATE__ и округли до десятков;
-price_unit — month | day | hour | m2 | job | visit (day — только для посуточной аренды квартир);
-category — для repair одно из: remont, santehnika, elektrika, stroyka, mebel, plitka, okna, kondicionery;
+description - 1-3 предложения по существу (что предлагается, условия, район), без ссылок на другие сайты и без телефона внутри текста;
+city - строго одно из названий городов выше;
+district - район города или null;
+address - улица и дом, если есть, иначе null;
+rooms - число комнат (0 для студии), только для квартир;
+area - площадь м² числом, только для квартир;
+floor, total_floors - этаж и этажность, только для квартир;
+price - число в BYN (для квартир за месяц или за сутки, для услуг за час/работу/выезд, для акции null);
+        если в тексте цена в долларах ($, USD, у.е.) - пересчитай в BYN по курсу __USD_RATE__ и округли до десятков;
+price_unit - month | day | hour | m2 | job | visit (day - только для посуточной аренды квартир);
+category - для repair одно из: remont, santehnika, elektrika, stroyka, mebel, plitka, okna, kondicionery;
            для service одно из: auto, beauty, cargo, tutors, cleaning, pets, events, other;
            для deal одно из: food, beauty, fitness, shops, kids, services;
-experience_years — опыт мастера числом или null;
-place_name — название заведения для акции или null;
-discount — текст скидки («-20%», «2 по цене 1») или null;
-contact_name — имя человека, если указано;
-contact_phone — телефон в формате +375XXXXXXXXX, только из текста;
-contact_telegram — ник без @, только из текста;
-contact_viber — телефон для Viber или null.
+experience_years - опыт мастера числом или null;
+place_name - название заведения для акции или null;
+discount - текст скидки («-20%», «2 по цене 1») или null;
+contact_name - имя человека, если указано;
+contact_phone - телефон в формате +375XXXXXXXXX, только из текста;
+contact_telegram - ник без @, только из текста;
+contact_viber - телефон для Viber или null.
 
 Формат ответа:
 {"keep": true, "type": "apartment", "title": "...", "description": "...", "city": "Минск",
@@ -1643,7 +1643,7 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
     text = item.text or ""
     low = text.lower()
     if item.source in ("telegram", "vk"):
-        # без LLM текстовые посты разбирать небезопасно — пропускаем до настройки ключа
+        # без LLM текстовые посты разбирать небезопасно - пропускаем до настройки ключа
         return {"keep": False, "reason": "llm key required for text sources"}
     if any(marker in low for marker in REALTOR_MARKERS):
         return {"keep": False, "reason": "realtor"}
@@ -1676,7 +1676,7 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
         headline = re.sub(r"(https?://\S+|t\.me/\S+|@\w+)", "", headline)
         first_line = re.sub(r"[^\w\s.,:;!?()\-+/№%«»\"']", "", headline)
         first_line = re.sub(r"^\s*срочно[!,.\s]*", "", first_line, flags=re.I)
-        first_line = shorten(re.sub(r"\s{2,}", " ", first_line).strip(" ,-—") or headline)
+        first_line = shorten(re.sub(r"\s{2,}", " ", first_line).strip(" ,--") or headline)
         first_line = first_line[:1].upper() + first_line[1:]
     rooms_label = item.extra.get("rooms")
     address = str(item.extra.get("address") or "").strip()
@@ -2023,7 +2023,7 @@ def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 
 
 def jitter_point(seed: str, center: tuple[float, float]) -> tuple[float, float]:
-    """Детерминированное смещение внутри города — чтобы метки не слипались в одну точку."""
+    """Детерминированное смещение внутри города - чтобы метки не слипались в одну точку."""
     import hashlib
 
     digest = hashlib.md5(seed.encode("utf-8")).digest()
@@ -2038,7 +2038,7 @@ def geocode_pending(sb: Supabase, session: requests.Session, dry_run: bool) -> d
     Nominatim в Беларуси часто находит однофамильную улицу в другом городе, поэтому
     результат принимаем только если он в пределах 25 км от центра города, иначе
     ставим приблизительную точку в городе (geo_accuracy = 'city').
-    Nominatim разрешает не больше одного запроса в секунду — соблюдаем.
+    Nominatim разрешает не больше одного запроса в секунду - соблюдаем.
     """
     result = {"street": 0, "city": 0, "missed": 0}
     try:
@@ -2133,7 +2133,7 @@ def verify_links(sb: Supabase, session: requests.Session, dry_run: bool) -> dict
                 result["dead"] += 1
                 if not dry_run:
                     sb.patch(table, {"id": f"eq.{row['id']}"}, {"is_active": False, "checked_at": stamp})
-                log(f"  verify: снято с публикации — {row['source_url'][:70]}")
+                log(f"  verify: снято с публикации - {row['source_url'][:70]}")
             else:
                 result["alive"] += 1
                 if not dry_run:
@@ -2358,7 +2358,7 @@ def main() -> int:
     raw.sort(key=lambda entry: entry.posted_at or "", reverse=True)
     head = raw[: args.limit]
     head_ids = {entry.source_id for entry in head}
-    # маленькие площадки дают мало объявлений и они старше свежих квартир — держим им место
+    # маленькие площадки дают мало объявлений и они старше свежих квартир - держим им место
     reserved: list[RawItem] = []
     for source in RESERVED_SOURCES:
         pool = [
@@ -2411,7 +2411,7 @@ def main() -> int:
     if to_publish and not args.no_telegram and not args.dry_run:
         token, channel, enabled = telegram_settings(sb)
         if not enabled:
-            log("telegram: автопостинг выключен — включите его в админке (Интеграции)")
+            log("telegram: автопостинг выключен - включите его в админке (Интеграции)")
         else:
             posted = 0
             for table, created in to_publish:
