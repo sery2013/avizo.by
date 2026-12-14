@@ -1,18 +1,34 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ImgHTMLAttributes, ReactNode } from 'react'
 import { ImageOff } from 'lucide-react'
 import { cn } from '../lib/utils'
+import { proxiedImageUrl } from '../lib/imageProxy'
+import type { ImageVariant } from '../lib/imageProxy'
 
 interface SafeImageProps extends ImgHTMLAttributes<HTMLImageElement> {
   fallback?: ReactNode
   fallbackLabel?: string
+  variant?: ImageVariant
+  source?: string | null
 }
 
 // Фото у объявлений лежат на чужих CDN: объявление могут удалить, а картинку -
 // закрыть от хотлинка. Поэтому ошибка загрузки показывает заглушку, а Referer
 // не отправляется, чтобы не попадать под блокировку по источнику.
-export function SafeImage({ src, alt, className, fallback, fallbackLabel = 'Фото недоступно', ...rest }: SafeImageProps) {
+export function SafeImage({
+  src,
+  alt,
+  className,
+  fallback,
+  fallbackLabel = 'Фото недоступно',
+  variant = 'thumb',
+  source,
+  ...rest
+}: SafeImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const [useOriginal, setUseOriginal] = useState(false)
+  useEffect(() => setUseOriginal(false), [src, variant, source])
+
   if (!src || failedSrc === src) {
     if (fallback) return <>{fallback}</>
     return (
@@ -26,15 +42,19 @@ export function SafeImage({ src, alt, className, fallback, fallbackLabel = 'Фо
       </span>
     )
   }
+  const displaySrc = useOriginal ? src : proxiedImageUrl(src, variant, source)
   return (
     <img
-      src={src}
+      src={displaySrc}
       alt={alt}
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
       className={className}
-      onError={() => setFailedSrc(src)}
+      onError={() => {
+        if (!useOriginal && displaySrc !== src) setUseOriginal(true)
+        else setFailedSrc(src)
+      }}
       {...rest}
     />
   )

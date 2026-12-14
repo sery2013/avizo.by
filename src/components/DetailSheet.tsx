@@ -877,6 +877,7 @@ function Gallery({
             <SafeImage
               src={photo}
               alt={`${title} - фото ${photoIndex + 1}`}
+              variant="detail"
               className="h-full w-full object-contain"
               fallbackLabel="Фото недоступно"
             />
