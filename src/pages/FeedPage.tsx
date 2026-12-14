@@ -238,7 +238,9 @@ export function FeedPage({
           <div className="flex min-w-0 items-center gap-2.5">
             <BackButton />
             <div className="min-w-0">
-              <h1 className="truncate text-[22px] font-extrabold tracking-tight text-slate-900">{meta.title}</h1>
+              <h1 className="truncate text-[22px] font-extrabold tracking-tight text-slate-900">
+                {presetTitle || meta.title}
+              </h1>
               <p className="mt-0.5 truncate text-[12.5px] text-slate-500">{meta.subtitle}</p>
             </div>
           </div>
