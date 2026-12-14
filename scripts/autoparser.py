@@ -2208,6 +2208,8 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
             deal_type = "sale"
         if deal_type not in ("sale", "rent_daily", "rent_long"):
             deal_type = "rent_daily" if unit == "day" else "rent_long"
+        if unit == "day" and deal_type == "rent_long":
+            deal_type = "rent_daily"
         property_type = str(item.extra.get("property_type") or parsed.get("property_type") or "").strip()
         if property_type not in ("apartment", "house"):
             property_type = "apartment"
