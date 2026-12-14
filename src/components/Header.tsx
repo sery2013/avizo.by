@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Briefcase, Building2, ChevronDown, Home, LogIn, MapPin, MessageCircle, Percent, User, Wrench } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { Briefcase, Building2, ChevronDown, Home, LogIn, MapPin, MessageCircle, Percent, Plus, User, Wrench } from 'lucide-react'
+import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useCity } from '../hooks/useCity'
 import { useUnreadMessages } from '../hooks/useUnreadMessages'
@@ -50,8 +50,8 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
   }, [])
 
   return (
-    <div className="flex items-center gap-3 px-4 pb-2 pt-3 lg:px-6">
-      <NavLink to="/" className="flex min-w-0 items-center gap-2.5">
+    <div className="flex items-center gap-2 px-4 pb-2 pt-3 lg:gap-3 lg:px-6">
+      <NavLink to="/" className="flex shrink-0 items-center gap-2.5">
         <div className="relative grid h-10 w-10 place-items-center rounded-[14px] bg-gradient-to-br from-brand-600 to-brand-500 text-white shadow-sm">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2">
             <path d="M3 17.5 8.5 10l4 4.5L16 10l5 7.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -59,7 +59,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
           </svg>
           <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-50" />
         </div>
-        <div className="min-w-0">
+        <div className="max-[419px]:hidden">
           <div className="truncate text-[16px] font-extrabold leading-none tracking-tight text-slate-900">
             {brand.lead}
             {brand.accent ? <span className="text-brand-600"> {brand.accent}</span> : null}
@@ -136,6 +136,16 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         <span className="whitespace-nowrap">{city}</span>
         <ChevronDown size={14} className="shrink-0 text-slate-400" />
       </button>
+
+      <Link
+        to="/new"
+        aria-label="Подать объявление"
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-2.5 text-[12.5px] font-bold text-white shadow-sm transition hover:bg-brand-700 active:scale-[.98] lg:h-10 lg:gap-2 lg:px-4 lg:text-[13.5px]"
+      >
+        <Plus size={16} strokeWidth={2.8} className="shrink-0" />
+        <span className="max-[379px]:hidden lg:hidden">Подать</span>
+        <span className="hidden lg:inline">Подать объявление</span>
+      </Link>
     </div>
   )
 }

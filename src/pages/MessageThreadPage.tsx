@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, Loader2, Send } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { MESSAGE_EVENT } from '../hooks/MessageNotifications'
+import { useMediaQuery } from '../hooks/useMediaQuery'
+import { MessagesDesktopShell } from '../components/messages/MessagesDesktopShell'
 import {
   fetchPeerInfo,
   fetchThread,
@@ -40,6 +42,7 @@ export function MessageThreadPage() {
   const { kind: rawKind = '', listingId = '', peerId = '' } = useParams()
   const navigate = useNavigate()
   const { user, loading } = useAuth()
+  const isDesktop = useMediaQuery('(min-width: 1024px)')
   const kind = KIND_PATH[rawKind] as MessageKind | undefined
   const [messages, setMessages] = useState<Message[] | null>(null)
   const [text, setText] = useState('')
@@ -50,7 +53,7 @@ export function MessageThreadPage() {
     name: null,
     avatarUrl: null,
   })
-  const bottomRef = useRef<HTMLDivElement | null>(null)
+  const streamRef = useRef<HTMLDivElement | null>(null)
 
   const load = useCallback(async () => {
     if (!kind || !listingId || !peerId) return
@@ -99,7 +102,8 @@ export function MessageThreadPage() {
   }, [kind, listingId, peerId])
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: 'end' })
+    const stream = streamRef.current
+    if (stream) stream.scrollTop = stream.scrollHeight
   }, [messages?.length])
 
   const title = messages?.[0]?.listing_title || 'Объявление'
@@ -143,17 +147,19 @@ export function MessageThreadPage() {
     )
   }
 
-  return (
-    <div className="mx-auto flex w-full max-w-[760px] flex-col px-4 pb-6 pt-3 lg:px-6">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => navigate('/profile/messages')}
-          aria-label="Назад"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5"
-        >
-          <ArrowLeft size={18} />
-        </button>
+  const body = (
+    <div className={cn('flex min-h-0 flex-col', isDesktop && 'h-full')}>
+      <div className={cn('flex items-center gap-2', isDesktop && 'px-4 pt-3')}>
+        {!isDesktop && (
+          <button
+            type="button"
+            onClick={() => navigate('/profile/messages')}
+            aria-label="Назад"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5"
+          >
+            <ArrowLeft size={18} />
+          </button>
+        )}
         <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">
           {peerInfo.avatarUrl ? (
             <img src={peerInfo.avatarUrl} alt={peerName} className="h-9 w-9 object-cover" />
@@ -179,11 +185,22 @@ export function MessageThreadPage() {
         )}
       </div>
 
-      <div className="mt-2.5 flex items-center gap-1.5 rounded-xl bg-brand-50/70 px-3 py-2 text-[11.5px] font-semibold text-brand-700">
+      <div
+        className={cn(
+          'flex items-center gap-1.5 rounded-xl bg-brand-50/70 px-3 py-2 text-[11.5px] font-semibold text-brand-700',
+          isDesktop ? 'mx-4 mt-2' : 'mt-2.5',
+        )}
+      >
         <span className="truncate">{title}</span>
       </div>
 
-      <div className="mt-3 max-h-[calc(100dvh-330px)] min-h-[220px] flex-1 space-y-1.5 overflow-y-auto pr-1">
+      <div
+        ref={streamRef}
+        className={cn(
+          'space-y-1.5 overflow-y-auto pr-1',
+          isDesktop ? 'mx-4 mt-3 min-h-0 flex-1' : 'mt-3 max-h-[calc(100dvh-330px)] min-h-[220px] flex-1',
+        )}
+      >
         {messages === null && (
           <div className="flex justify-center py-10 text-slate-300">
             <Loader2 size={20} className="animate-spin" />
@@ -225,12 +242,15 @@ export function MessageThreadPage() {
             </div>
           )
         })}
-        <div ref={bottomRef} />
       </div>
 
-      {error && <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-[12px] text-rose-700">{error}</p>}
+      {error && (
+        <p className={cn('mt-2 rounded-lg bg-rose-50 px-3 py-2 text-[12px] text-rose-700', isDesktop && 'mx-4')}>
+          {error}
+        </p>
+      )}
 
-      <div className="mt-3 flex items-end gap-2">
+      <div className={cn('flex items-end gap-2', isDesktop ? 'mx-4 mt-3' : 'mt-3')}>
         <textarea
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -255,7 +275,15 @@ export function MessageThreadPage() {
           {sending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
         </button>
       </div>
-      <p className="mt-1 text-[10.5px] text-slate-400">Enter - отправить, Shift+Enter - новая строка</p>
+      <p className={cn('mt-1 text-[10.5px] text-slate-400', isDesktop && 'mx-4 mb-3')}>
+        Enter - отправить, Shift+Enter - новая строка
+      </p>
     </div>
   )
+
+  if (isDesktop) {
+    return <MessagesDesktopShell>{body}</MessagesDesktopShell>
+  }
+
+  return <div className="mx-auto flex w-full max-w-[760px] flex-col px-4 pb-6 pt-3 lg:px-6">{body}</div>
 }
