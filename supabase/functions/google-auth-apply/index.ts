@@ -1,7 +1,7 @@
 // Применение Google-провайдера из админки.
 // Функция проверяет, что вызывающий - администратор, берёт Client ID и секрет
 // из настроек сайта и обновляет конфигурацию Supabase Auth через Management API.
-// Нужен секрет функции SUPABASE_MANAGEMENT_TOKEN (токен доступа Supabase).
+// Нужен секрет функции MANAGEMENT_TOKEN (токен доступа Supabase).
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -48,12 +48,16 @@ Deno.serve(async (request) => {
   const adminRows = adminResponse.ok ? ((await adminResponse.json()) as Array<{ is_admin: boolean }>) : []
   if (!adminRows[0]?.is_admin) return json({ error: 'forbidden' }, 403)
 
-  const managementToken = (Deno.env.get('SUPABASE_MANAGEMENT_TOKEN') ?? '').trim()
+  const managementToken = (
+    Deno.env.get('MANAGEMENT_TOKEN') ||
+    Deno.env.get('SUPABASE_MANAGEMENT_TOKEN') ||
+    ''
+  ).trim()
   if (!managementToken) {
     return json(
       {
         error:
-          'Не настроен токен управления Supabase. Добавьте секрет функции SUPABASE_MANAGEMENT_TOKEN, чтобы применять настройки из админки.',
+          'Не настроен токен управления Supabase. Добавьте секрет функции MANAGEMENT_TOKEN, чтобы применять настройки из админки.',
       },
       400,
     )
