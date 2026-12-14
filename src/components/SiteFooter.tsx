@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Clock, Instagram, Mail, MapPin, Megaphone, Phone, Send } from 'lucide-react'
+import { useAuth } from '../hooks/useAuth'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { POPULAR_CITIES, citySlug } from '../lib/constants'
 import { splitBrand } from '../lib/seo'
@@ -10,11 +11,12 @@ const NAV = [
   { to: '/masters', label: 'Мастера' },
   { to: '/services', label: 'Услуги' },
   { to: '/deals', label: 'Акции' },
-  { to: '/profile', label: 'Профиль' },
 ]
 
 export function SiteFooter() {
   const { settings } = useSiteSettings()
+  const { user } = useAuth()
+  const nav = [...NAV, { to: '/profile', label: user ? 'Профиль' : 'Войти' }]
   const phone = settings?.phone?.trim()
   const email = settings?.email?.trim()
   const telegram = settings?.telegram?.trim()
@@ -85,7 +87,7 @@ export function SiteFooter() {
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Разделы</p>
           <ul className="mt-2.5 grid grid-cols-2 gap-y-1.5 text-[13px] text-slate-600 sm:grid-cols-1">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <li key={item.to}>
                 <Link to={item.to} className="transition hover:text-brand-600">
                   {item.label}
