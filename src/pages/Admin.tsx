@@ -852,6 +852,8 @@ function AdFormSheet({
 // Content moderation
 // ---------------------------------------------------------------------------
 
+const CONTENT_PAGE_SIZE = 15
+
 function ContentAdmin() {
   const { show } = useToast()
   const [query, setQuery] = useState('')
@@ -859,11 +861,16 @@ function ContentAdmin() {
   const [entries, setEntries] = useState<FeedEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(query), 350)
     return () => window.clearTimeout(timer)
   }, [query])
+
+  useEffect(() => {
+    setPage(1)
+  }, [debounced])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -893,6 +900,16 @@ function ContentAdmin() {
     }
   }
 
+  const totalPages = Math.max(1, Math.ceil(entries.length / CONTENT_PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pageStart = (currentPage - 1) * CONTENT_PAGE_SIZE
+  const visibleEntries = entries.slice(pageStart, pageStart + CONTENT_PAGE_SIZE)
+
+  const goToPage = (next: number) => {
+    setPage(Math.min(Math.max(1, next), totalPages))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   return (
     <div>
       <div className="relative">
@@ -906,7 +923,11 @@ function ContentAdmin() {
       </div>
 
       <p className="mt-2.5 text-[12px] text-slate-500">
-        {loading ? 'Загружаем…' : `${entries.length} ${plural(entries.length, 'запись', 'записи', 'записей')}`}
+        {loading
+          ? 'Загружаем…'
+          : entries.length === 0
+            ? '0 записей'
+            : `${pageStart + 1}–${pageStart + visibleEntries.length} из ${entries.length} ${plural(entries.length, 'запись', 'записи', 'записей')}`}
       </p>
 
       <div className="mt-2.5 space-y-2.5">
@@ -917,7 +938,7 @@ function ContentAdmin() {
             Ничего не найдено
           </p>
         ) : (
-          entries.map((entry) => {
+          visibleEntries.map((entry) => {
             const kind = kindOf(entry)
             const item = entry.item
             const busy = busyId === item.id
@@ -1026,6 +1047,46 @@ function ContentAdmin() {
           })
         )}
       </div>
+
+      {!loading && totalPages > 1 && (
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => goToPage(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="btn-soft px-3.5 py-2 text-[12.5px] disabled:opacity-40"
+          >
+            Назад
+          </button>
+          <div className="flex items-center gap-1">
+            {Array.from({ length: totalPages }, (_, index) => index + 1)
+              .filter((number) => number === 1 || number === totalPages || Math.abs(number - currentPage) <= 1)
+              .map((number, index, list) => (
+                <span key={number} className="flex items-center gap-1">
+                  {index > 0 && number - list[index - 1] > 1 && <span className="px-0.5 text-[12px] text-slate-400">…</span>}
+                  <button
+                    type="button"
+                    onClick={() => goToPage(number)}
+                    className={cn(
+                      'h-8 min-w-8 rounded-lg px-2 text-[12.5px] font-semibold',
+                      number === currentPage ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200',
+                    )}
+                  >
+                    {number}
+                  </button>
+                </span>
+              ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => goToPage(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            className="btn-soft px-3.5 py-2 text-[12.5px] disabled:opacity-40"
+          >
+            Дальше
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -1924,11 +1985,15 @@ const REPORT_REASONS: Record<string, string> = {
   other: 'Другое',
 }
 
+const moderationKey = (item: ModerationItem) => `${item.kind}:${item.id}`
+
 function ModerationAdmin() {
   const { show } = useToast()
   const [items, setItems] = useState<ModerationItem[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [bulkBusy, setBulkBusy] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -1966,6 +2031,43 @@ function ModerationAdmin() {
 
   const flagged = items.filter((item) => item.ai_status && item.ai_status !== 'ok')
   const unchecked = items.filter((item) => !item.ai_status)
+  const allSelected = items.length > 0 && items.every((item) => selected.has(moderationKey(item)))
+
+  const toggleOne = (key: string) => {
+    setSelected((previous) => {
+      const next = new Set(previous)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  const toggleAll = () => {
+    setSelected(allSelected ? new Set() : new Set(items.map(moderationKey)))
+  }
+
+  const applyBulk = async (action: 'ok' | 'hide') => {
+    const targets = items.filter((item) => selected.has(moderationKey(item)))
+    if (!targets.length) return
+    setBulkBusy(true)
+    try {
+      for (const item of targets) {
+        if (action === 'hide') {
+          await setModerationStatus(item.kind, item.id, 'spam')
+          await setListingActive(item.kind, item.id, false)
+        } else {
+          await setModerationStatus(item.kind, item.id, 'ok')
+        }
+      }
+      show(action === 'hide' ? `Скрыто: ${targets.length}` : `Одобрено: ${targets.length}`, 'success')
+      setSelected(new Set())
+      await load()
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setBulkBusy(false)
+    }
+  }
 
   return (
     <div className="space-y-3">
@@ -1975,6 +2077,40 @@ function ModerationAdmin() {
           Модель проверяет новые объявления каждые полчаса и помечает подозрительные. Здесь — очередь на ручную
           проверку: {flagged.length} с замечаниями и {unchecked.length} ещё не проверенных.
         </p>
+
+        {items.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+            <label className="flex items-center gap-2 text-[12px] font-semibold text-slate-600">
+              <input
+                type="checkbox"
+                checked={allSelected}
+                onChange={toggleAll}
+                className="h-4 w-4 rounded border-slate-300 accent-brand-600"
+              />
+              Выбрать все
+            </label>
+            <span className="text-[12px] text-slate-400">выбрано: {selected.size}</span>
+            <div className="ml-auto flex gap-2">
+              <button
+                type="button"
+                onClick={() => void applyBulk('ok')}
+                disabled={bulkBusy || selected.size === 0}
+                className="btn-soft px-3 py-1.5 text-[12px] disabled:opacity-40"
+              >
+                {bulkBusy ? <Loader2 size={13} className="animate-spin" /> : null}
+                Одобрить выбранные
+              </button>
+              <button
+                type="button"
+                onClick={() => void applyBulk('hide')}
+                disabled={bulkBusy || selected.size === 0}
+                className="btn-primary px-3 py-1.5 text-[12px] disabled:opacity-40"
+              >
+                Скрыть выбранные
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {loading ? (
@@ -1992,7 +2128,14 @@ function ModerationAdmin() {
           {items.map((item) => (
             <div key={`${item.kind}-${item.id}`} className="card p-4">
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+                <input
+                  type="checkbox"
+                  checked={selected.has(moderationKey(item))}
+                  onChange={() => toggleOne(moderationKey(item))}
+                  className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 accent-brand-600"
+                  aria-label="Выбрать объявление"
+                />
+                <div className="min-w-0 flex-1">
                   <Link to={`/listing/${item.kind}/${item.id}`} className="line-clamp-2 text-[13.5px] font-bold text-slate-900 hover:text-brand-700">
                     {item.title}
                   </Link>
