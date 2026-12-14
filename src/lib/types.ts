@@ -221,8 +221,6 @@ export type FeedEntry =
   | { kind: 'service'; item: Service }
   | { kind: 'deal'; item: LocalDeal }
 
-export type FeedRow = FeedEntry | { kind: 'ad'; item: Ad }
-
 export interface FeedFilters {
   q: string
   district: string

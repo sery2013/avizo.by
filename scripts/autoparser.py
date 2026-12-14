@@ -185,7 +185,6 @@ DAILY_RENT_MARKERS = ("посуточно", "на сутки", "на ночь", 
 
 PHONE_RE = re.compile(r"(?:\+?375|80)\s*[\(\- ]?\s*(?:17|25|29|33|44)\s*[\)\- ]?\s*\d{3}[\- ]?\d{2}[\- ]?\d{2}")
 TELEGRAM_RE = re.compile(r"(?:https?://)?t(?:elegram)?\.me/([A-Za-z0-9_]{4,32})|@([A-Za-z0-9_]{4,32})")
-VIBER_RE = re.compile(r"viber\.(?:me|com)[/:\s]+([+\d][\d\s\-()]{6,})", re.I)
 PRICE_RE = re.compile(r"(\d[\d\s]{1,6})\s*(?:byn|руб|р\.|br|byr)", re.I)
 ROOMS_RE = re.compile(r"(\d)\s*[- ]?\s*комн", re.I)
 AREA_RE = re.compile(r"(\d{2,3}(?:[.,]\d)?)\s*(?:м2|м²|кв\.?\s?м)", re.I)

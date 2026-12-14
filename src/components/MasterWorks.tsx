@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { ImageOff } from 'lucide-react'
 import type { MasterWork } from '../lib/types'
 import { fetchMasterWorks } from '../lib/queries'
 
@@ -57,11 +56,3 @@ export function MasterWorks({ serviceId }: { serviceId: string }) {
   )
 }
 
-export function MasterWorksEmptyHint() {
-  return (
-    <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-[12.5px] text-slate-500">
-      <ImageOff size={15} />
-      Мастер ещё не добавил примеры работ
-    </div>
-  )
-}

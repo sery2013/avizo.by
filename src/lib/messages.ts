@@ -58,28 +58,6 @@ export async function fetchMessages(): Promise<Message[]> {
   return (data || []) as Message[]
 }
 
-export async function markRead(ids: string[]): Promise<void> {
-  if (!ids.length) return
-  const client = getSupabase()
-  await client
-    .from('messages')
-    .update({ read_at: new Date().toISOString() })
-    .in('id', ids)
-}
-
-export async function fetchPresence(ids: string[]): Promise<Record<string, string | null>> {
-  const unique = Array.from(new Set(ids.filter(Boolean)))
-  if (!unique.length) return {}
-  const client = getSupabase()
-  const { data, error } = await client.rpc('get_presence', { ids: unique })
-  if (error || !data) return {}
-  const map: Record<string, string | null> = {}
-  for (const row of data as Array<{ id: string; last_seen_at: string | null }>) {
-    map[row.id] = row.last_seen_at
-  }
-  return map
-}
-
 export interface PeerInfo {
   name: string | null
   avatarUrl: string | null

@@ -107,15 +107,6 @@ export const DEAL_CATEGORIES: CategoryDef[] = [
   { value: 'services', label: 'Услуги', emoji: '🔧' },
 ]
 
-export const PRICE_UNITS: Record<string, string> = {
-  month: 'BYN/мес',
-  day: 'BYN/сутки',
-  hour: 'BYN/час',
-  m2: 'BYN/м²',
-  job: 'BYN/работа',
-  visit: 'BYN/выезд',
-}
-
 export const TABS: { key: TabKey; label: string; path: string }[] = [
   { key: 'home', label: 'Квартиры', path: '/apartments' },
   { key: 'masters', label: 'Мастера', path: '/masters' },

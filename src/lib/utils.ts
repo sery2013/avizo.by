@@ -118,10 +118,6 @@ export function ratingOf(entry: FeedEntry): number {
   return Number(entry.item.rating) || 0
 }
 
-export function entryId(entry: FeedEntry): string {
-  return entry.item.id
-}
-
 export function normalizePhone(raw: string | null | undefined): string {
   if (!raw) return ''
   const digits = raw.replace(/[^\d+]/g, '')
@@ -216,42 +212,3 @@ export function initials(name: string | null | undefined, email?: string | null)
   return source.slice(0, 2).toUpperCase()
 }
 
-export function scrollTop() {
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-export function pluralizeList(count: number): string {
-  return `${count} ${plural(count, 'объявление', 'объявления', 'объявлений')}`
-}
-
-export function hasPromoLeft(item: { promoted_until: string | null }): string | null {
-  if (!item.promoted_until) return null
-  const diff = new Date(item.promoted_until).getTime() - Date.now()
-  if (diff <= 0) return null
-  const days = Math.ceil(diff / 86400000)
-  return `${days} ${plural(days, 'день', 'дня', 'дней')}`
-}
-
-export function categoryEmojiFallback(title: string): string {
-  const map: Record<string, string> = {
-    ремонт: '🛠️',
-    сантех: '🚿',
-    электр: '💡',
-    авто: '🚗',
-    красот: '💅',
-    маникюр: '💅',
-    груз: '🚚',
-    переезд: '🚚',
-    репетит: '📚',
-    уборк: '🧽',
-    фото: '📸',
-    скидк: '🏷️',
-    кофе: '☕',
-    пицц: '🍕',
-  }
-  const lower = title.toLowerCase()
-  for (const [key, emoji] of Object.entries(map)) {
-    if (lower.includes(key)) return emoji
-  }
-  return '✨'
-}

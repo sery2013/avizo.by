@@ -107,13 +107,6 @@ export async function fetchSavedSearchCounts(): Promise<Record<string, number>> 
   return counts
 }
 
-export async function fetchSavedSearchMatches(id: string): Promise<SavedSearchMatch[]> {
-  const client = getSupabase()
-  const { data, error } = await client.rpc('saved_search_matches', { p_search: id })
-  if (error) throw error
-  return (data ?? []) as SavedSearchMatch[]
-}
-
 export async function fetchTelegramLink(): Promise<{ chatId: number | null; username: string | null }> {
   const client = getSupabase()
   const { data: userData } = await client.auth.getUser()

@@ -1,5 +1,5 @@
 import { AVATARS_BUCKET, getSupabase, STORAGE_BUCKET } from './supabase'
-import { ALL_CITIES, categoriesForTab } from './constants'
+import { ALL_CITIES } from './constants'
 import type {
   Ad,
   Apartment,
@@ -883,11 +883,6 @@ export async function fetchProfiles(): Promise<Profile[]> {
   return (data ?? []) as Profile[]
 }
 
-export function categoryOptionsFor(kind: ListingKind): string[] {
-  const tab: TabKey =
-    kind === 'apartment' ? 'home' : kind === 'repair' ? 'masters' : kind === 'deal' ? 'deals' : 'services'
-  return categoriesForTab(tab).map((category) => category.value)
-}
 
 // ---------------------------------------------------------------------------
 // Site settings & profile
