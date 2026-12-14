@@ -590,7 +590,7 @@ export function DetailContent({
           />
         )}
 
-        {(item.source_url || item.merged_sources?.length) && (
+        {Boolean(item.source_url || item.merged_sources?.length) && (
           <section className="mt-5 rounded-xl bg-slate-50 px-3.5 py-3">
             <p className="text-[12px] font-semibold uppercase tracking-wide text-slate-400">
               {1 + (item.merged_sources?.length ?? 0) > 1
