@@ -20,13 +20,16 @@ export function parseNearParam(value: string | null): LatLng | null {
 /** Геопозиция пользователя и радиус поиска «рядом со мной». */
 export function useNearby(initial: LatLng | null = null) {
   const [near, setNear] = useState<LatLng | null>(initial)
+  // Радиус включается кнопкой «Рядом»; для сортировки «Ближайшие» хватает координат.
+  const [filterRadius, setFilterRadius] = useState(Boolean(initial))
   const [radius, setRadius] = useState(1000)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const locate = useCallback(() => {
+  const locate = useCallback((options?: { filter?: boolean }) => {
     if (near) {
       setNear(null)
+      setFilterRadius(false)
       setError(null)
       return
     }
@@ -39,6 +42,7 @@ export function useNearby(initial: LatLng | null = null) {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setNear({ lat: position.coords.latitude, lng: position.coords.longitude })
+        setFilterRadius(options?.filter ?? false)
         setBusy(false)
       },
       () => {
@@ -53,11 +57,14 @@ export function useNearby(initial: LatLng | null = null) {
     near,
     radius,
     setRadius,
+    filterRadius,
+    setFilterRadius,
     busy,
     error,
     locate,
     clear: () => {
       setNear(null)
+      setFilterRadius(false)
       setError(null)
     },
     label: RADIUS_OPTIONS.find((option) => option.meters === radius)?.label ?? `${radius} м`,

@@ -49,6 +49,12 @@ export function hasCoords(value: { lat?: number | null; lng?: number | null }): 
 }
 
 
+/** «850 м» / «1,2 км» — как показываем расстояние в карточках. */
+export function formatDistance(km: number): string {
+  if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} м`
+  return `${km.toFixed(1).replace('.', ',')} км`
+}
+
 /** Расстояние между точками в километрах (формула гаверсинуса). */
 export function distanceKm(from: LatLng, to: LatLng): number {
   const R = 6371

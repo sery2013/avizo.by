@@ -18,6 +18,7 @@ import { useBookmarks } from '../hooks/useBookmarks'
 import { checkedRecently, cn, formatNumber, formatPrice, isPromoted, timeAgo, formatDateShort, unitLabel } from '../lib/utils'
 import { usePriceDrop } from '../lib/priceHistory'
 import { registerAdClick } from '../lib/queries'
+import { distanceKm, formatDistance, hasCoords, type LatLng } from '../lib/geo'
 
 function SourcesBadge({ extra }: { extra: number }) {
   if (!extra) return null
@@ -74,12 +75,20 @@ function VipBadge() {
 interface CardProps {
   entry: FeedEntry
   onOpen: (entry: FeedEntry) => void
+  near?: LatLng | null
 }
 
-export function ApartmentCard({ entry, onOpen }: CardProps) {
+/** Расстояние от пользователя до объявления — показываем, только если он разрешил геолокацию. */
+function distanceLabel(near: LatLng | null | undefined, item: { lat?: number | null; lng?: number | null }): string | null {
+  if (!near || !hasCoords(item)) return null
+  return formatDistance(distanceKm(near, { lat: item.lat as number, lng: item.lng as number }))
+}
+
+export function ApartmentCard({ entry, onOpen, near }: CardProps) {
   const drop = usePriceDrop(entry.kind === 'apartment' ? 'apartment' : null, entry.item.id)
   if (entry.kind !== 'apartment') return null
   const item = entry.item
+  const dist = distanceLabel(near, item)
   const vip = isPromoted(item)
   const cover = item.photos?.[0]
   const roomsLabel =
@@ -169,6 +178,7 @@ export function ApartmentCard({ entry, onOpen }: CardProps) {
             {[item.district, item.city].filter(Boolean).join(', ')}
           </span>
           <span className="shrink-0 text-slate-400">· {timeAgo(item.created_at)}</span>
+          {dist && <span className="shrink-0 font-medium text-brand-600">· {dist}</span>}
           {checkedRecently(item.checked_at) && (
             <span className="shrink-0 font-semibold text-emerald-600">· проверено</span>
           )}
@@ -178,10 +188,11 @@ export function ApartmentCard({ entry, onOpen }: CardProps) {
   )
 }
 
-export function ServiceCard({ entry, onOpen }: CardProps) {
+export function ServiceCard({ entry, onOpen, near }: CardProps) {
   const drop = usePriceDrop(entry.kind === 'service' ? 'service' : null, entry.item.id)
   if (entry.kind !== 'service') return null
   const item = entry.item
+  const dist = distanceLabel(near, item)
   const vip = isPromoted(item)
   const cover = item.photos?.[0]
   const tab = item.section === 'repair' ? 'masters' : 'services'
@@ -249,6 +260,7 @@ export function ServiceCard({ entry, onOpen }: CardProps) {
             <MapPin size={13} className="shrink-0 text-slate-400" />
             <span className="truncate">{item.city}</span>
             {item.experience_years ? <span className="shrink-0 text-slate-400">· опыт {item.experience_years} лет</span> : null}
+            {dist && <span className="shrink-0 font-medium text-brand-600">· {dist}</span>}
           </span>
           <span className="shrink-0 text-slate-400">{timeAgo(item.created_at)}</span>
         </div>
@@ -262,9 +274,10 @@ export function isFlyerSource(source: string | null | undefined) {
   return source === 'salepost' || source === 'lovesales'
 }
 
-export function DealCard({ entry, onOpen }: CardProps) {
+export function DealCard({ entry, onOpen, near }: CardProps) {
   if (entry.kind !== 'deal') return null
   const item = entry.item
+  const dist = distanceLabel(near, item)
   const vip = isPromoted(item)
   const cover = item.photos?.[0]
   const flyer = isFlyerSource(item.source)
@@ -328,6 +341,7 @@ export function DealCard({ entry, onOpen }: CardProps) {
           <span className="flex min-w-0 items-center gap-1">
             <MapPin size={13} className="shrink-0 text-slate-400" />
             <span className="truncate">{item.city}</span>
+            {dist && <span className="shrink-0 font-medium text-brand-600">· {dist}</span>}
           </span>
           {item.valid_until ? (
             <span className="shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">
@@ -342,10 +356,10 @@ export function DealCard({ entry, onOpen }: CardProps) {
   )
 }
 
-export function EntryCard({ entry, onOpen }: CardProps) {
-  if (entry.kind === 'apartment') return <ApartmentCard entry={entry} onOpen={onOpen} />
-  if (entry.kind === 'service') return <ServiceCard entry={entry} onOpen={onOpen} />
-  return <DealCard entry={entry} onOpen={onOpen} />
+export function EntryCard({ entry, onOpen, near }: CardProps) {
+  if (entry.kind === 'apartment') return <ApartmentCard entry={entry} onOpen={onOpen} near={near} />
+  if (entry.kind === 'service') return <ServiceCard entry={entry} onOpen={onOpen} near={near} />
+  return <DealCard entry={entry} onOpen={onOpen} near={near} />
 }
 
 export function AdFeedCard({ ad }: { ad: Ad }) {

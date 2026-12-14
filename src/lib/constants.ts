@@ -114,8 +114,9 @@ export const TABS: { key: TabKey; label: string; path: string }[] = [
   { key: 'deals', label: 'Акции', path: '/deals' },
 ]
 
-export const SORT_OPTIONS: { value: 'new' | 'price_asc' | 'price_desc' | 'rating'; label: string }[] = [
+export const SORT_OPTIONS: { value: 'new' | 'price_asc' | 'price_desc' | 'rating' | 'near'; label: string }[] = [
   { value: 'new', label: 'Сначала новые' },
+  { value: 'near', label: 'Сначала ближайшие' },
   { value: 'price_asc', label: 'Цена: по возрастанию' },
   { value: 'price_desc', label: 'Цена: по убыванию' },
   { value: 'rating', label: 'По рейтингу' },

@@ -228,7 +228,7 @@ export interface FeedFilters {
   priceMin: string
   priceMax: string
   category: string
-  sort: 'new' | 'price_asc' | 'price_desc' | 'rating'
+  sort: 'new' | 'price_asc' | 'price_desc' | 'rating' | 'near'
 }
 
 export const emptyFilters: FeedFilters = {

@@ -37,7 +37,7 @@ import { cn, plural } from '../lib/utils'
 const ListingsMap = lazy(() => import('../components/ListingsMap'))
 
 // Радиус ищем по всему городу, а не по одной странице ленты.
-const NEARBY_FETCH_SIZE = 300
+const NEARBY_FETCH_SIZE = 600
 
 const TAB_META: Record<TabKey, { title: string; subtitle: string; placeholder: string; kind: string; empty: string }> = {
   home: {
@@ -203,8 +203,9 @@ export function FeedPage({
       category,
       sort,
     }
-    const pageArg = nearby.near ? 1 : page
-    const pageSize = nearby.near ? NEARBY_FETCH_SIZE : FEED_PAGE_SIZE
+    const wholeCity = Boolean(nearby.near) || sort === 'near'
+    const pageArg = wholeCity ? 1 : page
+    const pageSize = wholeCity ? NEARBY_FETCH_SIZE : FEED_PAGE_SIZE
     const [result, feedAds] = await Promise.all([
       (async () => {
         if (tab === 'home') {
@@ -220,7 +221,7 @@ export function FeedPage({
       })(),
       fetchFeedAds(tab, city),
     ])
-    return { items: sortEntries(result.items, sort), total: result.total, ads: feedAds }
+    return { items: sortEntries(result.items, sort, nearby.near), total: result.total, ads: feedAds }
   }, [city, tab, debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, page, reloadKey, nearby.near])
 
   useEffect(() => {
@@ -249,17 +250,22 @@ export function FeedPage({
     }
   }, [load])
 
+  useEffect(() => {
+    if (sort === 'near' && !nearby.near && !nearby.busy && !nearby.error) nearby.locate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sort, nearby.near])
+
   const visibleEntries = useMemo(() => {
-    if (!nearby.near) return entries
+    if (!nearby.near || !nearby.filterRadius) return entries
     return entries.filter(
       (entry) =>
         hasCoords(entry.item) &&
         distanceKm(nearby.near!, { lat: entry.item.lat as number, lng: entry.item.lng as number }) <=
           nearby.radius / 1000,
     )
-  }, [entries, nearby.near, nearby.radius])
+  }, [entries, nearby.near, nearby.filterRadius, nearby.radius])
 
-  const rows = interleaveAds(visibleEntries, page === 1 && !nearby.near ? ads : [], 5)
+  const rows = interleaveAds(visibleEntries, page === 1 && !nearby.filterRadius ? ads : [], 5)
   const activeFilters = countActiveFilters(filters, tab)
   const categories = categoriesForTab(tab)
 
@@ -365,7 +371,7 @@ export function FeedPage({
           </Link>
         </div>
 
-        {nearby.near && (
+        {nearby.filterRadius && (
           <div className="no-scrollbar -mx-4 mt-2 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5">
             {RADIUS_OPTIONS.map((option) => (
               <button
@@ -397,7 +403,7 @@ export function FeedPage({
           <p className="text-[12.5px] text-slate-500">
             {loading
               ? 'Загружаем объявления…'
-              : nearby.near
+              : nearby.filterRadius
                 ? `${visibleEntries.length} ${plural(visibleEntries.length, 'объявление', 'объявления', 'объявлений')} в радиусе ${nearby.label}`
                 : `${total} ${plural(total, 'объявление', 'объявления', 'объявлений')}${
                     debouncedQ ? ` по запросу «${debouncedQ}»` : ''
@@ -406,17 +412,23 @@ export function FeedPage({
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={nearby.locate}
-              aria-pressed={Boolean(nearby.near)}
+              onClick={() => {
+                if (!nearby.near) nearby.locate({ filter: true })
+                else if (!nearby.filterRadius) nearby.setFilterRadius(true)
+                else nearby.clear()
+              }}
+              aria-pressed={nearby.filterRadius}
               className={cn(
                 'flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition',
-                nearby.near
+                nearby.filterRadius
                   ? 'bg-brand-600 text-white'
-                  : 'bg-white text-slate-600 ring-1 ring-slate-200 active:scale-[.98]',
+                  : nearby.near
+                    ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-100'
+                    : 'bg-white text-slate-600 ring-1 ring-slate-200 active:scale-[.98]',
               )}
             >
-              {nearby.near ? <X size={13} /> : <Locate size={13} />}
-              {nearby.near ? nearby.label : nearby.busy ? 'Ищем…' : 'Рядом'}
+              {nearby.filterRadius ? <X size={13} /> : <Locate size={13} />}
+              {nearby.filterRadius ? nearby.label : nearby.busy ? 'Ищем…' : 'Рядом'}
             </button>
             <button
               type="button"
@@ -438,7 +450,15 @@ export function FeedPage({
               className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-slate-600"
             >
             <SlidersHorizontal size={13} />
-              {sort === 'new' ? 'Сначала новые' : sort === 'price_asc' ? 'Сначала дешёвые' : sort === 'price_desc' ? 'Сначала дорогие' : 'По рейтингу'}
+              {sort === 'new'
+                ? 'Сначала новые'
+                : sort === 'near'
+                  ? 'Ближайшие'
+                  : sort === 'price_asc'
+                    ? 'Сначала дешёвые'
+                    : sort === 'price_desc'
+                      ? 'Сначала дорогие'
+                      : 'По рейтингу'}
               <ChevronDown size={13} />
             </button>
           </div>
@@ -461,7 +481,7 @@ export function FeedPage({
               Повторить
             </button>
           </div>
-        ) : entries.length > 0 && visibleEntries.length === 0 ? (
+        ) : nearby.filterRadius && entries.length > 0 && visibleEntries.length === 0 ? (
           <EmptyState
             icon={<SearchX size={30} />}
             title={`В радиусе ${nearby.label} пусто`}
@@ -499,7 +519,7 @@ export function FeedPage({
               entries={visibleEntries}
               city={city}
               near={nearby.near}
-              radius={nearby.radius}
+              radius={nearby.filterRadius ? nearby.radius : 0}
               radiusLabel={nearby.label}
               onOpen={(entry) => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
             />
@@ -514,15 +534,16 @@ export function FeedPage({
                   <EntryCard
                     key={`${row.kind}-${row.item.id}`}
                     entry={row}
+                    near={nearby.near}
                     onOpen={() => navigate(`/listing/${row.kind}/${row.item.id}`)}
                   />
                 ),
               )}
             </div>
-            {!nearby.near && (
+            {!nearby.filterRadius && sort !== 'near' && (
               <Pagination page={page} pageSize={FEED_PAGE_SIZE} total={total} onChange={goToPage} />
             )}
-            {nearby.near ? (
+            {nearby.filterRadius ? (
               <div className="pb-2 text-center">
                 <p className="text-[11.5px] text-slate-400">
                   Показаны объявления в радиусе {nearby.label} из всех актуальных в городе

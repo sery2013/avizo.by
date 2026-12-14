@@ -1,5 +1,6 @@
 import { AVATARS_BUCKET, getSupabase, STORAGE_BUCKET } from './supabase'
 import { ALL_CITIES } from './constants'
+import { distanceKm, hasCoords, type LatLng } from './geo'
 import type {
   Ad,
   Apartment,
@@ -238,7 +239,18 @@ export async function fetchLatestEntries(city: string, limit: number): Promise<F
   return sortEntries(entries, 'new').slice(0, take)
 }
 
-export function sortEntries(entries: FeedEntry[], sort: FeedFilters['sort']): FeedEntry[] {
+export function sortEntries(
+  entries: FeedEntry[],
+  sort: FeedFilters['sort'],
+  near?: LatLng | null,
+): FeedEntry[] {
+  if (sort === 'near' && near) {
+    const distance = (entry: FeedEntry) =>
+      hasCoords(entry.item)
+        ? distanceKm(near, { lat: entry.item.lat as number, lng: entry.item.lng as number })
+        : Number.POSITIVE_INFINITY
+    return [...entries].sort((a, b) => distance(a) - distance(b))
+  }
   const weight = (entry: FeedEntry) => (isPromoted(entry.item) ? 1 : 0)
   return [...entries].sort((a, b) => {
     const promo = weight(b) - weight(a)
