@@ -1809,12 +1809,18 @@ def collect_weekend(session: requests.Session, per_section: int = 6) -> list[Raw
     items: list[RawItem] = []
     sections = list(WEEKEND_SECTIONS)
     shift = int(time.time() // 3600) % len(sections)
+    # выдача у weekend.by без пагинации в HTML, поэтому каждый прогон смотрит свой
+    # кусок первой страницы: за сутки обходим всю страницу, а не одни и те же 6 карточек
+    manual = os.environ.get("WEEKEND_OFFSET", "").strip()
+    offset = int(manual) if manual.isdigit() else (int(time.time() // 3600) // len(sections)) % 7 * per_section
     for section in sections[shift:] + sections[:shift]:
         response = http_get(session, f"https://weekend.by/minsk/{section}")
         if response is None:
             continue
-        added = 0
         cards = weekend_cards(response.text)
+        if len(cards) > offset:
+            cards = cards[offset:] + cards[:offset]
+        added = 0
         for block in cards:
             if added >= per_section:
                 break
