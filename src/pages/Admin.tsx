@@ -854,6 +854,50 @@ function AdFormSheet({
 
 const CONTENT_PAGE_SIZE = 15
 
+function Pager({ page, total, onChange }: { page: number; total: number; onChange: (next: number) => void }) {
+  if (total <= 1) return null
+  const numbers = Array.from({ length: total }, (_, index) => index + 1).filter(
+    (number) => number === 1 || number === total || Math.abs(number - page) <= 1,
+  )
+  return (
+    <div className="mt-3 flex items-center justify-between gap-2">
+      <button
+        type="button"
+        onClick={() => onChange(page - 1)}
+        disabled={page === 1}
+        className="btn-soft px-3.5 py-2 text-[12.5px] disabled:opacity-40"
+      >
+        Назад
+      </button>
+      <div className="flex items-center gap-1">
+        {numbers.map((number, index) => (
+          <span key={number} className="flex items-center gap-1">
+            {index > 0 && number - numbers[index - 1] > 1 && <span className="px-0.5 text-[12px] text-slate-400">…</span>}
+            <button
+              type="button"
+              onClick={() => onChange(number)}
+              className={cn(
+                'h-8 min-w-8 rounded-lg px-2 text-[12.5px] font-semibold',
+                number === page ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200',
+              )}
+            >
+              {number}
+            </button>
+          </span>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => onChange(page + 1)}
+        disabled={page === total}
+        className="btn-soft px-3.5 py-2 text-[12.5px] disabled:opacity-40"
+      >
+        Дальше
+      </button>
+    </div>
+  )
+}
+
 function ContentAdmin() {
   const { show } = useToast()
   const [query, setQuery] = useState('')
@@ -1048,45 +1092,7 @@ function ContentAdmin() {
         )}
       </div>
 
-      {!loading && totalPages > 1 && (
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => goToPage(currentPage - 1)}
-            disabled={currentPage === 1}
-            className="btn-soft px-3.5 py-2 text-[12.5px] disabled:opacity-40"
-          >
-            Назад
-          </button>
-          <div className="flex items-center gap-1">
-            {Array.from({ length: totalPages }, (_, index) => index + 1)
-              .filter((number) => number === 1 || number === totalPages || Math.abs(number - currentPage) <= 1)
-              .map((number, index, list) => (
-                <span key={number} className="flex items-center gap-1">
-                  {index > 0 && number - list[index - 1] > 1 && <span className="px-0.5 text-[12px] text-slate-400">…</span>}
-                  <button
-                    type="button"
-                    onClick={() => goToPage(number)}
-                    className={cn(
-                      'h-8 min-w-8 rounded-lg px-2 text-[12.5px] font-semibold',
-                      number === currentPage ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200',
-                    )}
-                  >
-                    {number}
-                  </button>
-                </span>
-              ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => goToPage(currentPage + 1)}
-            disabled={currentPage === totalPages}
-            className="btn-soft px-3.5 py-2 text-[12.5px] disabled:opacity-40"
-          >
-            Дальше
-          </button>
-        </div>
-      )}
+      {!loading && <Pager page={currentPage} total={totalPages} onChange={goToPage} />}
     </div>
   )
 }
@@ -1994,6 +2000,7 @@ function ModerationAdmin() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
+  const [page, setPage] = useState(1)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -2031,7 +2038,11 @@ function ModerationAdmin() {
 
   const flagged = items.filter((item) => item.ai_status && item.ai_status !== 'ok')
   const unchecked = items.filter((item) => !item.ai_status)
-  const allSelected = items.length > 0 && items.every((item) => selected.has(moderationKey(item)))
+  const totalPages = Math.max(1, Math.ceil(items.length / CONTENT_PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pageStart = (currentPage - 1) * CONTENT_PAGE_SIZE
+  const visibleItems = items.slice(pageStart, pageStart + CONTENT_PAGE_SIZE)
+  const allSelected = visibleItems.length > 0 && visibleItems.every((item) => selected.has(moderationKey(item)))
 
   const toggleOne = (key: string) => {
     setSelected((previous) => {
@@ -2043,7 +2054,20 @@ function ModerationAdmin() {
   }
 
   const toggleAll = () => {
-    setSelected(allSelected ? new Set() : new Set(items.map(moderationKey)))
+    setSelected((previous) => {
+      const next = new Set(previous)
+      for (const item of visibleItems) {
+        const key = moderationKey(item)
+        if (allSelected) next.delete(key)
+        else next.add(key)
+      }
+      return next
+    })
+  }
+
+  const goToPage = (next: number) => {
+    setPage(Math.min(Math.max(1, next), totalPages))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const applyBulk = async (action: 'ok' | 'hide') => {
@@ -2087,9 +2111,11 @@ function ModerationAdmin() {
                 onChange={toggleAll}
                 className="h-4 w-4 rounded border-slate-300 accent-brand-600"
               />
-              Выбрать все
+              Выбрать на странице
             </label>
-            <span className="text-[12px] text-slate-400">выбрано: {selected.size}</span>
+            <span className="text-[12px] text-slate-400">
+              {pageStart + 1}–{pageStart + visibleItems.length} из {items.length} · выбрано: {selected.size}
+            </span>
             <div className="ml-auto flex gap-2">
               <button
                 type="button"
@@ -2125,7 +2151,7 @@ function ModerationAdmin() {
         </div>
       ) : (
         <div className="space-y-2.5">
-          {items.map((item) => (
+          {visibleItems.map((item) => (
             <div key={`${item.kind}-${item.id}`} className="card p-4">
               <div className="flex items-start justify-between gap-3">
                 <input
@@ -2190,6 +2216,8 @@ function ModerationAdmin() {
           ))}
         </div>
       )}
+
+      {!loading && <Pager page={currentPage} total={totalPages} onChange={goToPage} />}
     </div>
   )
 }
