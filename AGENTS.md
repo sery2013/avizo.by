@@ -495,7 +495,8 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 - В настройках репозитория включены Dependabot alerts и security updates.
   `.github/dependabot.yml` раз в неделю проверяет npm, `scripts/requirements.txt`
-  и GitHub Actions.
+  и GitHub Actions. Мажорные версии Dependabot не предлагает: их поднимаем
+  вручную отдельной задачей. Security-алерты приходят независимо от этого.
 - CodeQL (default setup, javascript-typescript) включён на стороне GitHub, файла
   workflow нет. Алерты — во вкладке Security.
 - `npm audit` держим на нуле. Мажорные версии уже подняты: Vite 8, react-router 7,
