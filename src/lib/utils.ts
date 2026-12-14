@@ -21,6 +21,7 @@ const PRICE_UNIT_LABELS: Record<string, string> = {
   m2: 'м²',
   job: 'работа',
   visit: 'выезд',
+  total: '',
 }
 
 export function unitLabel(unit: string | null | undefined): string | undefined {

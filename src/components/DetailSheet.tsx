@@ -772,7 +772,15 @@ function MetaGrid({ entry }: { entry: FeedEntry }) {
       })
     }
     if (entry.item.district) rows.push({ label: 'Район', value: entry.item.district })
-    rows.push({ label: 'Аренда', value: entry.item.price_unit === 'day' ? 'Посуточно' : 'Долгосрочно' })
+    rows.push({
+      label: entry.item.price_unit === 'total' ? 'Продажа' : 'Аренда',
+      value:
+        entry.item.price_unit === 'total'
+          ? 'Квартира'
+          : entry.item.price_unit === 'day'
+            ? 'Посуточно'
+            : 'Долгосрочно',
+    })
   }
 
   if (entry.kind === 'service') {

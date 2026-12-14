@@ -109,6 +109,52 @@ function AppShell() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/apartments" element={<FeedPage tab="home" />} />
+            <Route
+              path="/sale"
+              element={
+                <FeedPage
+                  tab="home"
+                  deal="sale"
+                  title="Продажа квартир"
+                  subtitle="Вторичка и новостройки от собственников"
+                />
+              }
+            />
+            <Route
+              path="/daily"
+              element={
+                <FeedPage
+                  tab="home"
+                  deal="rent_daily"
+                  property="apartment"
+                  title="Квартиры на сутки"
+                  subtitle="Посуточная аренда квартир"
+                />
+              }
+            />
+            <Route
+              path="/long-term"
+              element={
+                <FeedPage
+                  tab="home"
+                  deal="rent_long"
+                  title="Долгосрочная аренда"
+                  subtitle="Квартиры на длительный срок"
+                />
+              }
+            />
+            <Route
+              path="/houses"
+              element={
+                <FeedPage
+                  tab="home"
+                  deal="rent_daily"
+                  property="house"
+                  title="Дома на сутки"
+                  subtitle="Коттеджи, усадьбы и дачи"
+                />
+              }
+            />
             <Route path="/masters" element={<FeedPage tab="masters" />} />
             <Route path="/services" element={<FeedPage tab="services" />} />
             <Route path="/deals" element={<FeedPage tab="deals" />} />

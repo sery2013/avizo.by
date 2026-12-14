@@ -28,7 +28,9 @@ export interface Apartment {
   address: string | null
   rooms: number | null
   price: number
-  price_unit: 'month' | 'day'
+  price_unit: 'month' | 'day' | 'total'
+  deal_type: 'sale' | 'rent_daily' | 'rent_long'
+  property_type: 'apartment' | 'house'
   area: number | null
   floor: number | null
   total_floors: number | null
@@ -232,6 +234,8 @@ export interface FeedFilters {
   q: string
   district: string
   rent: '' | 'month' | 'day'
+  deal: '' | 'sale' | 'rent_daily' | 'rent_long'
+  property: '' | 'apartment' | 'house'
   rooms: number[]
   priceMin: string
   priceMax: string
@@ -243,6 +247,8 @@ export const emptyFilters: FeedFilters = {
   q: '',
   district: '',
   rent: '',
+  deal: '',
+  property: '',
   rooms: [],
   priceMin: '',
   priceMax: '',

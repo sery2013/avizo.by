@@ -538,3 +538,8 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 ### Шапка сайта
 На десктопе в шапке только логотип, выбор города, тема, сообщения, профиль и кнопка «Подать объявление». Разделы (Квартиры/Мастера/Услуги/Акции) в шапку не возвращаем: навигация идёт через плитки на главной и нижнее меню на телефоне. Так шапка не переполняется на экранах 1280–1440.
+
+### Разделы жилья и парсер weekend.by
+В `apartments` есть `deal_type` (`sale` / `rent_daily` / `rent_long`) и `property_type` (`apartment` / `house`). Для продажи `price_unit = 'total'` — цена выводится без «/мес» и «/сутки». Страницы: `/sale`, `/daily`, `/long-term`, `/houses` (все на `FeedPage` с props `deal`/`property`).
+
+`scripts/autoparser.py` → `collect_weekend()` парсит четыре раздела weekend.by: `kupit-kvartiru`, `kvartiry-na-sutki`, `arenda-kvartir-na-dlitelniy-srok`, `homestead` (кафе и рестораны не берём). Карточки парсятся из HTML списка, контакты — со страницы объявления. Для этих карточек LLM-классификация не вызывается: `item.extra["prebuilt"]` сразу идёт в `build_row`.

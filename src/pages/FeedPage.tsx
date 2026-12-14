@@ -74,17 +74,28 @@ export function FeedPage({
   tab,
   citySlug,
   preset,
+  deal,
+  property,
+  title,
+  subtitle,
 }: {
   tab: TabKey
   citySlug?: string
   preset?: FeedPreset
+  deal?: 'sale' | 'rent_daily' | 'rent_long'
+  property?: 'apartment' | 'house'
+  title?: string
+  subtitle?: string
 }) {
   const navigate = useNavigate()
   const { city } = useCity()
   const { user } = useAuth()
   const { rows: savedSearchRows } = useSavedSearches()
   const topNewSearch = savedSearchRows.filter((row) => row.count > 0).sort((a, b) => b.count - a.count)[0]
-  const meta = TAB_META[tab]
+  const baseMeta = TAB_META[tab]
+  const meta = title
+    ? { ...baseMeta, title, subtitle: subtitle ?? baseMeta.subtitle }
+    : baseMeta
   const site = useSiteMeta()
   const { pathname } = useLocation()
   // Главная страница: название и описание берём из админки целиком.
@@ -122,6 +133,8 @@ export function FeedPage({
     category: preset?.category ?? searchParams.get('category') ?? '',
     district: searchParams.get('district') ?? '',
     rent: searchParams.get('rent') === 'day' ? 'day' : searchParams.get('rent') === 'month' ? 'month' : '',
+    deal: deal ?? '',
+    property: property ?? '',
   }))
   const [debouncedQ, setDebouncedQ] = useState('')
   const [entries, setEntries] = useState<FeedEntry[]>([])
@@ -158,7 +171,7 @@ export function FeedPage({
     if (page !== 1) goToPage(1)
     // фильтры и город всегда возвращают на первую страницу
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, rent, city, tab])
+  }, [debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, rent, deal, property, city, tab])
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQ(filters.q), 350)
@@ -203,6 +216,8 @@ export function FeedPage({
       priceMax,
       category,
       rent,
+      deal: deal ?? '',
+      property: property ?? '',
       sort,
     }
     const wholeCity = Boolean(nearby.near) || sort === 'near'
@@ -224,7 +239,7 @@ export function FeedPage({
       fetchFeedAds(tab, city),
     ])
     return { items: sortEntries(result.items, sort, nearby.near), total: result.total, ads: feedAds }
-  }, [city, tab, debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, rent, page, reloadKey, nearby.near])
+  }, [city, tab, debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, rent, deal, property, page, reloadKey, nearby.near])
 
   useEffect(() => {
     let active = true
@@ -359,7 +374,7 @@ export function FeedPage({
           </div>
         )}
 
-        {tab === 'home' && (
+        {tab === 'home' && !deal && (
           <div className="no-scrollbar -mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4">
             {([
               ['', 'Все'],

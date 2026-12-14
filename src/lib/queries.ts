@@ -99,6 +99,8 @@ export async function fetchApartments(
   if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%,address.ilike.%${q}%`)
   if (filters.district) query = query.eq('district', filters.district)
   if (filters.rent) query = query.eq('price_unit', filters.rent)
+  if (filters.deal) query = query.eq('deal_type', filters.deal)
+  if (filters.property) query = query.eq('property_type', filters.property)
   if (filters.rooms.length) query = query.in('rooms', filters.rooms)
 
   const { min, max } = priceBounds(filters)
@@ -183,6 +185,10 @@ export async function fetchDeals(
 export interface ListingCounts {
   total: number
   apartments: number
+  sale: number
+  daily: number
+  long: number
+  houses: number
   masters: number
   services: number
   deals: number
@@ -195,16 +201,25 @@ export async function fetchListingCounts(): Promise<ListingCounts> {
   if (countsCache && Date.now() - countsCache.at < 60 * 1000) return countsCache.value
 
   const sb = getSupabase()
-  const count = (table: string, section?: 'repair' | 'other') => {
+  const count = (
+    table: string,
+    section?: 'repair' | 'other',
+    narrow?: (query: any) => any,
+  ) => {
     let query = sb.from(table).select('*', { count: 'exact', head: true }).eq('is_active', true)
     if (table !== 'local_deals') query = query.or(HAS_CONTACT)
     if (section) query = query.eq('section', section)
+    if (narrow) query = narrow(query)
     if (table === 'local_deals') query = query.or(`valid_until.is.null,valid_until.gte.${todayIso()}`)
     return query
   }
 
-  const [apartments, masters, services, deals] = await Promise.all([
+  const [apartments, sale, daily, long, houses, masters, services, deals] = await Promise.all([
     count('apartments'),
+    count('apartments', undefined, (q) => q.eq('deal_type', 'sale')),
+    count('apartments', undefined, (q) => q.eq('deal_type', 'rent_daily').eq('property_type', 'apartment')),
+    count('apartments', undefined, (q) => q.eq('deal_type', 'rent_long')),
+    count('apartments', undefined, (q) => q.eq('property_type', 'house')),
     count('services', 'repair'),
     count('services', 'other'),
     count('local_deals'),
@@ -216,6 +231,10 @@ export async function fetchListingCounts(): Promise<ListingCounts> {
 
   const value: ListingCounts = {
     apartments: pick(apartments),
+    sale: pick(sale),
+    daily: pick(daily),
+    long: pick(long),
+    houses: pick(houses),
     masters: pick(masters),
     services: pick(services),
     deals: pick(deals),

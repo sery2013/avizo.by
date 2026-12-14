@@ -1593,92 +1593,116 @@ WEEKEND_CATEGORY_SLUGS = {
 }
 
 
-def weekend_listing_paths(page: str, slug: str, limit: int) -> list[str]:
-    paths: list[str] = []
-    for tag in re.findall(r"<a\b[^>]*>", page):
-        if "city-listing-card" not in tag or "data-id=" not in tag:
-            continue
-        href = re.search(r'href="([^"]+)"', tag)
-        if href is None:
-            continue
-        path = href.group(1)
-        if not path.startswith(f"/{slug}/kvartiry-na-sutki/"):
-            continue
-        if path.rsplit("/", 1)[-1] in WEEKEND_CATEGORY_SLUGS or path in paths:
-            continue
-        paths.append(path)
-        if len(paths) >= limit:
-            break
-    return paths
+WEEKEND_SECTIONS: dict[str, dict[str, str]] = {
+    "kupit-kvartiru": {"deal_type": "sale", "property_type": "apartment", "price_unit": "total"},
+    "kvartiry-na-sutki": {"deal_type": "rent_daily", "property_type": "apartment", "price_unit": "day"},
+    "arenda-kvartir-na-dlitelniy-srok": {
+        "deal_type": "rent_long",
+        "property_type": "apartment",
+        "price_unit": "month",
+    },
+    "homestead": {"deal_type": "rent_daily", "property_type": "house", "price_unit": "day"},
+}
 
 
-def parse_weekend_detail(page: str, url: str) -> RawItem | None:
-    title_found = re.search(r'<meta property="og:title" content="([^"]*)"', page)
-    if not title_found:
+def weekend_cards(page: str) -> list[str]:
+    return re.findall(r'<article class="city-listing-card[^"]*">(.*?)</article>', page, re.S)
+
+
+def weekend_card_url(block: str) -> str | None:
+    found = re.search(r'<a class="city-listing-card__link[^"]*" href="([^"]+)"', block)
+    return html.unescape(found.group(1)) if found else None
+
+
+def weekend_price(block: str) -> float | None:
+    prices = re.search(r'city-listing-card__prices.*?</div>', block, re.S)
+    if not prices:
         return None
-    title = html.unescape(title_found.group(1))
+    strong = re.search(r"<strong[^>]*>([^<]+)</strong>", prices.group(0))
+    if not strong:
+        return None
+    text = html.unescape(strong.group(1))
+    number = re.sub(r"[^\d]", "", text.split("BYN")[0])
+    return to_float(number) if number else None
 
-    price = None
-    if found := re.search(r"цена:\s*([\d\s\u00a0]+)\s*BYN", title, re.I):
-        price = to_float(re.sub(r"[^\d]", "", found.group(1)))
-    if price is None:
-        if found := re.search(r'"price"\s*:\s*(\d+)', page):
-            price = to_float(found.group(1))
+
+def weekend_details(block: str) -> dict[str, str]:
+    details: dict[str, str] = {}
+    for icon, value in re.findall(
+        r'city-listing-card__detail[^>]*>\s*<span class="material-icons"[^>]*>(\w+)</span>\s*<span>([^<]*)</span>',
+        block,
+    ):
+        details.setdefault(icon, html.unescape(value).strip())
+    return details
+
+
+def weekend_photos(block: str, limit: int = MAX_PHOTOS) -> list[str]:
+    found = re.search(r'data-listing-gallery="([^"]+)"', block)
+    if not found:
+        return []
+    try:
+        payload = json.loads(html.unescape(found.group(1)))
+    except json.JSONDecodeError:
+        return []
+    photos: list[str] = []
+    for raw in payload.get("photos") or []:
+        url = str(raw)
+        if url.startswith("//"):
+            url = "https:" + url
+        if url.startswith("http") and url not in photos:
+            photos.append(url)
+    return photos[:limit]
+
+
+def parse_weekend_card(block: str, url: str, section: str) -> RawItem | None:
+    config = WEEKEND_SECTIONS[section]
+    price = weekend_price(block)
     if not price:
         return None
-
-    rooms = None
-    if found := re.search(r"(\d)-комнатн", title):
-        rooms = int(found.group(1))
-    elif "студи" in title.lower():
-        rooms = 1
-
-    body = re.sub(r"^снять\s+", "", title, flags=re.I)
-    body = re.sub(r",?\s*цена:.*$", "", body, flags=re.I)
-    parts = [clean_text(part) for part in body.split(",")]
+    title_found = re.search(r'city-listing-card__title[^>]*>([^<]+)</h3>', block)
+    title = clean_text(html.unescape(title_found.group(1))) if title_found else ""
+    address_found = re.search(r'city-listing-card__address[^>]*>.*?<span>([^<]*)</span>', block, re.S)
+    address = clean_text(html.unescape(address_found.group(1))) if address_found else ""
     city = None
-    city_index = None
-    for index, part in enumerate(parts):
-        city = resolve_city(part)
+    street = address
+    if address:
+        head, _, tail = address.partition(",")
+        city = resolve_city(head.strip())
         if city:
-            city_index = index
-            break
-    if not city or city_index is None:
+            street = tail.strip()
+    if not city:
         return None
-    address = ", ".join(part for part in parts[city_index + 1 :] if part)
 
-    # CDN weekend.by отдаёт картинку только с подписью в query (?w=...&s=...),
-    # поэтому храним полный URL, а не только путь.
-    best: dict[str, tuple[int, str]] = {}
-    for found in re.finditer(
-        r"((?:https:)?//storage\.weekend\.by/cache/property/\d+/[\w\-.]+\.(?:jpe?g|png|webp)\?[^\"'\s)<>]+)",
-        page,
-    ):
-        url_photo = html.unescape(found.group(1))
-        if url_photo.startswith("//"):
-            url_photo = "https:" + url_photo
-        name = url_photo.split("?")[0].rsplit("/", 1)[-1]
-        width_found = re.search(r"[?&]w=(\d+)", url_photo)
-        width = int(width_found.group(1)) if width_found else 0
-        if name not in best or width > best[name][0]:
-            best[name] = (width, url_photo)
-    photos = [url_photo for _, url_photo in best.values()]
+    details = weekend_details(block)
+    rooms = None
+    if bed := details.get("bed"):
+        if "студи" in bed.lower():
+            rooms = 0
+        elif found := re.search(r"(\d+)", bed):
+            rooms = int(found.group(1))
+    area = None
+    if raw_area := details.get("crop_free"):
+        if found := re.search(r"([\d\s,]+)", raw_area):
+            area = to_float(found.group(1).replace(" ", "").replace(",", "."))
+    floor = None
+    total_floors = None
+    if raw_floor := details.get("layers"):
+        numbers = re.findall(r"\d+", raw_floor)
+        if len(numbers) >= 2:
+            floor, total_floors = int(numbers[0]), int(numbers[1])
+        elif numbers:
+            floor = int(numbers[0])
 
-    phone = None
-    for raw in re.findall(r'href="tel:([^"]+)"', page):
-        phone = norm_phone(raw)
-        if phone:
-            break
+    description_found = re.search(r'city-listing-card__description[^>]*>(.*?)</p>', block, re.S)
+    description = clean_text(re.sub(r"<[^>]+>", " ", description_found.group(1))) if description_found else ""
 
-    description = ""
-    if found := re.search(r'<meta name="description" content="([^"]*)"', page):
-        description = clean_text(html.unescape(found.group(1))).rstrip(".")
-
+    unit = config["price_unit"]
+    unit_text = {"day": "сутки", "month": "мес.", "total": ""}[unit]
     text_parts = [
-        title,
+        title or f"Объявление, {city}",
         f"Адрес: {address}" if address else "",
         f"Город: {city}",
-        f"Цена: {price:.0f} BYN/сутки",
+        f"Цена: {price:.0f} BYN{'/' + unit_text if unit_text else ''}",
         description,
     ]
     return RawItem(
@@ -1687,42 +1711,128 @@ def parse_weekend_detail(page: str, url: str) -> RawItem | None:
         source_url=url,
         city_hint=city,
         text="\n".join(part for part in text_parts if part),
-        photos=photos[:MAX_PHOTOS],
-        phone=phone,
+        photos=weekend_photos(block),
         extra={
-            "type": "apartment",
-            "rooms": rooms,
+            "deal_type": config["deal_type"],
+            "property_type": config["property_type"],
+            "price_unit": unit,
             "price": price,
-            "price_unit": "day",
-            "address": address or None,
+            "rooms": rooms,
+            "area": area,
+            "floor": floor,
+            "total_floors": total_floors,
+            "address": street or None,
+            "city": city,
+            "title": title,
+            "description": description,
         },
     )
 
 
-def collect_weekend(session: requests.Session, per_city: int = 4) -> list[RawItem]:
+def enrich_weekend_detail(session: requests.Session, item: RawItem, url: str) -> bool:
+    response = http_get(session, url)
+    if response is None:
+        return False
+    page = response.text
+    for raw in re.findall(r'href="tel:([^"]+)"', page):
+        phone = norm_phone(raw)
+        if phone:
+            item.phone = phone
+            break
+    if not item.phone:
+        return False
+
+    description_found = re.search(r'<meta name="description" content="([^"]*)"', page)
+    if description_found:
+        description = clean_text(html.unescape(description_found.group(1))).rstrip(".")
+        # мета-описание часто шаблонное («Weekend.by - аренда и продажа...»), тогда оставляем текст карточки
+        boilerplate = "weekend.by" in description.lower() or "аренда и продажа недвижимости" in description.lower()
+        if description and not boilerplate:
+            item.extra["description"] = description
+
+    best: dict[str, tuple[int, str]] = {}
+    for found in re.finditer(
+        r"((?:https:)?//storage\.weekend\.by/cache/[\w\-./]+\.[a-z]{3,4}\?[^\"'\s)<>]+)",
+        page,
+    ):
+        photo = html.unescape(found.group(1))
+        if photo.startswith("//"):
+            photo = "https:" + photo
+        name = photo.split("?")[0].rsplit("/", 1)[-1]
+        width_found = re.search(r"[?&]w=(\d+)", photo)
+        width = int(width_found.group(1)) if width_found else 0
+        if name not in best or width > best[name][0]:
+            best[name] = (width, photo)
+    if best:
+        item.photos = [photo for _, photo in best.values()][:MAX_PHOTOS]
+    return True
+
+
+def weekend_prebuilt(item: RawItem) -> dict[str, Any]:
+    extra = item.extra
+    title = str(extra.get("title") or "").strip()
+    address = str(extra.get("address") or "").strip()
+    looks_like_address = not any(
+        word in title.lower() for word in ("квартир", "дом", "студи", "усадьб", "коттедж", "апарт", "комнат")
+    )
+    if not title or looks_like_address:
+        if extra.get("property_type") == "house":
+            prefix = "Дом на сутки"
+        elif extra.get("deal_type") == "sale":
+            prefix = "Продажа квартиры"
+        elif extra.get("deal_type") == "rent_daily":
+            prefix = "Квартира на сутки"
+        else:
+            prefix = "Квартира на длительный срок"
+        title = f"{prefix}, {address}" if address else f"{prefix}, {extra.get('city') or ''}"
+    description = str(extra.get("description") or "").strip()
+    return {
+        "keep": True,
+        "type": "apartment",
+        "title": clamp(title, 5, 120),
+        "description": clamp(description, 0, 600),
+        "city": extra.get("city"),
+        "rooms": extra.get("rooms"),
+        "area": extra.get("area"),
+        "floor": extra.get("floor"),
+        "total_floors": extra.get("total_floors"),
+        "price": extra.get("price"),
+        "price_unit": extra.get("price_unit"),
+        "deal_type": extra.get("deal_type"),
+        "property_type": extra.get("property_type"),
+        "address": extra.get("address"),
+        "contact_phone": item.phone,
+    }
+
+
+def collect_weekend(session: requests.Session, per_section: int = 6) -> list[RawItem]:
     items: list[RawItem] = []
-    pairs = list(WEEKEND_SLUGS.items())
-    # сдвиг по часам: за прогон в лимит попадают разные города, а не только Минск
-    shift = int(time.time() // 3600) % len(pairs)
-    for city_name, slug in pairs[shift:] + pairs[:shift]:
-        response = http_get(session, f"https://weekend.by/{slug}/kvartiry-na-sutki")
+    sections = list(WEEKEND_SECTIONS)
+    shift = int(time.time() // 3600) % len(sections)
+    for section in sections[shift:] + sections[:shift]:
+        response = http_get(session, f"https://weekend.by/minsk/{section}")
         if response is None:
             continue
         added = 0
-        for path in weekend_listing_paths(response.text, slug, per_city * 3):
-            if added >= per_city:
+        cards = weekend_cards(response.text)
+        for block in cards:
+            if added >= per_section:
                 break
-            url = "https://weekend.by" + path
-            detail = http_get(session, url)
-            if detail is None:
+            path = weekend_card_url(block)
+            if not path or not path.startswith(f"/minsk/{section}/"):
                 continue
-            item = parse_weekend_detail(detail.text, url)
-            if item:
-                items.append(item)
-                added += 1
-            time.sleep(0.3)
-        log(f"  weekend {city_name}: {added}")
-        time.sleep(0.3)
+            url = "https://weekend.by" + path
+            item = parse_weekend_card(block, url, section)
+            if item is None:
+                continue
+            if not enrich_weekend_detail(session, item, url):
+                continue
+            item.extra["prebuilt"] = weekend_prebuilt(item)
+            items.append(item)
+            added += 1
+            time.sleep(0.4)
+        log(f"  weekend {section}: {added} из {len(cards)} карточек")
+        time.sleep(0.4)
     return items
 
 
@@ -2074,16 +2184,27 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
         if rooms is not None:
             rooms = max(0, min(10, rooms))
         area = to_float(parsed.get("area"))
-        unit = "day" if (
-            item.extra.get("price_unit") == "day" or str(parsed.get("price_unit") or "").strip() == "day"
-        ) else "month"
-        low, high = (10, 3000) if unit == "day" else (100, 20000)
+        unit = str(item.extra.get("price_unit") or parsed.get("price_unit") or "").strip()
+        if unit not in ("day", "month", "total"):
+            low_text = (item.text or "").lower()
+            unit = "day" if any(marker in low_text for marker in DAILY_RENT_MARKERS) else "month"
+        low, high = {"day": (10, 3000), "month": (100, 20000), "total": (5000, 3_000_000)}[unit]
         if not low <= price <= high:
             return None
+        deal_type = str(item.extra.get("deal_type") or parsed.get("deal_type") or "").strip()
+        if unit == "total":
+            deal_type = "sale"
+        if deal_type not in ("sale", "rent_daily", "rent_long"):
+            deal_type = "rent_daily" if unit == "day" else "rent_long"
+        property_type = str(item.extra.get("property_type") or parsed.get("property_type") or "").strip()
+        if property_type not in ("apartment", "house"):
+            property_type = "apartment"
         row = {
             **common,
             "price": price,
             "price_unit": unit,
+            "deal_type": deal_type,
+            "property_type": property_type,
             "rooms": rooms,
             "area": area if area and 5 <= area <= 500 else None,
             "floor": to_int(parsed.get("floor")),
@@ -2672,7 +2793,8 @@ def main() -> int:
     by_table: dict[str, int] = {}
     to_publish: list[tuple[str, dict[str, Any]]] = []
     for index, item in enumerate(raw, start=1):
-        parsed = llm_classify(item, settings, session)
+        prebuilt = item.extra.get("prebuilt")
+        parsed = prebuilt if isinstance(prebuilt, dict) else llm_classify(item, settings, session)
         if not parsed or not parsed.get("keep"):
             stats["skipped"] += 1
             if parsed and parsed.get("reason"):

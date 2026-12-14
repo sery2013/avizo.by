@@ -1,42 +1,85 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Briefcase, Building2, Percent, Plus, Search, Wrench } from 'lucide-react'
+import { ArrowRight, Briefcase, Building2, CalendarDays, Home as HomeIcon, KeyRound, LayoutGrid, Percent, Plus, Search, Wrench } from 'lucide-react'
 import type { FeedEntry } from '../lib/types'
 import { ALL_CITIES, POPULAR_CITIES } from '../lib/constants'
-import { fetchLatestEntries } from '../lib/queries'
+import { fetchLatestEntries, fetchListingCounts, type ListingCounts } from '../lib/queries'
 import { useCity } from '../hooks/useCity'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { CompactEntryCard } from '../components/CompactEntryCard'
 import { AuthSheet } from '../components/AuthSheet'
 
-const SECTIONS = [
+const SECTIONS: Array<{
+  to: string
+  title: string
+  text: string
+  icon: typeof Building2
+  tone: string
+  countKey: keyof ListingCounts | null
+}> = [
   {
-    to: '/apartments',
-    title: 'Квартиры',
-    text: 'Долгосрочная аренда от собственников',
+    to: '/sale',
+    title: 'Продажа квартир',
+    text: 'Вторичка и новостройки',
     icon: Building2,
     tone: 'from-brand-600 to-indigo-600',
+    countKey: 'sale',
+  },
+  {
+    to: '/daily',
+    title: 'Квартиры на сутки',
+    text: 'Посуточная аренда',
+    icon: CalendarDays,
+    tone: 'from-sky-500 to-blue-600',
+    countKey: 'daily',
+  },
+  {
+    to: '/long-term',
+    title: 'Долгосрочная аренда',
+    text: 'Квартиры на срок',
+    icon: KeyRound,
+    tone: 'from-violet-500 to-purple-600',
+    countKey: 'long',
+  },
+  {
+    to: '/houses',
+    title: 'Дома на сутки',
+    text: 'Коттеджи и усадьбы',
+    icon: HomeIcon,
+    tone: 'from-emerald-500 to-teal-600',
+    countKey: 'houses',
   },
   {
     to: '/masters',
     title: 'Мастера',
-    text: 'Ремонт, сантехника, электрика',
+    text: 'Ремонт, сантехника',
     icon: Wrench,
-    tone: 'from-emerald-500 to-teal-600',
+    tone: 'from-teal-500 to-emerald-600',
+    countKey: 'masters',
   },
   {
     to: '/services',
     title: 'Услуги',
-    text: 'Авто, красота, грузоперевозки',
+    text: 'Авто, красота, груз',
     icon: Briefcase,
     tone: 'from-amber-500 to-orange-600',
+    countKey: 'services',
   },
   {
     to: '/deals',
     title: 'Акции',
-    text: 'Скидки и предложения города',
+    text: 'Скидки города',
     icon: Percent,
     tone: 'from-rose-500 to-pink-600',
+    countKey: 'deals',
+  },
+  {
+    to: '/apartments',
+    title: 'Все объявления',
+    text: 'Квартиры, мастера, услуги',
+    icon: LayoutGrid,
+    tone: 'from-slate-700 to-slate-900',
+    countKey: 'total',
   },
 ]
 
@@ -45,12 +88,18 @@ export function HomePage() {
   const { city, setCity } = useCity()
   const [query, setQuery] = useState('')
   const [latest, setLatest] = useState<FeedEntry[]>([])
+  const [counts, setCounts] = useState<ListingCounts | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const { settings } = useSiteSettings()
   const homeLimit = Math.min(Math.max(settings?.home_limit ?? 9, 3), 24)
 
   useEffect(() => {
     let active = true
+    void fetchListingCounts()
+      .then((value) => {
+        if (active) setCounts(value)
+      })
+      .catch(() => undefined)
     void fetchLatestEntries(city, homeLimit)
       .then((entries) => {
         if (active) setLatest(entries)
@@ -121,22 +170,6 @@ export function HomePage() {
         </div>
       </section>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {SECTIONS.map(({ to, title, text, icon: Icon, tone }) => (
-          <Link
-            key={to}
-            to={to}
-            className="group flex flex-col gap-2.5 rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-900/5 transition hover:-translate-y-0.5 hover:shadow-lg"
-          >
-            <span className={`grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br ${tone} text-white`}>
-              <Icon size={19} />
-            </span>
-            <span className="text-[14.5px] font-bold text-slate-900">{title}</span>
-            <span className="text-[11.5px] leading-snug text-slate-500">{text}</span>
-          </Link>
-        ))}
-      </div>
-
       <div className="mt-6 flex items-end justify-between gap-3">
         <div>
           <h2 className="text-[19px] font-extrabold tracking-tight text-slate-900">Свежие объявления</h2>
@@ -173,6 +206,32 @@ export function HomePage() {
         </div>
       )}
 
+      <div className="mt-8">
+        <h2 className="text-[19px] font-extrabold tracking-tight text-slate-900">Что ищете?</h2>
+        <p className="mt-0.5 text-[12px] text-slate-500">Разделы сайта — всё по своим местам</p>
+        <div className="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          {SECTIONS.map(({ to, title, text, icon: Icon, tone, countKey }) => (
+            <Link
+              key={to}
+              to={to}
+              className="group flex flex-col gap-2 rounded-2xl bg-white p-3.5 shadow-card ring-1 ring-slate-900/5 transition hover:-translate-y-0.5 hover:shadow-lg"
+            >
+              <span className="flex items-center justify-between">
+                <span className={`grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br ${tone} text-white`}>
+                  <Icon size={17} />
+                </span>
+                {countKey && counts && (
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                    {counts[countKey]}
+                  </span>
+                )}
+              </span>
+              <span className="text-[13.5px] font-bold leading-tight text-slate-900">{title}</span>
+              <span className="text-[11px] leading-snug text-slate-500">{text}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
       <section className="mt-6 flex flex-col items-start gap-3 rounded-2xl bg-slate-900 px-5 py-5 text-white sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-[15px] font-bold">Есть что предложить?</p>
@@ -191,6 +250,7 @@ export function HomePage() {
       </section>
 
       <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
+
     </div>
   )
 }
