@@ -378,27 +378,31 @@ const MODERATION_TABLES: Record<ItemType, 'apartments' | 'services' | 'local_dea
   deal: 'local_deals',
 }
 
-/** Объявления, которые модель пометила как подозрительные, и ещё непроверенные. */
+/** Сначала объявления с замечаниями модели, потом новые от пользователей. */
 export async function fetchModerationQueue(limit = 60): Promise<ModerationItem[]> {
   const sb = getSupabase()
   const kinds: ItemType[] = ['apartment', 'service', 'deal']
-  const lists = await Promise.all(
-    kinds.map(async (kind) => {
-      const { data, error } = await sb
-        .from(MODERATION_TABLES[kind])
-        .select('id, title, city, created_at, is_active, ai_status, ai_reason')
-        .eq('is_active', true)
-        .or('ai_status.is.null,ai_status.neq.ok')
-        .order('created_at', { ascending: false })
-        .limit(limit)
-      if (error) throw error
-      return ((data ?? []) as Omit<ModerationItem, 'kind'>[]).map((row) => ({ ...row, kind }))
-    }),
-  )
-  return lists
-    .flat()
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, limit)
+  const columns = 'id, title, city, created_at, is_active, ai_status, ai_reason'
+
+  const load = async (kind: ItemType, flagged: boolean) => {
+    let query = sb.from(MODERATION_TABLES[kind]).select(columns).eq('is_active', true)
+    query = flagged
+      ? query.in('ai_status', ['suspect', 'spam', 'offtopic'])
+      : query.is('ai_status', null).is('source', null)
+    const { data, error } = await query.order('created_at', { ascending: false }).limit(limit)
+    if (error) throw error
+    return ((data ?? []) as Omit<ModerationItem, 'kind'>[]).map((row) => ({ ...row, kind }))
+  }
+
+  const [flagged, unchecked] = await Promise.all([
+    Promise.all(kinds.map((kind) => load(kind, true))),
+    Promise.all(kinds.map((kind) => load(kind, false))),
+  ])
+
+  const sortByDate = (a: ModerationItem, b: ModerationItem) =>
+    new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+
+  return [...flagged.flat().sort(sortByDate), ...unchecked.flat().sort(sortByDate)].slice(0, limit)
 }
 
 export async function setModerationStatus(

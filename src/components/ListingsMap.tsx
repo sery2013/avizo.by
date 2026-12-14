@@ -4,7 +4,7 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { FeedEntry } from '../lib/types'
 import { cityCenter, hasCoords, type LatLng } from '../lib/geo'
-import { formatPrice, priceOf } from '../lib/utils'
+import { formatPrice, plural, priceOf } from '../lib/utils'
 
 const priceIcon = (label: string, active = false, approximate = false) =>
   L.divIcon({
@@ -89,9 +89,10 @@ export default function ListingsMap({
       </div>
       <p className="mt-2 text-center text-[11.5px] text-slate-400">
         {placed.length > 0
-          ? `На карте ${placed.length} ${placed.length === 1 ? 'объявление' : 'объявлений'} с отмеченной точкой`
+          ? `На карте ${placed.length} ${plural(placed.length, 'объявление', 'объявления', 'объявлений')} с точкой`
           : 'Пока ни у одного объявления нет точки на карте'}
-        {entries.length > placed.length && ` · ещё ${entries.length - placed.length} без точки — смотрите списком`}
+        {entries.length > placed.length &&
+          ` · ещё ${entries.length - placed.length} без точки — смотрите списком`}
       </p>
     </div>
   )
