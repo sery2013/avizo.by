@@ -20,16 +20,6 @@ import { usePriceDrop } from '../lib/priceHistory'
 import { registerAdClick } from '../lib/queries'
 import { distanceKm, formatDistance, hasCoords, type LatLng } from '../lib/geo'
 
-function SourcesBadge({ extra }: { extra: number }) {
-  if (!extra) return null
-  return (
-    <span className="chip bg-brand-50 text-brand-700">
-      <ExternalLink size={11} />
-      на {extra + 1} площадках
-    </span>
-  )
-}
-
 function SaveButton({ type, id }: { type: ItemType; id: string }) {
   const { isSaved, toggle } = useBookmarks()
   const saved = isSaved(type, id)
@@ -167,7 +157,6 @@ export function ApartmentCard({ entry, onOpen, near }: CardProps) {
               {item.total_floors ? `/${item.total_floors}` : ''} эт.
             </span>
           )}
-          <SourcesBadge extra={item.merged_sources?.length ?? 0} />
         </div>
 
         <h3 className="mt-2 line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900">{item.title}</h3>
