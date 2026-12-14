@@ -74,7 +74,10 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   }, [open])
 
   const googleEnabled = providers.includes('google')
-  const yandexEnabled = providers.includes('yandex') || providers.includes(YANDEX_PROVIDER)
+  const yandexEnabled =
+    Boolean((settings?.yandex_client_id || '').trim()) ||
+    providers.includes('yandex') ||
+    providers.includes(YANDEX_PROVIDER)
   const hasOAuth = googleEnabled || yandexEnabled
 
   useEffect(() => {

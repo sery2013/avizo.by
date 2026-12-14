@@ -287,6 +287,7 @@ export interface SiteSettings {
   metrika_id: string | null
   telegram_bot: string | null
   google_client_id: string | null
+  yandex_client_id: string | null
   home_limit: number
   notify_sound_enabled: boolean
   notify_popup_enabled: boolean

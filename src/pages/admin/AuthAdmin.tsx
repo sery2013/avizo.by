@@ -10,6 +10,7 @@ import { EMPTY_SETTINGS } from './shared'
 
 const PROJECT_REF = SUPABASE_URL.replace(/^https?:\/\//, '').split('.')[0]
 const REDIRECT_URI = SUPABASE_URL ? `${SUPABASE_URL}/auth/v1/callback` : ''
+const YANDEX_REDIRECT_URI = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/yandex-auth` : ''
 const SUPABASE_PROVIDERS = PROJECT_REF
   ? `https://supabase.com/dashboard/project/${PROJECT_REF}/auth/providers`
   : 'https://supabase.com/dashboard'
@@ -20,7 +21,7 @@ export function AuthAdmin() {
   const [providers, setProviders] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<'google' | 'yandex' | null>(null)
 
   useEffect(() => {
     let active = true
@@ -42,7 +43,10 @@ export function AuthAdmin() {
   const save = async () => {
     setSaving(true)
     try {
-      const saved = await saveSiteSettings({ google_client_id: settings.google_client_id?.trim() || '' })
+      const saved = await saveSiteSettings({
+        google_client_id: settings.google_client_id?.trim() || '',
+        yandex_client_id: settings.yandex_client_id?.trim() || '',
+      })
       setSettings({ ...EMPTY_SETTINGS, ...saved })
       clearSiteSettingsCache()
       show('Настройки входов сохранены', 'success')
@@ -53,12 +57,12 @@ export function AuthAdmin() {
     }
   }
 
-  const copyRedirect = async () => {
-    if (!REDIRECT_URI) return
+  const copyValue = async (kind: 'google' | 'yandex', value: string) => {
+    if (!value) return
     try {
-      await navigator.clipboard.writeText(REDIRECT_URI)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      await navigator.clipboard.writeText(value)
+      setCopied(kind)
+      setTimeout(() => setCopied(null), 2000)
     } catch {
       show('Не удалось скопировать, выделите адрес вручную', 'error')
     }
@@ -81,7 +85,11 @@ export function AuthAdmin() {
     { label: 'Почта и пароль', on: emailOn, note: 'Основной способ входа' },
     { label: 'Google', on: googleOn, note: googleOn ? 'Кнопка показывается на сайте' : 'Выключен в Supabase' },
     { label: 'Telegram', on: Boolean(telegramBot), note: telegramBot ? `Бот @${telegramBot}` : 'Бот не указан' },
-    { label: 'Яндекс', on: false, note: 'Не настроен' },
+    {
+      label: 'Яндекс',
+      on: Boolean((settings.yandex_client_id || '').trim()),
+      note: (settings.yandex_client_id || '').trim() ? 'Кнопка показывается на сайте' : 'Не настроен',
+    },
   ]
 
   return (
@@ -139,11 +147,11 @@ export function AuthAdmin() {
             <code className="min-w-0 flex-1 truncate text-[11.5px] text-slate-700">{REDIRECT_URI || 'не настроен'}</code>
             <button
               type="button"
-              onClick={() => void copyRedirect()}
+              onClick={() => void copyValue('google', REDIRECT_URI)}
               className="flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
             >
-              {copied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
-              {copied ? 'Скопирован' : 'Копировать'}
+              {copied === 'google' ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+              {copied === 'google' ? 'Скопирован' : 'Копировать'}
             </button>
           </div>
         </div>
@@ -201,9 +209,67 @@ export function AuthAdmin() {
       <div className="card p-4">
         <p className="text-[14px] font-bold text-slate-900">Яндекс</p>
         <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-          Пока не настроен. У Яндекса нет готового провайдера в Supabase, поэтому нужна отдельная функция входа -
-          как у Telegram. Когда решите подключать, понадобится приложение в oauth.yandex.ru и его Client ID с секретом.
+          Вход работает через отдельную функцию Supabase. Client ID хранится здесь для справки, секрет - только
+          в секретах функции и на сайте не сохраняется.
         </p>
+
+        <label className="mt-3 block">
+          <span className="text-[12.5px] font-semibold text-slate-800">Client ID</span>
+          <input
+            value={settings.yandex_client_id ?? ''}
+            onChange={(event) => setSettings((prev) => ({ ...prev, yandex_client_id: event.target.value }))}
+            placeholder="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            className="field mt-1"
+          />
+        </label>
+
+        <div className="mt-3">
+          <span className="text-[12.5px] font-semibold text-slate-800">Redirect URI для приложения Яндекса</span>
+          <p className="mt-0.5 text-[11px] text-slate-400">Вставляется в oauth.yandex.ru без изменений.</p>
+          <div className="mt-1 flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
+            <code className="min-w-0 flex-1 truncate text-[11.5px] text-slate-700">
+              {YANDEX_REDIRECT_URI || 'не настроен'}
+            </code>
+            <button
+              type="button"
+              onClick={() => void copyValue('yandex', YANDEX_REDIRECT_URI)}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
+            >
+              {copied === 'yandex' ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+              {copied === 'yandex' ? 'Скопирован' : 'Копировать'}
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => void save()} disabled={saving} className="btn-primary px-4 py-2 text-[12.5px]">
+            {saving ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
+            Сохранить
+          </button>
+          <a
+            href="https://oauth.yandex.ru/client/new"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
+          >
+            Создать приложение
+            <ExternalLink size={12} className="text-slate-400" />
+          </a>
+        </div>
+
+        <details className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5">
+          <summary className="cursor-pointer text-[12.5px] font-semibold text-slate-700">
+            Как подключить Яндекс
+          </summary>
+          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] leading-relaxed text-slate-600">
+            <li>В oauth.yandex.ru создайте приложение Avizo BY, платформа «Веб-сервисы».</li>
+            <li>В Redirect URI вставьте адрес из блока выше.</li>
+            <li>В доступах отметьте почту и логин (login:email, login:info).</li>
+            <li>Скопируйте ClientID и секрет.</li>
+            <li>ClientID впишите в поле выше и сохраните.</li>
+            <li>Секрет добавьте в Supabase: Edge Functions - Secrets - YANDEX_CLIENT_SECRET.</li>
+          </ol>
+        </details>
       </div>
     </div>
   )

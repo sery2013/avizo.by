@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
-import { ADMIN_EMAIL, appRedirectUrl, getSupabase, isSupabaseConfigured } from '../lib/supabase'
+import { ADMIN_EMAIL, appRedirectUrl, getSupabase, isSupabaseConfigured, yandexAuthStartUrl } from '../lib/supabase'
 import type { Profile } from '../lib/types'
 import { errorMessage } from '../lib/queries'
 
@@ -79,6 +79,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
+    const url = new URL(window.location.href)
+    const token = url.searchParams.get('yandex_token')
+    if (!token) return
+    url.searchParams.delete('yandex_token')
+    window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`)
+    void getSupabase()
+      .auth.verifyOtp({ token_hash: token, type: 'magiclink' })
+      .catch((error) => console.warn('yandex login failed:', error))
+  }, [])
+
+  useEffect(() => {
     mounted.current = true
     if (!isSupabaseConfigured) {
       setLoading(false)
@@ -126,10 +137,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signInWithGoogle = useCallback(() => signInWithOAuth('google', 'email profile'), [signInWithOAuth])
-  const signInWithYandex = useCallback(
-    () => signInWithOAuth(YANDEX_PROVIDER, 'login:email login:info'),
-    [signInWithOAuth],
-  )
+  const signInWithYandex = useCallback(async () => {
+    window.location.href = yandexAuthStartUrl(appRedirectUrl())
+  }, [])
 
   const signInWithPassword = useCallback(async (email: string, password: string) => {
     const sb = getSupabase()

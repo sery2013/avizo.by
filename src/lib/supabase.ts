@@ -57,6 +57,13 @@ export function getSupabase(): SupabaseClient {
 }
 
 /** Абсолютный URL приложения с учётом basePath GitHub Pages (для OAuth redirect). */
+export function yandexAuthStartUrl(redirectTo: string): string {
+  const url = new URL(`${SUPABASE_URL}/functions/v1/yandex-auth`)
+  url.searchParams.set('start', '1')
+  url.searchParams.set('redirect_to', redirectTo)
+  return url.toString()
+}
+
 export function appRedirectUrl(): string {
   const base = APP_BASE.endsWith('/') ? APP_BASE : `${APP_BASE}/`
   return new URL(base, window.location.origin).toString()

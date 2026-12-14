@@ -215,6 +215,7 @@ export const EMPTY_SETTINGS: SiteSettings = {
   metrika_id: '',
   telegram_bot: '',
   google_client_id: '',
+  yandex_client_id: '',
   home_limit: 9,
   notify_sound_enabled: true,
   notify_popup_enabled: true,
