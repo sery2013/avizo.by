@@ -31,6 +31,25 @@ SKIDY_CATEGORIES = {
     "Дети": "kids",
 }
 
+CHAIN_NAMES = {
+    "евроопт": "Евроопт",
+    "мила": "Мила",
+    "санта": "Санта",
+    "green": "Green",
+    "гиппо": "Гиппо",
+    "алми": "Алми",
+    "соседи": "Соседи",
+    "маяк": "Маяк",
+    "грошык": "Грошык",
+    "хит": "Хит",
+    "копеечка": "Копеечка",
+    "доброном": "Доброном",
+    "fix price": "Fix Price",
+    "ома": "ОМА",
+    "белмаркет": "Белмаркет",
+    "светофор": "Светофор",
+}
+
 LOVESALES_SHOPS = {"oma", "21vek", "galamart", "unistore", "univermag", "mebel", "tvoy", "5element", "onliner"}
 
 
@@ -104,6 +123,9 @@ def clean_rss_title(title: str) -> str:
 def cover_or_logo(url: str) -> str:
     if not url or "logo" in url.lower():
         return COVER
+    year = re.search(r"/(20\d{2})/", url)
+    if year and int(year.group(1)) < dt.date.today().year:
+        return COVER
     return url
 
 
@@ -173,15 +195,23 @@ def enrich_rss(candidate: Candidate) -> Candidate:
     candidate.description = (description or body[:400]).strip()
     image = meta(html, "og:image")
     if not image or "logo" in image.lower():
+        year = str(dt.date.today().year)
         found = re.findall(r'<img[^>]+src="(https://[^"]*wp-content/uploads/[^"]+)"', html)
-        image = next((url for url in found if "logo" not in url.lower() and "icon" not in url.lower()), "")
+        image = next(
+            (url for url in found if year in url and "logo" not in url.lower() and "icon" not in url.lower()),
+            "",
+        )
     candidate.photos = [cover_or_logo(image)]
     found = until_from(description) or until_from(body[:4000]) or _date_or_none(candidate.valid_until)
     candidate.valid_until = found.isoformat() if found else None
     candidate.title = clean_rss_title(candidate.title)
     candidate.category = guess_category(candidate.title, candidate.category)
-    place = re.search(r"(Евроопт|Мила|Санта|Green|Гиппо|Алми|Соседи|Маяк|Грошык|Хит|Копеечка|Доброном|Fix\s*Price|ОМА|Белмаркет|Светофор)", candidate.title, re.I)
-    candidate.place_name = place.group(1) if place else ""
+    place = re.search(
+        r"(?<![а-яёa-z])(евроопт|мила|санта|green|гиппо|алми|соседи|маяк|грошык|хит|копеечка|доброном|fix\s*price|ома|белмаркет|светофор)(?![а-яёa-z])",
+        candidate.title,
+        re.I,
+    )
+    candidate.place_name = CHAIN_NAMES.get(re.sub(r"\s+", " ", place.group(1).lower()), "") if place else ""
     return candidate
 
 
