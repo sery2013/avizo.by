@@ -33,6 +33,7 @@ import { RatingStars } from './ui/RatingStars'
 import { ReviewsSection } from './ReviewsSection'
 import { MasterWorks } from './MasterWorks'
 import { isFlyerSource } from './ListingCards'
+import { PriceHistoryBlock } from './PriceHistoryBlock'
 import { ReportPanel } from './ReportPanel'
 import type { FeedEntry } from '../lib/types'
 import { categoryLabel, sourceLabel } from '../lib/constants'
@@ -295,6 +296,8 @@ export function DetailContent({
           <PriceBlock entry={entry} />
           <span className="text-[12px] text-slate-400">{timeAgo(item.created_at)}</span>
         </div>
+
+        <PriceHistoryBlock entry={entry} />
 
         {entry.kind === 'service' && (
           <div className="mt-3 flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5">

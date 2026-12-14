@@ -48,3 +48,14 @@ export function hasCoords(value: { lat?: number | null; lng?: number | null }): 
   return typeof value.lat === 'number' && typeof value.lng === 'number'
 }
 
+
+/** Расстояние между точками в километрах (формула гаверсинуса). */
+export function distanceKm(from: LatLng, to: LatLng): number {
+  const R = 6371
+  const rad = (value: number) => (value * Math.PI) / 180
+  const dLat = rad(to.lat - from.lat)
+  const dLng = rad(to.lng - from.lng)
+  const a =
+    Math.sin(dLat / 2) ** 2 + Math.cos(rad(from.lat)) * Math.cos(rad(to.lat)) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.asin(Math.sqrt(a))
+}

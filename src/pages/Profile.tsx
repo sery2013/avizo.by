@@ -42,6 +42,7 @@ import {
 } from '../lib/queries'
 import type { FeedEntry, ItemType } from '../lib/types'
 import { cn, initials, plural } from '../lib/utils'
+import { ThemeToggle } from '../components/ui/ThemeToggle'
 
 function kindOf(entry: FeedEntry): ListingKind {
   if (entry.kind === 'apartment') return 'apartment'
@@ -365,6 +366,16 @@ export function ProfilePage() {
             onClick={() => navigate('/admin')}
           />
         )}
+      </div>
+
+      <div className="mt-3.5 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5">
+        <p className="text-[13.5px] font-semibold text-slate-800">Оформление</p>
+        <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500">
+          Тёмная тема меньше утомляет глаза вечером. «Как в телефоне» — включается сама вместе с системной настройкой.
+        </p>
+        <div className="mt-2.5">
+          <ThemeToggle />
+        </div>
       </div>
 
       <button

@@ -385,3 +385,29 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - `skidkaonline.by` отдаёт 403 (антибот) — не парсится. `skidkiest.by` —
   зеркало листовок тех же сетей (поддомены на магазин), поэтому пропущено:
   дало бы дубли с salepost/lovesales.
+
+## История цен, карта с радиусом, тёмная тема
+
+- История цен: таблица `price_history` (`db/migrations/20261214_price_history.sql`),
+  уникальный ключ `(kind, item_id, recorded_at)`, RLS — только SELECT для anon.
+  Базовая точка создана для всех активных объявлений (363 записи на 2026-12-14).
+  Запись изменений делает `scripts/autoparser.py` (`record_price()`): только при
+  фактической смене цены, для квартир — `price`, для услуг/мастеров — `price_from`.
+  Парсер работает на service-role ключе, поэтому RLS ему не мешает.
+- Фронт: `src/lib/priceHistory.ts` (`fetchPriceHistory`, `fetchDistrictAverage`,
+  `usePriceDrop`), `src/components/PriceHistoryBlock.tsx` (график за 30 дней,
+  бейдж «Цена снижена на N BYN», сравнение с медианой похожих объявлений).
+  Бейдж в карточках — `src/components/ListingCards.tsx`. Сравнение с медианой
+  показывается только при 5+ похожих объявлениях и разнице 3–60%.
+- Карта (`src/components/ListingsMap.tsx`): кнопка «Рядом со мной» через
+  `navigator.geolocation`, радиусы 500 м / 1 км / 3 км / 5 км, круг и фильтр
+  маркеров по `distanceKm()` из `src/lib/geo.ts`. Радиус фильтрует только
+  маркеры карты, список остаётся полным.
+- Тёмная тема: `darkMode: 'class'`, класс `dark` на `<html>` ставит инлайн-скрипт
+  в `index.html` до первой отрисовки (без вспышки). Состояние — `src/lib/theme.ts`
+  (`useTheme`, ключ `avizo-theme`, режимы light/dark/system, слушатель
+  системной темы). Переключатель — `src/components/ui/ThemeToggle.tsx`
+  (компактный в шапке, полный в «Профиле»). Так как компоненты написаны на
+  светлых утилитах, тёмная тема — слой переопределений в конце `src/index.css`:
+  новые экраны подхватываются автоматически, если используют `bg-white`,
+  `bg-slate-50/100`, `text-slate-*`, `border-slate-*`, `ring-slate-*`.

@@ -1883,16 +1883,42 @@ def merge_into(sb: Supabase, table: str, candidate: dict[str, Any], item: RawIte
     sb.patch(table, {"id": f"eq.{candidate['id']}"}, patch)
 
 
+PRICE_COLUMN = {"apartments": "price", "services": "price_from"}
+PRICE_KIND = {"apartments": "apartment", "services": "service"}
+
+
+def record_price(sb: Supabase, table: str, item_id: str, price: Any, stamp: str) -> None:
+    column = PRICE_COLUMN.get(table)
+    kind = PRICE_KIND.get(table)
+    if not column or not kind or price is None:
+        return
+    try:
+        value = float(price)
+    except (TypeError, ValueError):
+        return
+    if value <= 0:
+        return
+    try:
+        sb.insert(
+            "price_history",
+            {"kind": kind, "item_id": item_id, "price": value, "recorded_at": stamp},
+        )
+    except Exception as error:  # noqa: BLE001 - история цен не должна ронять парсер
+        log(f"  ! price_history {item_id}: {error}")
+
+
 def save_item(
     sb: Supabase, item: RawItem, row: dict[str, Any], table: str, dry_run: bool
 ) -> tuple[str, dict[str, Any] | None]:
     if dry_run:
         return "dry-run", None
 
+    price_column = PRICE_COLUMN.get(table)
+    columns = "id" if not price_column else f"id,{price_column}"
     existing = sb.get(
         table,
         {
-            "select": "id",
+            "select": columns,
             "source": f"eq.{item.source}",
             "source_id": f"eq.{item.source_id}",
             "limit": "1",
@@ -1900,7 +1926,20 @@ def save_item(
     )
     stamp = now_utc().isoformat()
     if existing:
-        sb.patch(table, {"id": f"eq.{existing[0]['id']}"}, {"created_at": stamp, "updated_at": stamp, "is_active": True})
+        found = existing[0]
+        patch: dict[str, Any] = {"created_at": stamp, "updated_at": stamp, "is_active": True}
+        if price_column:
+            previous = found.get(price_column)
+            fresh = row.get(price_column)
+            if previous is not None and fresh is not None:
+                try:
+                    changed = float(previous) != float(fresh)
+                except (TypeError, ValueError):
+                    changed = False
+                if changed:
+                    patch[price_column] = fresh
+                    record_price(sb, table, found["id"], fresh, stamp)
+        sb.patch(table, {"id": f"eq.{found['id']}"}, patch)
         return "refreshed", None
 
     fingerprint = text_fingerprint(item.text) if item.source in TEXT_SOURCES else None
@@ -1934,6 +1973,8 @@ def save_item(
     if fingerprint:
         row = {**row, "content_hash": fingerprint}
     created = sb.insert(table, row)
+    if created and price_column:
+        record_price(sb, table, created["id"], created.get(price_column), stamp)
     return ("created", created) if created else ("failed", None)
 
 

@@ -7,6 +7,7 @@ import { useUnreadMessages } from '../hooks/useUnreadMessages'
 import { fetchListingCounts, type ListingCounts } from '../lib/queries'
 import { splitBrand, useSiteMeta } from '../lib/seo'
 import { cn } from '../lib/utils'
+import { ThemeToggle } from './ui/ThemeToggle'
 
 const COUNT_BY_KEY: Record<string, keyof ListingCounts> = {
   home: 'apartments',
@@ -119,12 +120,16 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         </NavLink>
       )}
 
+      <div className={cn('shrink-0', !user && 'ml-auto lg:ml-4')}>
+        <ThemeToggle compact />
+      </div>
+
       <button
         type="button"
         onClick={onOpenCity}
         className={cn(
           'flex max-w-[150px] shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-2 text-[12px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98] min-[400px]:max-w-[190px] min-[400px]:text-[12.5px]',
-          !user && 'ml-auto lg:ml-4',
+          'lg:ml-2',
         )}
       >
         <MapPin size={14} className="shrink-0 text-brand-600" />

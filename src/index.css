@@ -142,3 +142,116 @@
     transform: translateX(100%);
   }
 }
+
+/* ── Тёмная тема ───────────────────────────────────────────────────────────
+   Приложение собрано на светлых утилитах Tailwind, поэтому тёмная тема — это
+   слой переопределений поверх них. Новые экраны автоматически попадают сюда,
+   если используют те же классы поверхностей и текста. */
+.dark body {
+  background-color: #0b1220;
+  background-image:
+    radial-gradient(60rem 40rem at 12% -10%, rgba(37, 99, 235, 0.22), transparent 60%),
+    radial-gradient(52rem 36rem at 108% 8%, rgba(14, 165, 233, 0.16), transparent 55%);
+  color: #e8eefc;
+}
+
+.dark .app-frame {
+  background-color: #0b1220;
+  border-color: rgba(148, 163, 184, 0.14);
+}
+
+.dark .card,
+.dark .bg-white {
+  background-color: #111a2e;
+}
+
+.dark .bg-white\/95 { background-color: rgba(17, 26, 46, 0.95); }
+.dark .bg-white\/90 { background-color: rgba(17, 26, 46, 0.9); }
+.dark .bg-white\/80 { background-color: rgba(17, 26, 46, 0.82); }
+.dark .bg-white\/70 { background-color: rgba(17, 26, 46, 0.7); }
+
+.dark .bg-slate-50 { background-color: #0e1729; }
+.dark .bg-slate-100 { background-color: #16203a; }
+.dark .bg-slate-100\/70 { background-color: rgba(22, 32, 58, 0.7); }
+.dark .bg-slate-100\/80 { background-color: rgba(22, 32, 58, 0.8); }
+.dark .bg-slate-200 { background-color: #1d2942; }
+.dark .bg-slate-200\/70 { background-color: rgba(29, 41, 66, 0.7); }
+.dark .bg-slate-300 { background-color: #253352; }
+
+.dark .text-slate-900,
+.dark .text-slate-800 { color: #e8eefc; }
+.dark .text-slate-700,
+.dark .text-slate-600 { color: #c2cddf; }
+.dark .text-slate-500 { color: #94a3b8; }
+.dark .text-slate-400 { color: #7c8aa0; }
+
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-slate-200\/70,
+.dark .border-slate-200\/80,
+.dark .border-slate-200\/60 { border-color: rgba(148, 163, 184, 0.16); }
+
+.dark .ring-slate-200 { --tw-ring-color: rgba(148, 163, 184, 0.22); }
+.dark .ring-slate-900\/5 { --tw-ring-color: rgba(255, 255, 255, 0.07); }
+.dark .ring-slate-100 { --tw-ring-color: rgba(148, 163, 184, 0.12); }
+
+.dark .bg-brand-50 { background-color: rgba(37, 99, 235, 0.18); }
+.dark .bg-brand-100 { background-color: rgba(37, 99, 235, 0.26); }
+.dark .text-brand-700 { color: #93c5fd; }
+
+.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14); }
+.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.2); }
+.dark .text-emerald-600,
+.dark .text-emerald-700,
+.dark .text-emerald-800 { color: #6ee7b7; }
+.dark .ring-emerald-100 { --tw-ring-color: rgba(16, 185, 129, 0.28); }
+
+.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.16); }
+.dark .text-amber-600,
+.dark .text-amber-700 { color: #fcd34d; }
+
+.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.16); }
+.dark .text-rose-500,
+.dark .text-rose-600 { color: #fda4af; }
+
+.dark .field {
+  background-color: #0e1729;
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #e8eefc;
+}
+.dark .field::placeholder { color: #6b7a91; }
+
+.dark .btn-ghost {
+  background-color: #16203a;
+  color: #dbe4f3;
+  --tw-ring-color: rgba(148, 163, 184, 0.22);
+}
+.dark .btn-ghost:hover { background-color: #1d2942; }
+
+.dark .btn-soft {
+  background-color: rgba(37, 99, 235, 0.2);
+  color: #bfdbfe;
+}
+
+.dark .skeleton { background-color: rgba(148, 163, 184, 0.16); }
+.dark .skeleton::after {
+  background-image: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.08), transparent);
+}
+
+.dark .shadow-card {
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.4), 0 10px 30px -18px rgb(0 0 0 / 0.7);
+}
+
+.dark .owner-badge { background-color: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+.dark .vip-card { --tw-ring-color: rgba(245, 158, 11, 0.6); }
+
+/* Карта остаётся светлой: тёмные тайлы OpenStreetMap читаются хуже. */
+.dark .leaflet-container { background-color: #16203a; }
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip { background-color: #111a2e; color: #e8eefc; }
+
+.dark .bg-slate-50\/90 { background-color: rgba(11, 18, 32, 0.9); }
+.dark .bg-slate-50\/70 { background-color: rgba(14, 23, 41, 0.72); }
+.dark .border-slate-50 { border-color: rgba(148, 163, 184, 0.1); }
+.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(148, 163, 184, 0.14); }
+.dark .divide-slate-50 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(148, 163, 184, 0.1); }

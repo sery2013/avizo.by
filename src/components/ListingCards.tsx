@@ -15,7 +15,8 @@ import {
 import type { Ad, FeedEntry, ItemType } from '../lib/types'
 import { categoryLabel } from '../lib/constants'
 import { useBookmarks } from '../hooks/useBookmarks'
-import { checkedRecently, cn, formatPrice, isPromoted, timeAgo, formatDateShort, unitLabel } from '../lib/utils'
+import { checkedRecently, cn, formatNumber, formatPrice, isPromoted, timeAgo, formatDateShort, unitLabel } from '../lib/utils'
+import { usePriceDrop } from '../lib/priceHistory'
 import { registerAdClick } from '../lib/queries'
 
 function SourcesBadge({ extra }: { extra: number }) {
@@ -76,6 +77,7 @@ interface CardProps {
 }
 
 export function ApartmentCard({ entry, onOpen }: CardProps) {
+  const drop = usePriceDrop(entry.kind === 'apartment' ? 'apartment' : null, entry.item.id)
   if (entry.kind !== 'apartment') return null
   const item = entry.item
   const vip = isPromoted(item)
@@ -125,6 +127,14 @@ export function ApartmentCard({ entry, onOpen }: CardProps) {
           <span className="block truncate text-[19px] font-extrabold leading-none tracking-tight text-white drop-shadow min-[420px]:text-[20px]">
             {formatPrice(item.price, unitLabel(item.price_unit))}
           </span>
+          {drop && (
+            <span className="mt-1 flex items-center gap-1.5">
+              <span className="text-[12px] font-semibold text-white/60 line-through">{formatNumber(drop.from)}</span>
+              <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                −{formatNumber(drop.diff)}
+              </span>
+            </span>
+          )}
         </div>
       </div>
 
@@ -169,6 +179,7 @@ export function ApartmentCard({ entry, onOpen }: CardProps) {
 }
 
 export function ServiceCard({ entry, onOpen }: CardProps) {
+  const drop = usePriceDrop(entry.kind === 'service' ? 'service' : null, entry.item.id)
   if (entry.kind !== 'service') return null
   const item = entry.item
   const vip = isPromoted(item)
@@ -211,6 +222,14 @@ export function ServiceCard({ entry, onOpen }: CardProps) {
               ? `от ${formatPrice(item.price_from, unitLabel(item.price_unit))}`
               : 'Цена по договорённости'}
           </span>
+          {drop && (
+            <span className="mt-1 flex items-center gap-1.5">
+              <span className="text-[12px] font-semibold text-white/60 line-through">{formatNumber(drop.from)}</span>
+              <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                −{formatNumber(drop.diff)}
+              </span>
+            </span>
+          )}
         </div>
       </div>
 
