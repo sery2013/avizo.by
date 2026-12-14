@@ -30,6 +30,8 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AvizoBot/1.0 (+https://avizo.by)
 
 MAX_PAGES = 24
 
+NEW_SOURCES = ("hotskidki", "reklamnyeigry", "skidy", "lovesales")
+
 CHAINS = {
     "evroopt": "Евроопт",
     "evroblack": "Евроопт",
@@ -190,6 +192,88 @@ def to_row(flyer: Flyer) -> dict:
     }
 
 
+def sb_get(table: str, params: dict[str, str]) -> list[dict]:
+    url = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or ""
+    if not url or not key:
+        return []
+    query = "&".join(f"{name}={value}" for name, value in params.items())
+    request = urllib.request.Request(
+        f"{url}/rest/v1/{table}?{query}",
+        headers={"apikey": key, "Authorization": f"Bearer {key}"},
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.loads(response.read().decode() or "[]")
+
+
+def known_keys() -> tuple[set[tuple[str, str]], dict[str, list[dt.date]]]:
+    try:
+        rows = sb_get("local_deals", {"select": "source,source_id,place_name,valid_until", "limit": "5000"})
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return set(), {}
+    ids = {(row.get("source") or "", row.get("source_id") or "") for row in rows}
+    flyers: dict[str, list[dt.date]] = {}
+    for row in rows:
+        place = (row.get("place_name") or "").strip().lower()
+        try:
+            until = dt.date.fromisoformat(str(row.get("valid_until")))
+        except (TypeError, ValueError):
+            continue
+        if place:
+            flyers.setdefault(place, []).append(until)
+    return ids, flyers
+
+
+def same_flyer(flyers: dict[str, list[dt.date]], place: str, until: str | None) -> bool:
+    """Одна и та же листовка с разных сайтов: та же сеть и срок в пределах недели."""
+    if not place or not until:
+        return False
+    try:
+        target = dt.date.fromisoformat(until)
+    except ValueError:
+        return False
+    return any(abs((target - known).days) <= 7 for known in flyers.get(place.strip().lower(), []))
+
+
+def collect_new_sources(limit: int, existing: list[dict] | None = None) -> list[dict]:
+    import deals_sources as ds
+
+    known_ids, known_flyers = known_keys()
+    for row in existing or []:
+        place, until = (row.get("place_name") or "").strip().lower(), row.get("valid_until")
+        if place and until:
+            try:
+                known_flyers.setdefault(place, []).append(dt.date.fromisoformat(str(until)))
+            except ValueError:
+                pass
+    per_source = max(4, limit // max(1, len(NEW_SOURCES)))
+    rows: list[dict] = []
+    for candidate in ds.collect(NEW_SOURCES):
+        if (candidate.source, candidate.source_id) in known_ids:
+            continue
+        taken = sum(1 for row in rows if row["source"] == candidate.source)
+        if taken >= per_source:
+            continue
+        try:
+            row = ds.to_row(ds.enrich(candidate))
+        except (urllib.error.URLError, TimeoutError, OSError) as error:
+            print(f"  skip {candidate.source}/{candidate.source_id}: {error}", file=sys.stderr)
+            continue
+        place = row["place_name"] or ""
+        if same_flyer(known_flyers, place, row["valid_until"]):
+            print(f"  дубль листовки: {row['title'][:60]}")
+            continue
+        if place and row["valid_until"]:
+            try:
+                known_flyers.setdefault(place.strip().lower(), []).append(dt.date.fromisoformat(row["valid_until"]))
+            except ValueError:
+                pass
+        rows.append(row)
+        print(f"  + {row['source']}: {row['title'][:70]} | до {row['valid_until']}")
+        time.sleep(0.4)
+    return rows
+
+
 def upsert(rows: list[dict]) -> None:
     url = (os.environ.get("SUPABASE_URL") or "").rstrip("/")
     key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or ""
@@ -238,6 +322,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--print-sql", action="store_true")
     parser.add_argument("--delay", type=float, default=0.7)
+    parser.add_argument("--no-sources", action="store_true", help="только листовки salepost.by")
     args = parser.parse_args(argv)
 
     cards = parse_index(fetch(BASE + "/"))
@@ -257,8 +342,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"- {row['title'][:70]} | до {row['valid_until']} | страниц: {len(row['photos'])}")
         time.sleep(args.delay)
 
+    if not args.no_sources:
+        try:
+            extra = collect_new_sources(args.limit, rows)
+        except Exception as error:  # новые источники не должны ронять листовки
+            print(f"источники: пропущено ({type(error).__name__}: {error})", file=sys.stderr)
+            extra = []
+        print(f"новых акций с агрегаторов: {len(extra)}")
+        rows += extra
+
     if args.dry_run:
-        print(json.dumps(rows[:1], ensure_ascii=False, indent=2))
+        print(json.dumps(rows[:2], ensure_ascii=False, indent=2))
         return 0
     if args.print_sql:
         print_sql(rows)

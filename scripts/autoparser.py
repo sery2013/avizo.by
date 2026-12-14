@@ -2201,7 +2201,7 @@ def cleanup(sb: Supabase, dry_run: bool) -> dict[str, int]:
     return removed
 
 
-DEALS_STALE_HOURS = 20
+DEALS_STALE_HOURS = 4
 
 
 def deals_are_stale(sb: Supabase) -> bool:
