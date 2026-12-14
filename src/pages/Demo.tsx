@@ -288,7 +288,7 @@ function TelegramDigest() {
               </p>
             </div>
             <div className="ml-auto max-w-[70%] rounded-2xl rounded-br-sm bg-[#d7f0c8] px-2.5 py-2 text-[11px] text-slate-800">
-              Спасибо, удобно 👍
+              Спасибо, удобно!
             </div>
           </div>
         </PhoneFrame>
