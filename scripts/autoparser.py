@@ -1880,6 +1880,59 @@ def save_item(
     return ("created", created) if created else ("failed", None)
 
 
+GEOCODE_URL = "https://nominatim.openstreetmap.org/search"
+GEOCODE_PER_RUN = 20
+
+
+def geocode_pending(sb: Supabase, session: requests.Session, dry_run: bool) -> dict[str, int]:
+    """Ставит точку на карте объявлениям, у которых есть адрес, но нет координат.
+
+    Nominatim разрешает не больше одного запроса в секунду — соблюдаем.
+    """
+    result = {"geocoded": 0, "missed": 0}
+    try:
+        rows = sb.get(
+            "apartments",
+            {
+                "select": "id,city,address",
+                "lat": "is.null",
+                "address": "not.is.null",
+                "is_active": "eq.true",
+                "order": "created_at.desc",
+                "limit": str(GEOCODE_PER_RUN),
+            },
+        )
+    except Exception as error:  # noqa: BLE001
+        log(f"geocode: {error}")
+        return result
+
+    for row in rows:
+        query = f"{row['address']}, {row['city']}, Беларусь"
+        try:
+            response = session.get(
+                GEOCODE_URL,
+                params={"q": query, "format": "json", "limit": "1", "countrycodes": "by"},
+                timeout=15,
+            )
+            data = response.json() if response.ok else []
+        except (requests.RequestException, ValueError):
+            data = []
+        time.sleep(1.1)
+        if not data:
+            result["missed"] += 1
+            continue
+        try:
+            lat, lng = float(data[0]["lat"]), float(data[0]["lon"])
+        except (KeyError, TypeError, ValueError):
+            result["missed"] += 1
+            continue
+        result["geocoded"] += 1
+        if not dry_run:
+            sb.patch("apartments", {"id": f"eq.{row['id']}"}, {"lat": lat, "lng": lng})
+        log(f"  geo: {row['address'][:50]} → {lat:.4f},{lng:.4f}")
+    return result
+
+
 def verify_links(sb: Supabase, session: requests.Session, dry_run: bool) -> dict[str, int]:
     """Проверяет, что объявления на площадках ещё живы: снятые скрываем."""
     result: dict[str, int] = {"checked": 0, "dead": 0, "alive": 0, "unknown": 0}
@@ -2062,6 +2115,7 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="collect and classify, do not write")
     parser.add_argument("--no-cleanup", action="store_true", help="skip stale rows cleanup")
     parser.add_argument("--no-verify", action="store_true", help="skip source link verification")
+    parser.add_argument("--no-geocode", action="store_true", help="skip map coordinates lookup")
     parser.add_argument("--no-telegram", action="store_true", help="skip telegram publishing")
     parser.add_argument("--no-deals", action="store_true", help="skip flyer refresh (salepost.by)")
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika")
@@ -2173,6 +2227,13 @@ def main() -> int:
 
     if not args.no_verify:
         verify_links(sb, session, args.dry_run)
+
+    if not args.no_geocode:
+        try:
+            geo = geocode_pending(sb, session, args.dry_run)
+            log(f"geo: {geo['geocoded']} точек, {geo['missed']} без результата")
+        except Exception as error:  # noqa: BLE001 - карта не должна ронять парсер
+            log(f"geo: пропущено ({type(error).__name__}: {error})")
 
     if to_publish and not args.no_telegram and not args.dry_run:
         token, channel, enabled = telegram_settings(sb)

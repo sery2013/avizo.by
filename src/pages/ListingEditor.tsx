@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -25,6 +25,8 @@ import { PhotoUploader } from '../components/PhotoUploader'
 import { PortfolioUploader } from '../components/PortfolioUploader'
 import { AuthSheet } from '../components/AuthSheet'
 import { cn } from '../lib/utils'
+
+const MapPicker = lazy(() => import('../components/MapPicker'))
 
 const KIND_META: Record<ListingKind, { title: string; subtitle: string; icon: typeof Building2; tone: string }> = {
   apartment: {
@@ -79,6 +81,8 @@ interface FormState {
   viber: string
   instagram: string
   autoReply: string
+  lat: number | null
+  lng: number | null
 }
 
 const EMPTY_FORM: FormState = {
@@ -105,6 +109,8 @@ const EMPTY_FORM: FormState = {
   viber: '',
   instagram: '',
   autoReply: '',
+  lat: null,
+  lng: null,
 }
 
 function num(value: string): number | null {
@@ -122,6 +128,7 @@ function formFromItem(kind: ListingKind, item: Apartment | Service | LocalDeal):
     instagram: item.contact_instagram ?? '',
   }
   const autoReply = (item as { auto_reply?: string | null }).auto_reply ?? ''
+  const point = { lat: item.lat ?? null, lng: item.lng ?? null }
   const base: FormState = {
     ...EMPTY_FORM,
     title: item.title,
@@ -130,6 +137,7 @@ function formFromItem(kind: ListingKind, item: Apartment | Service | LocalDeal):
     description: item.description,
     photos: item.photos ?? [],
     autoReply,
+    ...point,
     ...contacts,
   }
   if (kind === 'apartment') {
@@ -277,6 +285,8 @@ export function ListingEditor() {
       photos: form.photos,
       contacts,
       autoReply: form.autoReply,
+      lat: form.lat,
+      lng: form.lng,
     }
 
     setSaving(true)
@@ -620,6 +630,21 @@ export function ListingEditor() {
             />
           </Field>
           <p className="text-right text-[11px] text-slate-400">{form.description.length}/4000</p>
+        </FormSection>
+
+        <FormSection title="Точка на карте" hint="Необязательно">
+          <p className="-mt-1 text-[11.5px] leading-snug text-slate-400">
+            Покажите примерно, где находится объект. Точный адрес видят только те, кому вы его сообщите.
+          </p>
+          <Suspense fallback={<div className="h-[240px] animate-pulse rounded-xl bg-slate-100" />}>
+            <MapPicker
+              value={form.lat !== null && form.lng !== null ? { lat: form.lat, lng: form.lng } : null}
+              city={form.city}
+              onChange={(point) =>
+                setForm((prev) => ({ ...prev, lat: point?.lat ?? null, lng: point?.lng ?? null }))
+              }
+            />
+          </Suspense>
         </FormSection>
 
         <FormSection title="Автоответ" hint="Необязательно">

@@ -50,6 +50,8 @@ export interface Apartment {
   source_url: string | null
   merged_sources: MergedSource[]
   checked_at: string | null
+  lat: number | null
+  lng: number | null
   created_at: string
   updated_at: string
 }
@@ -85,6 +87,8 @@ export interface Service {
   source_url: string | null
   merged_sources: MergedSource[]
   checked_at: string | null
+  lat: number | null
+  lng: number | null
   created_at: string
   updated_at: string
 }
@@ -119,6 +123,8 @@ export interface LocalDeal {
   source_url: string | null
   merged_sources: MergedSource[]
   checked_at: string | null
+  lat: number | null
+  lng: number | null
   created_at: string
   updated_at: string
 }

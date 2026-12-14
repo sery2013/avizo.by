@@ -534,6 +534,8 @@ export interface ListingInput {
   photos: string[]
   contacts: ContactSet
   autoReply?: string | null
+  lat?: number | null
+  lng?: number | null
 }
 
 export function itemTypeFor(kind: ListingKind): ItemType {
@@ -565,7 +567,12 @@ function basePayload(input: ListingInput, userId: string) {
 }
 
 function payloadFor(input: ListingInput, userId: string) {
-  const base = { ...basePayload(input, userId), auto_reply: input.autoReply?.trim() || null }
+  const base = {
+    ...basePayload(input, userId),
+    auto_reply: input.autoReply?.trim() || null,
+    lat: input.lat ?? null,
+    lng: input.lng ?? null,
+  }
   if (input.kind === 'apartment') {
     return {
       ...base,

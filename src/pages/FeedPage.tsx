@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertCircle, Bell, BellRing, ChevronDown, SearchX, SlidersHorizontal, X } from 'lucide-react'
+import { AlertCircle, Bell, BellRing, ChevronDown, List, MapIcon, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import type { Ad, FeedEntry, FeedFilters, TabKey } from '../lib/types'
 import { emptyFilters } from '../lib/types'
 import { ALL_CITIES, categoriesForTab, categoryLabel, cityIn } from '../lib/constants'
@@ -30,7 +30,9 @@ import { Pagination } from '../components/ui/Pagination'
 import { BackButton } from '../components/BackButton'
 import { AuthSheet } from '../components/AuthSheet'
 import { SaveSearchSheet } from '../components/SaveSearchSheet'
-import { plural } from '../lib/utils'
+import { cn, plural } from '../lib/utils'
+
+const ListingsMap = lazy(() => import('../components/ListingsMap'))
 
 const TAB_META: Record<TabKey, { title: string; subtitle: string; placeholder: string; kind: string; empty: string }> = {
   home: {
@@ -121,6 +123,7 @@ export function FeedPage({
   const [ads, setAds] = useState<Ad[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [mapView, setMapView] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
   const [saveSearchOpen, setSaveSearchOpen] = useState(false)
@@ -352,15 +355,28 @@ export function FeedPage({
                   debouncedQ ? ` по запросу «${debouncedQ}»` : ''
                 }`}
           </p>
-          <button
-            type="button"
-            onClick={() => setFiltersOpen(true)}
-            className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-slate-600"
-          >
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMapView((value) => !value)}
+              className={cn(
+                'flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold',
+                mapView ? 'bg-brand-50 text-brand-700 ring-1 ring-brand-100' : 'text-slate-600',
+              )}
+            >
+              {mapView ? <List size={13} /> : <MapIcon size={13} />}
+              {mapView ? 'Списком' : 'Карта'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(true)}
+              className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-slate-600"
+            >
             <SlidersHorizontal size={13} />
-            {sort === 'new' ? 'Сначала новые' : sort === 'price_asc' ? 'Сначала дешёвые' : sort === 'price_desc' ? 'Сначала дорогие' : 'По рейтингу'}
-            <ChevronDown size={13} />
-          </button>
+              {sort === 'new' ? 'Сначала новые' : sort === 'price_asc' ? 'Сначала дешёвые' : sort === 'price_desc' ? 'Сначала дорогие' : 'По рейтингу'}
+              <ChevronDown size={13} />
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -399,6 +415,14 @@ export function FeedPage({
               ) : undefined
             }
           />
+        ) : mapView ? (
+          <Suspense fallback={<div className="h-[420px] animate-pulse rounded-2xl bg-slate-100" />}>
+            <ListingsMap
+              entries={entries}
+              city={city}
+              onOpen={(entry) => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
+            />
+          </Suspense>
         ) : (
           <div>
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4">
