@@ -264,6 +264,8 @@ export interface IntegrationSettings {
   telegram_post_token: string | null
   telegram_channel: string | null
   telegram_posting: boolean
+  google_client_secret: string | null
+  yandex_client_secret: string | null
   updated_at: string
 }
 

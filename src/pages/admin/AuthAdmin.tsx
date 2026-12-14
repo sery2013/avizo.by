@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy, ExternalLink, Loader2, ShieldCheck } from 'lucide-react'
+import { Check, Copy, ExternalLink, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react'
 import { useToast } from '../../hooks/useToast'
 import { clearSiteSettingsCache } from '../../hooks/useSiteSettings'
-import type { SiteSettings } from '../../lib/types'
-import { errorMessage, fetchSiteSettings, saveSiteSettings } from '../../lib/queries'
-import { getEnabledAuthProviders, SUPABASE_URL } from '../../lib/supabase'
+import type { IntegrationSettings, SiteSettings } from '../../lib/types'
+import {
+  errorMessage,
+  fetchIntegrationSettings,
+  fetchSiteSettings,
+  saveIntegrationSettings,
+  saveSiteSettings,
+} from '../../lib/queries'
+import { getEnabledAuthProviders, getSupabase, SUPABASE_URL } from '../../lib/supabase'
 import { cn } from '../../lib/utils'
+import { EMPTY_INTEGRATION } from './IntegrationsAdmin'
 import { EMPTY_SETTINGS } from './shared'
 
 const PROJECT_REF = SUPABASE_URL.replace(/^https?:\/\//, '').split('.')[0]
@@ -18,17 +25,22 @@ const SUPABASE_PROVIDERS = PROJECT_REF
 export function AuthAdmin() {
   const { show } = useToast()
   const [settings, setSettings] = useState<SiteSettings>(EMPTY_SETTINGS)
+  const [integration, setIntegration] = useState<IntegrationSettings>(EMPTY_INTEGRATION)
   const [providers, setProviders] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [applying, setApplying] = useState(false)
+  const [showGoogleSecret, setShowGoogleSecret] = useState(false)
+  const [showYandexSecret, setShowYandexSecret] = useState(false)
   const [copied, setCopied] = useState<'google' | 'yandex' | null>(null)
 
   useEffect(() => {
     let active = true
-    Promise.all([fetchSiteSettings(), getEnabledAuthProviders()])
-      .then(([data, list]) => {
+    Promise.all([fetchSiteSettings(), fetchIntegrationSettings(), getEnabledAuthProviders()])
+      .then(([data, secrets, list]) => {
         if (!active) return
         if (data) setSettings({ ...EMPTY_SETTINGS, ...data })
+        if (secrets) setIntegration({ ...EMPTY_INTEGRATION, ...secrets })
         setProviders(list)
       })
       .catch((error) => show(errorMessage(error), 'error'))
@@ -43,17 +55,39 @@ export function AuthAdmin() {
   const save = async () => {
     setSaving(true)
     try {
-      const saved = await saveSiteSettings({
-        google_client_id: settings.google_client_id?.trim() || '',
-        yandex_client_id: settings.yandex_client_id?.trim() || '',
-      })
+      const [saved, savedSecrets] = await Promise.all([
+        saveSiteSettings({
+          google_client_id: settings.google_client_id?.trim() || '',
+          yandex_client_id: settings.yandex_client_id?.trim() || '',
+        }),
+        saveIntegrationSettings({
+          google_client_secret: integration.google_client_secret?.trim() || '',
+          yandex_client_secret: integration.yandex_client_secret?.trim() || '',
+        }),
+      ])
       setSettings({ ...EMPTY_SETTINGS, ...saved })
+      setIntegration({ ...EMPTY_INTEGRATION, ...savedSecrets })
       clearSiteSettingsCache()
       show('Настройки входов сохранены', 'success')
     } catch (error) {
       show(errorMessage(error), 'error')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const applyGoogle = async () => {
+    setApplying(true)
+    try {
+      const { data, error } = await getSupabase().functions.invoke('google-auth-apply', { method: 'POST' })
+      if (error) throw error
+      const payload = (data ?? {}) as { error?: string }
+      if (payload.error) throw new Error(payload.error)
+      show('Google-вход обновлён в Supabase', 'success')
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setApplying(false)
     }
   }
 
@@ -140,6 +174,30 @@ export function AuthAdmin() {
           />
         </label>
 
+        <label className="mt-3 block">
+          <span className="text-[12.5px] font-semibold text-slate-800">Client Secret</span>
+          <span className="mt-0.5 block text-[11px] text-slate-400">
+            Виден только администратору. Применяется к Supabase кнопкой ниже.
+          </span>
+          <div className="relative mt-1">
+            <input
+              type={showGoogleSecret ? 'text' : 'password'}
+              value={integration.google_client_secret ?? ''}
+              onChange={(event) => setIntegration((prev) => ({ ...prev, google_client_secret: event.target.value }))}
+              placeholder="GOCSPX-..."
+              className="field pr-10"
+            />
+            <button
+              type="button"
+              onClick={() => setShowGoogleSecret((value) => !value)}
+              aria-label={showGoogleSecret ? 'Скрыть секрет' : 'Показать секрет'}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400"
+            >
+              {showGoogleSecret ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
+        </label>
+
         <div className="mt-3">
           <span className="text-[12.5px] font-semibold text-slate-800">Адрес возврата (redirect URI)</span>
           <p className="mt-0.5 text-[11px] text-slate-400">Этот адрес вставляется в Google Cloud без изменений.</p>
@@ -160,6 +218,15 @@ export function AuthAdmin() {
           <button type="button" onClick={() => void save()} disabled={saving} className="btn-primary px-4 py-2 text-[12.5px]">
             {saving ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
             Сохранить
+          </button>
+          <button
+            type="button"
+            onClick={() => void applyGoogle()}
+            disabled={applying}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200 disabled:opacity-60"
+          >
+            {applying ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
+            Применить в Supabase
           </button>
           <a
             href="https://console.cloud.google.com/auth/clients?project=blackbiz-406610"
@@ -221,6 +288,30 @@ export function AuthAdmin() {
             placeholder="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
             className="field mt-1"
           />
+        </label>
+
+        <label className="mt-3 block">
+          <span className="text-[12.5px] font-semibold text-slate-800">Client Secret</span>
+          <span className="mt-0.5 block text-[11px] text-slate-400">
+            Виден только администратору. Вход через Яндекс подхватит новый секрет сразу.
+          </span>
+          <div className="relative mt-1">
+            <input
+              type={showYandexSecret ? 'text' : 'password'}
+              value={integration.yandex_client_secret ?? ''}
+              onChange={(event) => setIntegration((prev) => ({ ...prev, yandex_client_secret: event.target.value }))}
+              placeholder="секрет приложения Яндекса"
+              className="field pr-10"
+            />
+            <button
+              type="button"
+              onClick={() => setShowYandexSecret((value) => !value)}
+              aria-label={showYandexSecret ? 'Скрыть секрет' : 'Показать секрет'}
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400"
+            >
+              {showYandexSecret ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
         </label>
 
         <div className="mt-3">

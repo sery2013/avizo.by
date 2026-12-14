@@ -239,5 +239,7 @@ export const EMPTY_INTEGRATION: IntegrationSettings = {
   telegram_post_token: '',
   telegram_channel: '',
   telegram_posting: false,
+  google_client_secret: '',
+  yandex_client_secret: '',
   updated_at: '',
 }

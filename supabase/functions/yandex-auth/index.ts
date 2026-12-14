@@ -97,11 +97,30 @@ Deno.serve(async (request) => {
 
   const supabaseUrl = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-  const clientId = (Deno.env.get('YANDEX_CLIENT_ID') ?? '').trim()
-  const clientSecret = (Deno.env.get('YANDEX_CLIENT_SECRET') ?? '').trim()
-  if (!supabaseUrl || !serviceKey || !clientId || !clientSecret) {
-    return json({ error: 'yandex login is not configured' }, 500)
+  if (!supabaseUrl || !serviceKey) return json({ error: 'yandex login is not configured' }, 500)
+
+  const headers = {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+    'Content-Type': 'application/json',
   }
+
+  // Ключи можно менять в админке: сначала берём из базы, затем из секретов функции.
+  const [settingsRes, integrationRes] = await Promise.all([
+    fetch(`${supabaseUrl}/rest/v1/site_settings?select=yandex_client_id&id=eq.main&limit=1`, { headers }),
+    fetch(`${supabaseUrl}/rest/v1/integration_settings?select=yandex_client_secret&id=eq.main&limit=1`, { headers }),
+  ])
+  const settingsRows = settingsRes.ok
+    ? ((await settingsRes.json()) as Array<{ yandex_client_id: string | null }>)
+    : []
+  const integrationRows = integrationRes.ok
+    ? ((await integrationRes.json()) as Array<{ yandex_client_secret: string | null }>)
+    : []
+  const clientId = ((settingsRows[0]?.yandex_client_id || '').trim() || (Deno.env.get('YANDEX_CLIENT_ID') ?? '').trim())
+  const clientSecret = (
+    (integrationRows[0]?.yandex_client_secret || '').trim() || (Deno.env.get('YANDEX_CLIENT_SECRET') ?? '').trim()
+  )
+  if (!clientId || !clientSecret) return json({ error: 'yandex login is not configured' }, 500)
 
   const url = new URL(request.url)
   const functionUrl = `${supabaseUrl}/functions/v1/yandex-auth`
@@ -158,12 +177,6 @@ Deno.serve(async (request) => {
     info.default_avatar_id && !info.is_avatar_empty
       ? `https://avatars.yandex.net/get-yandex-avatar/${info.default_avatar_id}/islands-200`
       : null
-
-  const headers = {
-    apikey: serviceKey,
-    Authorization: `Bearer ${serviceKey}`,
-    'Content-Type': 'application/json',
-  }
 
   const found = await fetch(
     `${supabaseUrl}/rest/v1/profiles?select=id&email=eq.${encodeURIComponent(email)}&limit=1`,
