@@ -1,0 +1,405 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Eye,
+  EyeOff,
+  ImagePlus,
+  Loader2,
+  Megaphone,
+  MousePointerClick,
+  Plus,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
+import { useToast } from '../../hooks/useToast'
+import { Sheet } from '../../components/ui/Sheet'
+import { RowSkeleton } from '../../components/ui/Skeleton'
+import { ALL_CITIES, REGIONS } from '../../lib/constants'
+import {
+  createAd,
+  deleteAd,
+  errorMessage,
+  fetchAdsAdmin,
+  toggleAd,
+  uploadListingImage,
+} from '../../lib/queries'
+import type { Ad, TabKey } from '../../lib/types'
+import { cn, formatDateShort } from '../../lib/utils'
+import { TAB_LABELS, MiniStat } from './shared'
+
+
+export function AdsAdmin() {
+  const { user } = useAuth()
+  const { show } = useToast()
+  const [ads, setAds] = useState<Ad[]>([])
+  const [loading, setLoading] = useState(true)
+  const [formOpen, setFormOpen] = useState(false)
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      setAds(await fetchAdsAdmin())
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setLoading(false)
+    }
+  }, [show])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const stats = useMemo(() => {
+    const active = ads.filter((ad) => ad.is_active).length
+    const clicks = ads.reduce((sum, ad) => sum + ad.clicks, 0)
+    return { active, clicks, stories: ads.filter((ad) => ad.ad_type === 'story').length }
+  }, [ads])
+
+  return (
+    <div>
+      <div className="grid grid-cols-3 gap-2">
+        <MiniStat label="Активных" value={stats.active} icon={<Megaphone size={14} />} />
+        <MiniStat label="Сторис" value={stats.stories} icon={<Sparkles size={14} />} />
+        <MiniStat label="Клики" value={stats.clicks} icon={<MousePointerClick size={14} />} />
+      </div>
+
+      <button type="button" onClick={() => setFormOpen(true)} className="btn-primary mt-3 w-full">
+        <Plus size={17} />
+        Создать сторис или рекламу
+      </button>
+
+      <div className="mt-3.5 space-y-2.5">
+        {loading ? (
+          <RowSkeleton count={3} />
+        ) : ads.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-[13px] text-slate-400">
+            Рекламы пока нет. Создайте сторис или карточку в ленту.
+          </p>
+        ) : (
+          ads.map((ad) => {
+            const expired = ad.expires_at ? new Date(ad.expires_at).getTime() < Date.now() : false
+            return (
+              <div key={ad.id} className="card p-3">
+                <div className="flex gap-3">
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+                    {ad.image_url ? (
+                      <img src={ad.image_url} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="grid h-full w-full place-items-center bg-amber-50 text-amber-500">
+                        <Megaphone size={20} />
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="line-clamp-2 text-[13px] font-semibold text-slate-900">{ad.title}</p>
+                      <span
+                        className={cn(
+                          'chip shrink-0',
+                          ad.ad_type === 'story' ? 'bg-fuchsia-50 text-fuchsia-600' : 'bg-brand-50 text-brand-700',
+                        )}
+                      >
+                        {ad.ad_type === 'story' ? 'Сторис' : 'Лента'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {ad.city}
+                      {ad.ad_type === 'feed' && ad.target_tab !== 'all' ? ` · вкладка «${TAB_LABELS[ad.target_tab]}»` : ''}
+                      {ad.expires_at ? ` · до ${formatDateShort(ad.expires_at)}` : ' · бессрочно'}
+                    </p>
+                    <div className="mt-1.5 flex items-center gap-3 text-[11px] text-slate-500">
+                      <span className="flex items-center gap-1">
+                        <MousePointerClick size={12} />
+                        {ad.clicks} кликов
+                      </span>
+                      {!ad.is_active && <span className="text-slate-400">выключена</span>}
+                      {expired && <span className="text-rose-500">истекла</span>}
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-2.5 flex gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId === ad.id}
+                    onClick={async () => {
+                      setBusyId(ad.id)
+                      try {
+                        await toggleAd(ad.id, !ad.is_active)
+                        await load()
+                        show(ad.is_active ? 'Реклама выключена' : 'Реклама включена', 'success')
+                      } catch (error) {
+                        show(errorMessage(error), 'error')
+                      } finally {
+                        setBusyId(null)
+                      }
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-600"
+                  >
+                    {ad.is_active ? <EyeOff size={13} /> : <Eye size={13} />}
+                    {ad.is_active ? 'Выключить' : 'Включить'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === ad.id}
+                    onClick={async () => {
+                      if (!window.confirm(`Удалить рекламу «${ad.title}»?`)) return
+                      setBusyId(ad.id)
+                      try {
+                        await deleteAd(ad.id)
+                        await load()
+                        show('Реклама удалена', 'success')
+                      } catch (error) {
+                        show(errorMessage(error), 'error')
+                      } finally {
+                        setBusyId(null)
+                      }
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11.5px] font-semibold text-rose-600"
+                  >
+                    <Trash2 size={13} />
+                    Удалить
+                  </button>
+                </div>
+              </div>
+            )
+          })
+        )}
+      </div>
+
+      <AdFormSheet
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        userId={user?.id ?? ''}
+        onCreated={async () => {
+          setFormOpen(false)
+          await load()
+        }}
+      />
+    </div>
+  )
+}
+
+export function AdFormSheet({
+  open,
+  onClose,
+  userId,
+  onCreated,
+}: {
+  open: boolean
+  onClose: () => void
+  userId: string
+  onCreated: () => Promise<void>
+}) {
+  const { show } = useToast()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [type, setType] = useState<'story' | 'feed'>('story')
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [city, setCity] = useState<string>('Вся Беларусь')
+  const [targetTab, setTargetTab] = useState<TabKey | 'all'>('all')
+  const [link, setLink] = useState('')
+  const [days, setDays] = useState('14')
+  const [image, setImage] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!open) {
+      setType('story')
+      setTitle('')
+      setDescription('')
+      setCity('Вся Беларусь')
+      setTargetTab('all')
+      setLink('')
+      setDays('14')
+      setImage(null)
+    }
+  }, [open])
+
+  const upload = async (file: File | undefined) => {
+    if (!file) return
+    setUploading(true)
+    try {
+      setImage(await uploadListingImage(file, userId))
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const submit = async () => {
+    if (title.trim().length < 2) {
+      show('Укажите заголовок', 'error')
+      return
+    }
+    setSaving(true)
+    try {
+      await createAd(
+        {
+          title,
+          description,
+          image_url: image,
+          ad_type: type,
+          target_tab: targetTab,
+          city,
+          link_url: link.trim() || null,
+          days: Number(days) || 0,
+        },
+        userId,
+      )
+      show('Реклама создана', 'success')
+      await onCreated()
+    } catch (error) {
+      show(errorMessage(error), 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Новая реклама"
+      subtitle="Сторис или нативная карточка в ленте"
+      footer={
+        <button type="button" onClick={() => void submit()} disabled={saving} className="btn-primary w-full">
+          {saving && <Loader2 size={17} className="animate-spin" />}
+          Создать
+        </button>
+      }
+    >
+      <div className="space-y-3.5 px-5 pb-6">
+        <div>
+          <span className="label">Тип</span>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setType('story')}
+              className={cn(
+                'rounded-xl border px-3 py-2.5 text-[13px] font-semibold transition',
+                type === 'story' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
+              )}
+            >
+              Сторис
+            </button>
+            <button
+              type="button"
+              onClick={() => setType('feed')}
+              className={cn(
+                'rounded-xl border px-3 py-2.5 text-[13px] font-semibold transition',
+                type === 'feed' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
+              )}
+            >
+              Карточка в ленте
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <span className="label">Картинка</span>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="relative flex aspect-[16/9] w-full items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 text-slate-400"
+          >
+            {image ? (
+              <img src={image} alt="" className="h-full w-full object-cover" />
+            ) : uploading ? (
+              <Loader2 size={22} className="animate-spin" />
+            ) : (
+              <span className="flex flex-col items-center gap-1.5">
+                <ImagePlus size={22} />
+                <span className="text-[11.5px] font-medium">Загрузить изображение</span>
+              </span>
+            )}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => void upload(event.target.files?.[0])}
+          />
+        </div>
+
+        <label className="block">
+          <span className="label">Заголовок</span>
+          <input value={title} onChange={(event) => setTitle(event.target.value.slice(0, 120))} className="field" placeholder="Например, скидка 30% в кофейне" />
+        </label>
+
+        <label className="block">
+          <span className="label">Текст</span>
+          <textarea
+            value={description}
+            onChange={(event) => setDescription(event.target.value.slice(0, 500))}
+            rows={3}
+            className="field resize-none"
+            placeholder="Короткое описание предложения"
+          />
+        </label>
+
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block">
+            <span className="label">Город</span>
+            <select value={city} onChange={(event) => setCity(event.target.value)} className="field">
+              <option value={ALL_CITIES}>{ALL_CITIES}</option>
+              {REGIONS.map((region) => (
+                <optgroup key={region.id} label={region.label}>
+                  {region.cities.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label">Срок, дней</span>
+            <input
+              value={days}
+              onChange={(event) => setDays(event.target.value.replace(/[^\d]/g, ''))}
+              inputMode="numeric"
+              className="field"
+              placeholder="14"
+            />
+          </label>
+        </div>
+
+        {type === 'feed' && (
+          <label className="block">
+            <span className="label">Показывать во вкладке</span>
+            <select
+              value={targetTab}
+              onChange={(event) => setTargetTab(event.target.value as TabKey | 'all')}
+              className="field"
+            >
+              <option value="all">Все вкладки</option>
+              <option value="home">Квартиры</option>
+              <option value="masters">Мастера</option>
+              <option value="services">Услуги</option>
+              <option value="deals">Акции</option>
+            </select>
+          </label>
+        )}
+
+        <label className="block">
+          <span className="label">Ссылка перехода</span>
+          <input value={link} onChange={(event) => setLink(event.target.value)} className="field" placeholder="https://…" />
+        </label>
+
+        <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-amber-700">
+          Сторис показываются в ленте сторис, карточки — каждые 5 объявлений. Клики считаются автоматически.
+        </p>
+      </div>
+    </Sheet>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Content moderation
+// ---------------------------------------------------------------------------
