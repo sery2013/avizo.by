@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
   Link2,
   Locate,
+  Moon,
   MapPin,
   MessageCircle,
   Pencil,
@@ -23,7 +24,9 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  Sun,
   ThumbsUp,
+  TrendingDown,
   TrendingUp,
   Wrench,
 } from 'lucide-react'
@@ -34,6 +37,9 @@ const SECTIONS = [
   { id: 'searches', label: 'Подборки' },
   { id: 'telegram', label: 'Telegram' },
   { id: 'map', label: 'Карта' },
+  { id: 'radius', label: 'Радиус' },
+  { id: 'price', label: 'История цены' },
+  { id: 'dark', label: 'Тёмная тема' },
   { id: 'ai', label: 'ИИ-проверка' },
   { id: 'listings', label: 'Мои объявления' },
   { id: 'reviews', label: 'Ответ на отзыв' },
@@ -76,6 +82,9 @@ export function DemoPage() {
       <SavedSearches />
       <TelegramDigest />
       <MapNearby />
+      <RadiusFilter />
+      <PriceHistory />
+      <DarkTheme />
       <AiModeration />
       <MyListings />
       <ReviewReply />
@@ -833,6 +842,280 @@ function AutoReply() {
             </span>
           </div>
         </div>
+      </div>
+    </Section>
+  )
+}
+
+function sparkPath(values: number[], width = 320, height = 74): string {
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = max - min || 1
+  return values
+    .map((value, index) => {
+      const x = (index / (values.length - 1)) * width
+      const y = height - ((value - min) / span) * (height - 10) - 5
+      return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`
+    })
+    .join(' ')
+}
+
+const PRICE_HISTORY = [1900, 1900, 1900, 1850, 1850, 1850, 1850, 1800, 1800, 1800, 1750, 1750, 1750, 1750]
+
+function PriceHistory() {
+  return (
+    <Section
+      id="price"
+      icon={TrendingDown}
+      title="История цены и «цена снижена»"
+      lead="Парсер и так проверяет объявления каждые 2 часа — значит, мы видим каждое снижение цены. Покажем это покупателю."
+      note="Нужна одна таблица с историей цен. Данные появляются сами, без ручной работы."
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <PhoneFrame>
+          <div className="p-3">
+            <div className="relative h-[120px] overflow-hidden rounded-xl bg-gradient-to-br from-slate-200 via-slate-300 to-slate-400">
+              <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                Собственник
+              </span>
+              <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                <TrendingDown size={10} /> −150 BYN
+              </span>
+            </div>
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <span className="text-[19px] font-extrabold tracking-tight text-slate-900">1 750 BYN</span>
+              <span className="text-[12px] text-slate-400 line-through">1 900</span>
+            </div>
+            <div className="mt-0.5 text-[12.5px] font-semibold text-slate-800">2-комнатная, 54 м²</div>
+            <div className="text-[11.5px] text-slate-500">Немига · 4/9 эт.</div>
+
+            <div className="mt-3 rounded-xl bg-emerald-50 px-2.5 py-2 text-[11px] font-semibold leading-snug text-emerald-800">
+              Цена снижена на 150 BYN за последние 7 дней
+            </div>
+
+            <svg viewBox="0 0 320 74" className="mt-3 w-full" role="img" aria-label="График цены за две недели">
+              <path d={`${sparkPath(PRICE_HISTORY)} L320 74 L0 74 Z`} fill="rgba(16,185,129,0.14)" />
+              <path d={sparkPath(PRICE_HISTORY)} fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+            <div className="flex justify-between text-[10px] text-slate-400">
+              <span>2 недели назад</span>
+              <span>сегодня</span>
+            </div>
+          </div>
+        </PhoneFrame>
+
+        <div className="space-y-3">
+          <div className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5">
+            <p className="text-[12px] font-bold text-slate-900">Сравнение с районом</p>
+            <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+              Похожие двушки в Немиге сдают в среднем за <b className="text-slate-800">1 900 BYN</b>. Эта — на 8% дешевле.
+            </p>
+            <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-slate-100">
+              <div className="h-full w-[92%] rounded-full bg-brand-500" />
+            </div>
+            <div className="mt-1 flex justify-between text-[10.5px] text-slate-400">
+              <span>1 600</span>
+              <span>средняя 1 900</span>
+              <span>2 300</span>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5">
+            <p className="text-[12px] font-bold text-slate-900">Что это даёт</p>
+            <ul className="mt-1.5 space-y-1 text-[12px] leading-relaxed text-slate-500">
+              <li>• Объявления со снижением цены звонят в 2–3 раза чаще</li>
+              <li>• Видно честную картину: цена держится или падает</li>
+              <li>• Владельцу — повод снизить цену, если висит без звонков</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+const RADIUS_OPTIONS = [
+  { label: '500 м', km: 0.5, count: 7, scale: 0.42 },
+  { label: '1 км', km: 1, count: 14, scale: 0.62 },
+  { label: '3 км', km: 3, count: 38, scale: 0.9 },
+]
+
+const RADIUS_PINS = [
+  { left: '30%', top: '30%', label: '1 750 BYN', km: 0.4 },
+  { left: '62%', top: '26%', label: '480 BYN', km: 0.8 },
+  { left: '38%', top: '66%', label: 'от 25 BYN', km: 1.6 },
+  { left: '72%', top: '62%', label: '2 267 BYN', km: 2.4 },
+]
+
+function RadiusFilter() {
+  const [active, setActive] = useState(RADIUS_OPTIONS[1])
+  return (
+    <Section
+      id="radius"
+      icon={Locate}
+      title="Фильтр «рядом со мной» и радиус на карте"
+      lead="Один тап — и на карте остаются только объявления в выбранном радиусе от человека. Для аренды это главный фильтр после цены."
+      note="Работает на уже существующей карте. Нужно разрешение на геолокацию и фильтр по расстоянию."
+    >
+      <div className="mx-auto w-full max-w-[420px] overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5">
+        <div className="flex items-center gap-1.5 p-2">
+          {RADIUS_OPTIONS.map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              onClick={() => setActive(option)}
+              className={cn(
+                'flex-1 rounded-lg px-2 py-1.5 text-[11.5px] font-bold transition',
+                active.label === option.label
+                  ? 'bg-brand-600 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative h-[260px] overflow-hidden bg-[#eaf0f6]">
+          <div
+            className="absolute inset-0 opacity-80"
+            style={{
+              backgroundImage:
+                'linear-gradient(#dde5ee 1px, transparent 1px), linear-gradient(90deg, #dde5ee 1px, transparent 1px)',
+              backgroundSize: '32px 32px',
+            }}
+          />
+          <div className="absolute left-[8%] top-[12%] h-14 w-20 rounded-md bg-emerald-100/70" />
+          <div className="absolute right-[10%] top-[8%] h-20 w-24 rounded-md bg-emerald-100/60" />
+          <div className="absolute left-[30%] bottom-[22%] h-16 w-28 rounded-md bg-emerald-100/70" />
+
+          <span
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-brand-500 bg-brand-500/10 transition-all duration-300"
+            style={{ width: `${active.scale * 260}px`, height: `${active.scale * 260}px` }}
+          />
+          <span className="absolute left-1/2 top-1/2 grid h-6 w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-brand-600 text-white ring-4 ring-brand-600/20">
+            <Locate size={12} />
+          </span>
+
+          {RADIUS_PINS.filter((pin) => pin.km <= active.km).map((pin) => (
+            <span
+              key={pin.label}
+              className="absolute -translate-x-1/2 rounded-full bg-white px-2 py-1 text-[10.5px] font-bold text-slate-800 shadow-md ring-1 ring-slate-900/5"
+              style={{ left: pin.left, top: pin.top }}
+            >
+              {pin.label}
+            </span>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between p-2.5">
+          <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-1 text-[10.5px] font-bold text-brand-700">
+            <Locate size={11} /> Рядом со мной
+          </span>
+          <span className="text-[10.5px] text-slate-500">
+            {active.count} объявлений в радиусе {active.label}
+          </span>
+        </div>
+      </div>
+      <p className="mt-2 text-center text-[11px] text-slate-400">Нажмите 500 м / 1 км / 3 км — макет перестроится</p>
+    </Section>
+  )
+}
+
+function DarkTheme() {
+  const [dark, setDark] = useState(true)
+  return (
+    <Section
+      id="dark"
+      icon={Moon}
+      title="Тёмная тема"
+      lead="Вечером экран телефона бьёт по глазам. Тёмная тема включается сама по системной настройке и запоминается."
+      note="Работает на CSS-переменных: цвета меняются в одном месте, страницы переписывать не нужно."
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        {[
+          { key: false, label: 'Светлая', icon: Sun },
+          { key: true, label: 'Тёмная', icon: Moon },
+        ].map((variant) => (
+          <div key={variant.label} className="mx-auto w-full max-w-[300px]">
+            <div className="mb-2 flex items-center justify-center gap-1.5 text-[11.5px] font-semibold text-slate-500">
+              <variant.icon size={13} /> {variant.label}
+            </div>
+            <div
+              className={cn(
+                'overflow-hidden rounded-[24px] border-[5px] shadow-xl',
+                variant.key ? 'border-slate-800 bg-slate-900' : 'border-slate-900 bg-white',
+              )}
+            >
+              <div className={cn('px-3 pb-3 pt-4', variant.key ? 'text-slate-100' : 'text-slate-900')}>
+                <div className="flex items-center justify-between">
+                  <span className="text-[13px] font-extrabold">Avizo BY</span>
+                  <span
+                    className={cn(
+                      'rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                      variant.key ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-500',
+                    )}
+                  >
+                    Минск
+                  </span>
+                </div>
+                <div
+                  className={cn(
+                    'mt-3 rounded-xl p-2.5 ring-1',
+                    variant.key ? 'bg-slate-800/70 ring-slate-700' : 'bg-white ring-slate-200',
+                  )}
+                >
+                  <div
+                    className={cn(
+                      'h-[86px] rounded-lg',
+                      variant.key
+                        ? 'bg-gradient-to-br from-slate-700 to-slate-800'
+                        : 'bg-gradient-to-br from-slate-200 to-slate-300',
+                    )}
+                  />
+                  <div className="mt-2 flex items-baseline gap-1.5">
+                    <span className="text-[15px] font-extrabold">1 750 BYN</span>
+                    <span className={cn('text-[10.5px]', variant.key ? 'text-emerald-400' : 'text-emerald-600')}>
+                      −150
+                    </span>
+                  </div>
+                  <div className={cn('text-[11.5px]', variant.key ? 'text-slate-400' : 'text-slate-500')}>
+                    2-комнатная, 54 м² · Немига
+                  </div>
+                </div>
+                <div
+                  className={cn(
+                    'mt-2.5 rounded-xl p-2.5 text-[11px]',
+                    variant.key ? 'bg-slate-800/70 text-slate-300' : 'bg-slate-50 text-slate-600',
+                  )}
+                >
+                  Так выглядит лента ночью: тёмный фон, приглушённые подписи, акцент остаётся синим.
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 flex items-center justify-center gap-3">
+        <span className="text-[12px] font-semibold text-slate-600">Тёмная тема</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={dark}
+          onClick={() => setDark(!dark)}
+          className={cn(
+            'relative h-6 w-11 rounded-full transition-colors',
+            dark ? 'bg-brand-600' : 'bg-slate-300',
+          )}
+        >
+          <span
+            className={cn(
+              'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all',
+              dark ? 'left-[22px]' : 'left-0.5',
+            )}
+          />
+        </button>
+        <span className="text-[11.5px] text-slate-400">{dark ? 'включена' : 'выключена'}</span>
       </div>
     </Section>
   )
