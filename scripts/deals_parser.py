@@ -84,7 +84,7 @@ CARD_RE = re.compile(
     r'<a[^>]+href="(?:https?:)?//salepost\.by/([\w\-]+)-salebook"[^>]*>(.*?)</a>',
     re.S,
 )
-PERIOD_RE = re.compile(r"(\d{2}\.\d{2}\.\d{4})\s*[–--]\s*(\d{2}\.\d{2}\.\d{4})")
+PERIOD_RE = re.compile(r"(\d{2}\.\d{2}\.\d{4})\s*[-\u2013\u2014]\s*(\d{2}\.\d{2}\.\d{4})")
 COVER_RE = re.compile(r'src="(?:https?:)?(//salepost\.by/salebook/([\w\-]+)/([\w\-]+)\.jpg)"')
 TITLE_RE = re.compile(r"<title>(.*?)</title>", re.S)
 

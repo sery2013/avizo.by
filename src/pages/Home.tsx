@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Briefcase, Building2, CalendarDays, Home as HomeIcon, KeyRound, LayoutGrid, Percent, Plus, Search, Wrench } from 'lucide-react'
-import type { FeedEntry } from '../lib/types'
+import { emptyFilters, type FeedEntry } from '../lib/types'
 import { ALL_CITIES, POPULAR_CITIES } from '../lib/constants'
-import { fetchLatestEntries, fetchListingCounts, type ListingCounts } from '../lib/queries'
+import { fetchApartments, fetchListingCounts, fetchServices, type ListingCounts } from '../lib/queries'
 import { useCity } from '../hooks/useCity'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { CompactEntryCard } from '../components/CompactEntryCard'
@@ -83,11 +83,82 @@ const SECTIONS: Array<{
   },
 ]
 
+type HomeFeed = {
+  key: string
+  to: string
+  title: string
+  subtitle: string
+  load: (city: string, limit: number) => Promise<FeedEntry[]>
+}
+
+const HOME_FEEDS: HomeFeed[] = [
+  {
+    key: 'sale',
+    to: '/sale',
+    title: 'Продажа квартир',
+    subtitle: 'Вторичка и новостройки от собственников',
+    load: (city, limit) =>
+      fetchApartments(city, { ...emptyFilters, deal: 'sale' }, 1, limit).then((data) =>
+        data.items.map((item): FeedEntry => ({ kind: 'apartment', item })),
+      ),
+  },
+  {
+    key: 'long',
+    to: '/long-term',
+    title: 'Аренда квартир',
+    subtitle: 'Квартиры на длительный срок',
+    load: (city, limit) =>
+      fetchApartments(city, { ...emptyFilters, deal: 'rent_long' }, 1, limit).then((data) =>
+        data.items.map((item): FeedEntry => ({ kind: 'apartment', item })),
+      ),
+  },
+  {
+    key: 'daily',
+    to: '/daily',
+    title: 'Квартиры на сутки',
+    subtitle: 'Посуточная аренда',
+    load: (city, limit) =>
+      fetchApartments(city, { ...emptyFilters, deal: 'rent_daily', property: 'apartment' }, 1, limit).then(
+        (data) => data.items.map((item): FeedEntry => ({ kind: 'apartment', item })),
+      ),
+  },
+  {
+    key: 'houses',
+    to: '/houses',
+    title: 'Дома на сутки',
+    subtitle: 'Коттеджи, усадьбы и дачи',
+    load: (city, limit) =>
+      fetchApartments(city, { ...emptyFilters, property: 'house' }, 1, limit).then((data) =>
+        data.items.map((item): FeedEntry => ({ kind: 'apartment', item })),
+      ),
+  },
+  {
+    key: 'masters',
+    to: '/masters',
+    title: 'Мастера',
+    subtitle: 'Ремонт, сантехника, электрика',
+    load: (city, limit) =>
+      fetchServices('repair', city, emptyFilters, 1, limit).then((data) =>
+        data.items.map((item): FeedEntry => ({ kind: 'service', item })),
+      ),
+  },
+  {
+    key: 'services',
+    to: '/services',
+    title: 'Услуги',
+    subtitle: 'Авто, красота, грузоперевозки',
+    load: (city, limit) =>
+      fetchServices('other', city, emptyFilters, 1, limit).then((data) =>
+        data.items.map((item): FeedEntry => ({ kind: 'service', item })),
+      ),
+  },
+]
+
 export function HomePage() {
   const navigate = useNavigate()
   const { city, setCity } = useCity()
   const [query, setQuery] = useState('')
-  const [latest, setLatest] = useState<FeedEntry[]>([])
+  const [feeds, setFeeds] = useState<Record<string, FeedEntry[]>>({})
   const [counts, setCounts] = useState<ListingCounts | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const { settings } = useSiteSettings()
@@ -100,11 +171,17 @@ export function HomePage() {
         if (active) setCounts(value)
       })
       .catch(() => undefined)
-    void fetchLatestEntries(city, homeLimit)
-      .then((entries) => {
-        if (active) setLatest(entries)
-      })
-      .catch(() => undefined)
+    void Promise.all(
+      HOME_FEEDS.map(async (feed) => {
+        try {
+          return [feed.key, await feed.load(city, homeLimit)] as const
+        } catch {
+          return [feed.key, [] as FeedEntry[]] as const
+        }
+      }),
+    ).then((pairs) => {
+      if (active) setFeeds(Object.fromEntries(pairs))
+    })
     return () => {
       active = false
     }
@@ -115,6 +192,8 @@ export function HomePage() {
     const q = query.trim()
     navigate(q ? `/apartments?q=${encodeURIComponent(q)}` : '/apartments')
   }
+
+  const hasAny = HOME_FEEDS.some((feed) => (feeds[feed.key] ?? []).length > 0)
 
   return (
     <div className="px-4 pt-4 lg:px-6">
@@ -170,46 +249,12 @@ export function HomePage() {
         </div>
       </section>
 
-      <div className="mt-6 flex items-end justify-between gap-3">
-        <div>
-          <h2 className="text-[19px] font-extrabold tracking-tight text-slate-900">Свежие объявления</h2>
-          <p className="mt-0.5 text-[12px] text-slate-500">
-            {city === ALL_CITIES ? 'Со всей Беларуси' : city} · обновляется автоматически
-          </p>
+      <div className="mt-5">
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="text-[19px] font-extrabold tracking-tight text-slate-900">Что ищете?</h2>
+          <span className="text-[12px] text-slate-500">Разделы сайта</span>
         </div>
-        <Link to="/apartments" className="flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-brand-600">
-          Все объявления
-          <ArrowRight size={14} />
-        </Link>
-      </div>
-
-      {latest.length ? (
-        <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-          {latest.map((entry) => (
-            <CompactEntryCard key={`${entry.kind}-${entry.item.id}`} entry={entry} />
-          ))}
-        </div>
-      ) : (
-        <div className="mt-3 rounded-2xl bg-white p-6 text-center shadow-card ring-1 ring-slate-900/5">
-          <p className="text-[14px] font-semibold text-slate-800">Пока нет объявлений</p>
-          <p className="mx-auto mt-1 max-w-[46ch] text-[12.5px] leading-relaxed text-slate-500">
-            Станьте первым: разместите квартиру, услугу или акцию - публикация занимает пару минут и ничего не стоит.
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate('/new')}
-            className="btn-primary mx-auto mt-4 px-5"
-          >
-            <Plus size={16} />
-            Разместить объявление
-          </button>
-        </div>
-      )}
-
-      <div className="mt-8">
-        <h2 className="text-[19px] font-extrabold tracking-tight text-slate-900">Что ищете?</h2>
-        <p className="mt-0.5 text-[12px] text-slate-500">Разделы сайта — всё по своим местам</p>
-        <div className="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <div className="mt-2.5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           {SECTIONS.map(({ to, title, text, icon: Icon, tone, countKey }) => (
             <Link
               key={to}
@@ -232,25 +277,50 @@ export function HomePage() {
           ))}
         </div>
       </div>
-      <section className="mt-6 flex flex-col items-start gap-3 rounded-2xl bg-slate-900 px-5 py-5 text-white sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-[15px] font-bold">Есть что предложить?</p>
-          <p className="mt-0.5 text-[12.5px] text-white/70">
-            Квартира, услуга, мастер или акция - разместите бесплатно и без модерации.
+
+      {!hasAny && (
+        <div className="mt-6 rounded-2xl bg-white p-6 text-center shadow-card ring-1 ring-slate-900/5">
+          <p className="text-[14px] font-semibold text-slate-800">Пока нет объявлений</p>
+          <p className="mx-auto mt-1 max-w-[46ch] text-[12.5px] leading-relaxed text-slate-500">
+            Станьте первым: разместите квартиру, услугу или акцию - публикация занимает пару минут и ничего не стоит.
           </p>
+          <button type="button" onClick={() => navigate('/new')} className="btn-primary mx-auto mt-4 px-5">
+            <Plus size={16} />
+            Разместить объявление
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate('/new')}
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-900 transition hover:bg-slate-100"
-        >
-          <Plus size={16} />
-          Разместить объявление
-        </button>
-      </section>
+      )}
+
+      {HOME_FEEDS.map((feed) => {
+        const entries = feeds[feed.key] ?? []
+        if (!entries.length) return null
+        return (
+          <section key={feed.key} className="mt-7">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <h2 className="text-[19px] font-extrabold tracking-tight text-slate-900">{feed.title}</h2>
+                <p className="mt-0.5 text-[12px] text-slate-500">
+                  {feed.subtitle} · {city === ALL_CITIES ? 'вся Беларусь' : city}
+                </p>
+              </div>
+              <Link
+                to={feed.to}
+                className="flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-brand-600"
+              >
+                Смотреть все
+                <ArrowRight size={14} />
+              </Link>
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+              {entries.map((entry) => (
+                <CompactEntryCard key={`${entry.kind}-${entry.item.id}`} entry={entry} />
+              ))}
+            </div>
+          </section>
+        )
+      })}
 
       <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
-
     </div>
   )
 }

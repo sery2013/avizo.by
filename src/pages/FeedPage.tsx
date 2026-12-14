@@ -135,6 +135,7 @@ export function FeedPage({
     rent: searchParams.get('rent') === 'day' ? 'day' : searchParams.get('rent') === 'month' ? 'month' : '',
     deal: deal ?? '',
     property: property ?? '',
+    roomsMin: Number(searchParams.get('roomsMin') ?? '0') || 0,
   }))
   const [debouncedQ, setDebouncedQ] = useState('')
   const [entries, setEntries] = useState<FeedEntry[]>([])
@@ -154,6 +155,7 @@ export function FeedPage({
 
   const { district, priceMin, priceMax, category, sort, rent } = filters
   const roomsKey = filters.rooms.join(',')
+  const roomsMin = filters.roomsMin
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
 
   const goToPage = useCallback(
@@ -171,7 +173,7 @@ export function FeedPage({
     if (page !== 1) goToPage(1)
     // фильтры и город всегда возвращают на первую страницу
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, rent, deal, property, city, tab])
+  }, [debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort, rent, deal, property, city, tab])
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQ(filters.q), 350)
@@ -212,6 +214,7 @@ export function FeedPage({
       q: debouncedQ,
       district,
       rooms: roomsKey ? roomsKey.split(',').map(Number) : [],
+      roomsMin,
       priceMin,
       priceMax,
       category,
@@ -239,7 +242,7 @@ export function FeedPage({
       fetchFeedAds(tab, city),
     ])
     return { items: sortEntries(result.items, sort, nearby.near), total: result.total, ads: feedAds }
-  }, [city, tab, debouncedQ, district, roomsKey, priceMin, priceMax, category, sort, rent, deal, property, page, reloadKey, nearby.near])
+  }, [city, tab, debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort, rent, deal, property, page, reloadKey, nearby.near])
 
   useEffect(() => {
     let active = true
@@ -345,6 +348,12 @@ export function FeedPage({
                 onRemove={() => setFilters((prev) => ({ ...prev, rooms: [] }))}
               />
             )}
+            {roomsMin > 0 && (
+              <FilterChip
+                label={roomsMin >= 4 ? '4+ комн.' : `${roomsMin} комн.`}
+                onRemove={() => setFilters((prev) => ({ ...prev, roomsMin: 0 }))}
+              />
+            )}
             {(priceMin || priceMax) && (
               <FilterChip
                 label={`${priceMin ? `от ${priceMin}` : ''}${priceMin && priceMax ? ' ' : ''}${priceMax ? `до ${priceMax}` : ''} BYN`}
@@ -371,6 +380,43 @@ export function FeedPage({
               <X size={11} />
               Сбросить
             </button>
+          </div>
+        )}
+
+        {tab === 'home' && deal && property !== 'house' && (
+          <div className="no-scrollbar -mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4">
+            {([
+              [0, 'Любое число'],
+              [1, '1 комната'],
+              [2, '2 комнаты'],
+              [3, '3 комнаты'],
+              [4, '4+ комнаты'],
+            ] as const).map(([value, label]) => {
+              const exact = value > 0 && value < 4
+              const active = exact
+                ? roomsMin === 0 && filters.rooms.length === 1 && filters.rooms[0] === value
+                : roomsMin === value
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() =>
+                    setFilters((prev) => ({
+                      ...prev,
+                      rooms: exact ? [value] : [],
+                      roomsMin: value === 4 ? 4 : 0,
+                    }))
+                  }
+                  aria-pressed={active}
+                  className={cn(
+                    'chip shrink-0',
+                    active ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200',
+                  )}
+                >
+                  {label}
+                </button>
+              )
+            })}
           </div>
         )}
 

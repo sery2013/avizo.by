@@ -102,6 +102,7 @@ export async function fetchApartments(
   if (filters.deal) query = query.eq('deal_type', filters.deal)
   if (filters.property) query = query.eq('property_type', filters.property)
   if (filters.rooms.length) query = query.in('rooms', filters.rooms)
+  if (filters.roomsMin) query = query.gte('rooms', filters.roomsMin)
 
   const { min, max } = priceBounds(filters)
   if (min !== null) query = query.gte('price', min)

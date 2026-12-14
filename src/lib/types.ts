@@ -237,6 +237,7 @@ export interface FeedFilters {
   deal: '' | 'sale' | 'rent_daily' | 'rent_long'
   property: '' | 'apartment' | 'house'
   rooms: number[]
+  roomsMin: number
   priceMin: string
   priceMax: string
   category: string
@@ -250,6 +251,7 @@ export const emptyFilters: FeedFilters = {
   deal: '',
   property: '',
   rooms: [],
+  roomsMin: 0,
   priceMin: '',
   priceMax: '',
   category: '',

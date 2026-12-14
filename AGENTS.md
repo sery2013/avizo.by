@@ -2,17 +2,17 @@
 
 ## Project
 
-Avizo BY — mobile-first PWA (Vite + React + TypeScript + Tailwind) for housing, tradesmen,
+Avizo BY - mobile-first PWA (Vite + React + TypeScript + Tailwind) for housing, tradesmen,
 services and local deals in Belarusian cities. Static build (`dist/`) deployed to GitHub Pages;
 Supabase is the only backend and is called directly from the browser.
 
 ## Commands
 
-- `npm run dev` — Vite dev server (default port 5173).
-- `npm run build` — `tsc --noEmit && vite build && node scripts/postbuild.mjs`.
-- `npm run preview` — serve the built `dist/`.
-- `npm run typecheck` — types only.
-- `npm run icons` — regenerate PNG icons from `public/icons/icon.svg` via sharp.
+- `npm run dev` - Vite dev server (default port 5173).
+- `npm run build` - `tsc --noEmit && vite build && node scripts/postbuild.mjs`.
+- `npm run preview` - serve the built `dist/`.
+- `npm run typecheck` - types only.
+- `npm run icons` - regenerate PNG icons from `public/icons/icon.svg` via sharp.
 
 ## Conventions
 
@@ -27,12 +27,12 @@ Supabase is the only backend and is called directly from the browser.
   `unitLabel()`; city names in prose use `cityIn()` (prepositional case).
 - Cities live in `src/lib/constants.ts` as `REGIONS` (6 областей + г. Минск, ~137 городов);
   `CITIES` is the flattened list used by filters, `cityIn()` declines names to the prepositional
-  case with rule-based fallbacks and an override map — add an override for irregular names.
+  case with rule-based fallbacks and an override map - add an override for irregular names.
 - Desktop layout: `.app-frame` widens at `sm/md/lg/xl`; the feed grid is 1 → 2 (`sm`) → 3 (`xl`)
   columns, the header shows inline nav at `lg` and `BottomNav` is `lg:hidden`. Keep the mobile
   widths untouched when changing layout.
 - Deep links rely on `dist/404.html` (copy of `index.html`) and `BrowserRouter` `basename`
-  derived from `import.meta.env.BASE_URL` — keep both when touching routing.
+  derived from `import.meta.env.BASE_URL` - keep both when touching routing.
 
 ## Feed pagination
 
@@ -44,10 +44,10 @@ Supabase is the only backend and is called directly from the browser.
 
 ## Trust features
 
-- `master_works` — master portfolio photos (up to 24 per listing), uploaded from
+- `master_works` - master portfolio photos (up to 24 per listing), uploaded from
   `ListingEditor` («Примеры работ», only for `kind === 'repair'` when editing an existing listing) and
   rendered by `MasterWorks` in the detail sheet. Files go to the listings bucket under `works/`.
-- `reports` — complaints with reasons `scam | wrong_data | spam | no_answer | other`, one per user per
+- `reports` - complaints with reasons `scam | wrong_data | spam | no_answer | other`, one per user per
   item, readable/writable by admins only (`ReportPanel` in the detail sheet, `ReportsAdmin` tab in the
   admin panel). "Скрыть объявление" sets `is_active = false` on the reported row.
 
@@ -68,7 +68,7 @@ Supabase is the only backend and is called directly from the browser.
 - Sources: Onliner (`ak.api.onliner.by`, owner-only, phone parsed from the listing page),
   Realt.by (`__NEXT_DATA__` JSON, owner-only, skips agencies), Telegram (`t.me/s/<channel>`),
   VK (`groups.search` + `wall.get`, needs `vk_service_token`), Kufar (public search API,
-  currently 403 for bots — collector degrades gracefully).
+  currently 403 for bots - collector degrades gracefully).
 - Daily rent (посуточно) is allowed and published with `price_unit = 'day'` (UI already
   renders «BYN/сутки» and «Посуточно»). Rejected: realtors/agencies, spam, «сниму»/demand
   posts and listings without contacts.
@@ -92,10 +92,10 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Live site: https://avizo.by/ (GitHub Pages, `build_type: workflow`, custom domain из `public/CNAME`).
   Адрес `sery2013.github.io/avizo.by/` отдаёт 301 на домен.
 - Домен: регистратор hostfly.by, NS `ns1/ns2.hostfly.by`, зона в их «Диспетчере DNS»
-  (`my.hostfly.by` → Диспетчер DNS). A `@` → 185.199.108–111.153, `www` CNAME → `sery2013.github.io`.
+  (`my.hostfly.by` → Диспетчер DNS). A `@` → 185.199.108-111.153, `www` CNAME → `sery2013.github.io`.
 - `base` в `vite.config.ts` захардкожен на `/` (сайт в корне домена); env `VITE_BASE` больше не читается.
 - Яндекс.Метрика: счётчик `115062777` хранится в `site_settings.metrika_id` (правится в админке,
-  «Интеграции»), цели — `listing_view` и `contact_click`.
+  «Интеграции»), цели - `listing_view` и `contact_click`.
 - Автопостинг в Telegram: токен бота и канал в `integration_settings` (RLS: только админ),
   парсер постит до 8 новых карточек за прогон.
 - Подтверждение поисковиков: meta-теги `google-site-verification` и `yandex-verification` в `index.html`.
@@ -105,7 +105,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   `deploy.yml` computes `VITE_BASE` and publishes `dist/` on every push to `main`.
 - Pushing `.github/workflows/*` needs a token with the `workflow` scope; plain `repo` scope fails.
 - OAuth buttons in `AuthSheet` are gated by `GET /auth/v1/settings` (`getEnabledAuthProviders`),
-  so enabling Google/Yandex in the Supabase dashboard is enough — no rebuild or env change.
+  so enabling Google/Yandex in the Supabase dashboard is enough - no rebuild or env change.
 - `mailer_autoconfirm` is now OFF (email confirmation required, enabled 2026-12-12). Signup shows a
   "Подтвердите почту" panel with a resend button (`auth.resend({ type: 'signup' })`).
 - Supabase free tier limits the built-in mailer to 2 emails/hour and blocks custom email templates
@@ -129,7 +129,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Not scrapable without extra work: Kufar (403 on API and site), av.by/bamper.by (403), deal.by and
   irr.by (client-side SPA, no listing data in HTML), baraholka.onliner.by (phpBB forum, no structured
   items). Goods/cars would need a new section plus a source that allows bots.
-- `public.site_settings.home_limit` (3–24, default 9) controls how many cards the home page shows;
+- `public.site_settings.home_limit` (3-24, default 9) controls how many cards the home page shows;
   edit in Admin → Футер → «Объявлений на главной».
 - Listing cards open the full page `/listing/:kind/:id` (`ListingPage`), which renders the shared
   `DetailContent` from `DetailSheet.tsx`. There is no bottom-sheet detail anymore.
@@ -146,7 +146,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   `sort_at`. `sort_at = greatest(created_at, bumped_at)` поддерживается триггером
   `<table>_sort_at`; лента сортируется `is_promoted desc, sort_at desc` (и на сервере, и в
   `sortEntries`). `bumpListing(kind, id)` ставит `bumped_at = now()`; триггер `guard_listing_bump`
-  разрешает это только админу (`is_admin()`), автору — нет: закрепление и поднятие станут платными
+  разрешает это только админу (`is_admin()`), автору - нет: закрепление и поднятие станут платными
   для пользователей позже. `guard_listing_promotion` + `protect_promotion` не дают менять
   `is_promoted`/`promoted_until` не-админу (молча откатывают значения).
 - Аналитика своя, без внешних сервисов: таблица `public.analytics_events` (page_view,
@@ -155,10 +155,10 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   `analytics_summary(p_from, p_to, p_bucket)` для Admin → Статистика. Клиент: `src/lib/analytics.ts`
   (сессия в `sessionStorage`, `navigator.webdriver` не трекается). События пишутся от анонима,
   читать может только админ (RLS).
-- Входы: Google идёт через штатный провайдер Supabase, Яндекс — через Edge Function
+- Входы: Google идёт через штатный провайдер Supabase, Яндекс - через Edge Function
   `supabase/functions/yandex-auth` (у Яндекса нет OIDC-discovery, поэтому `custom:` не подходит).
-  Client ID и секреты обоих провайдеров редактируются в админке («Входы»): ID — в
-  `site_settings`, секреты — в `integration_settings` (RLS only admin). Функция Яндекса читает
+  Client ID и секреты обоих провайдеров редактируются в админке («Входы»): ID - в
+  `site_settings`, секреты - в `integration_settings` (RLS only admin). Функция Яндекса читает
   ключи из базы, поэтому изменения применяются без передеплоя. Кнопка «Применить в Supabase»
   вызывает `google-auth-apply` (проверяет `profiles.is_admin`) и обновляет конфиг Auth через
   Management API токеном из секрета функции `MANAGEMENT_TOKEN`.
@@ -166,10 +166,10 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   (`POST /v1/projects/<ref>/database/query`), CLI-миграций в репозитории нет.
 - Сообщения: переписка группируется по (объявление + собеседник) в `MessagesPage`, полная ветка
   открывается на `/profile/messages/:kind/:listingId/:peerId` (`MessageThreadPage`) через RPC
-  `message_thread(kind, listing, peer)`; ответ — обычный `sendMessage` с `to_user = peer`.
-  Доставка в реальном времени — Supabase Realtime (`messages` в публикации `supabase_realtime`,
+  `message_thread(kind, listing, peer)`; ответ - обычный `sendMessage` с `to_user = peer`.
+  Доставка в реальном времени - Supabase Realtime (`messages` в публикации `supabase_realtime`,
   `replica identity full`), подписка в `src/hooks/MessageNotifications.tsx` (звук `src/lib/notify.ts`
-  + тост). Настройки звука/подсказок — Admin → Уведомления (`site_settings.notify_sound_enabled`,
+  + тост). Настройки звука/подсказок - Admin → Уведомления (`site_settings.notify_sound_enabled`,
   `notify_popup_enabled`). Pusher не используется: для него нужен серверный секрет.
 - Удалять объявления может автор и админ (`deleteListing` в «Мои объявления» и в Admin → Контент).
 - Главная показывает микс из всех разделов (`fetchLatestEntries`: квартиры + услуги/мастера + акции,
@@ -177,32 +177,32 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   тянул только `apartments`, из-за чего новые мастера и акции на главной не появлялись.
 - Карточки ленты (`src/components/ListingCards.tsx`) намеренно унифицированы: у квартир, услуг и акций
   фото 4/3, цена поверх фото, одинаковая высота (`flex h-full flex-col`, мета-строка `mt-auto`).
-  Менять один вид карточки без остальных нельзя — на главной они стоят в одной сетке.
+  Менять один вид карточки без остальных нельзя - на главной они стоят в одной сетке.
 - На странице объявления (`DetailContent`) у автора и админа есть блок «Это ваше объявление» /
   «Админ: управление объявлением» с кнопками «Изменить» и «Удалить» (двухшаговое подтверждение
-  без `window.confirm`). После удаления вызывается `onDeleted` — `ListingPage` уводит в раздел.
+  без `window.confirm`). После удаления вызывается `onDeleted` - `ListingPage` уводит в раздел.
 - В футере (`SiteFooter`) счётчик объявлений: `fetchListingCounts()` (4 head-count запроса,
-  кэш 60 с) — всего + по разделам со ссылками.
-- Уведомление о новом сообщении (`src/hooks/MessageNotifications.tsx`) — собственный блок с реальной
+  кэш 60 с) - всего + по разделам со ссылками.
+- Уведомление о новом сообщении (`src/hooks/MessageNotifications.tsx`) - собственный блок с реальной
   ссылкой `<Link to="/profile/messages/:kind/:listingId/:fromUser">`, а не toast: раньше прозрачный
-  toast пропускал тап сквозь себя в карточку объявления. Звук — `playChime()` (две пары нот,
+  toast пропускал тап сквозь себя в карточку объявления. Звук - `playChime()` (две пары нот,
   компрессор) + `vibrateAlert()`.
 - Имена в переписке: `profiles` читается только своим владельцем/админом, поэтому имя собеседника
   берётся через RPC `get_peer_info(uuid[])` (security definer, отдаёт id, full_name, avatar_url, last_seen_at).
   `sendMessage()` сам подставляет `from_name` из профиля отправителя. Имя меняется в профиле
   (блок «Ваше имя в объявлениях и переписке»).
 - Непрочитанные: хук `useUnreadMessages()` (обновление раз в 45 с, по событию `citypulse:message`,
-  при возврате на вкладку) — значок в шапке рядом с «Профиль» и красный счётчик в строке «Сообщения» профиля.
+  при возврате на вкладку) - значок в шапке рядом с «Профиль» и красный счётчик в строке «Сообщения» профиля.
 
 
 ## Автопарсер (`scripts/autoparser.py`, workflow `parser.yml`)
 
-- Запуск вручную: `gh workflow run parser.yml -f limit=120`; локально — `python scripts/autoparser.py --sources onliner --limit 0 --dry-run --no-cleanup`.
+- Запуск вручную: `gh workflow run parser.yml -f limit=120`; локально - `python scripts/autoparser.py --sources onliner --limit 0 --dry-run --no-cleanup`.
 - Сбор идёт полностью до записи: исключение в любом коллекторе раньше валило весь прогон.
   Поэтому каждый источник вызывается через `add(...)` в `main()` (ошибка = пропуск источника).
-- Kufar отдаёт `list_time` строкой (ISO или epoch в строке) — разбор в `kufar_time()`.
+- Kufar отдаёт `list_time` строкой (ISO или epoch в строке) - разбор в `kufar_time()`.
 - `--extra-sources` (env `PARSER_EXTRA_SOURCES`, по умолчанию `anika`): добавляет источники поверх `--sources`.
-  Сделано потому, что список источников в `parser.yml` нельзя править — токен без scope `workflow`.
+  Сделано потому, что список источников в `parser.yml` нельзя править - токен без scope `workflow`.
 - Перед LLM стоит дешёвый префильтр `looks_like_noise()`: дубли, риелторы, «сниму».
 - Проверенные источники: onliner, realt, gohome, vk, kufar (в CI; локально 403), anika,
   weekend, posutki.
@@ -216,16 +216,16 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Kufar отключён (`DISABLED_SOURCES`): площадка не отдаёт телефон, объявления не публикуются.
   Код удалён, чтобы не тратить запросы к LLM.
 - 15.by: карточки с главной и `/uslugi/`, телефон в блоке `seller-card` (в HTML, скрыт кнопкой),
-  robots.txt просит паузу 3 с — `FIFTEEN_DELAY`. Объявления живут 15 дней, поэтому окно 21 день.
+  robots.txt просит паузу 3 с - `FIFTEEN_DELAY`. Объявления живут 15 дней, поэтому окно 21 день.
 - vne.by: карточки `/search/pageN.html?`, телефон через `GET /ajax_data/phone/?data=f_<id>`,
-  город на площадке не указан — определяется из текста.
+  город на площадке не указан - определяется из текста.
 - weekend.by: посуточная аренда, страницы городов `/{slug}/kvartiry-na-sutki`. Ссылки на
-  объявления берутся только из карточек `a.city-listing-card` с `data-id` — остальные ссылки
+  объявления берутся только из карточек `a.city-listing-card` с `data-id` - остальные ссылки
   на странице ведут в категории (районы, число комнат). Телефон в `tel:`, фото на
   `storage.weekend.by/cache/property/...` (в HTML бывают протокол-относительные `//`).
   CDN отдаёт фото только с подписью в query (`?w=...&s=...`), поэтому в базе хранится полный
   URL, а не путь: без подписи картинка отвечает 400.
-  Слаги городов в `WEEKEND_SLUGS`; Новополоцк — `novopolock`. Порядок городов сдвигается
+  Слаги городов в `WEEKEND_SLUGS`; Новополоцк - `novopolock`. Порядок городов сдвигается
   по часам, иначе в лимит всегда попадал бы Минск.
 - posutki.by: Next.js, каталог по городам грузится через `/api/` (запрещён robots.txt), поэтому
   обход идёт по `sitemap.xml` → `/kvartiry/<id>/`. Телефон владельца есть в HTML, служебный
@@ -233,31 +233,31 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   прогонов обойти все карточки.
 - Посуточно/долгосрочно в ленте: `FeedFilters.rent` (`'' | 'month' | 'day'`), запрос
   `apartments.price_unit`, чипы «Все / Длительно / Посуточно» в `FeedPage` (вкладка «Квартиры»).
-- Удаление старых объявлений парсера зависит от просмотров: квартиры без просмотров — 10 дней,
-  просмотренные — 21 день; услуги/акции — 14 и 30 дней. Объявления пользователей
+- Удаление старых объявлений парсера зависит от просмотров: квартиры без просмотров - 10 дней,
+  просмотренные - 21 день; услуги/акции - 14 и 30 дней. Объявления пользователей
   (source = null) не удаляются никогда.
 
 ### Политика конфиденциальности
 
-- Страница `/privacy` (`src/pages/PrivacyPage.tsx`) — отдельный документ со ссылкой в подвале
+- Страница `/privacy` (`src/pages/PrivacyPage.tsx`) - отдельный документ со ссылкой в подвале
   каждой страницы и в окне входа.
 - Текст хранится в `site_settings.privacy_body` (редактируется в админке: вкладка
-  «Футер и документы»), дата редакции — `site_settings.privacy_updated_at`, обновляется только
+  «Футер и документы»), дата редакции - `site_settings.privacy_updated_at`, обновляется только
   при изменении текста. Пустое поле → показывается `DEFAULT_PRIVACY_POLICY` из `src/lib/legal.ts`.
-- Разметка текста: `## ` — заголовок, `- ` — пункт списка, пустая строка — новый абзац.
+- Разметка текста: `## ` - заголовок, `- ` - пункт списка, пустая строка - новый абзац.
 
 ### Telegram-канал, проверка ссылок и склейка дублей
 
 - Автопостинг: токен бота и канал задаются в админке, вкладка «Интеграции» (таблица
   `integration_settings`, RLS: только админ). Парсер читает их сервисным ключом
   (`telegram_settings()`), публикует до `TELEGRAM_POST_LIMIT = 8` новых карточек за прогон,
-  фото уходит через `sendPhoto`, при ошибке — `sendMessage`. Ссылка в посте ведёт на
+  фото уходит через `sendPhoto`, при ошибке - `sendMessage`. Ссылка в посте ведёт на
   `SITE_URL/listing/<kind>/<id>/`.
 - Кнопка «Проверить связь» в админке вызывает `sendTelegramTest()` из `src/lib/queries.ts`
-  (прямой запрос к Bot API из браузера — токен и так лежит в БД).
+  (прямой запрос к Bot API из браузера - токен и так лежит в БД).
 - `verify_links()` раз в прогон берёт до `VERIFY_PER_TABLE = 10` строк с `source_url`
   (самые давно проверенные) и снимает с публикации те, что отдают 404/410 или текст из
-  `DEAD_MARKERS`. Живым ставит `checked_at` — по нему карточка показывает «проверено».
+  `DEAD_MARKERS`. Живым ставит `checked_at` - по нему карточка показывает «проверено».
   Отключается флагом `--no-verify` / `-f verify=false`.
 - `same_listing()` + `titles_alike()` склеивают одно объявление с разных площадок по телефону
   и похожему заголовку: источники складываются в `merged_sources` (jsonb), карточка показывает
@@ -268,20 +268,20 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 - Яндекс.Метрика: номер счётчика хранится в `site_settings.metrika_id` (админка → «Интеграции»).
   Хук `useMetrika()` подключает `mc.yandex.ru/metrika/tag.js` и шлёт `hit` на каждой смене
-  маршрута; `trackEvent()` дублирует события в цели (`reachGoal`). Пустой номер — счётчик не грузится.
+  маршрута; `trackEvent()` дублирует события в цели (`reachGoal`). Пустой номер - счётчик не грузится.
 - Городские страницы: `/city/<slug>` и `/city/<slug>/<masters|services|deals>` (`CityPage` в
   `src/App.tsx`). Slug считается транслитерацией (`citySlug()` в `src/lib/constants.ts`), список
-  городов и падежи лежат в `src/data/cities.json` и `src/data/city-in.json` — их же читает
+  городов и падежи лежат в `src/data/cities.json` и `src/data/city-in.json` - их же читает
   `scripts/seo.mjs`, чтобы адреса в sitemap совпадали с фронтендом.
 - `prerenderCities()` в `scripts/seo.mjs` пишет статические `dist/city/<slug>/index.html`
-  со заголовком, описанием и списком ссылок на объявления города — только для городов, где есть
+  со заголовком, описанием и списком ссылок на объявления города - только для городов, где есть
   активные объявления. Sitemap получает эти адреса автоматически.
 - Страница объявления: блок «Поделиться» (`src/components/ShareRow.tsx`: Telegram, Viber,
-  WhatsApp, копирование) и «Похожие объявления» (`fetchSimilarListings()` — та же категория и город).
+  WhatsApp, копирование) и «Похожие объявления» (`fetchSimilarListings()` - та же категория и город).
 
 ## Бренд и переезд на домен avizo.by
 
-- Публичное имя сервиса — **Avizo BY** (домен `avizo.by`). Прежнее имя CityPulse в коде
+- Публичное имя сервиса - **Avizo BY** (домен `avizo.by`). Прежнее имя CityPulse в коде
   заменено; внутренние ключи намеренно оставлены прежними, чтобы не разлогинивать людей
   и не терять избранное: `citypulse:city`, `citypulse:bookmarks:v1`, `citypulse:message`,
   `citypulse_viewed:*`, `citypulse_session`, `parser@citypulse.by` (профиль-владелец
@@ -295,7 +295,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   `VITE_BASE=/<repo>/`, поэтому при своём домене константа должна игнорировать env),
   `SITE_URL` в `scripts/seo.mjs` и `src/lib/seo.ts` → `https://avizo.by`,
   адреса в `index.html`, `public/robots.txt`, `scripts/autoparser.py`.
-  Если сделать это раньше — сайт отдаст 404 на ассеты и будет недоступен.
+  Если сделать это раньше - сайт отдаст 404 на ассеты и будет недоступен.
 - Переименование репозитория меняет адрес страницы (`/<новое-имя>/`), поэтому его делают
   вместе с переездом на домен, а не отдельно.
 
@@ -304,30 +304,30 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - `scripts/deals_parser.py` собирает акционные листовки с salepost.by (обложка + страницы)
   и пишет их в `local_deals` через upsert по `(source, source_id)`; `source='salepost'`,
   `source_id` = слаг листовки (`evroopt`, `mila`, ...), `photos` = URL страниц (хотлинк, копий нет).
-- Уникальный индекс `local_deals_source_key` — обычный (не частичный): PostgREST/`ON CONFLICT`
+- Уникальный индекс `local_deals_source_key` - обычный (не частичный): PostgREST/`ON CONFLICT`
   не умеет выводить частичный индекс.
 - Запуск: `python scripts/deals_parser.py --limit 40` (нужны `SUPABASE_URL` и
-  `SUPABASE_SERVICE_ROLE_KEY`), `--dry-run` и `--print-sql` — для проверки без записи.
-- Обновление встроено в `scripts/autoparser.py` (`deals_are_stale()` — не чаще раза в 20 часов,
+  `SUPABASE_SERVICE_ROLE_KEY`), `--dry-run` и `--print-sql` - для проверки без записи.
+- Обновление встроено в `scripts/autoparser.py` (`deals_are_stale()` - не чаще раза в 20 часов,
   отключается флагом `--no-deals`), потому что токен деплоя не имеет scope `workflow`
   и отдельный workflow-файл запушить нельзя.
 - Листовки действуют по всей стране: `city = 'Вся Беларусь'`, поэтому `fetchDeals()`
   при выбранном городе добавляет `or(city.eq."<город>",city.eq."Вся Беларусь")`.
   Просроченные (`valid_until < сегодня`) скрываются на уровне запроса.
 - Вёрстка: `isFlyerSource()` в `ListingCards.tsx` включает вертикальную обложку (3:4,
-  `object-contain`) и галерею в режиме `contain`; в карточке вместо «Связаться» —
+  `object-contain`) и галерею в режиме `contain`; в карточке вместо «Связаться» -
   кнопка «Открыть в полном размере».
 
 ## Вход через Telegram
 
 - Кнопка «Войти через Telegram» рисуется виджетом telegram.org. Username бота хранится
   в `site_settings.telegram_bot` (без `@`) и меняется в админке → «Футер и контакты»;
-  пустое значение скрывает кнопку. `VITE_TELEGRAM_BOT` — только локальный фолбэк.
-- Проверка подписи и выдача сессии — edge-функция `supabase/functions/telegram-auth`
+  пустое значение скрывает кнопку. `VITE_TELEGRAM_BOT` - только локальный фолбэк.
+- Проверка подписи и выдача сессии - edge-функция `supabase/functions/telegram-auth`
   (код в репозитории, деплой одним файлом без импортов через Management API:
   DELETE + POST `/v1/projects/{ref}/functions`). Токен бота функция читает из
   `integration_settings.telegram_bot_token` (админка → «Telegram-канал»),
-  фолбэк — секрет `TELEGRAM_BOT_TOKEN`. `SUPABASE_URL` и
+  фолбэк - секрет `TELEGRAM_BOT_TOKEN`. `SUPABASE_URL` и
   `SUPABASE_SERVICE_ROLE_KEY` Supabase подставляет сам.
 - Аккаунт Telegram-пользователя создаётся с синтетическим email `tg<id>@telegram.avizo.by`
   (email_confirmed), профиль создаёт существующий триггер `handle_new_user`.
@@ -337,7 +337,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 ## SEO и название сайта
 
-- `site_settings`: `site_name`, `seo_title`, `seo_description` — правятся в админке
+- `site_settings`: `site_name`, `seo_title`, `seo_description` - правятся в админке
   («Настройки» → «Название и описание для поисковиков»).
 - Клиент: `useSiteMeta()` в `src/lib/seo.ts` (название в `<title>`, логотип шапки и футера).
 - Сборка: `scripts/seo.mjs` (`SITE_META`, `applyHomeMeta`) подставляет значения
@@ -347,7 +347,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 ## Контакты в объявлении
 
 - Поля: `contact_phone`, `contact_telegram`, `contact_viber`, `contact_instagram`
-  (в форме публикации — блок «Контакты»).
+  (в форме публикации - блок «Контакты»).
 - `DetailSheet` показывает номер текстом + «Копировать». Кнопки «Позвонить» и
   «Viber» рендерятся только на сенсорных устройствах (`pointer: coarse`),
   потому что на десктопе `tel:` и `viber:` не работают.
@@ -359,9 +359,9 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - `guard_listing_promotion()` запрещает менять `created_at`/`is_promoted` кому
   угодно, кроме админа. Парсер работает под service-role (без `auth.uid()`),
   поэтому в функции есть явная проверка
-  `request.jwt.claims->>'role' = 'service_role'` — иначе обновление
+  `request.jwt.claims->>'role' = 'service_role'` - иначе обновление
   («refreshed») падало с 400 и объявления не обновлялись.
-- GitHub-расписание `*/30` на этом репозитории фактически срабатывает 1–2 раза
+- GitHub-расписание `*/30` на этом репозитории фактически срабатывает 1-2 раза
   в сутки, поэтому `parser.yml` после правки делает несколько прогонов подряд
   (`LOOPS`, по умолчанию 16 с паузой 600 с, job timeout 355 мин).
 - Правка файлов `.github/workflows/*` требует у токена scope `workflow`,
@@ -369,7 +369,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Источник `telegram` отдаёт 403 «bot is not a member of the channel chat»,
   пока бот не добавлен админом в каналы.
 - Публикации в канал идут с токеном `integration_settings.telegram_post_token`,
-  а если он пуст — с `telegram_bot_token` (этот же ключ использует edge-функция
+  а если он пуст - с `telegram_bot_token` (этот же ключ использует edge-функция
   входа через Telegram). Бот-публикатор должен быть админом канала
   с правом `can_post_messages`.
 
@@ -378,7 +378,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Окно свежести `FRESH_HOURS = 12`: в базу попадают только объявления,
   опубликованные за последние 12 часов (раньше было 24).
 - Дедуп в три слоя: (1) `source` + `source_id`; (2) отпечаток текста
-  `content_hash` (sha1 нормализованного текста) для `telegram`/`vk` —
+  `content_hash` (sha1 нормализованного текста) для `telegram`/`vk` -
   ловит один и тот же пост, пересланный в разные каналы; (3) совпадение
   телефона + город/комнаты/цена/площадь (`same_listing`) → `merged_sources`.
 - Колонка `content_hash` есть в `apartments`, `services`, `local_deals`
@@ -386,7 +386,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Каналы берутся из `app_settings.telegram_channels` (админка → «Парсер»).
   Читаются через публичный веб-превью `t.me/s/<channel>`, поэтому бот в
   канале не нужен. Каналы «подслушано» публикуют городские новости, а не
-  аренду — на 14.12.2026 в них 0 объявлений аренды за 48 часов.
+  аренду - на 14.12.2026 в них 0 объявлений аренды за 48 часов.
 - Каналы-ленты (`FlattyBy`, `RealtMinsk`, `realt_by_brest`) публикуют готовые
   карточки без телефона, только со ссылкой на площадку. Для источника
   `telegram` такие карточки разрешены (`CONTACTLESS_SOURCES`): в детальной
@@ -394,52 +394,52 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   «Собственник» ставится только при наличии телефона (`is_owner = bool(phone)`).
 - Цены в долларах пересчитываются в BYN по курсу НБРБ (`fetch_usd_rate`,
   `api.nbrb.by/exrates/rates/USD`), курс подставляется в промпт вместо
-  `__USD_RATE__`. Запасной курс — `USD_BYN_FALLBACK`.
-- Квартиры с ценой вне границ (месяц 100–20000 BYN, сутки 10–3000 BYN)
+  `__USD_RATE__`. Запасной курс - `USD_BYN_FALLBACK`.
+- Квартиры с ценой вне границ (месяц 100-20000 BYN, сутки 10-3000 BYN)
   отбрасываются: модель иногда склеивает цену с номером телефона.
 - Через `t.me/s/<channel>` читаются только публичные каналы. Закрытые
   (`kvartira_brest`, `kvartiramogilev`, `prorab_by`, `baraholka1minsk`,
   `baraholkavgrodno`, `Belarus_Earth`, `newBarahol`, `MinskStroikaRemont`)
-  отдают пустую страницу — их без userbot или бота-админа не распарсить.
+  отдают пустую страницу - их без userbot или бота-админа не распарсить.
 - Акции (`local_deals`) собирает `scripts/deals_parser.py` (листовки salepost.by)
-  плюс `scripts/deals_sources.py` (агрегаторы: `hotskidki`, `reklamnyeigry` —
-  WordPress-ленты `/feed/`, `skidy` — карточки `/deals/<id>`, `lovesales` —
+  плюс `scripts/deals_sources.py` (агрегаторы: `hotskidki`, `reklamnyeigry` -
+  WordPress-ленты `/feed/`, `skidy` - карточки `/deals/<id>`, `lovesales` -
   `sitemap-leaflets.xml`). Шаг запускается из `autoparser.main()`, только когда
   `deals_are_stale()` (`DEALS_STALE_HOURS = 4`) и не dry-run.
 - Дедупликация акций: (1) `source + source_id` (unique-индекс, upsert);
-  (2) кросс-источник — та же сеть (`place_name`) и срок окончания в пределах
+  (2) кросс-источник - та же сеть (`place_name`) и срок окончания в пределах
   ±7 дней считается одной листовкой (`same_flyer`); (3) карточки, уже
-  лежащие в базе, не дозагружаются — страницы открываются только для новых.
-- `skidkaonline.by` отдаёт 403 (антибот) — не парсится. `skidkiest.by` —
+  лежащие в базе, не дозагружаются - страницы открываются только для новых.
+- `skidkaonline.by` отдаёт 403 (антибот) - не парсится. `skidkiest.by` -
   зеркало листовок тех же сетей (поддомены на магазин), поэтому пропущено:
   дало бы дубли с salepost/lovesales.
 
 ## История цен, карта с радиусом, тёмная тема
 
 - История цен: таблица `price_history` (`db/migrations/20261214_price_history.sql`),
-  уникальный ключ `(kind, item_id, recorded_at)`, RLS — только SELECT для anon.
+  уникальный ключ `(kind, item_id, recorded_at)`, RLS - только SELECT для anon.
   Базовая точка создана для всех активных объявлений (363 записи на 2026-12-14).
   Запись изменений делает `scripts/autoparser.py` (`record_price()`): только при
-  фактической смене цены, для квартир — `price`, для услуг/мастеров — `price_from`.
+  фактической смене цены, для квартир - `price`, для услуг/мастеров - `price_from`.
   Парсер работает на service-role ключе, поэтому RLS ему не мешает.
 - Фронт: `src/lib/priceHistory.ts` (`fetchPriceHistory`, `fetchDistrictAverage`,
   `usePriceDrop`), `src/components/PriceHistoryBlock.tsx` (график за 30 дней,
   бейдж «Цена снижена на N BYN», сравнение с медианой похожих объявлений).
-  Бейдж в карточках — `src/components/ListingCards.tsx`. Сравнение с медианой
-  показывается только при 5+ похожих объявлениях и разнице 3–60%.
+  Бейдж в карточках - `src/components/ListingCards.tsx`. Сравнение с медианой
+  показывается только при 5+ похожих объявлениях и разнице 3-60%.
 - Карта и радиус (`src/components/ListingsMap.tsx`, `src/hooks/useNearby.ts`):
-  состояние «рядом со мной» живёт в `FeedPage` и общее для списка и карты —
+  состояние «рядом со мной» живёт в `FeedPage` и общее для списка и карты -
   кнопка «Рядом», чипы 500 м / 1 км / 3 км / 5 км, круг и точка «Вы здесь».
   Радиус фильтрует и маркеры, и список; при включённом радиусе лента грузит
   до `NEARBY_FETCH_SIZE = 300` объявлений города, чтобы фильтр не зависел от
   страницы пагинации. Ссылку можно шарить: `?near=53.9023,27.5619`
   (`parseNearParam`).
 - Тёмная тема: `darkMode: 'class'`, класс `dark` на `<html>` ставит инлайн-скрипт
-  в `index.html` до первой отрисовки (без вспышки). Состояние — `src/lib/theme.ts`
+  в `index.html` до первой отрисовки (без вспышки). Состояние - `src/lib/theme.ts`
   (`useTheme`, ключ `avizo-theme`, режимы light/dark/system, слушатель
-  системной темы). Переключатель — `src/components/ui/ThemeToggle.tsx`
+  системной темы). Переключатель - `src/components/ui/ThemeToggle.tsx`
   (компактный в шапке, полный в «Профиле»). Так как компоненты написаны на
-  светлых утилитах, тёмная тема — слой переопределений в конце `src/index.css`:
+  светлых утилитах, тёмная тема - слой переопределений в конце `src/index.css`:
   новые экраны подхватываются автоматически, если используют `bg-white`,
   `bg-slate-50/100`, `text-slate-*`, `border-slate-*`, `ring-slate-*`.
 
@@ -476,18 +476,18 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   `src/components/CompactEntryCard.tsx`: фото 96×96 слева, цена и текст справа,
   сетка 1/2/3 колонки. Данные для карточки собирает `src/lib/cardInfo.ts`.
 - Количество объявлений на главной задаётся в админке (`site_settings.home_limit`,
-  3–24).
+  3-24).
 - Демо-страницы удалены полностью: маршрутов `/demo*` больше нет.
 
 ## Фото и водяные знаки
 
-- `src/components/SafeImage.tsx` — единственная точка вывода фото объявлений
+- `src/components/SafeImage.tsx` - единственная точка вывода фото объявлений
   (лента, карточка, галерея). Ошибка загрузки показывает заглушку, `Referer`
   не отправляется.
 - Для `posutki.by` и `anika.by` логотип стоит в нижней полосе кадра, поэтому
   `src/lib/imageProxy.ts` отдаёт фото через `wsrv.nl` с обрезкой по верхнему краю
   (`fit=cover&a=top`): миниатюры 450×270, детальная галерея 900×540. Если прокси
-  не ответил, `SafeImage` откатывается на исходный URL, и только затем — на
+  не ответил, `SafeImage` откатывается на исходный URL, и только затем - на
   заглушку.
 - Остальные источники (weekend.by, gohome, realt и др.) идут напрямую, без прокси.
 
@@ -498,7 +498,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   и GitHub Actions. Мажорные версии Dependabot не предлагает: их поднимаем
   вручную отдельной задачей. Security-алерты приходят независимо от этого.
 - CodeQL (default setup, javascript-typescript) включён на стороне GitHub, файла
-  workflow нет. Алерты — во вкладке Security.
+  workflow нет. Алерты - во вкладке Security.
 - `npm audit` держим на нуле. Мажорные версии уже подняты: Vite 8, react-router 7,
   sharp 0.35. В `vite.config.ts` `manualChunks` задан функцией: объектную форму
   Vite 8 не принимает.
@@ -509,8 +509,8 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 - Публикуем только объявления с контактами: хотя бы одно из полей `contact_phone`,
   `contact_telegram`, `contact_viber`, `contact_instagram`, `contact_email`,
-  `contact_whatsapp`. Проверка — в
-  `src/pages/ListingEditor.tsx`, фильтр `HAS_CONTACT` — в `src/lib/queries.ts`
+  `contact_whatsapp`. Проверка - в
+  `src/pages/ListingEditor.tsx`, фильтр `HAS_CONTACT` - в `src/lib/queries.ts`
   (ленты, счётчики, главная) и в `scripts/seo.mjs` (sitemap и пререндер).
 - Акции (`local_deals`) без контактов разрешены: у них есть место и адрес.
 - Парсер (`scripts/autoparser.py`) пропускает карточки без контактов
@@ -523,7 +523,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 - Контакты в карточке объявления скрыты: показывается номер с маской
   (`+375 29 564-••-••`) и кнопка с глазом «Показать». После нажатия видны номер,
-  кнопки мессенджеров и копирование. Событие — `contact_reveal`.
+  кнопки мессенджеров и копирование. Событие - `contact_reveal`.
 - У акций есть поле `website_url` («Сайт заведения»); вместо названия заведения
   можно указать ссылку. Выводится под блоком характеристик.
 - Парсер (`strip_source_mentions`) вырезает из описаний акций упоминания площадок
@@ -532,14 +532,19 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 ## Сообщения и кнопка «Подать объявление»
 
 - Кнопка публикации живёт в шапке (`src/components/Header.tsx`), ссылка на `/new`, видна и гостям. Подписи адаптивные: только иконка до 380px, «Подать» до 1024px, «Подать объявление» на десктопе. Логотип-надпись скрывается до 420px, чтобы шапка не переполнялась; шапка использует `gap-2` на мобиле и `lg:gap-3`.
-- Сообщения на десктопе (≥1024px) — два окна в одной карточке: `MessagesDesktopShell` + `MessageListPane` слева, открытый диалог справа. На мобиле всё как раньше: отдельные страницы списка и переписки.
+- Сообщения на десктопе (≥1024px) - два окна в одной карточке: `MessagesDesktopShell` + `MessageListPane` слева, открытый диалог справа. На мобиле всё как раньше: отдельные страницы списка и переписки.
 - Логика переписки не менялась: `fetchMessages`, `fetchThread`, `fetchPeerInfo`, `groupThreads`, `markThreadRead`, `sendMessage`, событие `MESSAGE_EVENT` и опрос раз в 45 с. Автоскролл чата идёт через контейнер ленты (`streamRef`), а не через `scrollIntoView`, чтобы не дёргать страницу.
 - Раскладка переключается хуком `useMediaQuery('(min-width: 1024px)')`; при серверном рендере стартует с `false`, поэтому в статике получается мобильный вариант.
 
 ### Шапка сайта
-На десктопе в шапке только логотип, выбор города, тема, сообщения, профиль и кнопка «Подать объявление». Разделы (Квартиры/Мастера/Услуги/Акции) в шапку не возвращаем: навигация идёт через плитки на главной и нижнее меню на телефоне. Так шапка не переполняется на экранах 1280–1440.
+На десктопе в шапке только логотип, выбор города, тема, сообщения, профиль и кнопка «Подать объявление». Разделы (Квартиры/Мастера/Услуги/Акции) в шапку не возвращаем: навигация идёт через плитки на главной и нижнее меню на телефоне. Так шапка не переполняется на экранах 1280-1440.
 
 ### Разделы жилья и парсер weekend.by
-В `apartments` есть `deal_type` (`sale` / `rent_daily` / `rent_long`) и `property_type` (`apartment` / `house`). Для продажи `price_unit = 'total'` — цена выводится без «/мес» и «/сутки». Страницы: `/sale`, `/daily`, `/long-term`, `/houses` (все на `FeedPage` с props `deal`/`property`).
+В `apartments` есть `deal_type` (`sale` / `rent_daily` / `rent_long`) и `property_type` (`apartment` / `house`). Для продажи `price_unit = 'total'` - цена выводится без «/мес» и «/сутки». Страницы: `/sale`, `/daily`, `/long-term`, `/houses` (все на `FeedPage` с props `deal`/`property`).
 
-`scripts/autoparser.py` → `collect_weekend()` парсит четыре раздела weekend.by: `kupit-kvartiru`, `kvartiry-na-sutki`, `arenda-kvartir-na-dlitelniy-srok`, `homestead` (кафе и рестораны не берём). Карточки парсятся из HTML списка, контакты — со страницы объявления. Для этих карточек LLM-классификация не вызывается: `item.extra["prebuilt"]` сразу идёт в `build_row`. Пагинации в HTML у weekend.by нет, поэтому каждый прогон берёт свой кусок первой страницы (`WEEKEND_OFFSET` — ручной сдвиг для разового добора).
+`scripts/autoparser.py` → `collect_weekend()` парсит четыре раздела weekend.by: `kupit-kvartiru`, `kvartiry-na-sutki`, `arenda-kvartir-na-dlitelniy-srok`, `homestead` (кафе и рестораны не берём). Карточки парсятся из HTML списка, контакты - со страницы объявления. Для этих карточек LLM-классификация не вызывается: `item.extra["prebuilt"]` сразу идёт в `build_row`. Пагинации в HTML у weekend.by нет, поэтому каждый прогон берёт свой кусок первой страницы (`WEEKEND_OFFSET` - ручной сдвиг для разового добора).
+
+### Главная страница: разделы и фильтры
+- Порядок блоков на главной: баннер, «Что ищете?» (плитки разделов), затем ленты по разделам. Тёмный блок «Есть что предложить?» убран: кнопка «Подать объявление» есть в шапке.
+- Ленты на главной задаются массивом `HOME_FEEDS` в `src/pages/Home.tsx`: продажа, долгосрочная аренда, посуточная аренда, дома, мастера, услуги. Акции на главной не выводим. Количество карточек в каждой ленте - настройка админки `home_limit`.
+- В разделах жилья (кроме домов) над лентой есть чипы числа комнат: 1, 2, 3 - точное совпадение (`filters.rooms`), «4+» - через `filters.roomsMin` (в запросе `gte('rooms', 4)`).
