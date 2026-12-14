@@ -12,6 +12,7 @@ Run locally:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import os
@@ -32,7 +33,8 @@ UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
 )
-FRESH_HOURS = 24
+FRESH_HOURS = 12
+TEXT_SOURCES = {"telegram", "vk"}
 # Просмотренные объявления живут дольше: их кто-то открывал, значит они нужны.
 APARTMENT_TTL_DAYS = 21
 APARTMENT_UNVIEWED_TTL_DAYS = 10
@@ -223,6 +225,16 @@ def is_fresh(value: str | None, hours: int = FRESH_HOURS) -> bool:
     if parsed is None:
         return False
     return now_utc() - parsed <= timedelta(hours=hours)
+
+
+def text_fingerprint(text: str | None) -> str | None:
+    """Отпечаток текста объявления: ловит один и тот же пост, пересланный в разные каналы."""
+    normalized = re.sub(r"https?://\S+", " ", (text or "").lower())
+    normalized = re.sub(r"[^0-9a-zа-яё]+", " ", normalized)
+    normalized = re.sub(r"\s+", " ", normalized).strip()
+    if len(normalized) < 40:
+        return None
+    return hashlib.sha1(normalized[:400].encode("utf-8")).hexdigest()
 
 
 def norm_phone(value: str | None) -> str | None:
@@ -1859,6 +1871,17 @@ def save_item(
         sb.patch(table, {"id": f"eq.{existing[0]['id']}"}, {"created_at": stamp, "updated_at": stamp, "is_active": True})
         return "refreshed", None
 
+    fingerprint = text_fingerprint(item.text) if item.source in TEXT_SOURCES else None
+    if fingerprint:
+        duplicates = sb.get(table, {"select": "id", "content_hash": f"eq.{fingerprint}", "limit": "1"})
+        if duplicates:
+            sb.patch(
+                table,
+                {"id": f"eq.{duplicates[0]['id']}"},
+                {"created_at": stamp, "updated_at": stamp, "is_active": True},
+            )
+            return "refreshed", None
+
     if row.get("contact_phone"):
         columns = "id,city,title,source,source_id,source_url,merged_sources"
         if table == "apartments":
@@ -1876,6 +1899,8 @@ def save_item(
                 merge_into(sb, table, candidate, item, row, stamp)
                 return "merged", None
 
+    if fingerprint:
+        row = {**row, "content_hash": fingerprint}
     created = sb.insert(table, row)
     return ("created", created) if created else ("failed", None)
 
@@ -2225,11 +2250,18 @@ def main() -> int:
 
     before = len(raw)
     seen: set[str] = set()
+    seen_text: set[str] = set()
     unique: list[RawItem] = []
     for entry in raw:
         if entry.source_id in seen or looks_like_noise(entry.text or ""):
             continue
         seen.add(entry.source_id)
+        if entry.source in TEXT_SOURCES:
+            fingerprint = text_fingerprint(entry.text)
+            if fingerprint and fingerprint in seen_text:
+                continue
+            if fingerprint:
+                seen_text.add(fingerprint)
         unique.append(entry)
     raw = unique
     log(f"prefilter: dropped {before - len(raw)} of {before} (dupes, realtors, demand ads)")

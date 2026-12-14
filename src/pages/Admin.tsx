@@ -29,6 +29,7 @@ import {
   TrendingUp,
   Users,
   Wrench,
+  type LucideIcon,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
@@ -107,6 +108,34 @@ function typeLabel(entry: FeedEntry): string {
   return 'Акция'
 }
 
+const ADMIN_TAB_GROUPS: { title: string; items: { key: AdminTab; label: string; icon: LucideIcon }[] }[] = [
+  {
+    title: 'Объявления',
+    items: [
+      { key: 'content', label: 'Контент', icon: Building2 },
+      { key: 'moderation', label: 'Проверка', icon: ShieldAlert },
+      { key: 'reports', label: 'Жалобы', icon: Flag },
+      { key: 'ads', label: 'Реклама', icon: Megaphone },
+    ],
+  },
+  {
+    title: 'Аналитика и автоматизация',
+    items: [
+      { key: 'stats', label: 'Статистика', icon: BarChart3 },
+      { key: 'parser', label: 'Парсер', icon: RefreshCw },
+      { key: 'ai', label: 'ИИ', icon: Sparkles },
+      { key: 'notify', label: 'Уведомления', icon: Bell },
+    ],
+  },
+  {
+    title: 'Настройки сайта',
+    items: [
+      { key: 'footer', label: 'Футер и документы', icon: PanelBottom },
+      { key: 'integrations', label: 'Интеграции', icon: Plug },
+    ],
+  },
+]
+
 export function AdminPage() {
   const navigate = useNavigate()
   const { user, isAdmin, loading } = useAuth()
@@ -159,31 +188,29 @@ export function AdminPage() {
         </span>
       </div>
 
-      <div className="mt-3.5 grid grid-cols-4 gap-1 rounded-xl bg-slate-200/60 p-1 sm:grid-cols-8">
-        {[
-          { key: 'ads' as const, label: 'Реклама', icon: Megaphone },
-          { key: 'content' as const, label: 'Контент', icon: Building2 },
-          { key: 'stats' as const, label: 'Статистика', icon: BarChart3 },
-          { key: 'reports' as const, label: 'Жалобы', icon: Flag },
-          { key: 'moderation' as const, label: 'Проверка', icon: ShieldAlert },
-          { key: 'ai' as const, label: 'ИИ', icon: Sparkles },
-          { key: 'notify' as const, label: 'Уведомления', icon: Bell },
-          { key: 'parser' as const, label: 'Парсер', icon: RefreshCw },
-          { key: 'footer' as const, label: 'Футер и документы', icon: PanelBottom },
-          { key: 'integrations' as const, label: 'Интеграции', icon: Plug },
-        ].map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={cn(
-              'flex items-center justify-center gap-1.5 rounded-lg py-2 text-[12.5px] font-semibold transition',
-              tab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
-            )}
-          >
-            <Icon size={15} />
-            {label}
-          </button>
+      <div className="mt-3.5 space-y-2">
+        {ADMIN_TAB_GROUPS.map((group) => (
+          <div key={group.title} className="rounded-xl bg-slate-200/50 p-1.5">
+            <p className="px-2 pb-1 pt-0.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-500">
+              {group.title}
+            </p>
+            <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+              {group.items.map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTab(key)}
+                  className={cn(
+                    'flex items-center justify-center gap-1.5 rounded-lg py-2 text-[12.5px] font-semibold transition',
+                    tab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700',
+                  )}
+                >
+                  <Icon size={15} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
 
