@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Briefcase, Building2, Home, Percent, User, Wrench } from 'lucide-react'
+import { Briefcase, Building2, Home, LogIn, Percent, User, Wrench } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
 import { fetchListingCounts, type ListingCounts } from '../lib/queries'
 import { cn } from '../lib/utils'
 
@@ -10,7 +11,6 @@ const ITEMS = [
   { to: '/masters', label: 'Мастера', icon: Wrench, end: false },
   { to: '/services', label: 'Услуги', icon: Briefcase, end: false },
   { to: '/deals', label: 'Акции', icon: Percent, end: false },
-  { to: '/profile', label: 'Профиль', icon: User, end: false },
 ]
 
 const COUNT_BY_PATH: Record<string, keyof ListingCounts> = {
@@ -21,7 +21,12 @@ const COUNT_BY_PATH: Record<string, keyof ListingCounts> = {
 }
 
 export function BottomNav() {
+  const { user } = useAuth()
   const [counts, setCounts] = useState<ListingCounts | null>(null)
+  const items = [
+    ...ITEMS,
+    { to: '/profile', label: user ? 'Профиль' : 'Войти', icon: user ? User : LogIn, end: false },
+  ]
   useEffect(() => {
     let active = true
     void fetchListingCounts()
@@ -36,7 +41,7 @@ export function BottomNav() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[480px] border-t border-slate-200/80 bg-white/95 backdrop-blur-xl sm:max-w-[620px] md:max-w-[780px] lg:hidden">
       <div className="grid grid-cols-6 pb-safe pt-1.5">
-        {ITEMS.map(({ to, label, icon: Icon, end }) => (
+        {items.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}

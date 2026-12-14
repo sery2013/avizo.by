@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Briefcase, Building2, ChevronDown, Home, MapPin, MessageCircle, Percent, User, Wrench } from 'lucide-react'
+import { Briefcase, Building2, ChevronDown, Home, LogIn, MapPin, MessageCircle, Percent, User, Wrench } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
 import { useCity } from '../hooks/useCity'
 import { useUnreadMessages } from '../hooks/useUnreadMessages'
 import { fetchListingCounts, type ListingCounts } from '../lib/queries'
@@ -20,12 +21,18 @@ const DESKTOP_ITEMS = [
   { key: 'masters', label: 'Мастера', path: '/masters', icon: Wrench },
   { key: 'services', label: 'Услуги', path: '/services', icon: Briefcase },
   { key: 'deals', label: 'Акции', path: '/deals', icon: Percent },
-  { key: 'profile', label: 'Профиль', path: '/profile', icon: User },
 ]
 
 export function Header({ onOpenCity }: { onOpenCity: () => void }) {
   const { city } = useCity()
+  const { user } = useAuth()
   const unread = useUnreadMessages()
+  const profileItem = {
+    key: 'profile',
+    path: '/profile',
+    label: user ? 'Профиль' : 'Войти',
+    icon: user ? User : LogIn,
+  }
   const brand = splitBrand(useSiteMeta().name)
   const [counts, setCounts] = useState<ListingCounts | null>(null)
 
@@ -60,7 +67,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
       </NavLink>
 
       <nav className="ml-6 hidden items-center gap-0.5 lg:flex">
-        {DESKTOP_ITEMS.map((item) => (
+        {[...DESKTOP_ITEMS, profileItem].map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
@@ -92,28 +99,33 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         ))}
       </nav>
 
-      <NavLink
-        to="/profile/messages"
-        aria-label={unread > 0 ? `Сообщения: ${unread} новых` : 'Сообщения'}
-        className={({ isActive }) =>
-          cn(
-            'relative ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 lg:ml-4',
-            isActive && 'text-brand-700 ring-brand-200',
-          )
-        }
-      >
-        <MessageCircle size={18} />
-        {unread > 0 && (
-          <span className="absolute -right-1 -top-1 grid min-w-[17px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[17px] text-white ring-2 ring-slate-50">
-            {unread > 9 ? '9+' : unread}
-          </span>
-        )}
-      </NavLink>
+      {user && (
+        <NavLink
+          to="/profile/messages"
+          aria-label={unread > 0 ? `Сообщения: ${unread} новых` : 'Сообщения'}
+          className={({ isActive }) =>
+            cn(
+              'relative ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 lg:ml-4',
+              isActive && 'text-brand-700 ring-brand-200',
+            )
+          }
+        >
+          <MessageCircle size={18} />
+          {unread > 0 && (
+            <span className="absolute -right-1 -top-1 grid min-w-[17px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[17px] text-white ring-2 ring-slate-50">
+              {unread > 9 ? '9+' : unread}
+            </span>
+          )}
+        </NavLink>
+      )}
 
       <button
         type="button"
         onClick={onOpenCity}
-        className="flex max-w-[150px] shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-2 text-[12px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98] min-[400px]:max-w-[190px] min-[400px]:text-[12.5px]"
+        className={cn(
+          'flex max-w-[150px] shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-2 text-[12px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98] min-[400px]:max-w-[190px] min-[400px]:text-[12.5px]',
+          !user && 'ml-auto lg:ml-4',
+        )}
       >
         <MapPin size={14} className="shrink-0 text-brand-600" />
         <span className="whitespace-nowrap">{city}</span>
