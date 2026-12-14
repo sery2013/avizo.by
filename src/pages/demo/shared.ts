@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useCity } from '../../hooks/useCity'
 import { fetchApartments, fetchDeals, fetchServices } from '../../lib/queries'
 import { emptyFilters, type FeedEntry } from '../../lib/types'
+import { categoryLabel } from '../../lib/constants'
 import { formatPrice, timeAgo, unitLabel } from '../../lib/utils'
 
 export type DemoTab = 'apartments' | 'masters' | 'services' | 'deals'
@@ -112,7 +113,10 @@ export function cardInfo(entry: FeedEntry): DemoCard {
       kind: 'service',
       district: null,
       price: formatPrice(item.price_from, unitLabel(item.price_unit)),
-      meta: [item.category, item.experience_years ? `опыт ${item.experience_years} лет` : null].filter(
+      meta: [
+        categoryLabel(item.section === 'repair' ? 'masters' : 'services', item.category),
+        item.experience_years ? `опыт ${item.experience_years} лет` : null,
+      ].filter(
         (value): value is string => Boolean(value),
       ),
       tag: item.section === 'repair' ? 'Мастер' : 'Услуга',
@@ -139,7 +143,7 @@ export function listingHref(card: DemoCard): string {
 }
 
 /** Демо не зависит от темы сайта: красим страницу и внешние поля через класс на <html>. */
-export function useDemoSurface(variant: 1 | 2 | 3) {
+export function useDemoSurface(variant: 1 | 2 | 3 | 4) {
   useEffect(() => {
     const html = document.documentElement
     const className = `demo-surface-${variant}`
