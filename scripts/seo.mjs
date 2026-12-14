@@ -239,6 +239,7 @@ Disallow: /profile
 Disallow: /edit
 Disallow: /new
 Disallow: /auth
+Disallow: /demo
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `
