@@ -340,3 +340,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   иначе push отклоняется.
 - Источник `telegram` отдаёт 403 «bot is not a member of the channel chat»,
   пока бот не добавлен админом в каналы.
+- Публикации в канал идут с токеном `integration_settings.telegram_post_token`,
+  а если он пуст — с `telegram_bot_token` (этот же ключ использует edge-функция
+  входа через Telegram). Бот-публикатор должен быть админом канала
+  с правом `can_post_messages`.
