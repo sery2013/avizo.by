@@ -2039,7 +2039,7 @@ def telegram_settings(sb: Supabase) -> tuple[str, str, bool]:
     if not rows:
         return "", "", False
     row = rows[0]
-    token = (row.get("telegram_bot_token") or "").strip()
+    token = (row.get("telegram_post_token") or row.get("telegram_bot_token") or "").strip()
     channel = (row.get("telegram_channel") or "").strip()
     enabled = bool(row.get("telegram_posting")) and bool(token) and bool(channel)
     return token, channel, enabled

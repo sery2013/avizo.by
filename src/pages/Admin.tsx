@@ -210,6 +210,7 @@ export function AdminPage() {
 const EMPTY_INTEGRATION: IntegrationSettings = {
   id: 'main',
   telegram_bot_token: '',
+  telegram_post_token: '',
   telegram_channel: '',
   telegram_posting: false,
   updated_at: '',
@@ -242,13 +243,15 @@ function IntegrationsAdmin() {
     }
   }, [show])
 
-  const telegramReady = Boolean(telegram.telegram_bot_token && telegram.telegram_channel)
+  const postToken = (telegram.telegram_post_token || telegram.telegram_bot_token || '').trim()
+  const telegramReady = Boolean(postToken && telegram.telegram_channel)
 
   const saveTelegram = async () => {
     setSavingTelegram(true)
     try {
       const saved = await saveIntegrationSettings({
         telegram_bot_token: telegram.telegram_bot_token?.trim() || '',
+        telegram_post_token: telegram.telegram_post_token?.trim() || '',
         telegram_channel: telegram.telegram_channel?.trim() || '',
         telegram_posting: telegram.telegram_posting,
       })
@@ -268,7 +271,7 @@ function IntegrationsAdmin() {
     }
     setTesting(true)
     try {
-      await sendTelegramTest(telegram.telegram_bot_token!.trim(), telegram.telegram_channel!.trim())
+      await sendTelegramTest(postToken, telegram.telegram_channel!.trim())
       show('Сообщение отправлено в канал', 'success')
     } catch (error) {
       show(errorMessage(error), 'error')
@@ -327,6 +330,22 @@ function IntegrationsAdmin() {
                 {tokenVisible ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
+          </label>
+
+          <label className="block">
+            <span className="text-[11.5px] font-semibold text-slate-600">Ключ бота для публикаций</span>
+            <input
+              type="password"
+              value={telegram.telegram_post_token ?? ''}
+              onChange={(event) => setTelegram({ ...telegram, telegram_post_token: event.target.value })}
+              placeholder="Оставьте пустым, если публикует тот же бот"
+              autoComplete="off"
+              className="field mt-1 w-full font-mono text-[12px]"
+            />
+            <span className="mt-1 block text-[11px] text-slate-400">
+              Нужен, когда для входа через Telegram используется один бот, а в канал пишет другой.
+              Этот бот должен быть администратором канала.
+            </span>
           </label>
 
           <label className="block">

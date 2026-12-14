@@ -254,6 +254,7 @@ export interface ContactSet {
 export interface IntegrationSettings {
   id: string
   telegram_bot_token: string | null
+  telegram_post_token: string | null
   telegram_channel: string | null
   telegram_posting: boolean
   updated_at: string
