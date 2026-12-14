@@ -177,7 +177,7 @@ export async function applyHomeMeta(readFile, writeFile) {
       /<meta\s+property="og:site_name"\s+content="[^"]*"\s*\/?>/,
       `<meta property="og:site_name" content="${escapeHtml(SITE_META.name)}" />`,
     )
-    .replace(/"@type": "WebSite",\s*"name": "[^"]*"/, `"@type": "WebSite", "name": "${SITE_META.name.replace(/"/g, '\\"')}"`)
+    .replace(/"@type": "WebSite",\s*"name": "[^"]*"/, `"@type": "WebSite", "name": ${JSON.stringify(SITE_META.name)}`)
   await writeFile('dist/index.html', patched)
   return SITE_META.name
 }
