@@ -260,17 +260,17 @@
    Каждый вариант красит страницу под себя, независимо от темы сайта. */
 html.demo-surface-1,
 html.demo-surface-1 body {
-  background-color: #f6f2ea !important;
+  background-color: #fbf7f2 !important;
   background-image: none !important;
 }
 html.demo-surface-2,
 html.demo-surface-2 body {
-  background-color: #070a0f !important;
+  background-color: #f2f5fa !important;
   background-image: none !important;
 }
 html.demo-surface-3,
 html.demo-surface-3 body {
-  background-color: #ffffff !important;
+  background-color: #f5f8f5 !important;
   background-image: none !important;
 }
 html.demo-surface-1 .app-frame,

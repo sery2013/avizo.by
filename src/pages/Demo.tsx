@@ -74,14 +74,14 @@ export function DemoPage() {
           Три готовых варианта на настоящих объявлениях — сравните и скажите, какой ближе.
         </p>
         <div className="mt-2.5 flex flex-wrap gap-2">
-          <Link to="/demo-1" className="rounded-full bg-emerald-600 px-3.5 py-1.5 text-[12px] font-semibold text-white">
-            Вариант 1 · светлый
+          <Link to="/demo-1" className="rounded-full bg-[#C2410C] px-3.5 py-1.5 text-[12px] font-semibold text-white">
+            Вариант 1 · тёплый
           </Link>
-          <Link to="/demo-2" className="rounded-full bg-slate-900 px-3.5 py-1.5 text-[12px] font-semibold text-lime-300">
-            Вариант 2 · неон
+          <Link to="/demo-2" className="rounded-full bg-[#4F46E5] px-3.5 py-1.5 text-[12px] font-semibold text-white">
+            Вариант 2 · прохладный
           </Link>
-          <Link to="/demo-3" className="rounded-full bg-orange-600 px-3.5 py-1.5 text-[12px] font-semibold text-white">
-            Вариант 3 · контраст
+          <Link to="/demo-3" className="rounded-full bg-[#0F766E] px-3.5 py-1.5 text-[12px] font-semibold text-white">
+            Вариант 3 · зелёный
           </Link>
         </div>
       </div>
