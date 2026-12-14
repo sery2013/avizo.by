@@ -18,6 +18,7 @@ import { useBookmarks } from '../hooks/useBookmarks'
 import { checkedRecently, cn, formatNumber, formatPrice, isPromoted, timeAgo, formatDateShort, unitLabel } from '../lib/utils'
 import { usePriceDrop } from '../lib/priceHistory'
 import { registerAdClick } from '../lib/queries'
+import { SafeImage } from './SafeImage'
 import { distanceKm, formatDistance, hasCoords, type LatLng } from '../lib/geo'
 
 function SaveButton({ type, id }: { type: ItemType; id: string }) {
@@ -98,12 +99,11 @@ export function ApartmentCard({ entry, onOpen, near }: CardProps) {
     >
       <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
         {cover ? (
-          <img
+          <SafeImage
             src={cover}
             alt={item.title}
-            loading="lazy"
-            decoding="async"
             className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+            fallback={<PhotoFallback label={item.title} icon={<Building2 size={22} />} />}
           />
         ) : (
           <PhotoFallback label={item.title} icon={<Building2 size={22} />} />
@@ -196,12 +196,11 @@ export function ServiceCard({ entry, onOpen, near }: CardProps) {
     >
       <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
         {cover ? (
-          <img
+          <SafeImage
             src={cover}
             alt={item.title}
-            loading="lazy"
-            decoding="async"
             className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+            fallback={<PhotoFallback label={item.title} icon={<Building2 size={22} />} />}
           />
         ) : (
           <PhotoFallback label={categoryLabel(tab, item.category)} icon={<Wrench size={22} />} />
@@ -281,15 +280,14 @@ export function DealCard({ entry, onOpen, near }: CardProps) {
     >
       <div className={cn('relative shrink-0 overflow-hidden', flyer ? 'aspect-[3/4] bg-white' : 'aspect-[4/3] bg-slate-100')}>
         {cover ? (
-          <img
+          <SafeImage
             src={cover}
             alt={item.title}
-            loading="lazy"
-            decoding="async"
             className={cn(
               'h-full w-full transition duration-500',
               flyer ? 'object-contain' : 'object-cover group-hover:scale-[1.03]',
             )}
+            fallback={<PhotoFallback label={item.place_name || item.title} icon={<Tag size={22} />} />}
           />
         ) : (
           <PhotoFallback label={item.place_name || item.title} icon={<Tag size={22} />} />
@@ -421,7 +419,7 @@ export function MyEntryRow({
           className="relative h-[70px] w-[70px] shrink-0 overflow-hidden rounded-xl bg-slate-100"
         >
           {cover ? (
-            <img src={cover} alt={title} className="h-full w-full object-cover" />
+            <SafeImage src={cover} alt={title} className="h-full w-full object-cover" />
           ) : (
             <span className="grid h-full w-full place-items-center bg-slate-50 text-slate-300">
               <Building2 size={20} />

@@ -27,6 +27,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import { Sheet } from './ui/Sheet'
+import { SafeImage } from './SafeImage'
 import { useAuth } from '../hooks/useAuth'
 import { bumpListing, deleteListing, promoteListing } from '../lib/queries'
 import { trackEvent } from '../lib/analytics'
@@ -873,10 +874,11 @@ function Gallery({
             key={photo + photoIndex}
             className={cn('w-full shrink-0 snap-center', contain ? 'h-[460px]' : 'aspect-[4/3] max-h-[70vh]')}
           >
-            <img
+            <SafeImage
               src={photo}
               alt={`${title} - фото ${photoIndex + 1}`}
               className="h-full w-full object-contain"
+              fallbackLabel="Фото недоступно"
             />
           </div>
         ))}
