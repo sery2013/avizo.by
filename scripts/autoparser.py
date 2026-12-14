@@ -35,6 +35,9 @@ UA = (
 )
 FRESH_HOURS = 12
 TEXT_SOURCES = {"telegram", "vk"}
+USD_BYN_FALLBACK = 3.0
+NBRB_USD_URL = "https://api.nbrb.by/exrates/rates/USD"
+
 # Просмотренные объявления живут дольше: их кто-то открывал, значит они нужны.
 APARTMENT_TTL_DAYS = 21
 APARTMENT_UNVIEWED_TTL_DAYS = 10
@@ -227,6 +230,18 @@ def is_fresh(value: str | None, hours: int = FRESH_HOURS) -> bool:
     return now_utc() - parsed <= timedelta(hours=hours)
 
 
+def fetch_usd_rate(session: requests.Session) -> float:
+    """Официальный курс НБРБ на сегодня; при сбое — запасное значение."""
+    try:
+        response = session.get(NBRB_USD_URL, params={"parammode": "2"}, timeout=15)
+        rate = float(response.json().get("Cur_OfficialRate") or 0)
+        if 2.0 < rate < 6.0:
+            return round(rate, 2)
+    except Exception as error:  # noqa: BLE001
+        log(f"usd rate: {type(error).__name__}")
+    return USD_BYN_FALLBACK
+
+
 def text_fingerprint(text: str | None) -> str | None:
     """Отпечаток текста объявления: ловит один и тот же пост, пересланный в разные каналы."""
     normalized = re.sub(r"https?://\S+", " ", (text or "").lower())
@@ -410,6 +425,7 @@ class Settings:
     openrouter_model: str = DEFAULT_MODEL
     vk_service_token: str = ""
     telegram_channels: list[str] = field(default_factory=list)
+    usd_rate: float = 0.0
 
 
 def load_settings(sb: Supabase) -> Settings:
@@ -847,7 +863,7 @@ def collect_gohome(
 # -------------------------------------------------------------------------- Telegram
 
 
-def collect_telegram(session: requests.Session, channels: Iterable[str], per_channel: int = 12) -> list[RawItem]:
+def collect_telegram(session: requests.Session, channels: Iterable[str], per_channel: int = 20) -> list[RawItem]:
     items: list[RawItem] = []
     for channel in channels:
         response = http_get(session, f"https://t.me/s/{channel}")
@@ -1503,6 +1519,7 @@ rooms — число комнат (0 для студии), только для �
 area — площадь м² числом, только для квартир;
 floor, total_floors — этаж и этажность, только для квартир;
 price — число в BYN (для квартир за месяц или за сутки, для услуг за час/работу/выезд, для акции null);
+        если в тексте цена в долларах ($, USD, у.е.) — пересчитай в BYN по курсу __USD_RATE__ и округли до десятков;
 price_unit — month | day | hour | m2 | job | visit (day — только для посуточной аренды квартир);
 category — для repair одно из: remont, santehnika, elektrika, stroyka, mebel, plitka, okna, kondicionery;
            для service одно из: auto, beauty, cargo, tutors, cleaning, pets, events, other;
@@ -1528,13 +1545,17 @@ contact_viber — телефон для Viber или null.
 def llm_classify(item: RawItem, settings: Settings, session: requests.Session) -> dict[str, Any] | None:
     if not settings.openrouter_api_key:
         return heuristic_classify(item)
+    settings.usd_rate = settings.usd_rate or fetch_usd_rate(session)
     body = {
         "model": settings.openrouter_model,
         "temperature": 0.1,
         "max_tokens": 900,
         "response_format": {"type": "json_object"},
         "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {
+                "role": "system",
+                "content": SYSTEM_PROMPT.replace("__USD_RATE__", f"{settings.usd_rate:.2f}"),
+            },
             {
                 "role": "user",
                 "content": "Дата сегодня: "
