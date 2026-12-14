@@ -80,6 +80,27 @@ def city_from(title: str) -> str:
     return NATIONWIDE
 
 
+CATEGORY_HINTS = (
+    ("beauty", r"красот|космет|маникюр|салон|духи|парфюм|стрижк|барбер|белита|витэкс"),
+    ("fitness", r"фитнес|спорт|тренаж|бассейн|йог"),
+    ("kids", r"дет(и|ск)|игрушк|малыш"),
+    ("shops", r"обув|одежд|техник|товар|мебел|электроник|бытов|21\s*век|ома|плитк|керам|строймат|цум|универмаг|\bтц\b"),
+    ("food", r"продукт|ед[аы]|меню|пицц|кофе|обед|суши|бургер|шаурм|евроопт|санта|мила|грошык|хит|green|копеечка|алми|светофор|доброном|магнит"),
+)
+
+
+def guess_category(title: str, default: str) -> str:
+    for category, pattern in CATEGORY_HINTS:
+        if re.search(pattern, title, re.I):
+            return category
+    return default
+
+
+def clean_rss_title(title: str) -> str:
+    title = re.sub(r"\s+(?:январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)\w*\s+\d{4}$", "", title, flags=re.I)
+    return title.strip(" ,—-")
+
+
 def cover_or_logo(url: str) -> str:
     if not url or "logo" in url.lower():
         return COVER
@@ -157,6 +178,8 @@ def enrich_rss(candidate: Candidate) -> Candidate:
     candidate.photos = [cover_or_logo(image)]
     found = until_from(description) or until_from(body[:4000]) or _date_or_none(candidate.valid_until)
     candidate.valid_until = found.isoformat() if found else None
+    candidate.title = clean_rss_title(candidate.title)
+    candidate.category = guess_category(candidate.title, candidate.category)
     place = re.search(r"(Евроопт|Мила|Санта|Green|Гиппо|Алми|Соседи|Маяк|Грошык|Хит|Копеечка|Доброном|Fix\s*Price|ОМА|Белмаркет|Светофор)", candidate.title, re.I)
     candidate.place_name = place.group(1) if place else ""
     return candidate
@@ -202,7 +225,10 @@ def enrich_skidy(candidate: Candidate) -> Candidate:
     candidate.description = meta(html, "og:description")
     candidate.photos = [cover_or_logo(meta(html, "og:image"))]
     crumbs = re.findall(r'"name":"([^"]{2,40})"', html)
-    candidate.category = next((SKIDY_CATEGORIES[c] for c in crumbs if c in SKIDY_CATEGORIES), "services")
+    candidate.category = next(
+        (SKIDY_CATEGORIES[c] for c in crumbs if c in SKIDY_CATEGORIES),
+        guess_category(candidate.title, "services"),
+    )
     candidate.city = city_from(candidate.title)
     candidate.discount = "скидка" if re.search(r"скидк|промокод|%", candidate.title, re.I) else ""
     candidate.valid_until = (until_from(candidate.description) or until_from(plain(html)[:4000]) or dt.date.today() + dt.timedelta(days=30)).isoformat()
