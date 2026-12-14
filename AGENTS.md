@@ -491,6 +491,19 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   заглушку.
 - Остальные источники (weekend.by, gohome, realt и др.) идут напрямую, без прокси.
 
+## Безопасность и зависимости
+
+- В настройках репозитория включены Dependabot alerts и security updates.
+  `.github/dependabot.yml` раз в неделю проверяет npm, `scripts/requirements.txt`
+  и GitHub Actions.
+- CodeQL (default setup, javascript-typescript) включён на стороне GitHub, файла
+  workflow нет. Алерты — во вкладке Security.
+- `npm audit` держим на нуле. Мажорные версии уже подняты: Vite 8, react-router 7,
+  sharp 0.35. В `vite.config.ts` `manualChunks` задан функцией: объектную форму
+  Vite 8 не принимает.
+- Секретов в репозитории нет: ключи лежат в GitHub Secrets и локальном
+  `.env.local`, который не коммитится. Service-role ключ в клиент не попадает.
+
 ## Контакты и ответственность
 
 - Публикуем только объявления с контактами: хотя бы одно из полей `contact_phone`,
