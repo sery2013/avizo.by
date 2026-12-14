@@ -1882,21 +1882,58 @@ def save_item(
 
 GEOCODE_URL = "https://nominatim.openstreetmap.org/search"
 GEOCODE_PER_RUN = 20
+GEOCODE_MAX_KM = 25
+
+CITY_CENTERS = {
+    "Минск": (53.9023, 27.5619),
+    "Гомель": (52.4412, 30.9878),
+    "Гродно": (53.6667, 23.8167),
+    "Брест": (52.0976, 23.7341),
+    "Витебск": (55.1904, 30.2049),
+    "Могилёв": (53.9007, 30.3319),
+    "Бобруйск": (53.1384, 29.2214),
+    "Барановичи": (53.1327, 26.0139),
+    "Борисов": (54.2311, 28.5006),
+    "Пинск": (52.1126, 26.0958),
+    "Орша": (54.5081, 30.4178),
+    "Мозырь": (52.0494, 29.2456),
+}
+BELARUS_CENTER = (53.7098, 27.9534)
+
+
+def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    from math import asin, cos, radians, sin, sqrt
+
+    dlat, dlng = radians(lat2 - lat1), radians(lng2 - lng1)
+    h = sin(dlat / 2) ** 2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlng / 2) ** 2
+    return 2 * 6371 * asin(sqrt(h))
+
+
+def jitter_point(seed: str, center: tuple[float, float]) -> tuple[float, float]:
+    """Детерминированное смещение внутри города — чтобы метки не слипались в одну точку."""
+    import hashlib
+
+    digest = hashlib.md5(seed.encode("utf-8")).digest()
+    dlat = (digest[0] / 255 - 0.5) * 0.016
+    dlng = (digest[1] / 255 - 0.5) * 0.024
+    return round(center[0] + dlat, 6), round(center[1] + dlng, 6)
 
 
 def geocode_pending(sb: Supabase, session: requests.Session, dry_run: bool) -> dict[str, int]:
     """Ставит точку на карте объявлениям, у которых есть адрес, но нет координат.
 
+    Nominatim в Беларуси часто находит однофамильную улицу в другом городе, поэтому
+    результат принимаем только если он в пределах 25 км от центра города, иначе
+    ставим приблизительную точку в городе (geo_accuracy = 'city').
     Nominatim разрешает не больше одного запроса в секунду — соблюдаем.
     """
-    result = {"geocoded": 0, "missed": 0}
+    result = {"street": 0, "city": 0, "missed": 0}
     try:
         rows = sb.get(
             "apartments",
             {
                 "select": "id,city,address",
                 "lat": "is.null",
-                "address": "not.is.null",
                 "is_active": "eq.true",
                 "order": "created_at.desc",
                 "limit": str(GEOCODE_PER_RUN),
@@ -1907,29 +1944,45 @@ def geocode_pending(sb: Supabase, session: requests.Session, dry_run: bool) -> d
         return result
 
     for row in rows:
-        query = f"{row['address']}, {row['city']}, Беларусь"
-        try:
-            response = session.get(
-                GEOCODE_URL,
-                params={"q": query, "format": "json", "limit": "1", "countrycodes": "by"},
-                timeout=15,
-            )
-            data = response.json() if response.ok else []
-        except (requests.RequestException, ValueError):
-            data = []
-        time.sleep(1.1)
-        if not data:
-            result["missed"] += 1
-            continue
-        try:
-            lat, lng = float(data[0]["lat"]), float(data[0]["lon"])
-        except (KeyError, TypeError, ValueError):
-            result["missed"] += 1
-            continue
-        result["geocoded"] += 1
+        city = row.get("city") or ""
+        center = CITY_CENTERS.get(city, BELARUS_CENTER)
+        address = (row.get("address") or "").strip()
+        point: tuple[float, float] | None = None
+        accuracy = "city"
+
+        if address:
+            try:
+                response = session.get(
+                    GEOCODE_URL,
+                    params={
+                        "q": f"{address}, {city}",
+                        "format": "json",
+                        "limit": "1",
+                        "countrycodes": "by",
+                    },
+                    timeout=15,
+                )
+                data = response.json() if response.ok else []
+            except (requests.RequestException, ValueError):
+                data = []
+            time.sleep(1.1)
+            if data:
+                try:
+                    lat, lng = float(data[0]["lat"]), float(data[0]["lon"])
+                except (KeyError, TypeError, ValueError):
+                    lat, lng = 0.0, 0.0
+                if lat and distance_km(lat, lng, center[0], center[1]) <= GEOCODE_MAX_KM:
+                    point = (round(lat, 6), round(lng, 6))
+                    accuracy = "street"
+
+        if point is None:
+            point = jitter_point(row["id"], center)
+            result["city"] += 1
+        else:
+            result["street"] += 1
+
         if not dry_run:
-            sb.patch("apartments", {"id": f"eq.{row['id']}"}, {"lat": lat, "lng": lng})
-        log(f"  geo: {row['address'][:50]} → {lat:.4f},{lng:.4f}")
+            sb.patch("apartments", {"id": f"eq.{row['id']}"}, {"lat": point[0], "lng": point[1], "geo_accuracy": accuracy})
     return result
 
 
@@ -2231,7 +2284,7 @@ def main() -> int:
     if not args.no_geocode:
         try:
             geo = geocode_pending(sb, session, args.dry_run)
-            log(f"geo: {geo['geocoded']} точек, {geo['missed']} без результата")
+            log(f"geo: {geo['street']} по адресу, {geo['city']} по центру города")
         except Exception as error:  # noqa: BLE001 - карта не должна ронять парсер
             log(f"geo: пропущено ({type(error).__name__}: {error})")
 

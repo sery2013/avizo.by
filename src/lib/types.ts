@@ -52,6 +52,7 @@ export interface Apartment {
   checked_at: string | null
   lat: number | null
   lng: number | null
+  geo_accuracy: 'street' | 'city' | null
   created_at: string
   updated_at: string
 }
@@ -89,6 +90,7 @@ export interface Service {
   checked_at: string | null
   lat: number | null
   lng: number | null
+  geo_accuracy: 'street' | 'city' | null
   created_at: string
   updated_at: string
 }
@@ -125,6 +127,7 @@ export interface LocalDeal {
   checked_at: string | null
   lat: number | null
   lng: number | null
+  geo_accuracy: 'street' | 'city' | null
   created_at: string
   updated_at: string
 }

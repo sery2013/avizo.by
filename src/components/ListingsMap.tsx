@@ -6,10 +6,10 @@ import type { FeedEntry } from '../lib/types'
 import { cityCenter, hasCoords, type LatLng } from '../lib/geo'
 import { formatPrice, priceOf } from '../lib/utils'
 
-const priceIcon = (label: string, active = false) =>
+const priceIcon = (label: string, active = false, approximate = false) =>
   L.divIcon({
     className: '',
-    html: `<div style="transform:translate(-50%,-100%);white-space:nowrap;border-radius:999px;padding:4px 9px;font:700 12px/1.1 system-ui,sans-serif;color:#fff;background:${active ? '#111827' : '#3b5bfd'};box-shadow:0 3px 10px rgba(15,23,42,.3);border:2px solid #fff">${label}</div>`,
+    html: `<div style="transform:translate(-50%,-100%);white-space:nowrap;border-radius:999px;padding:4px 9px;font:700 12px/1.1 system-ui,sans-serif;color:#fff;background:${active ? '#111827' : approximate ? '#64748b' : '#3b5bfd'};box-shadow:0 3px 10px rgba(15,23,42,.3);border:2px solid #fff">${label}</div>`,
     iconSize: [0, 0],
     iconAnchor: [0, 0],
   })
@@ -57,7 +57,11 @@ export default function ListingsMap({
             <Marker
               key={`${entry.kind}-${entry.item.id}`}
               position={[entry.item.lat as number, entry.item.lng as number]}
-              icon={priceIcon(priceText(entry), entry.item.is_promoted)}
+              icon={priceIcon(
+                `${entry.item.geo_accuracy === 'city' ? '≈ ' : ''}${priceText(entry)}`,
+                entry.item.is_promoted,
+                entry.item.geo_accuracy === 'city',
+              )}
             >
               <Popup>
                 <div style={{ minWidth: 180 }}>
@@ -65,6 +69,11 @@ export default function ListingsMap({
                   <p style={{ margin: '4px 0 8px', fontSize: 12, color: '#64748b' }}>
                     {entry.item.city} · {priceText(entry)}
                   </p>
+                  {entry.item.geo_accuracy === 'city' && (
+                    <p style={{ margin: '0 0 8px', fontSize: 11, color: '#94a3b8' }}>
+                      Точка примерная — в пределах города
+                    </p>
+                  )}
                   <button
                     type="button"
                     onClick={() => onOpen(entry)}
