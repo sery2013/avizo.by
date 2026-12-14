@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><body style="font:13px monospace"><pre id="out">loading</pre>
+<iframe id="f" src="/" style="width:1366px;height:900px;border:0"></iframe>
+<script>
+function run(){
+  const fr=document.getElementById('f'), d=fr.contentDocument
+  const row=d.querySelector('header, .sticky') // not reliable
+  const inner=d.querySelector('.sticky > div')
+  const lines=[]
+  lines.push('iframe='+fr.contentWindow.innerWidth+' innerScroll='+inner.scrollWidth+' innerClient='+inner.clientWidth)
+  ;[...inner.children].forEach((c,i)=>{
+    const r=c.getBoundingClientRect()
+    lines.push(i+' <'+c.tagName.toLowerCase()+'> w='+Math.round(r.width)+' cls='+String(c.className).slice(0,60))
+  })
+  const nav=inner.querySelector('nav')
+  if(nav){ [...nav.children].forEach((c,i)=>{ const r=c.getBoundingClientRect(); lines.push('  nav'+i+' w='+Math.round(r.width)+' '+JSON.stringify(c.textContent.slice(0,14))) }) }
+  document.getElementById('out').textContent=lines.join('\n')
+}
+setTimeout(run,2500)
+</script>

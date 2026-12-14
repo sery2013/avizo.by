@@ -1,53 +1,17 @@
-import { useEffect, useState } from 'react'
-import { Briefcase, Building2, ChevronDown, Home, LogIn, MapPin, MessageCircle, Percent, Plus, User, Wrench } from 'lucide-react'
+import { ChevronDown, LogIn, MapPin, MessageCircle, Plus, User } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useCity } from '../hooks/useCity'
 import { useUnreadMessages } from '../hooks/useUnreadMessages'
-import { fetchListingCounts, type ListingCounts } from '../lib/queries'
 import { splitBrand, useSiteMeta } from '../lib/seo'
 import { cn } from '../lib/utils'
 import { ThemeToggle } from './ui/ThemeToggle'
-
-const COUNT_BY_KEY: Record<string, keyof ListingCounts> = {
-  home: 'apartments',
-  masters: 'masters',
-  services: 'services',
-  deals: 'deals',
-}
-
-const DESKTOP_ITEMS = [
-  { key: 'index', label: 'Главная', path: '/', icon: Home },
-  { key: 'home', label: 'Квартиры', path: '/apartments', icon: Building2 },
-  { key: 'masters', label: 'Мастера', path: '/masters', icon: Wrench },
-  { key: 'services', label: 'Услуги', path: '/services', icon: Briefcase },
-  { key: 'deals', label: 'Акции', path: '/deals', icon: Percent },
-]
 
 export function Header({ onOpenCity }: { onOpenCity: () => void }) {
   const { city } = useCity()
   const { user } = useAuth()
   const unread = useUnreadMessages()
-  const profileItem = {
-    key: 'profile',
-    path: '/profile',
-    label: user ? 'Профиль' : 'Войти',
-    icon: user ? User : LogIn,
-  }
   const brand = splitBrand(useSiteMeta().name)
-  const [counts, setCounts] = useState<ListingCounts | null>(null)
-
-  useEffect(() => {
-    let active = true
-    void fetchListingCounts()
-      .then((value) => {
-        if (active) setCounts(value)
-      })
-      .catch(() => undefined)
-    return () => {
-      active = false
-    }
-  }, [])
 
   return (
     <div className="flex items-center gap-2 px-4 pb-2 pt-3 lg:gap-3 lg:px-6">
@@ -67,38 +31,20 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         </div>
       </NavLink>
 
-      <nav className="ml-6 hidden items-center gap-0.5 lg:flex">
-        {[...DESKTOP_ITEMS, profileItem].map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            end={item.path === '/'}
-            className={({ isActive }) =>
-              cn(
-                'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13.5px] font-semibold transition',
-                isActive ? 'bg-white text-brand-700 shadow-sm ring-1 ring-slate-900/5' : 'text-slate-500 hover:text-slate-800',
-              )
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <item.icon size={15} className={isActive ? 'text-brand-600' : 'text-slate-400'} />
-                {item.label}
-                {counts && COUNT_BY_KEY[item.key] && counts[COUNT_BY_KEY[item.key]] > 0 && (
-                  <span
-                    className={cn(
-                      'rounded-full px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums',
-                      isActive ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-500',
-                    )}
-                  >
-                    {counts[COUNT_BY_KEY[item.key]]}
-                  </span>
-                )}
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
+
+      <NavLink
+        to="/profile"
+        aria-label={user ? 'Профиль' : 'Войти'}
+        className={({ isActive }) =>
+          cn(
+            'ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 text-[12.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 lg:px-3',
+            isActive && 'text-brand-700 ring-brand-200',
+          )
+        }
+      >
+        {user ? <User size={18} /> : <LogIn size={18} />}
+        <span className="hidden lg:inline">{user ? 'Профиль' : 'Войти'}</span>
+      </NavLink>
 
       {user && (
         <NavLink
@@ -106,7 +52,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
           aria-label={unread > 0 ? `Сообщения: ${unread} новых` : 'Сообщения'}
           className={({ isActive }) =>
             cn(
-              'relative ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 lg:ml-4',
+              'relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 lg:ml-4',
               isActive && 'text-brand-700 ring-brand-200',
             )
           }
@@ -120,7 +66,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         </NavLink>
       )}
 
-      <div className={cn('shrink-0', !user && 'ml-auto lg:ml-4')}>
+      <div className="shrink-0 max-[419px]:hidden">
         <ThemeToggle compact />
       </div>
 
@@ -128,13 +74,16 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         type="button"
         onClick={onOpenCity}
         className={cn(
-          'flex max-w-[150px] shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-2 text-[12px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98] min-[400px]:max-w-[190px] min-[400px]:text-[12.5px]',
+          'flex max-w-[150px] shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-white py-2 pl-2.5 pr-2 text-[12px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98] min-[400px]:max-w-[190px] min-[400px]:text-[12.5px] max-[419px]:max-w-[110px] max-[399px]:max-w-[96px]',
           'lg:ml-2',
         )}
       >
-        <MapPin size={14} className="shrink-0 text-brand-600" />
-        <span className="whitespace-nowrap">{city}</span>
-        <ChevronDown size={14} className="shrink-0 text-slate-400" />
+        <MapPin size={14} className="shrink-0 text-brand-600 max-[419px]:hidden" />
+        <span className="hidden min-w-0 truncate whitespace-nowrap min-[420px]:inline">{city}</span>
+        <span className="min-w-0 truncate whitespace-nowrap min-[420px]:hidden">
+          {city === 'Вся Беларусь' ? 'Беларусь' : city}
+        </span>
+        <ChevronDown size={14} className="shrink-0 text-slate-400 max-[419px]:hidden" />
       </button>
 
       <Link
