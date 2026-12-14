@@ -60,6 +60,11 @@ Supabase is the only backend and is called directly from the browser.
   `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` repo secrets. The OpenRouter key, model,
   VK token and Telegram channel list live in `app_settings` (id = 1) and are edited in
   Admin → «ИИ».
+- GitHub `schedule` triggers are unreliable here: over two days only a handful of scheduled
+  runs fired and the daily Pages cron was missed too. Supabase pg_cron job `parser-dispatch`
+  (`5 * * * *`) now dispatches `parser.yml` through `net.http_post` with the GitHub token
+  stored in Vault (`github_parser_token`). Keep the GitHub cron as a fallback; the
+  `autoparser` concurrency group prevents parallel runs.
 - Sources: Onliner (`ak.api.onliner.by`, owner-only, phone parsed from the listing page),
   Realt.by (`__NEXT_DATA__` JSON, owner-only, skips agencies), Telegram (`t.me/s/<channel>`),
   VK (`groups.search` + `wall.get`, needs `vk_service_token`), Kufar (public search API,
@@ -150,6 +155,13 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   `analytics_summary(p_from, p_to, p_bucket)` для Admin → Статистика. Клиент: `src/lib/analytics.ts`
   (сессия в `sessionStorage`, `navigator.webdriver` не трекается). События пишутся от анонима,
   читать может только админ (RLS).
+- Входы: Google идёт через штатный провайдер Supabase, Яндекс — через Edge Function
+  `supabase/functions/yandex-auth` (у Яндекса нет OIDC-discovery, поэтому `custom:` не подходит).
+  Client ID и секреты обоих провайдеров редактируются в админке («Входы»): ID — в
+  `site_settings`, секреты — в `integration_settings` (RLS only admin). Функция Яндекса читает
+  ключи из базы, поэтому изменения применяются без передеплоя. Кнопка «Применить в Supabase»
+  вызывает `google-auth-apply` (проверяет `profiles.is_admin`) и обновляет конфиг Auth через
+  Management API токеном из секрета функции `MANAGEMENT_TOKEN`.
 - Миграции лежат в `db/migrations/*.sql` и применяются вручную через Supabase Management API
   (`POST /v1/projects/<ref>/database/query`), CLI-миграций в репозитории нет.
 - Сообщения: переписка группируется по (объявление + собеседник) в `MessagesPage`, полная ветка
