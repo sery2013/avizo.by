@@ -115,7 +115,7 @@ export function DemoVerifySheet({ open, onClose }: { open: boolean; onClose: () 
             />
             <p className="mt-2 flex items-start gap-1.5 text-[11.5px] leading-relaxed text-slate-500">
               <Send size={13} className="mt-0.5 shrink-0 text-brand-500" />
-              Код придёт в Telegram от бота @avizo_by_bot. Номер видят только модераторы, в объявлениях он
+              Код придёт в Telegram от бота @avizo_by_login_bot. Номер видят только модераторы, в объявлениях он
               скрыт.
             </p>
 
@@ -149,7 +149,7 @@ export function DemoVerifySheet({ open, onClose }: { open: boolean; onClose: () 
         {step === 2 && (
           <div className="mt-5">
             <div className="rounded-xl bg-brand-50 p-3 text-[12px] leading-relaxed text-brand-900 ring-1 ring-brand-100">
-              Откройте Telegram. Бот <b>@avizo_by_bot</b> прислал код для номера {formatPhone(digits)}.
+              Откройте Telegram. Бот <b>@avizo_by_login_bot</b> прислал код для номера {formatPhone(digits)}.
             </div>
             <div className="mt-4 flex justify-center gap-2.5">
               {code.map((value, index) => (
@@ -180,7 +180,7 @@ export function DemoVerifySheet({ open, onClose }: { open: boolean; onClose: () 
               {left > 0 ? `Отправить ещё раз через 0:${String(left).padStart(2, '0')}` : 'Отправить код ещё раз'}
             </button>
             <a
-              href="https://t.me/avizo_by_bot"
+              href="https://t.me/avizo_by_login_bot"
               target="_blank"
               rel="noreferrer"
               className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-brand-50 px-4 py-2.5 text-[12.5px] font-semibold text-brand-700 ring-1 ring-brand-100"
