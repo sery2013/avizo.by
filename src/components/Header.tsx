@@ -75,25 +75,22 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         </span>
       </NavLink>
 
-      {user && (
-        <NavLink
-          to="/profile/messages"
-          aria-label={unread > 0 ? `Сообщения: ${unread} новых` : 'Сообщения'}
-          className={({ isActive }) =>
-            cn(
-              'relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 lg:ml-4',
-              isActive && 'text-brand-700 ring-brand-200',
-            )
-          }
-        >
-          <MessageCircle size={18} />
-          {unread > 0 && (
-            <span className="absolute -right-1 -top-1 grid min-w-[17px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-[17px] text-white ring-2 ring-slate-50">
-              {unread > 9 ? '9+' : unread}
-            </span>
-          )}
-        </NavLink>
-      )}
+      <NavLink
+        to="/profile/messages"
+        title="Сообщения"
+        aria-label={unread > 0 ? `Сообщения: ${unread} новых` : 'Сообщения'}
+        className={({ isActive }) =>
+          cn(
+            'inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-2 text-[12px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 max-[359px]:hidden',
+            isActive && 'text-brand-700 ring-brand-200',
+          )
+        }
+      >
+        <MessageCircle size={17} className="shrink-0" />
+        <span className={cn('tabular-nums leading-none', unread > 0 ? 'text-rose-600' : 'text-slate-400')}>
+          {unread > 9 ? '9+' : unread}
+        </span>
+      </NavLink>
 
       <div className="shrink-0 max-[419px]:hidden">
         <ThemeToggle compact />
