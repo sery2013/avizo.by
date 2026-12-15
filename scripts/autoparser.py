@@ -58,7 +58,6 @@ def is_junk_photo(url: str) -> bool:
     return any(marker in name for marker in JUNK_PHOTO_MARKERS)
 RESERVED_PER_SOURCE = 12
 RESERVED_SLOTS = {"praca": 2}
-MAX_RUN_ITEMS = 60
 SITE_URL = os.environ.get("SITE_URL", "https://avizo.by").rstrip("/")
 TELEGRAM_POST_LIMIT = 8
 VERIFY_PER_TABLE = 10
@@ -4021,7 +4020,7 @@ def main() -> int:
     # Страховка: сетевой вызов без явного таймаута не должен вешать весь прогон.
     socket.setdefaulttimeout(25)
     parser = argparse.ArgumentParser(description="Avizo BY autoparser")
-    parser.add_argument("--limit", type=int, default=60, help="max items processed per run")
+    parser.add_argument("--limit", type=int, default=120, help="max items processed per run")
     parser.add_argument("--per-city", type=int, default=6, help="max Onliner items per city")
     parser.add_argument("--city", default="", help="only this city")
     parser.add_argument("--dry-run", action="store_true", help="collect and classify, do not write")
@@ -4051,7 +4050,6 @@ def main() -> int:
         help="sources always added on top of --sources (comma separated, empty to disable)",
     )
     args = parser.parse_args()
-    args.limit = min(args.limit, MAX_RUN_ITEMS)
 
     started = time.time()
     session = requests.Session()

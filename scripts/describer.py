@@ -318,7 +318,7 @@ def backfill(
     sb: Supabase,
     settings: Any,
     session: requests.Session,
-    limit: int = 10,
+    limit: int = 20,
     tables: tuple[str, ...] = TABLES,
     use_llm: bool = True,
     dry_run: bool = False,
@@ -359,7 +359,7 @@ def backfill(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Генерация описаний объявлений")
-    parser.add_argument("--limit", type=int, default=10, help="сколько объявлений обработать на таблицу")
+    parser.add_argument("--limit", type=int, default=20, help="сколько объявлений обработать на таблицу")
     parser.add_argument("--table", choices=TABLES, action="append", help="только указанные таблицы")
     parser.add_argument("--no-llm", action="store_true", help="только свой шаблон, без OpenRouter")
     parser.add_argument("--dry-run", action="store_true", help="ничего не записывать, только показать")
@@ -372,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
         sb,
         settings,
         session,
-        limit=min(args.limit, 10),
+        limit=args.limit,
         tables=tuple(args.table) if args.table else TABLES,
         use_llm=not args.no_llm,
         dry_run=args.dry_run,
