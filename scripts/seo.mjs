@@ -585,21 +585,82 @@ function setCanonical(html, url, extra = '') {
     .replace('</head>', head)
 }
 
-function renderCityPage(shell, { title, description, url, heading, intro, items, kindPath, crumbs = [], faq = [], noindex = false }) {
-  const list = items
+const STATIC_CSS = `
+  body{background:#f1f5f9;color:#0f172a;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .pr-top{background:#fff;border-bottom:1px solid #e2e8f0}
+  .pr-top-in{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+  .pr-logo{width:32px;height:32px;border-radius:10px;display:block}
+  .pr-name{font-size:15px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+  .pr-city{margin-left:auto;font-size:12.5px;font-weight:600;color:#334155;background:#f1f5f9;border-radius:999px;padding:7px 12px}
+  .pr-cta{background:#2563eb;color:#fff;text-decoration:none;font-size:13px;font-weight:700;border-radius:10px;padding:9px 14px;white-space:nowrap}
+  @media(max-width:430px){.pr-city{display:none}.pr-cta{font-size:12.5px;padding:8px 12px}}
+  .pr-main{max-width:860px;margin:0 auto;padding:16px 16px 40px}
+  .pr-crumbs{font-size:12px;color:#64748b;margin:6px 0 10px}
+  .pr-crumbs a{color:#64748b;text-decoration:none}
+  .pr-h1{font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-.02em;margin:0 0 8px}
+  .pr-lead{font-size:14px;line-height:1.6;color:#475569;margin:0 0 8px}
+  .pr-grid{display:grid;grid-template-columns:1fr;gap:10px;margin:16px 0 8px;padding:0;list-style:none}
+  @media(min-width:640px){.pr-grid{grid-template-columns:1fr 1fr}}
+  .pr-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px 14px}
+  .pr-card a{color:#0f172a;text-decoration:none;font-size:13.5px;font-weight:600;line-height:1.35;display:block}
+  .pr-price{display:block;margin-top:6px;font-size:13px;font-weight:800;color:#1d4ed8}
+  .pr-h2{font-size:17px;font-weight:800;margin:22px 0 6px}
+  .pr-faq{border-top:1px solid #e2e8f0;padding:10px 0}
+  .pr-faq summary{font-size:13.5px;font-weight:600;cursor:pointer}
+  .pr-faq p{font-size:13px;line-height:1.6;color:#475569;margin:6px 0 0}
+  .pr-foot{max-width:860px;margin:0 auto;padding:0 16px 32px;font-size:12px;color:#94a3b8}
+`
+
+/** Статичная разметка для пререндера: тот же вид, что у приложения, чтобы не было вспышки голого текста. */
+function staticBody({ heading, intro, items = [], kindPath = 'apartment', crumbs = [], faq = [], city }) {
+  const cards = items
     .slice(0, 24)
     .map((item) => {
       const price = item.price ?? item.price_from
       const priceLabel = price ? `${Math.round(price)} BYN` : ''
-      return `<li><a href="${SITE_URL}/listing/${kindPath}/${item.id}/">${escapeHtml(item.title)}</a>${priceLabel ? ` - ${priceLabel}` : ''}</li>`
+      return `<li class="pr-card"><a href="${SITE_URL}/listing/${kindPath}/${item.id}/">${escapeHtml(item.title)}</a>${
+        priceLabel ? `<span class="pr-price">${priceLabel}</span>` : ''
+      }</li>`
     })
     .join('')
-  const body = `<div style="max-width:820px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif">
-${breadcrumbHtml(crumbs)}<h1 style="font-size:24px">${escapeHtml(heading)}</h1>
-<p>${escapeHtml(intro)}</p>
-<ul>${list}</ul>
-${faqHtml(faq)}
-</div>`
+
+  const crumbHtml = crumbs.length
+    ? `<nav class="pr-crumbs">${crumbs
+        .map((crumb) => `<a href="${SITE_URL}${crumb.path}">${escapeHtml(crumb.name)}</a>`)
+        .join(' / ')}</nav>`
+    : ''
+
+  const faqHtmlBlock = faq.length
+    ? `<h2 class="pr-h2">Частые вопросы</h2>${faq
+        .map(
+          ([question, answer]) =>
+            `<details class="pr-faq"><summary>${escapeHtml(question)}</summary><p>${escapeHtml(answer)}</p></details>`,
+        )
+        .join('')}`
+    : ''
+
+  return `<div class="pr-top"><div class="pr-top-in">
+  <img class="pr-logo" src="${SITE_URL}/icons/icon-192.png" alt="" width="32" height="32">
+  <span class="pr-name">${escapeHtml(SITE_NAME)}</span>
+  ${city ? `<span class="pr-city">${escapeHtml(city)}</span>` : ''}
+  <a class="pr-cta" href="${SITE_URL}/new">Подать объявление</a>
+</div></div>
+<main class="pr-main">
+${crumbHtml}
+<h1 class="pr-h1">${escapeHtml(heading)}</h1>
+${intro ? `<p class="pr-lead">${escapeHtml(intro)}</p>` : ''}
+${cards ? `<ul class="pr-grid">${cards}</ul>` : ''}
+${faqHtmlBlock}
+</main>
+<div class="pr-foot">Бесплатные объявления Беларуси. Квартиры, мастера, услуги и вакансии в городах.</div>`
+}
+
+function withStaticCss(html) {
+  return html.replace('</head>', `<style>${STATIC_CSS}</style></head>`)
+}
+
+function renderCityPage(shell, { title, description, url, heading, intro, items, kindPath, crumbs = [], faq = [], noindex = false }) {
+  const body = staticBody({ heading, intro, items, kindPath, crumbs, faq, city: crumbs[1]?.name })
   const html = shell
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
     .replace(
@@ -622,7 +683,7 @@ ${faqHtml(faq)}
     .filter(Boolean)
     .map((json) => `<script type="application/ld+json">${json}</script>`)
     .join('\n  ')
-  return setCanonical(htmlIndexed, url, extra)
+  return setCanonical(withStaticCss(htmlIndexed), url, extra)
 }
 
 /** Городские страницы: /city/grodno, /city/grodno/masters и т. д. */
@@ -958,17 +1019,24 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
 
         .replace(
           '<div id="root"></div>',
-          `<div id="root"><div style="max-width:880px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif">${breadcrumbHtml(crumbs)}<h1 style="font-size:22px">${escapeHtml(item.title)}</h1><p style="color:#475569">${escapeHtml(item.city)} · ${escapeHtml(kind.label)}</p><p style="line-height:1.6;color:#334155">${escapeHtml(description)}</p></div></div>`,
+          `<div id="root">${staticBody({
+            heading: item.title,
+            intro: description,
+            crumbs,
+            city: item.city,
+          })}</div>`,
         )
 
       const dir = `dist/listing/${kind.path}/${item.id}`
       await mkdir(dir, { recursive: true })
       await writeFile(
         `${dir}/index.html`,
-        setCanonical(
-          html,
-          url,
-          `<script type="application/ld+json">${jsonLd}</script>\n  <script type="application/ld+json">${crumbsJsonLd}</script>`,
+        withStaticCss(
+          setCanonical(
+            html,
+            url,
+            `<script type="application/ld+json">${jsonLd}</script>\n  <script type="application/ld+json">${crumbsJsonLd}</script>`,
+          ),
         ),
       )
       total += 1
@@ -1123,12 +1191,14 @@ export async function prerenderSections(readFile, writeFile, mkdir) {
       { name: 'Главная', path: '/' },
       { name: section.heading.replace(' в Беларуси', ''), path: `/${section.dir}` },
     ]
-    const body = `<div style="max-width:820px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif">
-${breadcrumbHtml(crumbs)}<h1 style="font-size:24px">${escapeHtml(section.heading)}</h1>
-<p>${escapeHtml(section.intro)}</p>
-<ul>${list}</ul>
-${faqHtml(section.faq ?? [])}
-</div>`
+    const body = staticBody({
+      heading: section.heading,
+      intro: section.intro,
+      items,
+      kindPath: kind.path,
+      crumbs,
+      faq: section.faq ?? [],
+    })
     const url = `${SITE_URL}/${section.dir}`
 
     const html = shell
@@ -1152,7 +1222,7 @@ ${faqHtml(section.faq ?? [])}
       .map((json) => `<script type="application/ld+json">${json}</script>`)
       .join('\n  ')
     await mkdir(`dist/${section.dir}`, { recursive: true })
-    await writeFile(`dist/${section.dir}/index.html`, setCanonical(html, url, extra))
+    await writeFile(`dist/${section.dir}/index.html`, withStaticCss(setCanonical(html, url, extra)))
     total += 1
   }
   return total
