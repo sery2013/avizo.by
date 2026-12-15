@@ -27,6 +27,8 @@ export async function submitIndexNow() {
     }),
   }).catch(() => null)
 
-  console.log(`indexnow: ${urls.length} ссылок, ответ ${response ? response.status : 'нет связи'}`)
+  const status = response ? response.status : 0
+  const body = response && status >= 300 ? (await response.text().catch(() => '')).slice(0, 200) : ''
+  console.log(`indexnow: ${urls.length} ссылок, ответ ${status || 'нет связи'}${body ? ` ${body}` : ''}`)
   return urls.length
 }
