@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, Loader2, Send } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { MESSAGE_EVENT } from '../hooks/MessageNotifications'
@@ -41,6 +41,8 @@ function dayLabel(value: string): string {
 export function MessageThreadPage() {
   const { kind: rawKind = '', listingId = '', peerId = '' } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const passedTitle = (location.state as { listingTitle?: string } | null)?.listingTitle
   const { user, loading } = useAuth()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
   const kind = KIND_PATH[rawKind] as MessageKind | undefined
@@ -106,7 +108,7 @@ export function MessageThreadPage() {
     if (stream) stream.scrollTop = stream.scrollHeight
   }, [messages?.length])
 
-  const title = messages?.[0]?.listing_title || 'Объявление'
+  const title = messages?.[0]?.listing_title || passedTitle || 'Объявление'
   const peerName = useMemo(() => {
     if (peerInfo.name) return peerInfo.name
     const incoming = messages?.find((message) => message.from_user === peerId && message.from_name)

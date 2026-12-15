@@ -2020,6 +2020,320 @@ def collect_posutki(session: requests.Session, limit: int = 40) -> list[RawItem]
     return items
 
 
+# ------------------------------------------------------------------- Domovita.by
+
+DOMOVITA_CITY_SLUGS = {
+    "Минск": "minsk",
+    "Гомель": "gomel",
+    "Гродно": "grodno",
+    "Брест": "brest",
+    "Витебск": "vitebsk",
+    "Могилёв": "mogilev",
+    "Барановичи": "baranovichi",
+    "Борисов": "borisov",
+    "Пинск": "pinsk",
+    "Орша": "orsha",
+    "Мозырь": "mozyr",
+}
+# Продажа и аренда разбиты на разделы по комнатности: базовая выдача отдаёт
+# только первые страницы, а разделы дают другие объявления при том же бюджете запросов.
+DOMOVITA_SALE_SECTIONS = ("flats", "1-room-flats", "2-room-flats", "3-room-flats", "4-room-flats", "flats-from-owner")
+DOMOVITA_RENT_SECTIONS = ("flats", "1-room-flats", "2-room-flats", "3-room-flats", "flats-from-owner")
+
+
+def domovita_next_data(page: str) -> dict[str, Any] | None:
+    found = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', page, re.S)
+    if not found:
+        return None
+    try:
+        return json.loads(found.group(1))
+    except ValueError:
+        return None
+
+
+def domovita_phone(value: str | None) -> str | None:
+    digits = re.sub(r"\D", "", value or "")
+    if len(digits) == 12 and digits.startswith("375"):
+        return f"+{digits}"
+    if len(digits) == 10 and digits.startswith("0"):
+        digits = digits[1:]
+    if len(digits) == 9:
+        return f"+375{digits}"
+    return None
+
+
+def domovita_title(rooms: int | None, deal_type: str, city: str, address: str | None) -> str:
+    if rooms == 0:
+        genitive, nominative = "квартиры-студии", "квартира-студия"
+    elif rooms:
+        genitive, nominative = f"{rooms}-комнатной квартиры", f"{rooms}-комнатная квартира"
+    else:
+        genitive, nominative = "квартиры", "квартира"
+    head = {
+        "sale": f"Продажа {genitive}",
+        "rent_long": f"Аренда {genitive}",
+        "rent_daily": f"{nominative} на сутки",
+    }[deal_type]
+    tail = ", ".join(part for part in (city, address) if part)
+    return f"{head}, {tail}" if tail else head
+
+
+def domovita_rooms_from_text(text: str) -> int | None:
+    if found := re.search(r"(\d)-комнатн", text):
+        return int(found.group(1))
+    if "студи" in text.lower():
+        return 0
+    return None
+
+
+def domovita_prebuilt(item: RawItem) -> dict[str, Any]:
+    extra = item.extra
+    return {
+        "keep": True,
+        "type": "apartment",
+        "title": clamp(str(extra.get("title") or ""), 5, 120),
+        "description": str(extra.get("description") or ""),
+        "city": extra.get("city"),
+        "rooms": extra.get("rooms"),
+        "area": extra.get("area"),
+        "floor": extra.get("floor"),
+        "total_floors": extra.get("total_floors"),
+        "price": extra.get("price"),
+        "price_unit": extra.get("price_unit"),
+        "deal_type": extra.get("deal_type"),
+        "property_type": "apartment",
+        "address": extra.get("address"),
+        "district": extra.get("district"),
+        "contact_phone": item.phone,
+    }
+
+
+def domovita_item_from_json(
+    entry: dict[str, Any], city_name: str, deal_type: str
+) -> RawItem | None:
+    url = str(entry.get("url") or "").strip()
+    if not url:
+        return None
+    if deal_type == "rent_daily":
+        price = to_float(entry.get("price"))
+        currency = str(entry.get("currency") or "BYN").upper()
+        if currency != "BYN":
+            return None
+        photos = [str(photo.get("url")) for photo in entry.get("photos") or [] if photo.get("url")]
+        rooms = to_int(entry.get("rooms")) if entry.get("rooms") is not None else domovita_rooms_from_text(
+            str(entry.get("title") or "")
+        )
+        area = to_float(entry.get("area_total"))
+        floor = None
+        total_floors = None
+        district = None
+        address = None
+        phone = domovita_phone(entry.get("phone"))
+        description = clean_text(re.sub(r"<[^>]+>", " ", str(entry.get("ads_text") or "")))
+        posted_at = None
+        source_id = f"domovita-{entry.get('id')}"
+        city = city_name
+    else:
+        price = to_float((entry.get("price") or {}).get("BYN"))
+        photos = [str(photo.get("url")) for photo in entry.get("photos") or [] if photo.get("url")]
+        rooms = to_int(entry.get("rooms"))
+        area = to_float((entry.get("area") or {}).get("total"))
+        floor = to_int(entry.get("storey"))
+        total_floors = to_int(entry.get("storeys"))
+        address_data = entry.get("address") or {}
+        street = clean_text(str(address_data.get("street_name") or ""))
+        house = str(address_data.get("house_number") or "").strip()
+        address = " ".join(part for part in (street, house) if part) or None
+        district = clean_text(str((address_data.get("district") or {}).get("name") or ""))
+        district = district.split("/")[0].strip() or None
+        town = clean_text(str((address_data.get("town") or {}).get("name") or ""))
+        city = resolve_city(town) or city_name
+        phones = (entry.get("contacts") or {}).get("phones") or []
+        phone = domovita_phone(phones[0]) if phones else None
+        description = clean_text(str(entry.get("description") or ""))
+        posted_at = str(entry.get("date_reception") or "").replace(" ", "T") or None
+        source_id = f"domovita-{entry.get('id')}"
+
+    if not price or price <= 0:
+        return None
+    if not phone:
+        return None
+
+    price_unit = "day" if deal_type == "rent_daily" else ("total" if deal_type == "sale" else "month")
+    title = domovita_title(rooms, deal_type, city, address)
+    text_parts = [
+        title,
+        f"Адрес: {address}" if address else "",
+        f"Район: {district}" if district else "",
+        f"Город: {city}",
+        description,
+    ]
+    return RawItem(
+        source="domovita",
+        source_id=source_id,
+        source_url=url,
+        city_hint=city,
+        text="\n".join(part for part in text_parts if part),
+        photos=photos[:MAX_PHOTOS],
+        phone=phone,
+        posted_at=posted_at,
+        extra={
+            "type": "apartment",
+            "title": title,
+            "description": description,
+            "description_origin": "source" if len(description) >= 80 else None,
+            "city": city,
+            "rooms": rooms,
+            "area": area,
+            "floor": floor,
+            "total_floors": total_floors,
+            "price": price,
+            "price_unit": price_unit,
+            "deal_type": deal_type,
+            "address": address,
+            "district": district,
+        },
+    )
+
+
+def domovita_rent_item(block: str, city_name: str) -> RawItem | None:
+    found = re.search(r'<script type="application/ld\+json">\s*(\{.*?\})\s*</script>', block, re.S)
+    if not found:
+        return None
+    try:
+        data = json.loads(found.group(1))
+    except ValueError:
+        return None
+    url = str(data.get("url") or "").strip()
+    plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", block))
+    price = None
+    if match := re.search(r"([\d\s\u00a0]+)\s*р\./мес\.", plain):
+        price = to_float(re.sub(r"\D", "", match.group(1)))
+    if not url or not price:
+        return None
+    phone = domovita_phone(str(data.get("telephone") or "").split(",")[0])
+    if not phone:
+        return None
+    area = None
+    if match := re.search(r"<span>([\d.,]+)[\d.,\s/]*м<sup>", block):
+        area = to_float(match.group(1).replace(",", "."))
+    floor = None
+    total_floors = None
+    if match := re.search(r"(\d+)\s*этаж из (\d+)", plain):
+        floor = int(match.group(1))
+        total_floors = int(match.group(2))
+    district = None
+    if match := re.search(r'fa-map-marker"></i>([^<]+)<', block):
+        district = clean_text(match.group(1)).split("/")[0].strip() or None
+    address_data = data.get("address") or {}
+    address = clean_text(str(address_data.get("streetAddress") or "")) or None
+    city = resolve_city(str(address_data.get("addressLocality") or "")) or city_name
+    rooms = to_int(data.get("numberOfRooms"))
+    if rooms is None:
+        rooms = domovita_rooms_from_text(str(data.get("name") or ""))
+    description = clean_text(str(data.get("description") or ""))
+    photos: list[str] = []
+    for photo in re.findall(r'data-url-img="([^"]+)"', block):
+        if photo.startswith("http") and photo not in photos:
+            photos.append(photo)
+    if not photos:
+        image = (data.get("image") or {}).get("url")
+        if image:
+            photos.append(str(image))
+    title = domovita_title(rooms, "rent_long", city, address)
+    text_parts = [title, f"Адрес: {address}" if address else "", f"Город: {city}", description]
+    return RawItem(
+        source="domovita",
+        source_id=f"domovita-{url.rstrip('/').rsplit('/', 1)[-1]}",
+        source_url=url,
+        city_hint=city,
+        text="\n".join(part for part in text_parts if part),
+        photos=photos[:MAX_PHOTOS],
+        phone=phone,
+        extra={
+            "type": "apartment",
+            "title": title,
+            "description": description,
+            "description_origin": "source" if len(description) >= 80 else None,
+            "city": city,
+            "rooms": rooms,
+            "area": area,
+            "floor": floor,
+            "total_floors": total_floors,
+            "price": price,
+            "price_unit": "month",
+            "deal_type": "rent_long",
+            "address": address,
+            "district": district,
+        },
+    )
+
+
+def collect_domovita(
+    session: requests.Session,
+    cities: Iterable[City],
+    pages: int = 2,
+    budget: int = 60,
+) -> list[RawItem]:
+    tasks: list[tuple[str, City, str]] = []
+    for city in cities:
+        slug = DOMOVITA_CITY_SLUGS.get(city.name)
+        if not slug:
+            continue
+        for section in DOMOVITA_SALE_SECTIONS:
+            tasks.append(("sale", city, f"https://domovita.by/{slug}/{section}/sale"))
+        for section in DOMOVITA_RENT_SECTIONS:
+            tasks.append(("rent_long", city, f"https://domovita.by/{slug}/{section}/rent"))
+        tasks.append(("rent_daily", city, f"https://domovita.by/travel/{slug}/flats"))
+    if not tasks:
+        return []
+    # Прогон за прогоном начинаем с разных разделов, чтобы за неделю обойти все.
+    shift = int(time.time() // 3600) % len(tasks)
+    tasks = tasks[shift:] + tasks[:shift]
+
+    items: list[RawItem] = []
+    seen: set[str] = set()
+    for deal_type, city, base in tasks:
+        if len(items) >= budget:
+            break
+        for page_no in range(1, max(1, pages) + 1):
+            url = base if page_no == 1 else f"{base}?page={page_no}"
+            response = http_get(session, url)
+            if response is None:
+                break
+            entries: list[RawItem] = []
+            if deal_type == "rent_long":
+                for block in re.split(r'<div class="found_item', response.text)[1:]:
+                    parsed = domovita_rent_item(block, city.name)
+                    if parsed:
+                        entries.append(parsed)
+            else:
+                data = domovita_next_data(response.text)
+                if data is None:
+                    break
+                page_props = (data.get("props") or {}).get("pageProps") or {}
+                ssr = page_props.get("listingCardsFromSSR") or page_props.get("listingItemsFromSSR") or {}
+                for entry in ssr.get("items") or []:
+                    parsed = domovita_item_from_json(entry, city.name, deal_type)
+                    if parsed:
+                        entries.append(parsed)
+            added = 0
+            for entry in entries:
+                if entry.source_id in seen:
+                    continue
+                seen.add(entry.source_id)
+                entry.extra["prebuilt"] = domovita_prebuilt(entry)
+                items.append(entry)
+                added += 1
+                if len(items) >= budget:
+                    break
+            if not added:
+                break
+            time.sleep(0.3)
+    log(f"  domovita: {len(items)}")
+    return items
+
+
 def llm_classify(item: RawItem, settings: Settings, session: requests.Session) -> dict[str, Any] | None:
     if not settings.openrouter_api_key:
         return heuristic_classify(item)
@@ -2231,6 +2545,7 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
         "source": item.source,
         "source_id": item.source_id,
         "source_url": item.source_url,
+        "description_origin": item.extra.get("description_origin"),
         "is_active": True,
     }
 
@@ -2847,10 +3162,12 @@ def main() -> int:
     parser.add_argument("--no-index", action="store_true", help="skip queueing new urls for IndexNow")
     parser.add_argument("--no-deals", action="store_true", help="skip flyer refresh (salepost.by)")
     parser.add_argument("--describe", type=int, default=15, help="сколько описаний догенерировать за прогон")
-    parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika")
+    parser.add_argument("--domovita-pages", type=int, default=2, help="страниц на раздел Domovita")
+    parser.add_argument("--domovita-limit", type=int, default=60, help="максимум объявлений Domovita за прогон")
+    parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika,domovita")
     parser.add_argument(
         "--extra-sources",
-        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika,fifteen,vne,weekend,posutki"),
+        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika,fifteen,vne,weekend,posutki,domovita"),
         help="sources always added on top of --sources (comma separated, empty to disable)",
     )
     args = parser.parse_args()
@@ -2902,6 +3219,13 @@ def main() -> int:
         add("weekend", lambda: collect_weekend(session))
     if "posutki" in selected:
         add("posutki", lambda: collect_posutki(session))
+    if "domovita" in selected:
+        add(
+            "domovita",
+            lambda: collect_domovita(
+                session, cities, pages=args.domovita_pages, budget=args.domovita_limit
+            ),
+        )
 
     before = len(raw)
     seen: set[str] = set()

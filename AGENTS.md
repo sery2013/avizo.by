@@ -602,3 +602,18 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 - `validate_row()` в `autoparser.py` вызывается в `save_item()` до любых запросов: длина заголовка, город из `CITIES`, телефон строго `+375XXXXXXXXX`, длина контактов, лимиты цены/метража/этажей/комнат, допустимые `price_unit`, `deal_type`, `property_type`, `section`, `photos` только http(s). Строка с проблемами не пишется и логируется как `отклонено`, счётчик - `stats["invalid"]`.
 - Телефон хранится каноническим `+375XXXXXXXXX` (так работает дедупликация по `contact_phone`), а отображается через `formatPhone()` в `src/lib/utils.ts` как `+375 (29) 123-45-67`.
+
+## Парсер Domovita.by (продажа, аренда, посуточно)
+
+- Три вкладки сайта: продажа (`/{slug}/flats/sale`), аренда (`/{slug}/flats/rent`), посуточно (`/travel/{slug}/flats`). Внутри каждой есть разделы по комнатности (`1-room-flats` … `4-room-flats`, `flats-from-owner`) - `collect_domovita` обходит и базовый раздел, и подразделы: выдача базы отдаёт только первые страницы, подразделы дают другие объявления при том же числе запросов.
+- Продажа и посуточно отдают данные в `<script id="__NEXT_DATA__">` (`listingCardsFromSSR` / `listingItemsFromSSR`), аренда - обычный HTML: карточки режутся по `<div class="found_item`, поля берутся из JSON-LD (`numberOfRooms`, `floorSize`, `telephone`, `description`, `address`), цена/этаж/площадь - регулярками из карточки. Площадь в карточке аренды идёт как «общая / жилая / кухня», берём первое число.
+- Города: `DOMOVITA_CITY_SLUGS` (Бобруйска на Domovita нет, остальные 11 совпадают со `CITIES`). Парсер не использует LLM: `domovita_prebuilt` собирает готовый `parsed`, поэтому лимиты `--domovita-limit` (по умолчанию 60) и `--domovita-pages` (2) держат нагрузку. Стартовый раздел сдвигается каждый час (`shift`), чтобы за несколько прогонов обойти все города и разделы.
+- Реальные описания аренды помечаются `description_origin = "source"`, чтобы `describer.py` их не перезаписывал; у продажи описание в выдаче пустое, его генерирует describer.
+
+## Имя и аватар парсера
+
+- Все объявления парсера принадлежат профилю `parser@citypulse.by` (id `1111...`). Публично он показывается как «Дмитрий Ковалёв» с аватаром `/avatars/seller.svg` (файл в `public/avatars/`). Переименование - только в `profiles.full_name` / `avatar_url`, код парсера от имени не зависит.
+
+## Переписка с продавцом
+
+- Кнопка «Написать» на `/seller/:id` открывает внутреннюю переписку: `/profile/messages/{kind}/{listingId}/{sellerId}` (берётся первое активное объявление продавца, заголовок передаётся через `location.state.listingTitle`). Гостю показывается «Войдите, чтобы продолжить переписку».

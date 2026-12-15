@@ -196,8 +196,13 @@ export function SellerPage() {
             <button
               type="button"
               onClick={() => {
-                if (firstEntry) navigate(`/listing/${firstEntry.kind}/${firstEntry.item.id}`)
-                else setTab('Объявления')
+                if (firstEntry) {
+                  navigate(`/profile/messages/${firstEntry.kind}/${firstEntry.item.id}/${id}`, {
+                    state: { listingTitle: firstEntry.item.title },
+                  })
+                } else {
+                  setTab('Объявления')
+                }
               }}
               className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2.5 text-[13px] font-semibold text-white"
             >
