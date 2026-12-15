@@ -93,7 +93,7 @@ export function ApartmentCard({ entry, onOpen, near }: CardProps) {
     <article
       onClick={() => onOpen(entry)}
       className={cn(
-        'card group flex h-full cursor-pointer flex-col overflow-hidden transition active:scale-[.995]',
+        'card card-hover group flex h-full cursor-pointer flex-col overflow-hidden transition active:scale-[.995]',
         vip && 'vip-card',
       )}
     >
@@ -102,7 +102,7 @@ export function ApartmentCard({ entry, onOpen, near }: CardProps) {
           <SafeImage
             src={cover}
             alt={item.title}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+            className="card-hover-photo h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
             fallback={<PhotoFallback label={item.title} icon={<Building2 size={22} />} />}
           />
         ) : (

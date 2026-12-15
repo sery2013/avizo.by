@@ -258,3 +258,47 @@
 
 /* ── Демо-дизайны ───────────────────────────────────────────────────────────
    Каждый вариант красит страницу под себя, независимо от темы сайта. */
+
+/* Наведение на карточки: только там, где есть настоящая мышка */
+@media (hover: hover) and (min-width: 1024px) {
+  .card-hover {
+    position: relative;
+    transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.3, 1), box-shadow 0.28s cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  .card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 28px -16px rgba(15, 23, 42, 0.35);
+  }
+  .card-hover .card-hover-photo {
+    transition: transform 0.35s ease;
+  }
+  .card-hover:hover .card-hover-photo {
+    transform: scale(1.06);
+  }
+  .card-hover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(120deg, rgba(59, 91, 219, 0.1), transparent 55%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .card-hover:hover::after {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-hover,
+  .card-hover .card-hover-photo {
+    transition: none !important;
+  }
+  .card-hover:hover {
+    transform: none;
+  }
+  .card-hover:hover .card-hover-photo {
+    transform: none;
+  }
+}

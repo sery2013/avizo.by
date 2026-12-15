@@ -15,10 +15,10 @@ export function CompactEntryCard({ entry }: { entry: FeedEntry }) {
   const href = `/listing/${card.kind}/${card.id}`
 
   return (
-    <article className="relative flex h-full gap-3 rounded-xl bg-white p-2.5 shadow-card ring-1 ring-slate-900/5 transition hover:ring-brand-200 active:scale-[.995] lg:min-h-[152px] lg:gap-3 lg:rounded-2xl lg:p-3">
+    <article className="card-hover group relative flex h-full gap-3 overflow-hidden rounded-xl bg-white p-2.5 shadow-card ring-1 ring-slate-900/5 transition hover:ring-brand-200 active:scale-[.995] lg:min-h-[152px] lg:gap-3 lg:rounded-2xl lg:p-3">
       <Link to={href} className="relative shrink-0 self-center overflow-hidden rounded-lg bg-slate-100">
         {card.photo ? (
-          <img src={card.photo} alt={card.title} loading="lazy" className="h-24 w-24 object-cover lg:h-[112px] lg:w-[112px]" />
+          <img src={card.photo} alt={card.title} loading="lazy" className="card-hover-photo h-24 w-24 object-cover lg:h-[112px] lg:w-[112px]" />
         ) : (
           <div className="h-24 w-24 bg-gradient-to-br from-slate-100 to-brand-50 lg:h-[112px] lg:w-[112px]" />
         )}
