@@ -3513,6 +3513,8 @@ def validate_row(table: str, row: dict[str, Any]) -> list[str]:
         price = to_float(row.get("price"))
         if price is None or price <= 0:
             problems.append("price пустой или <= 0")
+        if price is not None and price > 5_000_000:
+            problems.append(f"price {price:.0f} больше 5 000 000")
         if row.get("price_unit") not in PRICE_UNITS["apartments"]:
             problems.append(f"price_unit '{row.get('price_unit')}'")
         if row.get("deal_type") not in DEAL_TYPES:
@@ -3545,6 +3547,7 @@ def validate_row(table: str, row: dict[str, Any]) -> list[str]:
 
 
 DUP_DAYS = 14
+SPAM_PHONE_DAY = 20
 
 
 def duplicate_reason(sb: "Supabase", table: str, row: dict[str, Any]) -> str:
@@ -3553,7 +3556,22 @@ def duplicate_reason(sb: "Supabase", table: str, row: dict[str, Any]) -> str:
     checks: list[tuple[str, dict[str, Any]]] = []
     phone = row.get("contact_phone")
     if phone:
-        checks.append(("телефон", {"contact_phone": f"eq.{phone}"}))
+        try:
+            same = sb.get(
+                table,
+                {
+                    "select": "id",
+                    "created_at": f"gte.{(datetime.now(timezone.utc) - timedelta(days=1)).strftime('%Y-%m-%dT%H:%M:%S')}",
+                    "contact_phone": f"eq.{phone}",
+                    "limit": str(SPAM_PHONE_DAY),
+                },
+            )
+        except Exception:  # noqa: BLE001
+            same = []
+        if len(same) >= SPAM_PHONE_DAY:
+            return "спам-номер"
+        if same:
+            return "телефон"
     title = (row.get("title") or "").strip()
     if title and row.get("city"):
         checks.append(("заголовок", {"title": f"eq.{title}", "city": f"eq.{row.get('city')}"}))
@@ -4154,6 +4172,7 @@ def main() -> int:
             stats["skipped"] += 1
             continue
         table, row = built
+        row["contact_phone"] = norm_phone(row.get("contact_phone")) or row.get("contact_phone")
         if not row.get("contact_phone"):
             stats["skipped"] += 1
             log(f"[{index}/{len(raw)}] без телефона: {(row.get('title') or '')[:50]}")
