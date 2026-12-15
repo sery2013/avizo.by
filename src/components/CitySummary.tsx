@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ALL_CITIES, cityIn } from '../lib/constants'
+import { Link } from 'react-router-dom'
+import { ALL_CITIES, REGIONS, cityIn, citySlug } from '../lib/constants'
 import { fetchCityStats, type CityStats } from '../lib/queries'
 import { plural } from '../lib/utils'
 
@@ -83,6 +84,15 @@ export function CitySummary({ city }: Props) {
   const total = stats.flats + stats.masters + stats.services + stats.jobs + stats.deals
   if (total < 5) return null
 
+  const region = REGIONS.find((row) => row.cities.includes(city))
+  const nearby = (region?.cities ?? [])
+    .filter((name) => name !== city)
+    .map((name) => ({ name, stats: rows.find((row) => row.city === name) }))
+    .filter((row) => row.stats && cityTotal(row.stats) >= 5)
+    .map((row) => ({ ...row, total: cityTotal(row.stats!) }))
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 8)
+
   const intro = buildIntro(stats, city)
   const prices = buildPrices(stats)
   const faq = buildFaq(stats, city)
@@ -104,6 +114,29 @@ export function CitySummary({ city }: Props) {
           </details>
         ))}
       </div>
+
+      {nearby.length > 0 && (
+        <>
+          <h3 className="mt-4 text-[13px] font-semibold uppercase tracking-wide text-slate-400">Города рядом</h3>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {nearby.map((row) => (
+              <li key={row.name}>
+                <Link
+                  to={`/city/${citySlug(row.name)}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700"
+                >
+                  {row.name}
+                  <span className="text-[11px] font-extrabold text-brand-600">{row.total}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   )
+}
+
+function cityTotal(stats: CityStats) {
+  return stats.flats + stats.masters + stats.services + stats.jobs + stats.deals
 }

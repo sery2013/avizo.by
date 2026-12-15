@@ -15,6 +15,7 @@ import { FeedPage } from './pages/FeedPage'
 import { HomePage } from './pages/Home'
 import { ProfilePage, BookmarksPage, MyListingsPage } from './pages/Profile'
 import { SavedSearchesPage } from './pages/SavedSearchesPage'
+import { CitiesPage } from './pages/CitiesPage'
 import { ListingPage } from './pages/ListingPage'
 import { MessageThreadPage } from './pages/MessageThreadPage'
 import { MessagesPage } from './pages/MessagesPage'
@@ -177,6 +178,7 @@ function AppShell() {
             <Route path="/services" element={<FeedPage tab="services" />} />
             <Route path="/services/vacancies" element={<FeedPage tab="services" jobs />} />
             <Route path="/deals" element={<FeedPage tab="deals" />} />
+            <Route path="/cities" element={<CitiesPage />} />
             <Route path="/city/:slug" element={<CityPage />} />
             <Route path="/city/:slug/:tab" element={<CityPage />} />
             <Route path="/city/:slug/:tab/:sub" element={<CityPage />} />

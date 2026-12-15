@@ -54,6 +54,11 @@ async function loadCityIn() {
   return JSON.parse(await readFile('src/data/city-in.json', 'utf8'))
 }
 
+async function loadRegions() {
+  const { readFile } = await import('node:fs/promises')
+  return JSON.parse(await readFile('src/data/cities.json', 'utf8'))
+}
+
 /** Тот же slug, что и в src/lib/constants.ts (citySlug). */
 async function loadCitySlugs() {
   const { readFile } = await import('node:fs/promises')
@@ -296,6 +301,8 @@ export async function generateSitemap(writeFile) {
     priority: tab.priority,
     lastmod: new Date().toISOString().slice(0, 10),
   }))
+
+  entries.push({ loc: `${SITE_URL}/cities`, priority: '0.8', lastmod: new Date().toISOString().slice(0, 10) })
 
   const byCity = new Map()
   for (const kind of KINDS) {
@@ -608,11 +615,16 @@ const STATIC_CSS = `
   .pr-faq{border-top:1px solid #e2e8f0;padding:10px 0}
   .pr-faq summary{font-size:13.5px;font-weight:600;cursor:pointer}
   .pr-faq p{font-size:13px;line-height:1.6;color:#475569;margin:6px 0 0}
+  .pr-links{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+  .pr-links a{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:#1e293b;background:#fff;border:1px solid #e2e8f0;border-radius:999px;padding:7px 11px;text-decoration:none}
+  .pr-links span{color:#2563eb;font-size:11.5px;font-weight:800}
+  .pr-links .empty{font-size:12.5px;color:#94a3b8;padding:7px 0}
+  .pr-region{margin:0 0 14px}
   .pr-foot{max-width:860px;margin:0 auto;padding:0 16px 32px;font-size:12px;color:#94a3b8}
 `
 
 /** Статичная разметка для пререндера: тот же вид, что у приложения, чтобы не было вспышки голого текста. */
-function staticBody({ heading, intro, items = [], kindPath = 'apartment', crumbs = [], faq = [], city }) {
+function staticBody({ heading, intro, items = [], kindPath = 'apartment', crumbs = [], faq = [], city, extra = '' }) {
   const cards = items
     .slice(0, 24)
     .map((item) => {
@@ -651,16 +663,35 @@ ${crumbHtml}
 ${intro ? `<p class="pr-lead">${escapeHtml(intro)}</p>` : ''}
 ${cards ? `<ul class="pr-grid">${cards}</ul>` : ''}
 ${faqHtmlBlock}
+${extra}
 </main>
-<div class="pr-foot">Бесплатные объявления Беларуси. Квартиры, мастера, услуги и вакансии в городах.</div>`
+<div class="pr-foot">Бесплатные объявления Беларуси. Квартиры, мастера, услуги и вакансии в городах. <a href="${SITE_URL}/cities">Все города</a></div>`
 }
 
 function withStaticCss(html) {
   return html.replace('</head>', `<style>${STATIC_CSS}</style></head>`)
 }
 
-function renderCityPage(shell, { title, description, url, heading, intro, items, kindPath, crumbs = [], faq = [], noindex = false }) {
-  const body = staticBody({ heading, intro, items, kindPath, crumbs, faq, city: crumbs[1]?.name })
+function cityLinksHtml(cities, slugs, stats) {
+  const rows = cities
+    .map((city) => ({ city, slug: slugs.get(city), total: stats.get(city) ? cityTotalOf(stats.get(city)) : 0 }))
+    .filter((row) => row.slug && row.total >= CITY_MIN_LISTINGS)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 8)
+  if (!rows.length) return ''
+  return `<h2 class="pr-h2">Города рядом</h2><ul class="pr-links">${rows
+    .map(
+      (row) =>
+        `<li><a href="${SITE_URL}/city/${row.slug}">${escapeHtml(row.city)} <span>${row.total}</span></a></li>`,
+    )
+    .join('')}</ul>`
+}
+
+function renderCityPage(
+  shell,
+  { title, description, url, heading, intro, items, kindPath, crumbs = [], faq = [], noindex = false, extra = '' },
+) {
+  const body = staticBody({ heading, intro, items, kindPath, crumbs, faq, city: crumbs[1]?.name, extra })
   const html = shell
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
     .replace(
@@ -679,11 +710,24 @@ function renderCityPage(shell, { title, description, url, heading, intro, items,
   const htmlIndexed = noindex
     ? html.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />')
     : html
-  const extra = [crumbs.length ? breadcrumbJsonLd(crumbs) : '', faq.length ? faqJsonLd(faq) : '']
+  const itemList = items.length
+    ? JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        numberOfItems: items.length,
+        itemListElement: items.slice(0, 20).map((item, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          url: `${SITE_URL}/listing/${kindPath}/${item.id}/`,
+          name: item.title,
+        })),
+      }).replace(/</g, '\\u003c')
+    : ''
+  const jsonBlocks = [crumbs.length ? breadcrumbJsonLd(crumbs) : '', faq.length ? faqJsonLd(faq) : '', itemList]
     .filter(Boolean)
     .map((json) => `<script type="application/ld+json">${json}</script>`)
     .join('\n  ')
-  return setCanonical(withStaticCss(htmlIndexed), url, extra)
+  return setCanonical(withStaticCss(htmlIndexed), url, jsonBlocks)
 }
 
 /** Городские страницы: /city/grodno, /city/grodno/masters и т. д. */
@@ -692,6 +736,10 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
   const slugs = await loadCitySlugs()
   const overrides = await loadCityIn()
   const stats = await fetchCityStats()
+  const regions = await loadRegions()
+  const regionOf = new Map()
+  for (const region of regions) for (const city of region.cities) regionOf.set(city, region.cities)
+  const nearbyHtml = (city) => cityLinksHtml(regionOf.get(city) ?? [], slugs, stats)
 
   const buckets = new Map()
   const put = (city, key, item) => {
@@ -737,6 +785,7 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
         kindPath: bucket.apartments.length ? 'apartment' : bucket.masters.length ? 'service' : 'service',
         faq: texts ? texts.faq : [],
         noindex: thin,
+        extra: nearbyHtml(city),
         crumbs: [
           { name: 'Главная', path: '/' },
           { name: city, path: `/city/${slug}` },
@@ -767,6 +816,7 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
         kindPath: section.path,
         faq: suffix || !texts ? [] : texts.faq,
         noindex: thin,
+        extra: nearbyHtml(city),
         crumbs: [
           { name: 'Главная', path: '/' },
           { name: city, path: `/city/${slug}` },
@@ -1226,4 +1276,67 @@ export async function prerenderSections(readFile, writeFile, mkdir) {
     total += 1
   }
   return total
+}
+
+/** Страница-каталог: все города Беларуси со ссылками на городские страницы. */
+export async function prerenderCitiesHub(readFile, writeFile, mkdir) {
+  const shell = await readFile('dist/index.html', 'utf8')
+  const slugs = await loadCitySlugs()
+  const stats = await fetchCityStats()
+  const regions = await loadRegions()
+
+  let liveCount = 0
+  const sections = regions
+    .map((region) => {
+      const rows = region.cities.map((city) => ({
+        city,
+        slug: slugs.get(city),
+        total: stats.get(city) ? cityTotalOf(stats.get(city)) : 0,
+      }))
+      const live = rows
+        .filter((row) => row.slug && row.total >= CITY_MIN_LISTINGS)
+        .sort((a, b) => b.total - a.total)
+      const empty = rows.filter((row) => !(row.slug && row.total >= CITY_MIN_LISTINGS))
+      if (!live.length) return ''
+      liveCount += live.length
+      return `<section class="pr-region"><h2 class="pr-h2">${escapeHtml(region.label)}</h2><ul class="pr-links">${live
+        .map(
+          (row) =>
+            `<li><a href="${SITE_URL}/city/${row.slug}">${escapeHtml(row.city)} <span>${row.total}</span></a></li>`,
+        )
+        .join('')}</ul>${
+        empty.length ? `<p class="pr-lead">Пока без объявлений: ${empty.map((row) => escapeHtml(row.city)).join(', ')}.</p>` : ''
+      }</section>`
+    })
+    .filter(Boolean)
+    .join('')
+
+  const crumbs = [
+    { name: 'Главная', path: '/' },
+    { name: 'Города', path: '/cities' },
+  ]
+  const body = staticBody({
+    heading: 'Города Беларуси',
+    intro: `Объявления в ${liveCount} городах Беларуси: квартиры от собственников, мастера, бытовые услуги и вакансии. Выберите город, чтобы увидеть актуальные предложения с ценами и контактами.`,
+    extra: sections,
+    crumbs,
+  })
+
+  const html = shell
+    .replace(/<title>[\s\S]*?<\/title>/, `<title>Города Беларуси - квартиры, мастера, услуги | ${SITE_NAME}</title>`)
+    .replace(
+      /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
+      `<meta name="description" content="${escapeHtml(
+        `Города Беларуси: объявления в ${liveCount} городах. Квартиры от собственников, мастера, услуги и вакансии с ценами и контактами.`,
+      )}" />`,
+    )
+    .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
+
+  const extra = breadcrumbJsonLd(crumbs)
+  await mkdir('dist/cities', { recursive: true })
+  await writeFile(
+    'dist/cities/index.html',
+    withStaticCss(setCanonical(html, `${SITE_URL}/cities`, `<script type="application/ld+json">${extra}</script>`)),
+  )
+  return liveCount
 }
