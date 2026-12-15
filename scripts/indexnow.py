@@ -21,6 +21,7 @@ HOST = parse.urlsplit(SITE_URL).netloc
 ENDPOINTS = ("https://api.indexnow.org/indexnow", "https://yandex.com/indexnow")
 MAX_URLS = 180
 MARK_CHUNK = 50
+DEAD_AFTER_DAYS = 3
 KEY_RE = re.compile(r"^[0-9a-f]{32}$")
 
 
@@ -69,7 +70,7 @@ def rest(url: str, key: str, method: str, path: str, payload: object | None = No
         return 0, f"{type(issue).__name__}: {issue}"
 
 
-def pending_urls(limit: int) -> list[str]:
+def pending_urls(limit: int) -> list[tuple[str, str]]:
     url, key = supabase_config()
     if not url or not key:
         log("нет SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY - очередь не читаю")
@@ -78,12 +79,12 @@ def pending_urls(limit: int) -> list[str]:
         url,
         key,
         "GET",
-        f"indexing_queue?select=url&sent_at=is.null&order=created_at.desc&limit={limit}",
+        f"indexing_queue?select=url,created_at&sent_at=is.null&order=created_at.desc&limit={limit}",
     )
     if status != 200:
         log(f"очередь недоступна ({status}): {body[:200]}")
         return []
-    return [row["url"] for row in json.loads(body or "[]")]
+    return [(row["url"], row["created_at"]) for row in json.loads(body or "[]")]
 
 
 def is_live(url: str) -> bool:
@@ -95,10 +96,17 @@ def is_live(url: str) -> bool:
         return False
 
 
-def filter_live(urls: list[str]) -> list[str]:
+def filter_live(urls: list[str]) -> list[bool]:
     with ThreadPoolExecutor(max_workers=8) as pool:
-        alive = list(pool.map(is_live, urls))
-    return [url for url, ok in zip(urls, alive) if ok]
+        return list(pool.map(is_live, urls))
+
+
+def is_stale(created_at: str, days: int = DEAD_AFTER_DAYS) -> bool:
+    try:
+        stamp = time.strptime(created_at[:19], "%Y-%m-%dT%H:%M:%S")
+    except (TypeError, ValueError):
+        return False
+    return time.time() - time.mktime(stamp) > days * 86400
 
 
 def submit(key: str, urls: list[str]) -> tuple[int, str]:
@@ -160,11 +168,18 @@ def main(argv: list[str] | None = None) -> int:
     if not key:
         log("ключ IndexNow не найден - пропускаю")
         return 0
-    urls = pending_urls(args.limit)
-    if not urls:
+    pending = pending_urls(args.limit)
+    if not pending:
         log("новых адресов нет")
         return 0
-    live = filter_live(urls)
+    urls = [url for url, _ in pending]
+    alive = filter_live(urls)
+    live = [url for url, ok in zip(urls, alive) if ok]
+    dead = [url for (url, created), ok in zip(pending, alive) if not ok and is_stale(created)]
+    if dead:
+        log(f"снимаю с очереди {len(dead)} адресов: страницы так и не появились")
+        if not args.dry_run:
+            mark_sent(dead, 0, "dead")
     dropped = len(urls) - len(live)
     if dropped:
         log(f"пропускаю {dropped} адресов, которые ещё не отдают 200")
