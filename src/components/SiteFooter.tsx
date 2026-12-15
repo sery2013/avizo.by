@@ -145,7 +145,9 @@ export function SiteFooter() {
             Политика конфиденциальности
           </Link>
         </div>
-        <p className="sm:text-right">{note || 'Объявления публикуют пользователи. Мы не берём комиссию за просмотры.'}</p>
+        <p className="leading-relaxed sm:max-w-[24rem] sm:text-right">
+          {note || 'Объявления публикуют пользователи. Мы не берём комиссию за просмотры.'}
+        </p>
       </div>
     </footer>
   )
