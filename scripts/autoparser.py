@@ -3817,8 +3817,22 @@ def main() -> int:
         warm: set[str] = set()
         if not args.city:
             try:
-                rows = sb.get("apartments", {"select": "city", "is_active": "eq.true", "limit": "3000"})
-                warm = {str(row.get("city") or "") for row in rows}
+                offset = 0
+                while offset < 20000:
+                    rows = sb.get(
+                        "apartments",
+                        {
+                            "select": "city",
+                            "is_active": "eq.true",
+                            "order": "city",
+                            "limit": "1000",
+                            "offset": str(offset),
+                        },
+                    )
+                    warm.update(str(row.get("city") or "") for row in rows)
+                    if len(rows) < 1000:
+                        break
+                    offset += 1000
             except Exception as error:  # noqa: BLE001 - без списка просто пойдём по кругу
                 log(f"  ! не удалось получить города из базы: {error}")
         add(
