@@ -440,6 +440,34 @@ class Supabase:
         return len(response.json() or [])
 
 
+LISTING_KIND = {"apartments": "apartment", "services": "service", "local_deals": "deal"}
+
+
+def listing_url(table: str, row_id: str) -> str:
+    return f"{SITE_URL}/listing/{LISTING_KIND.get(table, 'apartment')}/{row_id}/"
+
+
+def enqueue_indexing(sb: Supabase, urls: list[str]) -> int:
+    """Кладёт новые адреса в очередь: в IndexNow их отправит шаг после деплоя."""
+    unique = list(dict.fromkeys(url for url in urls if url))
+    if not unique:
+        return 0
+    try:
+        response = sb.session.post(
+            f"{sb.url}/rest/v1/indexing_queue",
+            data=json.dumps([{"url": url} for url in unique]),
+            headers={"Prefer": "resolution=ignore-duplicates,return=minimal"},
+            timeout=30,
+        )
+    except requests.RequestException as error:
+        log(f"indexnow: очередь недоступна ({error})")
+        return 0
+    if response.status_code >= 400:
+        log(f"indexnow: очередь не приняла адреса {response.status_code}: {response.text[:160]}")
+        return 0
+    return len(unique)
+
+
 @dataclass
 class Settings:
     openrouter_api_key: str = ""
@@ -2718,6 +2746,7 @@ def main() -> int:
     parser.add_argument("--no-verify", action="store_true", help="skip source link verification")
     parser.add_argument("--no-geocode", action="store_true", help="skip map coordinates lookup")
     parser.add_argument("--no-telegram", action="store_true", help="skip telegram publishing")
+    parser.add_argument("--no-index", action="store_true", help="skip queueing new urls for IndexNow")
     parser.add_argument("--no-deals", action="store_true", help="skip flyer refresh (salepost.by)")
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika")
     parser.add_argument(
@@ -2815,6 +2844,7 @@ def main() -> int:
     stats = {"created": 0, "refreshed": 0, "merged": 0, "failed": 0, "skipped": 0, "dry-run": 0}
     by_table: dict[str, int] = {}
     to_publish: list[tuple[str, dict[str, Any]]] = []
+    created_urls: list[str] = []
     for index, item in enumerate(raw, start=1):
         prebuilt = item.extra.get("prebuilt")
         parsed = prebuilt if isinstance(prebuilt, dict) else llm_classify(item, settings, session)
@@ -2833,6 +2863,8 @@ def main() -> int:
         stats[outcome] = stats.get(outcome, 0) + 1
         if outcome in ("created", "refreshed", "merged"):
             by_table[table] = by_table.get(table, 0) + 1
+        if outcome == "created" and created:
+            created_urls.append(listing_url(table, created["id"]))
         if outcome == "created" and created and len(to_publish) < TELEGRAM_POST_LIMIT:
             to_publish.append((table, created))
         log(f"[{index}/{len(raw)}] {outcome:15s} {table:12s} {row['city']:12s} {row['title'][:60]}")
@@ -2867,6 +2899,10 @@ def main() -> int:
             notifier.run(sb, settings, session)
         except Exception as error:  # noqa: BLE001 - бот и модерация не должны ронять парсер
             log(f"notifier: пропущено ({type(error).__name__}: {error})")
+
+    if not args.dry_run and not args.no_index and created_urls:
+        queued = enqueue_indexing(sb, created_urls)
+        log(f"indexnow: {queued} новых адресов в очереди на индексацию")
 
     if not args.no_cleanup:
         cleanup(sb, args.dry_run)
