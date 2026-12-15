@@ -562,3 +562,15 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Продажа: `/{city}/flats/sale?page=N` - Next.js, данные в `__NEXT_DATA__` → `props.pageProps.listingCardsFromSSR.items` (18 на страницу, в Минске ~3070). В объекте сразу есть цена в BYN, комнаты, площадь, этаж, фото, телефон, координаты.
 - Посуточно: `/travel/{city}/flats` - тоже `__NEXT_DATA__` → `listingItemsFromSSR.items` (в Минске ~196), есть цена, `beds`, площадь, телефон.
 - Запасной путь: `sitemap-rent_flats.xml` и другие sitemap-файлы дают прямые ссылки на объекты, а на странице объекта есть JSON-LD (`Apartment`: комнаты, площадь, телефон, координаты, описание) и цена в тексте вида `2700BYN`.
+
+## Подтверждение номера через Telegram (прод)
+
+- Функции: `supabase/functions/phone-verify` (actions `status`/`send`/`check`) и `supabase/functions/telegram-bot` (webhook, `/start <token>` привязывает chat к профилю). Бот `@avizo_by_login_bot`, токен лежит в `integration_settings.telegram_bot_token`.
+- Код 4 цифры, хранится хешем в `phone_verifications`; лимиты - `MAX_PER_HOUR`/`MAX_PER_DAY`. `profiles.phone_verified_at` = подтверждён.
+- Фронт: `src/components/PhoneVerifySheet.tsx` + `src/lib/phoneVerification.ts`. После «Получить код» открывается шаг ожидания: опрос `status` каждые 3 с, отправка кода (`send`) не чаще раза в 20 с (иначе упирается в серверный rate limit). Кнопка ведёт на `tg://resolve?domain=...` (приложение открывается даже когда t.me не грузится), ниже - запасная ссылка на t.me и подсказка `/start <token>` для ручного ввода.
+- В профиле под кнопкой «Подтвердить» короткая инструкция: «1. Введите номер · 2. Код в Telegram · 3. Введите 4 цифры».
+
+## Парсер: отбраковка служебных картинок
+
+- В галереи площадок попадают логотипы и аватары агентств (например `storage.weekend.by/cache/logo/logo_700_caps_colored.png`). Их отсекает `is_junk_photo()` в `scripts/autoparser.py` (маркеры `/logo/`, `logo_`, `/avatar/`, `watermark`, `no-photo`, `no_photo`, `placeholder`, `stub-`); фильтр применяется в `weekend_photos`, `enrich_weekend_detail` и на общем сборе `photos` в `build_row`.
+- Клик по логотипу в шапке на главной перезагружает страницу (`Header.tsx`, `window.location.reload()`), с других страниц - обычный переход.
