@@ -88,26 +88,6 @@ function CityPage() {
   return <FeedPage tab={feedTab} citySlug={slug} preset={parsePreset(sub, feedTab)} />
 }
 
-/** Диагностика вёрстки меню: открывается по адресу ?diag=1 и показывает ширину экрана. */
-function NavDiag() {
-  const [info, setInfo] = useState<string | null>(null)
-  useEffect(() => {
-    if (!new URLSearchParams(window.location.search).has('diag')) return
-    const nav = document.querySelector('nav.fixed')
-    const grid = nav?.firstElementChild
-    const count = grid?.children.length ?? 0
-    const last = grid?.lastElementChild as HTMLElement | null
-    const overflow = last ? Math.round(last.getBoundingClientRect().right) : 0
-    setInfo(`Экран ${window.innerWidth} · разделов ${count} · правый край ${overflow}`)
-  }, [])
-  if (!info) return null
-  return (
-    <div className="fixed inset-x-0 top-0 z-[999] bg-amber-300 px-2 py-1 text-center text-[11px] font-bold text-slate-900">
-      {info}
-    </div>
-  )
-}
-
 function AppShell() {
   const location = useLocation()
   const [cityOpen, setCityOpen] = useState(false)
@@ -221,7 +201,6 @@ function AppShell() {
 
       <SiteFooter />
       <BottomNav />
-      <NavDiag />
       <ScrollToTop />
       <MessageNotifications />
       <CitySheet open={cityOpen} onClose={() => setCityOpen(false)} />
