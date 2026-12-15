@@ -91,6 +91,9 @@ function CityPage() {
 function AppShell() {
   const location = useLocation()
   const [cityOpen, setCityOpen] = useState(false)
+  const { settings, loading: settingsLoading } = useSiteSettings()
+  const { isAdmin, loading: authLoading } = useAuth()
+  const maintenance = Boolean(settings?.maintenance_on)
   useMetrika()
 
   useEffect(() => {
@@ -102,16 +105,26 @@ function AppShell() {
   }, [location.pathname])
 
 
+  if (settingsLoading || authLoading) return <PageLoader />
+  if (maintenance && !isAdmin) return <MaintenancePage text={settings?.maintenance_text} />
+
   return (
     <div className="app-frame">
+      {maintenance && isAdmin && (
+        <Link
+          to="/admin"
+          className="block bg-amber-400 px-4 py-2 text-center text-[13px] font-semibold text-amber-950"
+        >
+          Включён режим технических работ - посетители видят заглушку. Отключить в админке
+        </Link>
+      )}
       <div className="sticky top-0 z-40 bg-slate-50/90 backdrop-blur-xl">
         <Header onOpenCity={() => setCityOpen(true)} />
       </div>
 
       <main className="pb-24 lg:pb-10">
         <Suspense fallback={<PageLoader />}>
-                  <MaintenanceGate>
-        <Routes>
+                  <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/apartments" element={<FeedPage tab="home" />} />
             <Route
@@ -182,7 +195,6 @@ function AppShell() {
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
-        </MaintenanceGate>
         </Suspense>
       </main>
 
@@ -210,14 +222,6 @@ function NotFound() {
   )
 }
 
-function MaintenanceGate({ children }: { children: React.ReactNode }) {
-  const { settings } = useSiteSettings()
-  const { isAdmin } = useAuth()
-  if (settings?.maintenance_on && !isAdmin) {
-    return <MaintenancePage text={settings.maintenance_text} />
-  }
-  return <>{children}</>
-}
 
 
 
