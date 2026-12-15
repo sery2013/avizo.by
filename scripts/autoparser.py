@@ -703,22 +703,37 @@ def to_int(value: Any) -> int | None:
     return int(round(number)) if number is not None else None
 
 
+def city_alias_pattern(alias: str) -> re.Pattern[str]:
+    return re.compile(rf"(?<![a-zа-яё]){re.escape(alias)}(?![a-zа-яё])")
+
+
+_CITY_ALIAS_CACHE: tuple[int, list[str]] = (0, [])
+
+
+def city_alias_order() -> list[str]:
+    """Алиасы пересортировываются, когда список городов пополнился."""
+    global _CITY_ALIAS_CACHE
+    if _CITY_ALIAS_CACHE[0] != len(CITY_ALIASES):
+        _CITY_ALIAS_CACHE = (len(CITY_ALIASES), sorted(CITY_ALIASES, key=len, reverse=True))
+    return _CITY_ALIAS_CACHE[1]
+
+
 def resolve_city(value: str | None) -> str | None:
     if not value:
         return None
     low = value.strip().lower()
     if low in CITY_ALIASES:
         return CITY_ALIASES[low]
-    for alias, city in CITY_ALIASES.items():
-        if alias in low:
-            return city
+    for alias in city_alias_order():
+        if city_alias_pattern(alias).search(low):
+            return CITY_ALIASES[alias]
     return None
 
 
 def city_from_text(text: str) -> str | None:
     low = (text or "").lower()
-    for alias in sorted(CITY_ALIASES, key=len, reverse=True):
-        if alias in low:
+    for alias in city_alias_order():
+        if city_alias_pattern(alias).search(low):
             return CITY_ALIASES[alias]
     return None
 
@@ -896,6 +911,53 @@ def http_get(session: requests.Session, url: str, **kwargs: Any) -> requests.Res
 # --------------------------------------------------------------------------- Onliner
 
 
+def onliner_item(
+    session: requests.Session, flat: dict[str, Any], city_name: str, enrich: bool = True
+) -> RawItem | None:
+    stamp = flat.get("last_time_up") or flat.get("created_at")
+    if not is_fresh(stamp):
+        return None
+    detail = enrich_onliner(session, flat) if enrich else {}
+    rooms_raw = str(flat.get("rent_type") or "")
+    rooms = None
+    if match := re.match(r"(\d)\+?_rooms?", rooms_raw):
+        rooms = int(match.group(1))
+    elif rooms_raw.startswith("room"):
+        rooms = 1
+    price = to_float((flat.get("price") or {}).get("converted", {}).get("BYN", {}).get("amount"))
+    address = (flat.get("location") or {}).get("user_address") or (flat.get("location") or {}).get("address")
+    if address:
+        address = re.sub(r"^\s*[^,]+,\s*", "", address, count=1)
+    text_parts = [
+        f"Аренда квартиры, {city_name}",
+        f"Адрес: {address}" if address else "",
+        f"Комнат: {rooms}" if rooms else "",
+        f"Цена: {price:.0f} BYN/мес" if price else "",
+        detail.get("description") or "",
+        detail.get("amenities") or "",
+    ]
+    return RawItem(
+        source="onliner",
+        source_id=str(flat.get("id")),
+        source_url=flat.get("url") or f"https://r.onliner.by/ak/apartments/{flat.get('id')}",
+        city_hint=city_name,
+        text="\n".join(part for part in text_parts if part),
+        photos=detail.get("photos") or [],
+        phone=detail.get("phone"),
+        posted_at=stamp,
+        contact_name=detail.get("contact_name"),
+        extra={
+            "type": "apartment",
+            "rooms": rooms,
+            "price": price,
+            "price_unit": "month",
+            "address": address,
+            "amenities": detail.get("amenities") or "",
+            "owner": bool((flat.get("contact") or {}).get("owner")),
+        },
+    )
+
+
 def collect_onliner(session: requests.Session, city: City, per_city: int) -> list[RawItem]:
     params = {
         "bounds[lb][lat]": f"{city.lat - city.dlat:.4f}",
@@ -918,52 +980,51 @@ def collect_onliner(session: requests.Session, city: City, per_city: int) -> lis
     for flat in apartments:
         if len(items) >= per_city:
             break
-        stamp = flat.get("last_time_up") or flat.get("created_at")
-        if not is_fresh(stamp):
+        item = onliner_item(session, flat, city.name)
+        if item is None:
             continue
-        detail = enrich_onliner(session, flat)
-        rooms_raw = str(flat.get("rent_type") or "")
-        rooms = None
-        if match := re.match(r"(\d)\+?_rooms?", rooms_raw):
-            rooms = int(match.group(1))
-        elif rooms_raw.startswith("room"):
-            rooms = 1
-        price = to_float((flat.get("price") or {}).get("converted", {}).get("BYN", {}).get("amount"))
-        address = (flat.get("location") or {}).get("user_address") or (flat.get("location") or {}).get("address")
-        if address:
-            address = re.sub(r"^\s*[^,]+,\s*", "", address, count=1)
-        text_parts = [
-            f"Аренда квартиры, {city.name}",
-            f"Адрес: {address}" if address else "",
-            f"Комнат: {rooms}" if rooms else "",
-            f"Цена: {price:.0f} BYN/мес" if price else "",
-            detail.get("description") or "",
-            detail.get("amenities") or "",
-        ]
-        items.append(
-            RawItem(
-                source="onliner",
-                source_id=str(flat.get("id")),
-                source_url=flat.get("url") or f"https://r.onliner.by/ak/apartments/{flat.get('id')}",
-                city_hint=city.name,
-                text="\n".join(part for part in text_parts if part),
-                photos=detail.get("photos") or [],
-                phone=detail.get("phone"),
-                posted_at=stamp,
-                contact_name=detail.get("contact_name"),
-                extra={
-                    "type": "apartment",
-                    "rooms": rooms,
-                    "price": price,
-                    "price_unit": "month",
-                    "address": address,
-                    "amenities": detail.get("amenities") or "",
-                    "owner": bool((flat.get("contact") or {}).get("owner")),
-                },
-            )
-        )
+        items.append(item)
         time.sleep(0.4)
     log(f"  onliner {city.name}: {len(items)} fresh")
+    return items
+
+
+def collect_onliner_country(session: requests.Session, pages: int = 3, limit: int = 20) -> list[RawItem]:
+    """Вся Беларусь одним запросом: ловит города и деревни вне списка крупных."""
+    items: list[RawItem] = []
+    for page in range(1, pages + 1):
+        params = {
+            "bounds[lb][lat]": "51.2",
+            "bounds[lb][long]": "23.1",
+            "bounds[rt][lat]": "56.2",
+            "bounds[rt][long]": "32.8",
+            "only_owner": "true",
+            "page": str(page),
+        }
+        response = http_get(session, "https://ak.api.onliner.by/search/apartments", params=params)
+        if response is None:
+            break
+        try:
+            apartments = response.json().get("apartments") or []
+        except ValueError:
+            break
+        if not apartments:
+            break
+        for flat in apartments:
+            if len(items) >= limit:
+                break
+            location = flat.get("location") or {}
+            address = location.get("user_address") or location.get("address") or ""
+            city = resolve_city(address)
+            if not city:
+                continue
+            item = onliner_item(session, flat, city)
+            if item is None:
+                continue
+            items.append(item)
+            time.sleep(0.3)
+        time.sleep(0.5)
+    log(f"  onliner страна: {len(items)} fresh")
     return items
 
 
@@ -3692,6 +3753,8 @@ def main() -> int:
     parser.add_argument("--domovita-pages", type=int, default=1, help="страниц на раздел Domovita")
     parser.add_argument("--domovita-per-section", type=int, default=8, help="объявлений с раздела Domovita за прогон")
     parser.add_argument("--domovita-limit", type=int, default=400, help="максимум объявлений Domovita за прогон")
+    parser.add_argument("--onliner-country-pages", type=int, default=3, help="страниц общероссийской выдачи Onliner")
+    parser.add_argument("--onliner-country-limit", type=int, default=20, help="объявлений Onliner по всей Беларуси")
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika,domovita")
     parser.add_argument(
         "--extra-sources",
@@ -3731,6 +3794,7 @@ def main() -> int:
             if city.name not in ONLINER_CITIES:
                 continue
             add(f"onliner:{city.name}", lambda city=city: collect_onliner(session, city, args.per_city))
+        add("onliner:страна", lambda: collect_onliner_country(session, args.onliner_country_pages, args.onliner_country_limit))
     if "realt" in selected:
         add("realt", lambda: collect_realt(session))
     if "telegram" in selected:
