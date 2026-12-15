@@ -1,8 +1,10 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Clock, Instagram, Mail, MapPin, Megaphone, Phone, Send } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useSiteSettings } from '../hooks/useSiteSettings'
-import { POPULAR_CITIES, citySlug } from '../lib/constants'
+import { POPULAR_CITIES, REGIONS, citySlug } from '../lib/constants'
+import { fetchCityCounts, type CityCount } from '../lib/queries'
 import { splitBrand } from '../lib/seo'
 
 const NAV = [
@@ -13,6 +15,116 @@ const NAV = [
   { to: '/services/vacancies', label: 'Вакансии' },
   { to: '/deals', label: 'Акции' },
 ]
+
+const CITY_MIN = 5
+const CITY_VISIBLE = 24
+
+function CityPill({ city, total }: { city: string; total?: number }) {
+  const slug = citySlug(city)
+  if (!slug) return null
+  return (
+    <Link
+      to={`/city/${slug}`}
+      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-2.5 py-1 text-[12px] text-slate-600 transition hover:border-brand-400 hover:text-brand-600"
+    >
+      {city}
+      {total ? (
+        <span className="rounded-full bg-brand-50 px-1.5 text-[10px] font-semibold text-brand-600">{total}</span>
+      ) : null}
+    </Link>
+  )
+}
+
+/** Города с объявлениями: 24 крупных сразу, остальные по кнопке. Список считается из базы. */
+function CityLinks() {
+  const [rows, setRows] = useState<CityCount[] | null>(null)
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    fetchCityCounts()
+      .then((value) => {
+        if (active) setRows(value)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const live = (rows ?? [])
+    .filter((row) => row.total >= CITY_MIN && citySlug(row.city))
+    .sort((a, b) => b.total - a.total)
+  const visible = live.slice(0, CITY_VISIBLE)
+  const rest = live.slice(CITY_VISIBLE)
+
+  if (!rows) {
+    return (
+      <ul className="mt-2 flex flex-wrap gap-1.5">
+        {POPULAR_CITIES.map((city) => (
+          <li key={city}>
+            <CityPill city={city} />
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  if (!live.length) return null
+
+  return (
+    <div className="mt-2">
+      <ul className="flex flex-wrap gap-1.5">
+        {visible.map((row) => (
+          <li key={row.city}>
+            <CityPill city={row.city} total={row.total} />
+          </li>
+        ))}
+      </ul>
+      {rest.length > 0 && (
+        <>
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            className="mt-2 text-[12px] font-semibold text-brand-600 transition hover:text-brand-700"
+          >
+            {open ? 'Свернуть' : `Ещё ${rest.length} ${plural(rest.length, 'город', 'города', 'городов')}`}
+          </button>
+          {open && (
+            <div className="mt-2 space-y-2">
+              {REGIONS.map((region) => {
+                const cities = rest.filter((row) => region.cities.includes(row.city))
+                if (!cities.length) return null
+                return (
+                  <div key={region.id}>
+                    <p className="text-[10.5px] uppercase tracking-wide text-slate-400">
+                      {region.label.replace(/^г\.\s*/, '')}
+                    </p>
+                    <ul className="mt-1 flex flex-wrap gap-1.5">
+                      {cities.map((row) => (
+                        <li key={row.city}>
+                          <CityPill city={row.city} total={row.total} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function plural(count: number, one: string, few: string, many: string) {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 === 1 && mod100 !== 11) return one
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
+  return many
+}
 
 export function SiteFooter() {
   const { settings } = useSiteSettings()
@@ -124,19 +236,7 @@ export function SiteFooter() {
 
       <div className="mx-auto mt-7 w-full max-w-[1120px] border-t border-slate-100 pt-4">
         <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Города</p>
-        <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5 text-[12px] text-slate-500">
-          {POPULAR_CITIES.map((city) => {
-            const slug = citySlug(city)
-            if (!slug) return null
-            return (
-              <li key={city}>
-                <Link to={`/city/${slug}`} className="transition hover:text-brand-600">
-                  {city}
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+        <CityLinks />
       </div>
 
       <div

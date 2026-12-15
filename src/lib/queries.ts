@@ -201,6 +201,24 @@ export interface ListingCounts {
 let countsCache: { at: number; value: ListingCounts } | null = null
 
 /** Количество активных объявлений по разделам - для счётчика в футере. */
+export interface CityCount {
+  city: string
+  total: number
+}
+
+let cityCountsCache: { at: number; value: CityCount[] } | null = null
+
+/** Сколько активных объявлений в каждом городе - для подвала и страницы городов. */
+export async function fetchCityCounts(): Promise<CityCount[]> {
+  if (cityCountsCache && Date.now() - cityCountsCache.at < 5 * 60 * 1000) return cityCountsCache.value
+  const sb = getSupabase()
+  const { data, error } = await sb.rpc('city_counts')
+  if (error) throw error
+  const value = ((data ?? []) as CityCount[]).map((row) => ({ city: row.city, total: Number(row.total) }))
+  cityCountsCache = { at: Date.now(), value }
+  return value
+}
+
 export async function fetchListingCounts(): Promise<ListingCounts> {
   if (countsCache && Date.now() - countsCache.at < 60 * 1000) return countsCache.value
 

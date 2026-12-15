@@ -1,0 +1,30 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Демо: города в подвале</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f8fafc;color:#0f172a}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:24px;margin:0 0 6px}h2{font-size:18px;margin:30px 0 6px}h4{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;margin:0 0 8px}
+p.lead{color:#64748b;font-size:13.5px;margin:0 0 10px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:18px}
+.row{display:flex;flex-wrap:wrap;gap:7px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#334155;text-decoration:none;border:1px solid #e2e8f0;border-radius:999px;padding:5px 11px}
+.pill:hover{border-color:#2563eb;color:#1d4ed8}
+.pill b{font-size:11px;font-weight:600;color:#2563eb;background:#eff6ff;border-radius:999px;padding:1px 6px}
+.more{margin-top:10px;background:none;border:0;padding:0;font:inherit;font-size:13px;font-weight:600;color:#2563eb;cursor:pointer}
+.hidden{display:none}.reg{margin-top:12px}
+.hint{font-size:12px;color:#94a3b8;margin-top:10px}
+</style></head><body><div class="wrap">
+<h1>Демо: города в подвале, компактный вариант</h1>
+<p class="lead">Показываем 24 города с объявлениями. Остальные - по кнопке. Новый город попадает сюда сам, как только в нём появится объявление.</p>
+
+<h2>Подвал, как его увидит человек</h2>
+<div class="card">
+  <h4>Города</h4>
+  <div class="row"><a class="pill" href="#">Минск<b>459</b></a><a class="pill" href="#">Гомель<b>53</b></a><a class="pill" href="#">Брест<b>25</b></a><a class="pill" href="#">Витебск<b>22</b></a><a class="pill" href="#">Могилёв<b>19</b></a><a class="pill" href="#">Дзержинск<b>19</b></a><a class="pill" href="#">Борисов<b>18</b></a><a class="pill" href="#">Гродно<b>18</b></a><a class="pill" href="#">Фаниполь<b>18</b></a><a class="pill" href="#">Жлобин<b>18</b></a><a class="pill" href="#">Марьина Горка<b>18</b></a><a class="pill" href="#">Слуцк<b>17</b></a><a class="pill" href="#">Слоним<b>17</b></a><a class="pill" href="#">Светлогорск<b>17</b></a><a class="pill" href="#">Жодино<b>17</b></a><a class="pill" href="#">Молодечно<b>16</b></a><a class="pill" href="#">Пружаны<b>16</b></a><a class="pill" href="#">Калинковичи<b>16</b></a><a class="pill" href="#">Речица<b>16</b></a><a class="pill" href="#">Рогачёв<b>16</b></a><a class="pill" href="#">Осиповичи<b>15</b></a><a class="pill" href="#">Кобрин<b>15</b></a><a class="pill" href="#">Смолевичи<b>15</b></a><a class="pill" href="#">Полоцк<b>15</b></a></div>
+  <button class="more" onclick="var b=document.getElementById('rest');var h=b.classList.toggle('hidden');this.textContent=h?'Ещё 23 городов':'Свернуть'">Ещё 23 городов</button>
+  <div id="rest" class="hidden">
+    <div class="reg"><h4>г. Минск</h4><div class="row"><a class="pill" href="#">Минск<b>459</b></a></div></div><div class="reg"><h4>Брестская область</h4><div class="row"><a class="pill" href="#">Брест<b>25</b></a><a class="pill" href="#">Пружаны<b>16</b></a><a class="pill" href="#">Кобрин<b>15</b></a><a class="pill" href="#">Барановичи<b>13</b></a><a class="pill" href="#">Пинск<b>13</b></a><a class="pill" href="#">Берёза<b>13</b></a><a class="pill" href="#">Жабинка<b>9</b></a><a class="pill" href="#">Ивацевичи<b>6</b></a><a class="pill" href="#">Столин<b>5</b></a><a class="pill" href="#">Каменец<b>5</b></a></div></div><div class="reg"><h4>Витебская область</h4><div class="row"><a class="pill" href="#">Витебск<b>22</b></a><a class="pill" href="#">Полоцк<b>15</b></a><a class="pill" href="#">Орша<b>13</b></a><a class="pill" href="#">Новолукомль<b>7</b></a><a class="pill" href="#">Миоры<b>6</b></a></div></div><div class="reg"><h4>Гомельская область</h4><div class="row"><a class="pill" href="#">Гомель<b>53</b></a><a class="pill" href="#">Жлобин<b>18</b></a><a class="pill" href="#">Светлогорск<b>17</b></a><a class="pill" href="#">Речица<b>16</b></a><a class="pill" href="#">Калинковичи<b>16</b></a><a class="pill" href="#">Рогачёв<b>16</b></a><a class="pill" href="#">Петриков<b>11</b></a><a class="pill" href="#">Житковичи<b>10</b></a><a class="pill" href="#">Мозырь<b>8</b></a></div></div><div class="reg"><h4>Гродненская область</h4><div class="row"><a class="pill" href="#">Гродно<b>18</b></a><a class="pill" href="#">Слоним<b>17</b></a><a class="pill" href="#">Островец<b>12</b></a><a class="pill" href="#">Сморгонь<b>11</b></a><a class="pill" href="#">Лида<b>5</b></a><a class="pill" href="#">Скидель<b>5</b></a></div></div><div class="reg"><h4>Минская область</h4><div class="row"><a class="pill" href="#">Дзержинск<b>19</b></a><a class="pill" href="#">Борисов<b>18</b></a><a class="pill" href="#">Марьина Горка<b>18</b></a><a class="pill" href="#">Фаниполь<b>18</b></a><a class="pill" href="#">Жодино<b>17</b></a><a class="pill" href="#">Слуцк<b>17</b></a><a class="pill" href="#">Молодечно<b>16</b></a><a class="pill" href="#">Смолевичи<b>15</b></a><a class="pill" href="#">Несвиж<b>11</b></a><a class="pill" href="#">Мядель<b>9</b></a><a class="pill" href="#">Старые Дороги<b>6</b></a><a class="pill" href="#">Узда<b>5</b></a></div></div><div class="reg"><h4>Могилёвская область</h4><div class="row"><a class="pill" href="#">Могилёв<b>19</b></a><a class="pill" href="#">Осиповичи<b>15</b></a><a class="pill" href="#">Бобруйск<b>11</b></a><a class="pill" href="#">Горки<b>10</b></a></div></div>
+  </div>
+  <div class="hint">Сейчас 47 городов с объявлениями. Если появится новый город, он встанет в список по числу объявлений.</div>
+</div>
+</div></body></html>
