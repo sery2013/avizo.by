@@ -176,7 +176,7 @@ export function HomePage() {
   const navigate = useNavigate()
   const { city, setCity } = useCity()
   const [query, setQuery] = useState('')
-  const [feeds, setFeeds] = useState<Record<string, FeedEntry[]>>({})
+  const [feeds, setFeeds] = useState<Record<string, { entries: FeedEntry[]; fallback: boolean }>>({})
   const [counts, setCounts] = useState<ListingCounts | null>(null)
   const [siteStats, setSiteStats] = useState<SiteStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -200,9 +200,14 @@ export function HomePage() {
     void Promise.all(
       HOME_FEEDS.map(async (feed) => {
         try {
-          return [feed.key, await feed.load(city, homeLimit)] as const
+          const own = await feed.load(city, homeLimit)
+          if (own.length === 0 && city !== ALL_CITIES) {
+            const everywhere = await feed.load(ALL_CITIES, homeLimit)
+            return [feed.key, { entries: everywhere, fallback: everywhere.length > 0 }] as const
+          }
+          return [feed.key, { entries: own, fallback: false }] as const
         } catch {
-          return [feed.key, [] as FeedEntry[]] as const
+          return [feed.key, { entries: [] as FeedEntry[], fallback: false }] as const
         }
       }),
     ).then((pairs) => {
@@ -221,7 +226,7 @@ export function HomePage() {
     navigate(q ? `/apartments?q=${encodeURIComponent(q)}` : '/apartments')
   }
 
-  const hasAny = HOME_FEEDS.some((feed) => (feeds[feed.key] ?? []).length > 0)
+  const hasAny = HOME_FEEDS.some((feed) => (feeds[feed.key]?.entries ?? []).length > 0)
 
   return (
     <div className="px-4 pt-4 lg:px-6">
@@ -341,15 +346,15 @@ export function HomePage() {
       )}
 
       {HOME_FEEDS.map((feed) => {
-        const entries = feeds[feed.key] ?? []
-        if (!entries.length) return null
+        const { entries, fallback } = feeds[feed.key] ?? { entries: [], fallback: false }
         return (
           <section key={feed.key} className="mt-7">
             <div className="flex items-end justify-between gap-3">
               <div>
                 <h2 className="text-[19px] font-extrabold tracking-tight text-slate-900">{feed.title}</h2>
                 <p className="mt-0.5 text-[12px] text-slate-500">
-                  {feed.subtitle} · {city === ALL_CITIES ? 'вся Беларусь' : city}
+                  {feed.subtitle} ·{' '}
+                  {fallback ? `в городе ${city} пока нет, показываем по всей Беларуси` : city === ALL_CITIES ? 'вся Беларусь' : city}
                 </p>
               </div>
               <Link
@@ -360,11 +365,41 @@ export function HomePage() {
                 <ArrowRight size={14} />
               </Link>
             </div>
-            <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-              {entries.map((entry) => (
-                <CompactEntryCard key={`${entry.kind}-${entry.item.id}`} entry={entry} />
-              ))}
-            </div>
+            {entries.length > 0 ? (
+              <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+                {entries.map((entry) => (
+                  <CompactEntryCard key={`${entry.kind}-${entry.item.id}`} entry={entry} />
+                ))}
+              </div>
+            ) : (
+              <div className="mt-3 rounded-2xl border border-dashed border-slate-300 bg-white/70 px-4 py-5 text-center">
+                <p className="text-[13px] font-semibold text-slate-700">
+                  {city === ALL_CITIES ? 'Пока нет объявлений' : `В городе ${city} пока нет объявлений`}
+                </p>
+                <p className="mx-auto mt-1 max-w-[44ch] text-[12px] leading-relaxed text-slate-500">
+                  Разместите первым, это бесплатно. Или посмотрите, что есть в других городах.
+                </p>
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  {city !== ALL_CITIES && (
+                    <button
+                      type="button"
+                      onClick={() => setCity(ALL_CITIES)}
+                      className="rounded-xl bg-slate-100 px-3.5 py-2 text-[12.5px] font-semibold text-slate-700 transition hover:bg-slate-200"
+                    >
+                      Показать по всей Беларуси
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => navigate('/new')}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-[12.5px] font-semibold text-white transition hover:bg-brand-700"
+                  >
+                    <Plus size={14} />
+                    Разместить
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
         )
       })}
