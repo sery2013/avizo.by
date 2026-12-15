@@ -75,7 +75,7 @@ export const ADMIN_TAB_GROUPS: { title: string; items: { key: AdminTab; label: s
     items: [
       { key: 'docs', label: 'Документы', icon: FileText },
       { key: 'maintenance', label: 'Техработы', icon: Wrench },
-      { key: 'footer', label: 'Футер и документы', icon: PanelBottom },
+      { key: 'footer', label: 'Футер', icon: PanelBottom },
       { key: 'integrations', label: 'Интеграции', icon: Plug },
       { key: 'auth', label: 'Входы', icon: KeyRound },
     ],
