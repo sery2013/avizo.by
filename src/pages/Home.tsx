@@ -160,12 +160,14 @@ export function HomePage() {
   const [query, setQuery] = useState('')
   const [feeds, setFeeds] = useState<Record<string, FeedEntry[]>>({})
   const [counts, setCounts] = useState<ListingCounts | null>(null)
+  const [loading, setLoading] = useState(true)
   const [authOpen, setAuthOpen] = useState(false)
   const { settings } = useSiteSettings()
   const homeLimit = Math.min(Math.max(settings?.home_limit ?? 9, 3), 24)
 
   useEffect(() => {
     let active = true
+    setLoading(true)
     void fetchListingCounts()
       .then((value) => {
         if (active) setCounts(value)
@@ -180,7 +182,9 @@ export function HomePage() {
         }
       }),
     ).then((pairs) => {
-      if (active) setFeeds(Object.fromEntries(pairs))
+      if (!active) return
+      setFeeds(Object.fromEntries(pairs))
+      setLoading(false)
     })
     return () => {
       active = false
@@ -278,7 +282,15 @@ export function HomePage() {
         </div>
       </div>
 
-      {!hasAny && (
+      {loading && (
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((key) => (
+            <div key={key} className="h-[104px] animate-pulse rounded-2xl bg-slate-100/80" />
+          ))}
+        </div>
+      )}
+
+      {!hasAny && !loading && (
         <div className="mt-6 rounded-2xl bg-white p-6 text-center shadow-card ring-1 ring-slate-900/5">
           <p className="text-[14px] font-semibold text-slate-800">Пока нет объявлений</p>
           <p className="mx-auto mt-1 max-w-[46ch] text-[12.5px] leading-relaxed text-slate-500">
