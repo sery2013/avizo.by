@@ -13,6 +13,16 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
 )
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  const hadController = Boolean(navigator.serviceWorker.controller)
+  let reloading = false
+
+  // A new build took over: reload so the page runs the fresh bundle instead of old chunk names.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return
+    reloading = true
+    window.location.reload()
+  })
+
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })

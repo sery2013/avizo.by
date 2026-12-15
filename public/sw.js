@@ -25,7 +25,11 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => {
+        // keep the newest previous cache: the tab that is still open loads chunks by old hashed names
+        const stale = keys.filter((key) => key !== CACHE).sort().slice(0, -1)
+        return Promise.all(stale.map((key) => caches.delete(key)))
+      })
       .then(() => self.clients.claim()),
   )
 })
