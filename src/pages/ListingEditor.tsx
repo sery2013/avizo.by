@@ -57,6 +57,29 @@ const KIND_META: Record<ListingKind, { title: string; subtitle: string; icon: ty
 
 const VALID_KINDS: ListingKind[] = ['apartment', 'repair', 'service', 'deal']
 
+type Variant = 'rent_long' | 'rent_daily' | 'sale' | 'house' | 'vacancy'
+
+interface Choice {
+  key: string
+  kind: ListingKind
+  variant: Variant | null
+  title: string
+  subtitle: string
+  icon: typeof Building2
+  tone: string
+}
+
+const CHOICES: Choice[] = [
+  { key: 'rent_long', kind: 'apartment', variant: 'rent_long', title: 'Квартира на длительный срок', subtitle: 'Аренда от собственника, помесячно', icon: Building2, tone: 'from-brand-500 to-brand-600' },
+  { key: 'rent_daily', kind: 'apartment', variant: 'rent_daily', title: 'Квартира посуточно', subtitle: 'Сутки, выходные, командировка', icon: Building2, tone: 'from-sky-500 to-blue-600' },
+  { key: 'sale', kind: 'apartment', variant: 'sale', title: 'Продажа квартиры', subtitle: 'Цена за объект целиком', icon: Building2, tone: 'from-indigo-500 to-violet-600' },
+  { key: 'house', kind: 'apartment', variant: 'house', title: 'Аренда дома', subtitle: 'Дом, коттедж, дача', icon: Building2, tone: 'from-teal-500 to-emerald-600' },
+  { key: 'repair', kind: 'repair', variant: null, title: 'Мастер ремонта', subtitle: 'Сантехника, электрика, отделка', icon: Wrench, tone: 'from-emerald-500 to-teal-600' },
+  { key: 'service', kind: 'service', variant: null, title: 'Услуга', subtitle: 'Авто, красота, перевозки, репетиторы', icon: Briefcase, tone: 'from-violet-500 to-indigo-600' },
+  { key: 'vacancy', kind: 'service', variant: 'vacancy', title: 'Вакансия', subtitle: 'Ищу работника или предлагаю работу', icon: Briefcase, tone: 'from-slate-600 to-slate-800' },
+  { key: 'deal', kind: 'deal', variant: null, title: 'Акция', subtitle: 'Скидка заведения или магазина', icon: Percent, tone: 'from-amber-500 to-orange-600' },
+]
+
 interface FormState {
   title: string
   city: string
@@ -194,6 +217,7 @@ export function ListingEditor() {
   const initialKind = VALID_KINDS.includes(paramKind as ListingKind) ? (paramKind as ListingKind) : null
 
   const [kind, setKind] = useState<ListingKind | null>(initialKind)
+  const [variant, setVariant] = useState<Variant | null>(null)
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -223,6 +247,20 @@ export function ListingEditor() {
       .then((item) => {
         if (!active || !item) return
         setForm(formFromItem(kind, item))
+        if (kind === 'apartment') {
+          const flat = item as { deal_type?: string; property_type?: string }
+          setVariant(
+            flat.property_type === 'house'
+              ? 'house'
+              : flat.deal_type === 'sale'
+                ? 'sale'
+                : flat.deal_type === 'rent_daily'
+                  ? 'rent_daily'
+                  : 'rent_long',
+          )
+        } else if (kind === 'service' && (item as { is_job?: boolean }).is_job) {
+          setVariant('vacancy')
+        }
       })
       .catch((error) => {
         if (active) setLoadError(errorMessage(error))
@@ -305,7 +343,17 @@ export function ListingEditor() {
       category: form.category || categories[0]?.value,
       rooms: kind === 'apartment' ? num(form.rooms) : null,
       price: num(form.price),
-      priceUnit: form.priceUnit,
+      priceUnit:
+        kind === 'apartment'
+          ? variant === 'sale'
+            ? 'total'
+            : variant === 'rent_daily'
+              ? 'day'
+              : 'month'
+          : form.priceUnit,
+      dealType: variant === 'sale' ? 'sale' : variant === 'rent_daily' ? 'rent_daily' : kind === 'apartment' ? 'rent_long' : undefined,
+      propertyType: variant === 'house' ? 'house' : kind === 'apartment' ? 'apartment' : undefined,
+      isJob: variant === 'vacancy' ? true : undefined,
       area: num(form.area),
       floor: num(form.floor),
       totalFloors: num(form.totalFloors),
@@ -368,14 +416,17 @@ export function ListingEditor() {
         <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900">Что разместим?</h1>
         <p className="mt-0.5 text-[12.5px] text-slate-500">Выберите раздел - публикация займёт пару минут</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
-          {VALID_KINDS.map((value) => {
-            const meta = KIND_META[value]
+          {CHOICES.map((choice) => {
+            const meta = choice
             const Icon = meta.icon
             return (
               <button
-                key={value}
+                key={choice.key}
                 type="button"
-                onClick={() => setKind(value)}
+                onClick={() => {
+                  setKind(choice.kind)
+                  setVariant(choice.variant)
+                }}
                 className="card flex flex-col items-start gap-3 p-4 text-left transition active:scale-[.98]"
               >
                 <span className={cn('grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br text-white', meta.tone)}>

@@ -570,6 +570,9 @@ export type ListingKind = 'apartment' | 'repair' | 'service' | 'deal'
 
 export interface ListingInput {
   kind: ListingKind
+  dealType?: 'sale' | 'rent_daily' | 'rent_long'
+  propertyType?: 'apartment' | 'house'
+  isJob?: boolean
   title: string
   description: string
   city: string
@@ -637,7 +640,10 @@ function payloadFor(input: ListingInput, userId: string) {
       district: input.district?.trim() || null,
       rooms: input.rooms ?? null,
       price: input.price ?? 0,
-      price_unit: input.priceUnit === 'day' ? 'day' : 'month',
+      price_unit:
+        input.priceUnit === 'day' ? 'day' : input.priceUnit === 'total' ? 'total' : 'month',
+      deal_type: input.dealType ?? (input.priceUnit === 'day' ? 'rent_daily' : 'rent_long'),
+      property_type: input.propertyType ?? 'apartment',
       area: input.area ?? null,
       floor: input.floor ?? null,
       total_floors: input.totalFloors ?? null,
@@ -658,6 +664,7 @@ function payloadFor(input: ListingInput, userId: string) {
   return {
     ...base,
     section: input.kind === 'repair' ? 'repair' : 'other',
+    is_job: input.isJob ?? false,
     category: input.category || 'other',
     price_from: input.price ?? null,
     price_unit: serviceUnit,
