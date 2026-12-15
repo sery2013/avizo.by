@@ -157,7 +157,6 @@ export const SOURCE_LABELS: Record<string, string> = {
   gohome: 'GoHome.by',
   domovita: 'Domovita',
   anika: 'Anika.by',
-  fifteen: '15.by',
   vne: 'Vne.by',
   telegram: 'Telegram',
   vk: 'ВКонтакте',

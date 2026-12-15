@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Avizo BY - autoparser of fresh listings from open Belarusian sources.
 
-Pipeline: collect (Onliner / Realt / GoHome / Telegram / VK / Anika / 15.by / VNE) -> classify with an LLM
+Pipeline: collect (Onliner / Realt / GoHome / Telegram / VK / Anika / VNE) -> classify with an LLM
 through OpenRouter -> dedupe by (source, source_id) and phone -> upsert into Supabase
 -> drop stale imported rows.
 
@@ -47,7 +47,7 @@ APARTMENT_UNVIEWED_TTL_DAYS = 10
 SERVICE_TTL_DAYS = 30
 SERVICE_UNVIEWED_TTL_DAYS = 14
 DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты - объявления не публикуются"}
-RESERVED_SOURCES = ("anika", "fifteen", "vne", "weekend", "posutki")
+RESERVED_SOURCES = ("anika", "vne", "weekend", "posutki")
 # логотипы и заглушки площадок попадают в галерею как обычные фото
 JUNK_PHOTO_MARKERS = ("/logo/", "logo_", "/avatar/", "watermark", "no-photo", "no_photo", "placeholder", "stub-")
 
@@ -1658,170 +1658,6 @@ def collect_anika(
         log(f"  anika '{query}': {added}")
     return items
 
-
-
-# ---------------------------------------------------------------------------- 15.by
-
-
-FIFTEEN_BASE = "https://15.by"
-FIFTEEN_PAGES = ("/", "/uslugi/")
-FIFTEEN_MAX_AGE_DAYS = 21
-FIFTEEN_DELAY = 3.0  # robots.txt просит Crawl-delay: 3
-FIFTEEN_MONTHS = {
-    "янв": 1, "фев": 2, "мар": 3, "апр": 4, "ма": 5, "июн": 6,
-    "июл": 7, "авг": 8, "сен": 9, "окт": 10, "ноя": 11, "дек": 12,
-}
-FIFTEEN_REL_RE = re.compile(r"(\d+)\s*(минут|час|дн|день|дня|дней|недел|месяц)", re.I)
-FIFTEEN_ABS_RE = re.compile(r"(\d{1,2})\s+([а-яё]{3,})", re.I)
-
-
-def fifteen_stamp(label: str) -> str | None:
-    low = (label or "").strip().lower()
-    if not low:
-        return None
-    if "сегодня" in low or "только что" in low:
-        return now_utc().isoformat()
-    if "вчера" in low:
-        return (now_utc() - timedelta(days=1)).isoformat()
-
-    relative = FIFTEEN_REL_RE.search(low)
-    if relative:
-        amount = int(relative.group(1))
-        unit = relative.group(2)
-        if unit.startswith("минут"):
-            delta = timedelta(minutes=amount)
-        elif unit.startswith("час"):
-            delta = timedelta(hours=amount)
-        elif unit.startswith("недел"):
-            delta = timedelta(weeks=amount)
-        elif unit.startswith("месяц"):
-            delta = timedelta(days=30 * amount)
-        else:
-            delta = timedelta(days=amount)
-        return (now_utc() - delta).isoformat()
-
-    absolute = FIFTEEN_ABS_RE.match(low)
-    if absolute:
-        month = FIFTEEN_MONTHS.get(absolute.group(2)[:3])
-        if month is None:
-            return None
-        now = now_utc()
-        try:
-            stamp = datetime(now.year, month, int(absolute.group(1)), tzinfo=timezone.utc)
-        except ValueError:
-            return None
-        if stamp > now + timedelta(days=1):
-            stamp = stamp.replace(year=now.year - 1)
-        return stamp.isoformat()
-    return None
-
-
-def fifteen_get(session: requests.Session, url: str, attempts: int = 2) -> requests.Response | None:
-    """15.by иногда не отвечает с зарубежных адресов - один повтор, короткий таймаут."""
-    for attempt in range(attempts):
-        response = http_get(session, url, timeout=12)
-        if response is not None:
-            return response
-        if attempt + 1 < attempts:
-            time.sleep(5)
-    return None
-
-
-def fifteen_cards(page: str) -> list[str]:
-    return re.split(r'<a class="card" href="', page)[1:]
-
-
-def parse_fifteen_card(block: str) -> RawItem | None:
-    id_found = re.match(r'(https://15\.by/\d+/)"', block)
-    if id_found is None:
-        return None
-    url = id_found.group(1)
-
-    date_found = re.search(r'class="card-date[^"]*">([^<]*)<', block)
-    stamp = fifteen_stamp(date_found.group(1)) if date_found else None
-    if not is_fresh(stamp, hours=24 * FIFTEEN_MAX_AGE_DAYS):
-        return None
-
-    title_found = re.search(r'class="card-title">([^<]*)<', block)
-    title = re.sub(r"\s*В избранное\s*$", "", clean_text(title_found.group(1))) if title_found else ""
-    if not title:
-        return None
-
-    category_found = re.search(r'class="card-cat">([^<]*)<', block)
-    category = clean_text(category_found.group(1)) if category_found else ""
-    city_found = re.search(r'class="card-city">([^<]*)<', block)
-    city = resolve_city(city_found.group(1)) if city_found else None
-    price_found = re.search(r'class="ad-price[^"]*">([^<]*)<', block)
-    price = clean_text(price_found.group(1)) if price_found else ""
-    image_found = re.search(r'<img[^>]+src="(https://15\.by/images/[^"]+)"', block)
-
-    parts = [
-        title,
-        f"Раздел: {category}" if category else "",
-        f"Город: {city}" if city else "",
-        f"Цена: {price}" if price else "",
-    ]
-    return RawItem(
-        source="fifteen",
-        source_id=f"15by-{url.rstrip('/').rsplit('/', 1)[-1]}",
-        source_url=url,
-        city_hint=city,
-        text="\n".join(part for part in parts if part),
-        photos=[image_found.group(1)] if image_found else [],
-        posted_at=stamp,
-    )
-
-
-def enrich_fifteen(session: requests.Session, item: RawItem) -> None:
-    response = fifteen_get(session, item.source_url)
-    if response is None:
-        return
-    page = response.text
-
-    seller_start = page.find('class="seller-card"')
-    seller_block = page[seller_start : seller_start + 3000] if seller_start >= 0 else page
-    phone_found = re.search(r'class="phone-number[^"]*">([^<]+)<', seller_block)
-    phone = norm_phone(phone_found.group(1)) if phone_found else find_phone(clean_text(seller_block))
-    if phone:
-        item.phone = phone
-
-    name_found = re.search(
-        r'class="seller-name">\s*<span[^>]*>[^<]*</span>\s*<span>([^<]{2,60})</span>', page, re.S
-    )
-    if name_found:
-        item.contact_name = clean_text(name_found.group(1))[:60] or None
-
-    description_found = re.search(r'class="description-content">(.*?)</div>', page, re.S)
-    if description_found:
-        description = clamp(clean_text(description_found.group(1)), 0, 2000)
-        if description:
-            item.text = f"{item.text}\n{description}"
-
-
-def collect_fifteen(session: requests.Session, limit: int = 12) -> list[RawItem]:
-    items: list[RawItem] = []
-    seen: set[str] = set()
-    for path in FIFTEEN_PAGES:
-        if len(items) >= limit:
-            break
-        response = fifteen_get(session, FIFTEEN_BASE + path)
-        if response is None:
-            log(f"  15.by {path}: unavailable")
-            continue
-        for block in fifteen_cards(response.text):
-            if len(items) >= limit:
-                break
-            item = parse_fifteen_card(block)
-            if item is None or item.source_id in seen:
-                continue
-            seen.add(item.source_id)
-            time.sleep(FIFTEEN_DELAY)
-            enrich_fifteen(session, item)
-            if not item.phone:
-                continue
-            items.append(item)
-    log(f"  15.by: {len(items)} fresh")
-    return items
 
 
 # ------------------------------------------------------------------------------ VNE
@@ -3798,7 +3634,7 @@ def main() -> int:
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika,domovita")
     parser.add_argument(
         "--extra-sources",
-        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika,fifteen,vne,weekend,posutki,domovita"),
+        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika,vne,weekend,posutki,domovita"),
         help="sources always added on top of --sources (comma separated, empty to disable)",
     )
     args = parser.parse_args()
@@ -3845,8 +3681,6 @@ def main() -> int:
         add("gohome", lambda: collect_gohome(session))
     if "anika" in selected:
         add("anika", lambda: collect_anika(session))
-    if "fifteen" in selected:
-        add("fifteen", lambda: collect_fifteen(session))
     if "vne" in selected:
         add("vne", lambda: collect_vne(session))
     if "weekend" in selected:

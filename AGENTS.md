@@ -211,12 +211,13 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 ### Источники и удаление
 
-- Включены: onliner, realt, gohome, telegram, vk, anika, fifteen (15.by), vne (vne.by),
-  weekend (weekend.by), posutki (posutki.by).
+- Включены: onliner, realt, gohome, telegram, vk, anika, vne (vne.by),
+  weekend (weekend.by), posutki (posutki.by), domovita (domovita.by).
 - Kufar отключён (`DISABLED_SOURCES`): площадка не отдаёт телефон, объявления не публикуются.
   Код удалён, чтобы не тратить запросы к LLM.
-- 15.by: карточки с главной и `/uslugi/`, телефон в блоке `seller-card` (в HTML, скрыт кнопкой),
-  robots.txt просит паузу 3 с - `FIFTEEN_DELAY`. Объявления живут 15 дней, поэтому окно 21 день.
+- 15.by удалён из кода: площадка отдаёт вилочные погрузчики, харвестеры и прочую технику,
+  жилья и услуг там нет - за все прогоны ни одного объявления. Парсер и разметка карточек
+  были рабочие, дело в содержимом.
 - vne.by: карточки `/search/pageN.html?`, телефон через `GET /ajax_data/phone/?data=f_<id>`,
   город на площадке не указан - определяется из текста.
 - weekend.by: посуточная аренда, страницы городов `/{slug}/kvartiry-na-sutki`. Ссылки на
