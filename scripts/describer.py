@@ -8,6 +8,7 @@
 
 import argparse
 import hashlib
+from datetime import datetime, timedelta, timezone
 import json
 import os
 import re
@@ -24,6 +25,8 @@ from autoparser import SUPABASE_KEY, SUPABASE_URL, Supabase, log, load_settings,
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 SITE_URL = os.environ.get("SITE_URL", "https://avizo.by").rstrip("/")
 TABLES = ("apartments", "services", "local_deals")
+# обрабатываем только свежие объявления: старое не трогаем
+NEW_HOURS = int(os.environ.get("DESCRIBE_HOURS", "24"))
 
 UNIT_TEXT = {
     "apartments": {"month": "в месяц", "day": "в сутки", "total": "итого"},
@@ -70,20 +73,11 @@ SYSTEM_PROMPT = (
     "без канцелярита и без воды. Жёсткие правила: сохрани ВСЕ числа (цена, метраж, этаж, комнаты, "
     "стаж, скидка) и название города в точности; не добавляй фактов, которых нет в черновике; "
     "не упоминай другие сайты и площадки; не добавляй условий, гарантий, скидок и обещаний, которых нет "
-    "в черновике или заголовке; не пиши заголовок и маркеры списка; длина 200-350 символов, 2-3 предложения; "
+    "в черновике или заголовке; не пиши заголовок и маркеры списка; длина 300-600 символов, 3-4 предложения, "
+    "ничего не сокращай и не выбрасывай; "
     "перефразируй: замени большинство слов синонимами и перестрой фразы, но мысль оставь ту же. "
     "Верни только текст описания."
 )
-
-
-def _clip(text: str, limit: int = 380) -> str:
-    """Обрезает по границе предложения: описания длиннее лимита не нужны."""
-    text = (text or "").strip()
-    if len(text) <= limit:
-        return text
-    cut = text[:limit]
-    stop = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
-    return (cut[: stop + 1] if stop > 80 else cut.rsplit(" ", 1)[0] + ".").strip()
 
 
 def _seed(row: dict[str, Any]) -> int:
@@ -312,11 +306,11 @@ def llm_polish(settings: Any, session: requests.Session, table: str, row: dict[s
 def describe(
     table: str, row: dict[str, Any], settings: Any, session: requests.Session, use_llm: bool = True
 ) -> tuple[str, str]:
-    draft = _clip(build_text(table, row))
+    draft = build_text(table, row)
     if use_llm:
         polished = llm_polish(settings, session, table, row, draft)
         if polished:
-            return _clip(polished), "llm"
+            return polished, "llm"
     return draft, "template"
 
 
@@ -341,6 +335,7 @@ def backfill(
                     "source": "not.is.null",
                     "is_active": "eq.true",
                     "description_origin": "is.null",
+                    "created_at": f"gte.{(datetime.now(timezone.utc) - timedelta(hours=NEW_HOURS)).isoformat()}",
                     "order": "created_at.desc",
                     "limit": str(limit),
                 },
