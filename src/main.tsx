@@ -25,7 +25,11 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
+      .register(`${import.meta.env.BASE_URL}sw.js`, {
+        scope: import.meta.env.BASE_URL,
+        // проверять обновление служебного скрипта в обход кэша браузера
+        updateViaCache: 'none',
+      })
       .catch((error) => console.warn('SW registration failed:', error))
   })
 }

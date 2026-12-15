@@ -44,7 +44,8 @@ self.addEventListener('fetch', (event) => {
   // SPA navigation: network first, fall back to cached shell (works offline and for deep links).
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      // no-store: иначе браузер отдаёт старый index.html из своего кэша и люди неделями видят прошлую версию
+      fetch(request, { cache: 'no-store' })
         .then((response) => {
           if (response.ok) {
             const copy = response.clone()
