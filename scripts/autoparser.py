@@ -17,6 +17,7 @@ import html
 import json
 import os
 import re
+import socket
 from pathlib import Path
 import sys
 import time
@@ -3620,6 +3621,8 @@ def deals_are_stale(sb: Supabase) -> bool:
 
 
 def main() -> int:
+    # Страховка: сетевой вызов без явного таймаута не должен вешать весь прогон.
+    socket.setdefaulttimeout(25)
     parser = argparse.ArgumentParser(description="Avizo BY autoparser")
     parser.add_argument("--limit", type=int, default=120, help="max items processed per run")
     parser.add_argument("--per-city", type=int, default=6, help="max Onliner items per city")
