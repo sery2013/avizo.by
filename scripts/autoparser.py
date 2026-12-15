@@ -2742,6 +2742,24 @@ def domovita_prebuilt(item: RawItem) -> dict[str, Any]:
     }
 
 
+def domovita_detail_text(session: requests.Session, url: str, limit_chars: int = 1500) -> str:
+    """Описание есть только на странице объявления, в выдаче его нет."""
+    page = http_get(session, url)
+    if page is None:
+        return ""
+    best = ""
+    for key in ("ads_text", "description"):
+        for match in re.finditer(r'"%s"\s*:\s*"((?:[^"\\]|\\.)*)"' % key, page.text):
+            try:
+                value = json.loads('"%s"' % match.group(1))
+            except ValueError:
+                continue
+            value = clean_text(re.sub(r"<[^>]+>", " ", str(value)))
+            if len(value) > len(best):
+                best = value
+    return best[:limit_chars]
+
+
 def domovita_item_from_json(
     entry: dict[str, Any], city_name: str, deal_type: str
 ) -> RawItem | None:
@@ -3000,6 +3018,9 @@ def collect_domovita(
             if entry.source_id in seen:
                 continue
             seen.add(entry.source_id)
+            if not (entry.text or "").strip():
+                entry.text = domovita_detail_text(session, entry.source_url)
+                time.sleep(0.5)
             entry.extra["prebuilt"] = domovita_prebuilt(entry)
             items.append(entry)
             added += 1
