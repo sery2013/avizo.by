@@ -2679,6 +2679,7 @@ def collect_domovita(
     per_section: int = 8,
     budget: int = 400,
     warm_cities: Iterable[str] = (),
+    deadline_seconds: float = 600,
 ) -> list[RawItem]:
     warm = set(warm_cities)
     per_city: list[list[tuple[str, City, str]]] = []
@@ -2717,15 +2718,22 @@ def collect_domovita(
 
     items: list[RawItem] = []
     seen: set[str] = set()
+    started = time.monotonic()
+    dead_sections = 0
     for deal_type, city, base in tasks:
         if len(items) >= budget:
             break
+        if time.monotonic() - started > deadline_seconds:
+            log(f"  domovita: стоп по времени, взято {len(items)}")
+            break
         entries: list[RawItem] = []
+        answered = False
         for page_no in range(1, max(1, pages) + 1):
             url = base if page_no == 1 else f"{base}?page={page_no}"
             response = http_get(session, url)
             if response is None:
                 break
+            answered = True
             if deal_type == "rent_long":
                 for block in re.split(r'<div class="found_item', response.text)[1:]:
                     parsed = domovita_rent_item(block, city.name)
@@ -2754,6 +2762,10 @@ def collect_domovita(
             entry.extra["prebuilt"] = domovita_prebuilt(entry)
             items.append(entry)
             added += 1
+        dead_sections = 0 if answered else dead_sections + 1
+        if dead_sections >= 6:
+            log("  domovita: площадка не отвечает, останавливаюсь")
+            break
     log(f"  domovita: {len(items)} из {min(len(tasks), budget // max(per_section, 1))} разделов")
     return items
 
