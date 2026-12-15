@@ -43,6 +43,7 @@ function cityIn(city, overrides) {
   if (/[иы]$/.test(city)) return `${city.slice(0, -1)}ах`
   if (/[ая]$/.test(city)) return `${city.slice(0, -1)}е`
   if (/[оеэую]$/.test(city)) return city
+  if (/[е]$/.test(city)) return city
   if (/й$/.test(city)) return `${city.slice(0, -1)}м`
   if (/ь$/.test(city)) return `${city.slice(0, -1)}е`
   return `${city}е`

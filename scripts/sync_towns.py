@@ -62,6 +62,17 @@ def sitemap_slugs(s: requests.Session, name: str) -> dict[str, set[str]]:
     return found
 
 
+def town_kind(slug: str) -> str:
+    """Приставка по слагу Domovita: d- деревня, ag- агрогородок, pos- посёлок."""
+    if slug.startswith("d-"):
+        return "д."
+    if slug.startswith("ag-"):
+        return "аг."
+    if slug.startswith("pos-"):
+        return "пос."
+    return ""
+
+
 def town_info(s: requests.Session, slug: str, sections: set[str]) -> dict | None:
     url = f"{BASE}/travel/{slug}/flats" if sections == {"daily"} else f"{BASE}/{slug}/flats/sale"
     try:
@@ -83,16 +94,19 @@ def town_info(s: requests.Session, slug: str, sections: set[str]) -> dict | None
     listing = props.get("listingCardsFromSSR") or props.get("listingItemsFromSSR") or {}
     region = None
     coords = None
+    kind = town_kind(str(city.get("slug") or slug))
     for item in listing.get("items") or []:
         address = item.get("address") or {}
         town = address.get("town") or {}
         region = (town.get("stateRegion") or {}).get("name") or region
+        kind = str(town.get("type") or "").strip() or kind
         point = address.get("coords") or {}
         if coords is None and point.get("position_x") and point.get("position_y"):
             coords = [round(float(point["position_x"]), 4), round(float(point["position_y"]), 4)]
     return {
         "name": name,
         "slug": str(city.get("slug") or slug),
+        "kind": kind,
         "region": region,
         "lat": coords[0] if coords else None,
         "lon": coords[1] if coords else None,

@@ -1,8 +1,20 @@
 import type { TabKey } from './types'
 import regionsData from '../data/cities.json'
 import cityInData from '../data/city-in.json'
+import townsData from '../data/towns.json'
 
 export const ALL_CITIES = 'Вся Беларусь'
+
+const TOWN_KINDS: Record<string, string> = {}
+for (const town of townsData as { name: string; kind?: string }[]) {
+  if (town.kind && town.kind !== 'г.' && !TOWN_KINDS[town.name]) TOWN_KINDS[town.name] = town.kind
+}
+
+/** Подпись города для людей: деревни и агрогородки получают приставку «д.», «аг.». */
+export function cityLabel(city: string): string {
+  const kind = TOWN_KINDS[city]
+  return kind ? `${kind} ${city}` : city
+}
 
 export interface RegionDef {
   id: string
@@ -132,6 +144,7 @@ export function cityIn(city: string): string {
   if (/[иы]$/.test(city)) return `${city.slice(0, -1)}ах`
   if (/[ая]$/.test(city)) return `${city.slice(0, -1)}е`
   if (/[оеэую]$/.test(city)) return city
+  if (/[е]$/.test(city)) return city
   if (/й$/.test(city)) return `${city.slice(0, -1)}м`
   if (/ь$/.test(city)) return `${city.slice(0, -1)}е`
   return `${city}е`

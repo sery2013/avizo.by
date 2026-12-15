@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useCity } from '../hooks/useCity'
 import { useUnreadMessages } from '../hooks/useUnreadMessages'
+import { cityLabel } from '../lib/constants'
 import { splitBrand, useSiteMeta } from '../lib/seo'
 import { cn } from '../lib/utils'
 import { ThemeToggle } from './ui/ThemeToggle'
@@ -90,7 +91,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         <MapPin size={14} className="shrink-0 text-brand-600 max-[419px]:hidden" />
         <span className="hidden min-w-0 truncate whitespace-nowrap min-[420px]:inline">{city}</span>
         <span className="min-w-0 truncate whitespace-nowrap min-[420px]:hidden">
-          {city === 'Вся Беларусь' ? 'Беларусь' : city}
+          {city === 'Вся Беларусь' ? 'Беларусь' : cityLabel(city)}
         </span>
         <ChevronDown size={14} className="shrink-0 text-slate-400 max-[419px]:hidden" />
       </button>

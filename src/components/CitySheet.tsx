@@ -1,7 +1,7 @@
 import { Check, ChevronDown, Globe2, MapPin, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Sheet } from './ui/Sheet'
-import { ALL_CITIES, POPULAR_CITIES, REGIONS, regionOfCity } from '../lib/constants'
+import { ALL_CITIES, POPULAR_CITIES, REGIONS, cityLabel, regionOfCity } from '../lib/constants'
 import { useCity } from '../hooks/useCity'
 import { cn } from '../lib/utils'
 
@@ -40,7 +40,7 @@ export function CitySheet({ open, onClose }: { open: boolean; onClose: () => voi
       >
         <span className="flex min-w-0 items-center gap-2">
           <MapPin size={15} className={cn('shrink-0', active ? 'text-brand-600' : 'text-slate-300')} />
-          <span className="truncate">{value}</span>
+          <span className="truncate">{cityLabel(value)}</span>
           {hint && <span className="shrink-0 text-[11px] text-slate-400">{hint}</span>}
         </span>
         {active && <Check size={16} className="shrink-0 text-brand-600" />}
@@ -53,7 +53,7 @@ export function CitySheet({ open, onClose }: { open: boolean; onClose: () => voi
       open={open}
       onClose={onClose}
       title="Город"
-      subtitle="Вся Беларусь или конкретный город - 6 областей, 137 городов"
+      subtitle="Вся Беларусь или конкретный город - 6 областей, 349 городов и деревень"
     >
       <div className="px-5 pb-8">
         <div className="relative mb-3">
@@ -99,7 +99,7 @@ export function CitySheet({ open, onClose }: { open: boolean; onClose: () => voi
                       : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50',
                   )}
                 >
-                  {item}
+                  {cityLabel(item)}
                 </button>
               ))}
             </div>
@@ -149,7 +149,7 @@ export function CitySheet({ open, onClose }: { open: boolean; onClose: () => voi
                               : 'text-slate-600 hover:bg-slate-50',
                           )}
                         >
-                          {item}
+                          {cityLabel(item)}
                         </button>
                       ))}
                     </div>

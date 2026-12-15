@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { AlertCircle, Bell, BellRing, ChevronDown, List, Locate, MapIcon, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import type { Ad, FeedEntry, FeedFilters, TabKey } from '../lib/types'
 import { emptyFilters } from '../lib/types'
-import { ALL_CITIES, categoriesForTab, categoryLabel, cityIn } from '../lib/constants'
+import { ALL_CITIES, categoriesForTab, categoryLabel, cityIn, cityLabel } from '../lib/constants'
 import { presetLabel, type FeedPreset } from '../lib/presets'
 import { useCity } from '../hooks/useCity'
 import { RADIUS_OPTIONS, parseNearParam, useNearby } from '../hooks/useNearby'
@@ -320,7 +320,7 @@ export function FeedPage({
             </div>
           </div>
           <span className="mb-0.5 chip shrink-0 bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5">
-            {city}
+            {cityLabel(city)}
           </span>
         </div>
 
