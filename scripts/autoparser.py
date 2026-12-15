@@ -57,7 +57,7 @@ def is_junk_photo(url: str) -> bool:
     name = url.split("?")[0].lower()
     return any(marker in name for marker in JUNK_PHOTO_MARKERS)
 RESERVED_PER_SOURCE = 12
-RESERVED_SLOTS = {"praca": 4}
+RESERVED_SLOTS = {"praca": 2}
 MAX_RUN_ITEMS = 60
 SITE_URL = os.environ.get("SITE_URL", "https://avizo.by").rstrip("/")
 TELEGRAM_POST_LIMIT = 8
