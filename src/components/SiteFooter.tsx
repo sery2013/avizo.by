@@ -138,14 +138,22 @@ export function SiteFooter() {
         </ul>
       </div>
 
-      <div className="mx-auto mt-5 flex w-full max-w-[1120px] flex-col gap-1.5 border-t border-slate-100 pt-4 text-[11.5px] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div
+        className={`mx-auto mt-5 grid w-full max-w-[1120px] gap-1.5 border-t border-slate-100 pt-4 text-[11.5px] text-slate-400 sm:gap-7 ${
+          contacts.length ? 'sm:grid-cols-[1.4fr_1fr_1.2fr]' : 'sm:grid-cols-2'
+        }`}
+      >
+        <div
+          className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${
+            contacts.length ? 'sm:col-span-2' : ''
+          }`}
+        >
           <p>© {new Date().getFullYear()} Avizo BY</p>
           <Link to="/privacy" className="transition hover:text-brand-600">
             Политика конфиденциальности
           </Link>
         </div>
-        <p className="leading-relaxed sm:max-w-[24rem] sm:text-right">
+        <p className="leading-relaxed sm:text-right">
           {note || 'Объявления публикуют пользователи. Мы не берём комиссию за просмотры.'}
         </p>
       </div>
