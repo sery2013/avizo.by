@@ -2922,6 +2922,40 @@ def collect_domovita(
     return items
 
 
+KNOWN_REFRESH_SLOTS = 8
+
+
+def refresh_slot(source_id: str) -> int:
+    return int(hashlib.sha1(source_id.encode("utf-8")).hexdigest(), 16) % KNOWN_REFRESH_SLOTS
+
+
+def drop_known(sb: "Supabase", items: list[RawItem]) -> tuple[list[RawItem], int]:
+    """Оставляет новые объявления и небольшую долю старых - их обновляем по кругу.
+
+    Так прогон тратит время на новые города, а не на пересохранение того, что уже есть.
+    """
+    if not items:
+        return items, 0
+    known: set[str] = set()
+    ids = [item.source_id for item in items]
+    for start in range(0, len(ids), 100):
+        chunk = '","'.join(ids[start : start + 100])
+        try:
+            rows = sb.get(
+                "apartments",
+                {"select": "source_id", "source_id": f'in.("{chunk}")', "limit": "1000"},
+            )
+        except Exception as error:  # noqa: BLE001 - без проверки просто сохраним всё
+            log(f"  ! known check: {error}")
+            return items, 0
+        known.update(str(row.get("source_id") or "") for row in rows)
+    slot = int(time.time() // 3600) % KNOWN_REFRESH_SLOTS
+    kept = [
+        item for item in items if item.source_id not in known or refresh_slot(item.source_id) == slot
+    ]
+    return kept, len(items) - len(kept)
+
+
 def llm_classify(item: RawItem, settings: Settings, session: requests.Session) -> dict[str, Any] | None:
     if not settings.openrouter_api_key:
         return heuristic_classify(item)
@@ -3744,6 +3778,12 @@ def main() -> int:
     parser.add_argument("--city", default="", help="only this city")
     parser.add_argument("--dry-run", action="store_true", help="collect and classify, do not write")
     parser.add_argument("--no-cleanup", action="store_true", help="skip stale rows cleanup")
+    parser.add_argument(
+        "--no-skip-known",
+        dest="skip_known",
+        action="store_false",
+        help="сохранять и уже известные объявления, не только новые",
+    )
     parser.add_argument("--no-verify", action="store_true", help="skip source link verification")
     parser.add_argument("--no-geocode", action="store_true", help="skip map coordinates lookup")
     parser.add_argument("--no-telegram", action="store_true", help="skip telegram publishing")
@@ -3864,6 +3904,10 @@ def main() -> int:
         unique.append(entry)
     raw = unique
     log(f"prefilter: dropped {before - len(raw)} of {before} (dupes, realtors, demand ads)")
+
+    if not args.dry_run and args.skip_known:
+        raw, dropped = drop_known(sb, raw)
+        log(f"known: {dropped} уже в базе, обновляем часть по кругу")
 
     # freshest first, then cap
     raw.sort(key=lambda entry: entry.posted_at or "", reverse=True)
