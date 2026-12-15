@@ -1,6 +1,7 @@
-import { ChevronDown, LogIn, MapPin, MessageCircle, Plus, User } from 'lucide-react'
+import { ChevronDown, Heart, LogIn, MapPin, MessageCircle, Plus, User } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useBookmarks } from '../hooks/useBookmarks'
 import { useCity } from '../hooks/useCity'
 import { useUnreadMessages } from '../hooks/useUnreadMessages'
 import { cityLabel } from '../lib/constants'
@@ -12,6 +13,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
   const { city } = useCity()
   const { user } = useAuth()
   const unread = useUnreadMessages()
+  const saved = useBookmarks().count
   const brand = splitBrand(useSiteMeta().name)
 
   return (
@@ -54,6 +56,23 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
       >
         {user ? <User size={18} /> : <LogIn size={18} />}
         <span className="hidden lg:inline">{user ? 'Профиль' : 'Войти'}</span>
+      </NavLink>
+
+      <NavLink
+        to="/profile/bookmarks"
+        title="Избранное"
+        aria-label={`Избранное: ${saved}`}
+        className={({ isActive }) =>
+          cn(
+            'inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-2 text-[12px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 max-[359px]:hidden',
+            isActive && 'text-brand-700 ring-brand-200',
+          )
+        }
+      >
+        <Heart size={17} className="shrink-0" />
+        <span className={cn('tabular-nums leading-none', saved > 0 ? 'text-brand-700' : 'text-slate-400')}>
+          {saved > 99 ? '99+' : saved}
+        </span>
       </NavLink>
 
       {user && (
