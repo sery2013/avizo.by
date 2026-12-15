@@ -3567,6 +3567,13 @@ def duplicate_reason(sb: "Supabase", table: str, row: dict[str, Any]) -> str:
     return ""
 
 
+PHONE_IN_TEXT = re.compile(r"(?:\+375|80\s?\(?(?:17|25|29|33|44))")
+
+
+def has_phone(text: str | None) -> bool:
+    return bool(PHONE_IN_TEXT.search(text or ""))
+
+
 def save_item(
     sb: Supabase, item: RawItem, row: dict[str, Any], table: str, dry_run: bool
 ) -> tuple[str, dict[str, Any] | None]:
@@ -4126,6 +4133,9 @@ def main() -> int:
     created_urls: list[str] = []
     for index, item in enumerate(raw, start=1):
         prebuilt = item.extra.get("prebuilt")
+        if not prebuilt and not item.phone and not has_phone(item.text):
+            stats["skipped"] += 1
+            continue
         parsed = prebuilt if isinstance(prebuilt, dict) else llm_classify(item, settings, session)
         if (
             item.extra.get("is_job")
@@ -4144,6 +4154,10 @@ def main() -> int:
             stats["skipped"] += 1
             continue
         table, row = built
+        if not row.get("contact_phone"):
+            stats["skipped"] += 1
+            log(f"[{index}/{len(raw)}] без телефона: {(row.get('title') or '')[:50]}")
+            continue
         reason = duplicate_reason(sb, table, row)
         if reason:
             stats["skipped"] += 1
