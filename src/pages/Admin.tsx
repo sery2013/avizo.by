@@ -14,6 +14,7 @@ import { ModerationAdmin } from './admin/ModerationAdmin'
 import { NotificationsAdmin } from './admin/NotificationsAdmin'
 import { ParserAdmin } from './admin/ParserAdmin'
 import { ReportsAdmin } from './admin/ReportsAdmin'
+import { MaintenanceAdmin } from './admin/MaintenanceAdmin'
 import { SettingsAdmin } from './admin/SettingsAdmin'
 import { StatsAdmin } from './admin/StatsAdmin'
 
@@ -69,13 +70,16 @@ export function AdminPage() {
         </span>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+      <div className="mt-3 grid gap-2 sm:grid-cols-3">
         {ADMIN_TAB_GROUPS.map((group) => (
           <div
             key={group.title}
-            title={group.title}
-            className="flex flex-wrap items-center gap-0.5 rounded-xl border border-slate-200 bg-white/70 p-0.5"
+            className="rounded-xl border border-slate-200 bg-white/70 p-1.5"
           >
+            <div className="px-1.5 pb-1 pt-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+              {group.title}
+            </div>
+            <div className="grid grid-cols-2 gap-1">
             {group.items.map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
@@ -83,16 +87,17 @@ export function AdminPage() {
                 onClick={() => setTab(key)}
                 aria-current={tab === key ? 'page' : undefined}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[12px] font-semibold transition sm:px-2.5',
+                  'flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-[12px] font-semibold transition',
                   tab === key
                     ? 'bg-slate-900 text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
                 )}
               >
-                <Icon size={14} />
-                {label}
+                <Icon size={14} className="shrink-0" />
+                <span className="truncate">{label}</span>
               </button>
             ))}
+            </div>
           </div>
         ))}
       </div>
@@ -106,6 +111,7 @@ export function AdminPage() {
         {tab === 'ai' && <AiSettingsAdmin />}
         {tab === 'notify' && <NotificationsAdmin />}
         {tab === 'parser' && <ParserAdmin />}
+        {tab === 'maintenance' && <MaintenanceAdmin />}
         {tab === 'footer' && <SettingsAdmin />}
         {tab === 'integrations' && <IntegrationsAdmin />}
         {tab === 'auth' && <AuthAdmin />}

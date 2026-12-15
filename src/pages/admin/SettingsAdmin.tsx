@@ -254,19 +254,6 @@ export const SETTINGS_FIELDS: Array<{
     placeholder: 'Объявления публикуют пользователи. Мы не берём комиссию за просмотры.',
     textarea: true,
   },
-  {
-    key: 'maintenance_on',
-    label: 'Режим технических работ',
-    hint: 'Включён - посетители видят заглушку, вы как администратор видите сайт',
-    placeholder: 'false',
-  },
-  {
-    key: 'maintenance_text',
-    label: 'Текст на странице техработ',
-    hint: 'Что видит посетитель, пока включён режим технических работ',
-    placeholder: 'Обычно это занимает 15-30 минут',
-    textarea: true,
-  },
 ]
 
 export function SettingsFieldList({

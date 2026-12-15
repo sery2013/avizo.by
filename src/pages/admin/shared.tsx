@@ -10,14 +10,14 @@ import {
   RefreshCw,
   ShieldAlert,
   Sparkles,
-  type LucideIcon,
-} from 'lucide-react'
+  type LucideIcon, Wrench } from 'lucide-react'
 import { type ListingKind } from '../../lib/queries'
 import { cn } from '../../lib/utils'
 import type { FeedEntry, SiteSettings } from '../../lib/types'
 
 
 export type AdminTab =
+  | 'maintenance'
   | 'ads'
   | 'content'
   | 'stats'
@@ -72,6 +72,7 @@ export const ADMIN_TAB_GROUPS: { title: string; items: { key: AdminTab; label: s
   {
     title: 'Настройки сайта',
     items: [
+      { key: 'maintenance', label: 'Техработы', icon: Wrench },
       { key: 'footer', label: 'Футер и документы', icon: PanelBottom },
       { key: 'integrations', label: 'Интеграции', icon: Plug },
       { key: 'auth', label: 'Входы', icon: KeyRound },
