@@ -304,6 +304,8 @@ export interface SiteSettings {
   address: string | null
   working_hours: string | null
   footer_note: string | null
+  maintenance_on?: boolean | string
+  maintenance_text?: string | null
   privacy_body: string | null
   privacy_updated_at: string | null
   metrika_id: string | null

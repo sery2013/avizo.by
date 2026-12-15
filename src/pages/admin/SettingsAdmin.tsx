@@ -254,6 +254,19 @@ export const SETTINGS_FIELDS: Array<{
     placeholder: 'Объявления публикуют пользователи. Мы не берём комиссию за просмотры.',
     textarea: true,
   },
+  {
+    key: 'maintenance_on',
+    label: 'Режим технических работ',
+    hint: 'Включён - посетители видят заглушку, вы как администратор видите сайт',
+    placeholder: 'false',
+  },
+  {
+    key: 'maintenance_text',
+    label: 'Текст на странице техработ',
+    hint: 'Что видит посетитель, пока включён режим технических работ',
+    placeholder: 'Обычно это занимает 15-30 минут',
+    textarea: true,
+  },
 ]
 
 export function SettingsFieldList({
@@ -269,6 +282,40 @@ export function SettingsFieldList({
 }) {
   const body = fields.map(({ key, label, hint, placeholder, textarea, max }) => {
     const value = String(form[key] ?? '')
+    if (key === 'maintenance_on') {
+      const on = value === 'true'
+      return (
+        <div key={key} className={bare ? 'block p-4' : 'block border-t border-slate-100 p-4 first:border-t-0'}>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <span className="text-[12.5px] font-semibold text-slate-800">{label}</span>
+              <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-400">{hint}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onChange(key, on ? 'false' : 'true')}
+              className={cn(
+                'relative h-7 w-12 shrink-0 rounded-full transition-colors',
+                on ? 'bg-rose-500' : 'bg-slate-200',
+              )}
+              aria-pressed={on}
+            >
+              <span
+                className={cn(
+                  'absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all',
+                  on ? 'left-6' : 'left-1',
+                )}
+              />
+            </button>
+          </div>
+          {on && (
+            <p className="mt-2 text-[11px] font-semibold text-rose-500">
+              Сайт закрыт для посетителей. Вы как администратор видите его как обычно.
+            </p>
+          )}
+        </div>
+      )
+    }
     return (
       <label key={key} className={bare ? 'block p-4' : 'block border-t border-slate-100 p-4 first:border-t-0'}>
         <span className="text-[12.5px] font-semibold text-slate-800">{label}</span>

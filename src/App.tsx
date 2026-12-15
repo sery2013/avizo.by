@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { AuthProvider } from './hooks/useAuth'
+import { AuthProvider, useAuth } from './hooks/useAuth'
+import { useSiteSettings } from './hooks/useSiteSettings'
+import { MaintenancePage } from './pages/MaintenancePage'
 import { BookmarksProvider } from './hooks/useBookmarks'
 import { CityProvider, useCity } from './hooks/useCity'
 import { ToastProvider } from './hooks/useToast'
@@ -108,7 +110,8 @@ function AppShell() {
 
       <main className="pb-24 lg:pb-10">
         <Suspense fallback={<PageLoader />}>
-          <Routes>
+                  <MaintenanceGate>
+        <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/apartments" element={<FeedPage tab="home" />} />
             <Route
@@ -179,6 +182,7 @@ function AppShell() {
             <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+        </MaintenanceGate>
         </Suspense>
       </main>
 
@@ -205,6 +209,24 @@ function NotFound() {
     </div>
   )
 }
+
+function MaintenanceGate({ children }: { children: React.ReactNode }) {
+  const { settings } = useSiteSettings()
+  const { isAdmin } = useAuth()
+  if (settings?.maintenance_on && !isAdmin) {
+    return <MaintenancePage text={settings.maintenance_text} />
+  }
+  return <>{children}</>
+}
+
+
+
+
+
+
+
+
+
 
 export function App() {
   if (!isSupabaseConfigured) {
