@@ -343,6 +343,16 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Клиент: `useSiteMeta()` в `src/lib/seo.ts` (название в `<title>`, логотип шапки и футера).
 - Сборка: `scripts/seo.mjs` (`SITE_META`, `applyHomeMeta`) подставляет значения
   в `dist/index.html` и заголовки всех пререндеренных страниц.
+- Каталог городов `/cities`: React-страница `src/pages/CitiesPage.tsx` плюс статичная
+  версия из `prerenderCitiesHub` (город попадает в ссылки при >= 5 объявлений, как в sitemap).
+- Перелинковка: блок «Города рядом» в `CitySummary.tsx` и статичный блок из
+  `cityLinksHtml` в пререндере городских страниц; в статичном подвале всех страниц есть
+  ссылка на `/cities`.
+- Микроразметка: `WebSite` + `SearchAction` и `Organization` в `index.html`, `ItemList` и
+  `BreadcrumbList` на городских страницах, `Product`/`Offer` на объявлениях, `FAQPage` где есть FAQ.
+- IndexNow: `scripts/indexnow.mjs` (ключ в `public/<key>.txt`), вызов из `postbuild.mjs`
+  при `CI=true`. API пока отвечает 403 `UserForbiddedToAccessSite` - нужна проверка домена
+  в Bing Webmaster Tools / Яндекс.Вебмастере.
 
 
 ## Контакты в объявлении
