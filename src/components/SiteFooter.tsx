@@ -10,6 +10,7 @@ const NAV = [
   { to: '/apartments', label: 'Квартиры' },
   { to: '/masters', label: 'Мастера' },
   { to: '/services', label: 'Услуги' },
+  { to: '/services/vacancies', label: 'Вакансии' },
   { to: '/deals', label: 'Акции' },
 ]
 
