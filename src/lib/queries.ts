@@ -219,6 +219,30 @@ export async function fetchCityCounts(): Promise<CityCount[]> {
   return value
 }
 
+export interface SiteStats {
+  total: number
+  newDay: number
+  newWeek: number
+}
+
+let siteStatsCache: { at: number; value: SiteStats } | null = null
+
+/** Общие счётчики сайта: сколько всего объявлений и сколько появилось за сутки. */
+export async function fetchSiteStats(): Promise<SiteStats> {
+  if (siteStatsCache && Date.now() - siteStatsCache.at < 2 * 60 * 1000) return siteStatsCache.value
+  const sb = getSupabase()
+  const { data, error } = await sb.rpc('site_stats')
+  if (error) throw error
+  const row = ((data ?? []) as Record<string, unknown>[])[0] ?? {}
+  const value: SiteStats = {
+    total: Number(row.total ?? 0),
+    newDay: Number(row.new_day ?? 0),
+    newWeek: Number(row.new_week ?? 0),
+  }
+  siteStatsCache = { at: Date.now(), value }
+  return value
+}
+
 export interface CityStats {
   city: string
   flats: number

@@ -3,7 +3,15 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Briefcase, Building2, CalendarDays, Home as HomeIcon, KeyRound, Percent, Plus, Search, Wrench } from 'lucide-react'
 import { emptyFilters, type FeedEntry } from '../lib/types'
 import { ALL_CITIES, POPULAR_CITIES } from '../lib/constants'
-import { fetchApartments, fetchListingCounts, fetchServices, type ListingCounts } from '../lib/queries'
+import { plural } from '../lib/utils'
+import {
+  fetchApartments,
+  fetchListingCounts,
+  fetchServices,
+  fetchSiteStats,
+  type ListingCounts,
+  type SiteStats,
+} from '../lib/queries'
 import { useCity } from '../hooks/useCity'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { CompactEntryCard } from '../components/CompactEntryCard'
@@ -170,6 +178,7 @@ export function HomePage() {
   const [query, setQuery] = useState('')
   const [feeds, setFeeds] = useState<Record<string, FeedEntry[]>>({})
   const [counts, setCounts] = useState<ListingCounts | null>(null)
+  const [siteStats, setSiteStats] = useState<SiteStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [authOpen, setAuthOpen] = useState(false)
   const { settings } = useSiteSettings()
@@ -181,6 +190,11 @@ export function HomePage() {
     void fetchListingCounts()
       .then((value) => {
         if (active) setCounts(value)
+      })
+      .catch(() => undefined)
+    void fetchSiteStats()
+      .then((value) => {
+        if (active) setSiteStats(value)
       })
       .catch(() => undefined)
     void Promise.all(
@@ -243,6 +257,19 @@ export function HomePage() {
               Найти
             </button>
           </form>
+
+          {siteStats && siteStats.total > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12px]">
+              <span className="rounded-full bg-white/15 px-2.5 py-1 font-semibold text-white">
+                {formatNumber(siteStats.total)} {plural(siteStats.total, 'объявление', 'объявления', 'объявлений')}
+              </span>
+              {siteStats.newDay > 0 && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-300/20 px-2.5 py-1 font-semibold text-emerald-100">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />+{formatNumber(siteStats.newDay)} за сутки
+                </span>
+              )}
+            </div>
+          )}
 
           <div className="mt-4 flex flex-wrap items-center gap-1.5">
             {POPULAR_CITIES.slice(0, 8).map((item) => (
@@ -345,4 +372,8 @@ export function HomePage() {
       <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
   )
+}
+
+function formatNumber(value: number) {
+  return new Intl.NumberFormat('ru-RU').format(value)
 }
