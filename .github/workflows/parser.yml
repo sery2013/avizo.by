@@ -8,7 +8,7 @@ on:
     inputs:
       limit:
         description: 'Сколько объявлений обработать за прогон'
-        default: '120'
+        default: '60'
       sources:
         description: 'Источники через запятую'
         default: 'onliner,realt,gohome,telegram,vk,kufar'
@@ -48,14 +48,14 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           DESCRIBE_HOURS: '24'
-        run: python scripts/describer.py --limit 20
+        run: python scripts/describer.py --limit 10
 
       - name: Run autoparser
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          LIMIT: ${{ github.event.inputs.limit || '120' }}
+          LIMIT: ${{ github.event.inputs.limit || '60' }}
           SOURCES: ${{ github.event.inputs.sources || 'onliner,realt,gohome,telegram,vk,kufar' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
