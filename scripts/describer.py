@@ -70,9 +70,20 @@ SYSTEM_PROMPT = (
     "без канцелярита и без воды. Жёсткие правила: сохрани ВСЕ числа (цена, метраж, этаж, комнаты, "
     "стаж, скидка) и название города в точности; не добавляй фактов, которых нет в черновике; "
     "не упоминай другие сайты и площадки; не добавляй условий, гарантий, скидок и обещаний, которых нет "
-    "в черновике или заголовке; не пиши заголовок и маркеры списка; длина 250-700 символов. "
+    "в черновике или заголовке; не пиши заголовок и маркеры списка; длина 200-350 символов, 2-3 предложения; "
+    "перефразируй: замени большинство слов синонимами и перестрой фразы, но мысль оставь ту же. "
     "Верни только текст описания."
 )
+
+
+def _clip(text: str, limit: int = 380) -> str:
+    """Обрезает по границе предложения: описания длиннее лимита не нужны."""
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    stop = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "))
+    return (cut[: stop + 1] if stop > 80 else cut.rsplit(" ", 1)[0] + ".").strip()
 
 
 def _seed(row: dict[str, Any]) -> int:
@@ -301,11 +312,11 @@ def llm_polish(settings: Any, session: requests.Session, table: str, row: dict[s
 def describe(
     table: str, row: dict[str, Any], settings: Any, session: requests.Session, use_llm: bool = True
 ) -> tuple[str, str]:
-    draft = build_text(table, row)
+    draft = _clip(build_text(table, row))
     if use_llm:
         polished = llm_polish(settings, session, table, row, draft)
         if polished:
-            return polished, "llm"
+            return _clip(polished), "llm"
     return draft, "template"
 
 

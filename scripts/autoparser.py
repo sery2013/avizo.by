@@ -75,8 +75,9 @@ DEAD_MARKERS = (
 MAX_PHOTOS = 8
 PARSER_EMAIL = "parser@citypulse.by"
 
-DEFAULT_MODEL = "deepseek/deepseek-chat"
+DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"
 MODELS = [
+    "deepseek/deepseek-v4.1-flash",
     "deepseek/deepseek-chat",
     "deepseek/deepseek-r1",
     "google/gemini-2.5-flash",
@@ -2074,7 +2075,7 @@ SYSTEM_PROMPT = """Ты - редактор-классификатор объяв
 ПОЛЯ:
 title - 20-90 символов, по-русски, без КАПСА и эмодзи, без слов «срочно», «торг»;
           для посуточной аренды добавь слово «посуточно»;
-description - 1-3 предложения по существу (что предлагается, условия, район), без ссылок на другие сайты и без телефона внутри текста;
+description - 1-2 предложения, 200-350 символов, своими словами: перефразируй формулировки источника, сохранив смысл, числа и город; без ссылок на другие сайты и без телефона внутри текста;
 city - строго одно из названий городов выше;
 district - район города или null;
 address - улица и дом, если есть, иначе null;

@@ -178,6 +178,7 @@ export interface AiSettings {
 }
 
 export const AI_MODELS = [
+  'deepseek/deepseek-v4.1-flash',
   'deepseek/deepseek-chat',
   'deepseek/deepseek-r1',
   'google/gemini-2.5-flash',
