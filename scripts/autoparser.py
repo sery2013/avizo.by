@@ -47,6 +47,13 @@ SERVICE_TTL_DAYS = 30
 SERVICE_UNVIEWED_TTL_DAYS = 14
 DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты - объявления не публикуются"}
 RESERVED_SOURCES = ("anika", "fifteen", "vne", "weekend", "posutki")
+# логотипы и заглушки площадок попадают в галерею как обычные фото
+JUNK_PHOTO_MARKERS = ("/logo/", "logo_", "/avatar/", "watermark", "no-photo", "no_photo", "placeholder", "stub-")
+
+
+def is_junk_photo(url: str) -> bool:
+    name = url.split("?")[0].lower()
+    return any(marker in name for marker in JUNK_PHOTO_MARKERS)
 RESERVED_PER_SOURCE = 12
 SITE_URL = os.environ.get("SITE_URL", "https://avizo.by").rstrip("/")
 TELEGRAM_POST_LIMIT = 8
@@ -1652,7 +1659,7 @@ def weekend_photos(block: str, limit: int = MAX_PHOTOS) -> list[str]:
         url = str(raw)
         if url.startswith("//"):
             url = "https:" + url
-        if url.startswith("http") and url not in photos:
+        if url.startswith("http") and url not in photos and not is_junk_photo(url):
             photos.append(url)
     return photos[:limit]
 
@@ -1761,6 +1768,8 @@ def enrich_weekend_detail(session: requests.Session, item: RawItem, url: str) ->
         photo = html.unescape(found.group(1))
         if photo.startswith("//"):
             photo = "https:" + photo
+        if is_junk_photo(photo):
+            continue
         name = photo.split("?")[0].rsplit("/", 1)[-1]
         width_found = re.search(r"[?&]w=(\d+)", photo)
         width = int(width_found.group(1)) if width_found else 0
@@ -2172,7 +2181,7 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
     if len(title) < 5:
         return None
     description = clamp(clean_text(str(parsed.get("description") or "")), 0, 4000)
-    photos = [url for url in item.photos if url.startswith("http")][:MAX_PHOTOS]
+    photos = [url for url in item.photos if url.startswith("http") and not is_junk_photo(url)][:MAX_PHOTOS]
 
     common = {
         "city": city,

@@ -41,6 +41,13 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
 
   const digits = phone.replace(/\D/g, '').replace(/^375/, '')
   const phoneReady = digits.length === 9
+  const telegramTarget = (() => {
+    const match = deepLink.match(/^https:\/\/t\.me\/([^?]+)(?:\?start=(.+))?$/)
+    if (!match) return null
+    const bot = match[1]
+    const token = match[2] ?? ''
+    return { bot, token, app: `tg://resolve?domain=${bot}${token ? `&start=${token}` : ''}` }
+  })()
 
   useEffect(() => {
     if (!open) return
@@ -191,14 +198,27 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
               Нажмите «Старт» в боте, чтобы мы могли прислать код. Это нужно один раз.
             </p>
             <a
-              href={deepLink}
-              target="_blank"
-              rel="noreferrer"
+              href={telegramTarget?.app ?? deepLink}
               className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-[14px] font-semibold text-white"
             >
               <Send size={16} />
-              Открыть бота в Telegram
+              Открыть Telegram
             </a>
+            <a
+              href={deepLink}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-2 block text-center text-[12px] font-medium text-brand-600"
+            >
+              Не открылось? Открыть ссылку в браузере
+            </a>
+            {telegramTarget && (
+              <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500 ring-1 ring-slate-200">
+                Если Telegram не открывается, найдите в нём бота{' '}
+                <span className="font-semibold text-slate-700">@{telegramTarget.bot}</span> и отправьте сообщение{' '}
+                <span className="font-mono text-slate-700">/start {telegramTarget.token}</span>
+              </p>
+            )}
             <p className="mt-3 flex items-center justify-center gap-2 text-[11.5px] text-slate-400">
               <Loader2 size={13} className="animate-spin" />
               Ждём подтверждения, код придёт автоматически
