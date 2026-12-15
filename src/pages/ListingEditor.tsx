@@ -426,6 +426,9 @@ export function ListingEditor() {
                 onClick={() => {
                   setKind(choice.kind)
                   setVariant(choice.variant)
+                  if (choice.kind === 'apartment') {
+                    update('priceUnit', choice.variant === 'rent_daily' ? 'day' : choice.variant === 'sale' ? 'total' : 'month')
+                  }
                 }}
                 className="card flex flex-col items-start gap-3 p-4 text-left transition active:scale-[.98]"
               >
@@ -643,6 +646,9 @@ export function ListingEditor() {
                 />
               </Field>
               <Field label="Единица">
+                {kind === 'apartment' && variant === 'sale' ? (
+                  <div className="field flex items-center text-slate-500">BYN, за объект</div>
+                ) : (
                 <select value={form.priceUnit} onChange={(event) => update('priceUnit', event.target.value)} className="field">
                   {kind === 'apartment' ? (
                     <>
@@ -659,6 +665,7 @@ export function ListingEditor() {
                     </>
                   )}
                 </select>
+                )}
               </Field>
             </div>
           )}
