@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Mail, ShieldCheck } from 'lucide-react'
 import { BackButton } from '../components/BackButton'
 import { useSiteSettings } from '../hooks/useSiteSettings'
-import { DEFAULT_PRIVACY_POLICY } from '../lib/legal'
+import { DEFAULT_PRIVACY_POLICY, DEFAULT_TERMS } from '../lib/legal'
 import { useSeo, useSiteMeta } from '../lib/seo'
 
 type Block =
@@ -63,17 +63,30 @@ function formatDate(value: string | null | undefined) {
 }
 
 export function PrivacyPage() {
+  return <LegalDocument kind="privacy" />
+}
+
+export function TermsPage() {
+  return <LegalDocument kind="terms" />
+}
+
+function LegalDocument({ kind }: { kind: 'privacy' | 'terms' }) {
+  const isTerms = kind === 'terms'
   const { settings, loading } = useSiteSettings()
   const site = useSiteMeta()
-  const text = settings?.privacy_body?.trim() || DEFAULT_PRIVACY_POLICY
+  const text = isTerms
+    ? settings?.terms_body?.trim() || DEFAULT_TERMS
+    : settings?.privacy_body?.trim() || DEFAULT_PRIVACY_POLICY
   const blocks = useMemo(() => parse(text), [text])
-  const updated = formatDate(settings?.privacy_updated_at)
+  const updated = formatDate(isTerms ? settings?.terms_updated_at : settings?.privacy_updated_at)
   const email = settings?.email?.trim()
 
   useSeo({
-    title: `Политика конфиденциальности | ${site.name}`,
-    description: `Какие данные собирает ${site.name}, зачем они нужны, кому передаются, сколько хранятся и как отозвать согласие на обработку.`,
-    path: '/privacy',
+    title: `${isTerms ? 'Пользовательское соглашение' : 'Политика конфиденциальности'} | ${site.name}`,
+    description: isTerms
+      ? `Условия использования ${site.name}: правила размещения объявлений, ответственность сторон, модерация и порядок обращений.`
+      : `Какие данные собирает ${site.name}, зачем они нужны, кому передаются, сколько хранятся и как отозвать согласие на обработку.`,
+    path: isTerms ? '/terms' : '/privacy',
   })
 
   return (
@@ -83,14 +96,14 @@ export function PrivacyPage() {
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Документы</p>
           <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-slate-900">
-            Политика конфиденциальности
+            {isTerms ? 'Пользовательское соглашение' : 'Политика конфиденциальности'}
           </h1>
         </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2 text-[11.5px] text-slate-500">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 font-semibold text-brand-700">
-          <ShieldCheck size={13} /> Закон РБ № 99-З
+          <ShieldCheck size={13} /> {isTerms ? 'Публичная оферта' : 'Закон РБ № 99-З'}
         </span>
         {updated ? <span className="rounded-full bg-slate-100 px-2.5 py-1">Редакция от {updated}</span> : null}
       </div>

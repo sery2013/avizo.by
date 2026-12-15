@@ -152,6 +152,9 @@ export function SiteFooter() {
           <Link to="/privacy" className="transition hover:text-brand-600">
             Политика конфиденциальности
           </Link>
+          <Link to="/terms" className="transition hover:text-brand-600">
+            Пользовательское соглашение
+          </Link>
         </div>
         <p className="leading-relaxed">
           {note || 'Объявления публикуют пользователи. Мы не берём комиссию за просмотры.'}

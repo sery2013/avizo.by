@@ -307,6 +307,8 @@ export interface SiteSettings {
   maintenance_on?: boolean | string
   maintenance_text?: string | null
   privacy_body: string | null
+  terms_body?: string | null
+  terms_updated_at?: string | null
   privacy_updated_at: string | null
   metrika_id: string | null
   telegram_bot: string | null

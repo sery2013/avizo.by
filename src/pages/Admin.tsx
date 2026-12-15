@@ -14,6 +14,7 @@ import { ModerationAdmin } from './admin/ModerationAdmin'
 import { NotificationsAdmin } from './admin/NotificationsAdmin'
 import { ParserAdmin } from './admin/ParserAdmin'
 import { ReportsAdmin } from './admin/ReportsAdmin'
+import { DocsAdmin } from './admin/DocsAdmin'
 import { MaintenanceAdmin } from './admin/MaintenanceAdmin'
 import { SettingsAdmin } from './admin/SettingsAdmin'
 import { StatsAdmin } from './admin/StatsAdmin'
@@ -111,6 +112,7 @@ export function AdminPage() {
         {tab === 'ai' && <AiSettingsAdmin />}
         {tab === 'notify' && <NotificationsAdmin />}
         {tab === 'parser' && <ParserAdmin />}
+        {tab === 'docs' && <DocsAdmin />}
         {tab === 'maintenance' && <MaintenanceAdmin />}
         {tab === 'footer' && <SettingsAdmin />}
         {tab === 'integrations' && <IntegrationsAdmin />}

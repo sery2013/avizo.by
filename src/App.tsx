@@ -19,7 +19,7 @@ import { ListingPage } from './pages/ListingPage'
 import { MessageThreadPage } from './pages/MessageThreadPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { SetupNotice } from './pages/SetupNotice'
-import { PrivacyPage } from './pages/PrivacyPage'
+import { PrivacyPage, TermsPage } from './pages/PrivacyPage'
 import { isSupabaseConfigured } from './lib/supabase'
 import { trackEvent } from './lib/analytics'
 import { useMetrika } from './hooks/useMetrika'
@@ -190,6 +190,7 @@ function AppShell() {
             <Route path="/edit/:kind/:id" element={<ListingEditor />} />
             <Route path="/listing/:kind/:id" element={<ListingPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
             <Route path="/demo/seller" element={<DemoSellerPage />} />
             <Route path="/seller/:id" element={<SellerPage />} />
             <Route path="/admin" element={<AdminPage />} />
