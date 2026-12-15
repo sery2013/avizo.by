@@ -2208,7 +2208,8 @@ def domovita_rent_item(block: str, city_name: str) -> RawItem | None:
     url = str(data.get("url") or "").strip()
     plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", block))
     price = None
-    if match := re.search(r"([\d\s\u00a0]+)\s*р\./мес\.", plain):
+    # Якорь на div с ценой: иначе к цене приклеивается номер дома из заголовка («д. 17 756 р./мес.»).
+    if match := re.search(r'class="price dropdown-toggle[^"]*"[^>]*>\s*([\d\s\u00a0]+)\s*р\./мес\.', block):
         price = to_float(re.sub(r"\D", "", match.group(1)))
     if not url or not price:
         return None
