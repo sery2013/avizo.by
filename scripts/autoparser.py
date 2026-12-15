@@ -48,7 +48,7 @@ APARTMENT_UNVIEWED_TTL_DAYS = 10
 SERVICE_TTL_DAYS = 30
 SERVICE_UNVIEWED_TTL_DAYS = 14
 DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты - объявления не публикуются"}
-RESERVED_SOURCES = ("anika", "vne", "weekend", "posutki")
+RESERVED_SOURCES = ("anika", "vne", "weekend", "posutki", "praca", "doska", "ibiz")
 # логотипы и заглушки площадок попадают в галерею как обычные фото
 JUNK_PHOTO_MARKERS = ("/logo/", "logo_", "/avatar/", "watermark", "no-photo", "no_photo", "placeholder", "stub-")
 
