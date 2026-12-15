@@ -17,9 +17,11 @@ import {
   fetchDeals,
   fetchFeedAds,
   fetchServices,
+  fetchCityStats,
   fetchStories,
   interleaveAds,
   sortEntries,
+  type CityStats,
 } from '../lib/queries'
 import { Stories } from '../components/Stories'
 import { SearchBar } from '../components/SearchBar'
@@ -92,8 +94,25 @@ export function FeedPage({
 }) {
   const navigate = useNavigate()
   const { city } = useCity()
+  const [cityStats, setCityStats] = useState<CityStats | null>(null)
   const { user } = useAuth()
   const { rows: savedSearchRows } = useSavedSearches()
+  useEffect(() => {
+    if (city === ALL_CITIES) {
+      setCityStats(null)
+      return
+    }
+    let active = true
+    fetchCityStats()
+      .then((rows) => {
+        if (active) setCityStats(rows.find((row) => row.city === city) ?? null)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [city])
+
   const topNewSearch = savedSearchRows.filter((row) => row.count > 0).sort((a, b) => b.count - a.count)[0]
   const baseMeta = TAB_META[tab]
   const meta = title
@@ -328,6 +347,22 @@ export function FeedPage({
             {cityLabel(city)}
           </span>
         </div>
+
+        {cityStats && cityTotal(cityStats) > 0 && (
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-slate-500">
+            <span className="font-semibold text-slate-700">
+              {cityTotal(cityStats)} {plural(cityTotal(cityStats), 'объявление', 'объявления', 'объявлений')}
+            </span>
+            {cityStats.newDay > 0 && (
+              <>
+                <span className="text-slate-300">·</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-emerald-600">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />+{cityStats.newDay} за сутки
+                </span>
+              </>
+            )}
+          </p>
+        )}
 
         <div className="mt-3.5">
           <SearchBar
@@ -712,4 +747,8 @@ function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }
       <X size={11} />
     </button>
   )
+}
+
+function cityTotal(stats: CityStats) {
+  return stats.flats + stats.masters + stats.services + stats.jobs + stats.deals
 }

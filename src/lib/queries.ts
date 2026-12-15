@@ -256,6 +256,8 @@ export interface CityStats {
   deals: number
   minLongPrice: number | null
   minDailyPrice: number | null
+  newDay: number
+  newWeek: number
 }
 
 let cityStatsCache: { at: number; value: CityStats[] } | null = null
@@ -279,6 +281,8 @@ export async function fetchCityStats(): Promise<CityStats[]> {
     deals: Number(row.deals ?? 0),
     minLongPrice: row.min_long_price == null ? null : Number(row.min_long_price),
     minDailyPrice: row.min_daily_price == null ? null : Number(row.min_daily_price),
+    newDay: Number(row.new_day ?? 0),
+    newWeek: Number(row.new_week ?? 0),
   }))
   cityStatsCache = { at: Date.now(), value }
   return value
