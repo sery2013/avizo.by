@@ -17,6 +17,7 @@ import html
 import json
 import os
 import re
+from pathlib import Path
 import sys
 import time
 from dataclasses import dataclass, field
@@ -2382,111 +2383,111 @@ def collect_posutki(session: requests.Session, limit: int = 40) -> list[RawItem]
 
 # ------------------------------------------------------------------- Domovita.by
 
-DOMOVITA_CITY_SLUGS = {
-    "Барановичи": "baranovichi",
-    "Барань": "baran",
-    "Белоозёрск": "beloozersk",
-    "Белыничи": "belynichi",
-    "Березино": "berezino",
-    "Берёза": "bereza",
-    "Бешенковичи": "beshenkovichi",
-    "Борисов": "borisov",
-    "Брагин": "bragin",
-    "Браслав": "braslav",
-    "Брест": "brest",
-    "Буда-Кошелёво": "buda-koshelevo",
-    "Быхов": "byhov",
-    "Верхнедвинск": "verhnedvinsk",
-    "Витебск": "vitebsk",
-    "Воложин": "volozhin",
-    "Ганцевичи": "gancevichi",
-    "Глубокое": "glubokoe",
-    "Глуск": "glusk",
-    "Гомель": "gomel",
-    "Горки": "gorki",
-    "Городок": "gorodok",
-    "Гродно": "grodno",
-    "Дзержинск": "dzerzhinsk",
-    "Докшицы": "dokshicy",
-    "Дрибин": "dribin",
-    "Дрогичин": "drogichin",
-    "Ельск": "elsk",
-    "Жабинка": "zhabinka",
-    "Житковичи": "zhitkovichi",
-    "Жлобин": "zhlobin",
-    "Жодино": "zhodino",
-    "Заславль": "zaslavl",
-    "Зельва": "zelva",
-    "Иваново": "ivanovo",
-    "Ивацевичи": "ivacevichi",
-    "Калинковичи": "kalinkovichi",
-    "Каменец": "kamenec",
-    "Клецк": "kleck",
-    "Кобрин": "kobrin",
-    "Копыль": "kopyl",
-    "Кореличи": "korelichi",
-    "Коссово": "kossovo",
-    "Костюковичи": "kostyukovichi",
-    "Кричев": "krichev",
-    "Крупки": "krupki",
-    "Лельчицы": "lelchicy",
-    "Лепель": "lepel",
-    "Лида": "lida",
-    "Лиозно": "liozno",
-    "Лоев": "loev",
-    "Лунинец": "luninec",
-    "Малорита": "malorita",
-    "Марьина Горка": "marina-gorka",
-    "Микашевичи": "mikashevichi",
-    "Минск": "minsk",
-    "Миоры": "miory",
-    "Мир": "mir",
-    "Могилёв": "mogilev",
-    "Мозырь": "mozyr",
-    "Молодечно": "molodechno",
-    "Мосты": "mosty",
-    "Мстиславль": "mstislavl",
-    "Мядель": "myadel",
-    "Несвиж": "nesvizh",
-    "Новогрудок": "novogrudok",
-    "Новолукомль": "novolukoml",
-    "Новополоцк": "novopolock",
-    "Орша": "orsha",
-    "Осиповичи": "osipovichi",
-    "Островец": "ostrovec",
-    "Петриков": "petrikov",
-    "Пинск": "pinsk",
-    "Плещеницы": "pleschenicy",
-    "Полоцк": "polock",
-    "Поставы": "postavy",
-    "Пружаны": "pruzhany",
-    "Речица": "rechica",
-    "Рогачёв": "rogachev",
-    "Россоны": "rossony",
-    "Светлогорск": "svetlogorsk",
-    "Сенно": "senno",
-    "Скидель": "skidel",
-    "Славгород": "slavgorod",
-    "Слоним": "slonim",
-    "Слуцк": "sluck",
-    "Смиловичи": "smilovichi",
-    "Смолевичи": "smolevichi",
-    "Сморгонь": "smorgon",
-    "Солигорск": "soligorsk",
-    "Старые Дороги": "starye-dorogi",
-    "Столин": "stolin",
-    "Толочин": "tolochin",
-    "Узда": "uzda",
-    "Ушачи": "ushachi",
-    "Фаниполь": "fanipol",
-    "Чаусы": "chausy",
-    "Чашники": "chashniki",
-    "Червень": "cherven",
-    "Чериков": "cherikov",
-    "Чечерск": "chechersk",
-    "Шарковщина": "sharkovschina",
-    "Шклов": "shklov",
-    "Щучин": "schuchin",
+DOMOVITA_CITY_SLUGS: dict[str, list[str]] = {
+    "Барановичи": ["baranovichi"],
+    "Барань": ["baran"],
+    "Белоозёрск": ["beloozersk"],
+    "Белыничи": ["belynichi"],
+    "Березино": ["berezino"],
+    "Берёза": ["bereza"],
+    "Бешенковичи": ["beshenkovichi"],
+    "Борисов": ["borisov"],
+    "Брагин": ["bragin"],
+    "Браслав": ["braslav"],
+    "Брест": ["brest"],
+    "Буда-Кошелёво": ["buda-koshelevo"],
+    "Быхов": ["byhov"],
+    "Верхнедвинск": ["verhnedvinsk"],
+    "Витебск": ["vitebsk"],
+    "Воложин": ["volozhin"],
+    "Ганцевичи": ["gancevichi"],
+    "Глубокое": ["glubokoe"],
+    "Глуск": ["glusk"],
+    "Гомель": ["gomel"],
+    "Горки": ["gorki"],
+    "Городок": ["gorodok"],
+    "Гродно": ["grodno"],
+    "Дзержинск": ["dzerzhinsk"],
+    "Докшицы": ["dokshicy"],
+    "Дрибин": ["dribin"],
+    "Дрогичин": ["drogichin"],
+    "Ельск": ["elsk"],
+    "Жабинка": ["zhabinka"],
+    "Житковичи": ["zhitkovichi"],
+    "Жлобин": ["zhlobin"],
+    "Жодино": ["zhodino"],
+    "Заславль": ["zaslavl"],
+    "Зельва": ["zelva"],
+    "Иваново": ["ivanovo"],
+    "Ивацевичи": ["ivacevichi"],
+    "Калинковичи": ["kalinkovichi"],
+    "Каменец": ["kamenec"],
+    "Клецк": ["kleck"],
+    "Кобрин": ["kobrin"],
+    "Копыль": ["kopyl"],
+    "Кореличи": ["korelichi"],
+    "Коссово": ["kossovo"],
+    "Костюковичи": ["kostyukovichi"],
+    "Кричев": ["krichev"],
+    "Крупки": ["krupki"],
+    "Лельчицы": ["lelchicy"],
+    "Лепель": ["lepel"],
+    "Лида": ["lida"],
+    "Лиозно": ["liozno"],
+    "Лоев": ["loev"],
+    "Лунинец": ["luninec"],
+    "Малорита": ["malorita"],
+    "Марьина Горка": ["marina-gorka"],
+    "Микашевичи": ["mikashevichi"],
+    "Минск": ["minsk"],
+    "Миоры": ["miory"],
+    "Мир": ["mir"],
+    "Могилёв": ["mogilev"],
+    "Мозырь": ["mozyr"],
+    "Молодечно": ["molodechno"],
+    "Мосты": ["mosty"],
+    "Мстиславль": ["mstislavl"],
+    "Мядель": ["myadel"],
+    "Несвиж": ["nesvizh"],
+    "Новогрудок": ["novogrudok"],
+    "Новолукомль": ["novolukoml"],
+    "Новополоцк": ["novopolock"],
+    "Орша": ["orsha"],
+    "Осиповичи": ["osipovichi"],
+    "Островец": ["ostrovec"],
+    "Петриков": ["petrikov"],
+    "Пинск": ["pinsk"],
+    "Плещеницы": ["pleschenicy"],
+    "Полоцк": ["polock"],
+    "Поставы": ["postavy"],
+    "Пружаны": ["pruzhany"],
+    "Речица": ["rechica"],
+    "Рогачёв": ["rogachev"],
+    "Россоны": ["rossony"],
+    "Светлогорск": ["svetlogorsk"],
+    "Сенно": ["senno"],
+    "Скидель": ["skidel"],
+    "Славгород": ["slavgorod"],
+    "Слоним": ["slonim"],
+    "Слуцк": ["sluck"],
+    "Смиловичи": ["smilovichi"],
+    "Смолевичи": ["smolevichi"],
+    "Сморгонь": ["smorgon"],
+    "Солигорск": ["soligorsk"],
+    "Старые Дороги": ["starye-dorogi"],
+    "Столин": ["stolin"],
+    "Толочин": ["tolochin"],
+    "Узда": ["uzda"],
+    "Ушачи": ["ushachi"],
+    "Фаниполь": ["fanipol"],
+    "Чаусы": ["chausy"],
+    "Чашники": ["chashniki"],
+    "Червень": ["cherven"],
+    "Чериков": ["cherikov"],
+    "Чечерск": ["chechersk"],
+    "Шарковщина": ["sharkovschina"],
+    "Шклов": ["shklov"],
+    "Щучин": ["schuchin"],
 }
 # Продажа и аренда разбиты на разделы по комнатности: базовая выдача отдаёт
 # только первые страницы, а разделы дают другие объявления при том же бюджете запросов.
@@ -2507,6 +2508,33 @@ def same_city(value: str, city: str) -> bool | None:
 
 def normalize_city_text(value: str) -> str:
     return re.sub(r"\s+", " ", (value or "").replace("ё", "е").replace("Ё", "Е")).strip().lower()
+
+
+TOWNS_FILE = Path(__file__).resolve().parent.parent / "src" / "data" / "towns.json"
+
+
+def register_domovita_towns() -> int:
+    """Дополняет список городов населёнными пунктами из карты сайта Domovita."""
+    try:
+        rows = json.loads(TOWNS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0
+    added = 0
+    for row in rows if isinstance(rows, list) else []:
+        name = str(row.get("name") or "").strip()
+        slug = str(row.get("slug") or "").strip()
+        if not name or not slug:
+            continue
+        lat, lon = row.get("lat"), row.get("lon")
+        if name not in CITIES and isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+            CITIES[name] = City(name, float(lat), float(lon), 0.05, 0.08)
+            added += 1
+        slugs = DOMOVITA_CITY_SLUGS.setdefault(name, [])
+        if slug not in slugs:
+            slugs.append(slug)
+        CITY_ALIASES.setdefault(name.lower(), name)
+        CITY_ALIASES.setdefault(slug, name)
+    return added
 
 
 def domovita_next_data(page: str) -> dict[str, Any] | None:
@@ -2758,22 +2786,23 @@ def collect_domovita(
     warm = set(warm_cities)
     per_city: list[list[tuple[str, City, str]]] = []
     for city in cities:
-        slug = DOMOVITA_CITY_SLUGS.get(city.name)
-        if not slug:
-            continue
-        sections = [
-            ("rent_long", city, f"https://domovita.by/{slug}/flats/rent"),
-            ("rent_daily", city, f"https://domovita.by/travel/{slug}/flats"),
-            ("sale", city, f"https://domovita.by/{slug}/flats/sale"),
-        ]
-        if city.name in ONLINER_CITIES and (not warm or city.name in warm):
+        sections: list[tuple[str, City, str]] = []
+        for slug in DOMOVITA_CITY_SLUGS.get(city.name) or ():
             sections += [
-                ("sale", city, f"https://domovita.by/{slug}/{name}/sale") for name in DOMOVITA_SALE_SECTIONS[1:]
+                ("rent_long", city, f"https://domovita.by/{slug}/flats/rent"),
+                ("rent_daily", city, f"https://domovita.by/travel/{slug}/flats"),
+                ("sale", city, f"https://domovita.by/{slug}/flats/sale"),
             ]
-            sections += [
-                ("rent_long", city, f"https://domovita.by/{slug}/{name}/rent") for name in DOMOVITA_RENT_SECTIONS[1:]
-            ]
-        per_city.append(sections)
+            if city.name in ONLINER_CITIES and (not warm or city.name in warm):
+                sections += [
+                    ("sale", city, f"https://domovita.by/{slug}/{name}/sale") for name in DOMOVITA_SALE_SECTIONS[1:]
+                ]
+                sections += [
+                    ("rent_long", city, f"https://domovita.by/{slug}/{name}/rent")
+                    for name in DOMOVITA_RENT_SECTIONS[1:]
+                ]
+        if sections:
+            per_city.append(sections)
     # Города идут подряд, внутри города - аренда, посуточно, продажа: за прогон
     # успеваем взять все три типа по нескольким городам.
     cold_tasks = [t for sections in per_city for t in sections if t[1].name not in warm]
@@ -3875,4 +3904,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    register_domovita_towns()
     sys.exit(main())
