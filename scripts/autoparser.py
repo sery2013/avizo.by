@@ -1739,6 +1739,128 @@ def collect_praca(session: requests.Session, limit: int = 8, per_city: int = 2, 
     return items
 
 
+# ------------------------------------------------------------------------------ DOSKA / IBIZ
+
+
+DOSKA_BASE = "https://doska.info"
+DOSKA_ITEM = re.compile(r'href="https://doska\.info/(\d+)"')
+IBIZ_BASE = "https://ibiz.by"
+IBIZ_AD = re.compile(r'href="//ibiz\.by/[^"?]*/\?show=ad&ad_id=(\d+)"')
+FIRM_MARK = re.compile(r"\bООО\b|\bОАО\b|\bЧУП\b|\bУП\b|унитарн|ИП\s|агентств|риелтор|риэлтор|кадров", re.I)
+
+
+def page_field(markup: str, prop: str) -> str:
+    found = re.search(rf'<meta[^>]+property="og:{prop}"[^>]+content="([^"]*)"', markup)
+    if found is None:
+        found = re.search(rf'<meta[^>]+content="([^"]*)"[^>]+property="og:{prop}"', markup)
+    return html.unescape(found.group(1)).strip() if found else ""
+
+
+def detect_city(markup: str) -> str | None:
+    best, best_hits = None, 0
+    for city in CITIES:
+        hits = len(re.findall(re.escape(city), markup[:60000], re.I))
+        if hits > best_hits:
+            best, best_hits = city, hits
+    return best
+
+
+def plain_text(markup: str) -> str:
+    text = re.sub(r"<script.*?</script>|<style.*?</style>", " ", markup, flags=re.S)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def collect_doska(session: requests.Session, limit: int = 8) -> list[RawItem]:
+    items: list[RawItem] = []
+    seen: set[str] = set()
+    for page in range(1, 3):
+        if len(items) >= limit:
+            break
+        url = f"{DOSKA_BASE}/by/" + (f"?page={page}" if page > 1 else "")
+        response = http_get(session, url)
+        if response is None:
+            break
+        for item_id in DOSKA_ITEM.findall(response.text):
+            if len(items) >= limit:
+                break
+            if item_id in seen:
+                continue
+            seen.add(item_id)
+            detail = http_get(session, f"{DOSKA_BASE}/{item_id}")
+            if detail is None:
+                continue
+            title = page_field(detail.text, "title") or ""
+            description = page_field(detail.text, "description")
+            text = plain_text(detail.text)[:2500]
+            if FIRM_MARK.search(title):
+                continue
+            phone_match = re.search(r"\+375[\s\-()0-9]{9,18}", detail.text)
+            if phone_match is None:
+                continue
+            city = detect_city(detail.text)
+            if not city:
+                continue
+            items.append(
+                RawItem(
+                    source="doska",
+                    source_id=item_id,
+                    source_url=f"{DOSKA_BASE}/{item_id}",
+                    city_hint=city,
+                    text=f"{title}\n{description}\n{text}",
+                    phone=norm_phone(phone_match.group(0)),
+                )
+            )
+            time.sleep(0.3)
+        time.sleep(0.3)
+    log(f"  doska: {len(items)} объявлений")
+    return items
+
+
+def collect_ibiz(session: requests.Session, limit: int = 8) -> list[RawItem]:
+    items: list[RawItem] = []
+    seen: set[str] = set()
+    response = http_get(session, f"{IBIZ_BASE}/userads")
+    if response is None:
+        return items
+    for ad_id in IBIZ_AD.findall(response.text):
+        if len(items) >= limit:
+            break
+        if ad_id in seen:
+            continue
+        seen.add(ad_id)
+        url = f"{IBIZ_BASE}/userads/?show=ad&ad_id={ad_id}"
+        detail = http_get(session, url)
+        if detail is None:
+            continue
+        heading = re.search(r"<h1[^>]*>(.*?)</h1>", detail.text, re.S)
+        title = html.unescape(re.sub(r"<[^>]+>", "", heading.group(1))).strip() if heading else page_field(detail.text, "title")
+        if not title or FIRM_MARK.search(title):
+            continue
+        text = plain_text(detail.text)
+        if FIRM_MARK.search(text[:400]):
+            continue
+        phone_match = re.search(r"\+375[\s\-()0-9]{9,18}", detail.text)
+        if phone_match is None:
+            continue
+        city = detect_city(detail.text)
+        if not city:
+            continue
+        items.append(
+            RawItem(
+                source="ibiz",
+                source_id=ad_id,
+                source_url=url,
+                city_hint=city,
+                text=f"{title}\n{text[:2000]}",
+                phone=norm_phone(phone_match.group(0)),
+            )
+        )
+        time.sleep(0.3)
+    log(f"  ibiz: {len(items)} объявлений")
+    return items
+
+
 def collect_anika(
     session: requests.Session,
     queries: Iterable[str] | None = None,
@@ -3817,7 +3939,7 @@ def main() -> int:
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika,domovita")
     parser.add_argument(
         "--extra-sources",
-        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika,vne,weekend,posutki,domovita,praca"),
+        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika,vne,weekend,posutki,domovita,praca,doska,ibiz"),
         help="sources always added on top of --sources (comma separated, empty to disable)",
     )
     args = parser.parse_args()
@@ -3864,6 +3986,10 @@ def main() -> int:
         add("gohome", lambda: collect_gohome(session))
     if "praca" in selected:
         add("praca", lambda: collect_praca(session, args.praca_limit))
+    if "doska" in selected:
+        add("doska", lambda: collect_doska(session, args.praca_limit))
+    if "ibiz" in selected:
+        add("ibiz", lambda: collect_ibiz(session, args.praca_limit))
     if "anika" in selected:
         add("anika", lambda: collect_anika(session))
     if "vne" in selected:
