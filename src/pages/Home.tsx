@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Briefcase, Building2, CalendarDays, Home as HomeIcon, KeyRound, LayoutGrid, Percent, Plus, Search, Wrench } from 'lucide-react'
+import { ArrowRight, Briefcase, Building2, CalendarDays, Home as HomeIcon, KeyRound, Percent, Plus, Search, Wrench } from 'lucide-react'
 import { emptyFilters, type FeedEntry } from '../lib/types'
 import { ALL_CITIES, POPULAR_CITIES } from '../lib/constants'
 import { fetchApartments, fetchListingCounts, fetchServices, type ListingCounts } from '../lib/queries'
@@ -74,12 +74,12 @@ const SECTIONS: Array<{
     countKey: 'deals',
   },
   {
-    to: '/apartments',
-    title: 'Все объявления',
-    text: 'Квартиры, мастера, услуги',
-    icon: LayoutGrid,
-    tone: 'from-slate-700 to-slate-900',
-    countKey: 'total',
+    to: '/services/vacancies',
+    title: 'Вакансии',
+    text: 'Работа в городах',
+    icon: Briefcase,
+    tone: 'from-indigo-500 to-blue-700',
+    countKey: 'jobs',
   },
 ]
 

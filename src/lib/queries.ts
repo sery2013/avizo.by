@@ -194,6 +194,7 @@ export interface ListingCounts {
   houses: number
   masters: number
   services: number
+  jobs: number
   deals: number
 }
 
@@ -217,7 +218,7 @@ export async function fetchListingCounts(): Promise<ListingCounts> {
     return query
   }
 
-  const [apartments, sale, daily, long, houses, masters, services, deals] = await Promise.all([
+  const [apartments, sale, daily, long, houses, masters, services, jobs, deals] = await Promise.all([
     count('apartments'),
     count('apartments', undefined, (q) => q.eq('deal_type', 'sale')),
     count('apartments', undefined, (q) => q.eq('deal_type', 'rent_daily').eq('property_type', 'apartment')),
@@ -225,6 +226,7 @@ export async function fetchListingCounts(): Promise<ListingCounts> {
     count('apartments', undefined, (q) => q.eq('property_type', 'house')),
     count('services', 'repair'),
     count('services', 'other'),
+    count('services', undefined, (q) => q.eq('is_job', true)),
     count('local_deals'),
   ])
   const pick = (result: { count: number | null; error: unknown }) => {
@@ -240,6 +242,7 @@ export async function fetchListingCounts(): Promise<ListingCounts> {
     houses: pick(houses),
     masters: pick(masters),
     services: pick(services),
+    jobs: pick(jobs),
     deals: pick(deals),
     total: 0,
   }
