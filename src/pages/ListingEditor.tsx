@@ -475,7 +475,15 @@ export function ListingEditor() {
       <div className="flex items-center gap-2">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => {
+            if (!editId) {
+              setKind(null)
+              setVariant(null)
+              setErrors({})
+              return
+            }
+            navigate(-1)
+          }}
           aria-label="Назад"
           className="grid h-9 w-9 place-items-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5"
         >

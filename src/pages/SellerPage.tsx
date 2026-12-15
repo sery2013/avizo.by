@@ -111,7 +111,10 @@ export function SellerPage() {
       <div className="mx-auto max-w-[760px]">
         <button
           type="button"
-          onClick={() => navigate(-1)}
+          onClick={() => {
+            if (window.history.state && window.history.state.idx > 0) navigate(-1)
+            else navigate('/')
+          }}
           className="mb-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-slate-500"
         >
           <ChevronLeft size={15} />
