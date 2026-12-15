@@ -78,6 +78,7 @@ export function FeedPage({
   property,
   title,
   subtitle,
+  jobs = false,
 }: {
   tab: TabKey
   citySlug?: string
@@ -86,6 +87,7 @@ export function FeedPage({
   property?: 'apartment' | 'house'
   title?: string
   subtitle?: string
+  jobs?: boolean
 }) {
   const navigate = useNavigate()
   const { city } = useCity()
@@ -233,7 +235,7 @@ export function FeedPage({
           return { items: data.items.map((item): FeedEntry => ({ kind: 'apartment', item })), total: data.total }
         }
         if (tab === 'masters' || tab === 'services') {
-          const data = await fetchServices(tab === 'masters' ? 'repair' : 'other', city, effective, pageArg, pageSize)
+          const data = await fetchServices(tab === 'masters' ? 'repair' : 'other', city, effective, pageArg, pageSize, jobs)
           return { items: data.items.map((item): FeedEntry => ({ kind: 'service', item })), total: data.total }
         }
         const data = await fetchDeals(city, effective, pageArg, pageSize)
@@ -242,7 +244,7 @@ export function FeedPage({
       fetchFeedAds(tab, city),
     ])
     return { items: sortEntries(result.items, sort, nearby.near), total: result.total, ads: feedAds }
-  }, [city, tab, debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort, rent, deal, property, page, reloadKey, nearby.near])
+  }, [city, tab, jobs, debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort, rent, deal, property, page, reloadKey, nearby.near])
 
   useEffect(() => {
     let active = true
@@ -333,6 +335,23 @@ export function FeedPage({
             activeFilters={activeFilters}
           />
         </div>
+
+        {tab === 'services' && (
+          <div className="mt-2.5 flex gap-1.5">
+            <Link
+              to="/services"
+              className={jobs ? 'chip bg-slate-100 text-slate-600' : 'chip bg-brand-600 text-white'}
+            >
+              Услуги
+            </Link>
+            <Link
+              to="/services/vacancies"
+              className={jobs ? 'chip bg-brand-600 text-white' : 'chip bg-slate-100 text-slate-600'}
+            >
+              Вакансии
+            </Link>
+          </div>
+        )}
 
         {activeFilters > 0 && (
           <div className="no-scrollbar -mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4">

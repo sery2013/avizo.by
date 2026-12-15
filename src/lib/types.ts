@@ -76,7 +76,8 @@ export interface Service {
   city: string
   address: string | null
   price_from: number | null
-  price_unit: 'hour' | 'm2' | 'job' | 'visit' | 'day'
+  price_unit: 'hour' | 'm2' | 'job' | 'visit' | 'day' | 'month'
+  is_job?: boolean
   experience_years: number | null
   photos: string[]
   contact_name: string | null

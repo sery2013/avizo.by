@@ -120,6 +120,7 @@ export async function fetchServices(
   filters: FeedFilters,
   page = 1,
   pageSize = FEED_PAGE_SIZE,
+  jobsOnly = false,
 ): Promise<FeedPage<Service>> {
   const sb = getSupabase()
   let query = sb
@@ -127,6 +128,7 @@ export async function fetchServices(
     .select('*', { count: 'exact' })
     .eq('is_active', true)
     .eq('section', section)
+    .eq('is_job', jobsOnly)
     .or(HAS_CONTACT)
   query =
     filters.sort === 'price_asc' || filters.sort === 'price_desc'

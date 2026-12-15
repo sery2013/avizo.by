@@ -211,6 +211,9 @@ export function ServiceCard({ entry, onOpen, near }: CardProps) {
             <span className="chip bg-white/90 text-slate-700 shadow-sm backdrop-blur">
               {categoryLabel(tab, item.category)}
             </span>
+            {'is_job' in item && item.is_job && (
+              <span className="chip bg-brand-600 text-white shadow-sm">Вакансия</span>
+            )}
           </div>
           <SaveButton type="service" id={item.id} />
         </div>

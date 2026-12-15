@@ -159,6 +159,7 @@ function AppShell() {
             />
             <Route path="/masters" element={<FeedPage tab="masters" />} />
             <Route path="/services" element={<FeedPage tab="services" />} />
+            <Route path="/services/vacancies" element={<FeedPage tab="services" jobs />} />
             <Route path="/deals" element={<FeedPage tab="deals" />} />
             <Route path="/city/:slug" element={<CityPage />} />
             <Route path="/city/:slug/:tab" element={<CityPage />} />
