@@ -1,10 +1,36 @@
 import { Link } from 'react-router-dom'
-import { Heart, MapPin, Star } from 'lucide-react'
+import { Briefcase, Building2, Heart, MapPin, Percent, Star, Wrench } from 'lucide-react'
 import type { FeedEntry } from '../lib/types'
 import { cardInfo } from '../lib/cardInfo'
 import { useBookmarks } from '../hooks/useBookmarks'
 import { usePriceDrop } from '../lib/priceHistory'
 import { cn } from '../lib/utils'
+
+/** Заглушки-обложки из парсера: чужое фото вместо отсутствующего своего. */
+export const isStockCover = (url?: string | null) => !!url && /images\.unsplash\.com/.test(url)
+
+const KIND_ICON = {
+  apartment: Building2,
+  repair: Wrench,
+  service: Briefcase,
+  deal: Percent,
+} as const
+
+const KIND_TONE = {
+  apartment: 'from-brand-500/15 to-brand-500/5 text-brand-600',
+  repair: 'from-emerald-500/15 to-emerald-500/5 text-emerald-600',
+  service: 'from-violet-500/15 to-violet-500/5 text-violet-600',
+  deal: 'from-amber-500/15 to-amber-500/5 text-amber-600',
+} as const
+
+export function KindTile({ kind, className }: { kind: keyof typeof KIND_ICON; className?: string }) {
+  const Icon = KIND_ICON[kind]
+  return (
+    <div className={cn('flex items-center justify-center bg-gradient-to-br', KIND_TONE[kind], className)}>
+      <Icon size={30} strokeWidth={1.6} className="opacity-70" />
+    </div>
+  )
+}
 
 /** Компактная карточка объявления: фото слева, цена и текст справа. */
 export function CompactEntryCard({ entry }: { entry: FeedEntry }) {
@@ -17,10 +43,10 @@ export function CompactEntryCard({ entry }: { entry: FeedEntry }) {
   return (
     <article className="card-hover group relative flex h-full gap-3 overflow-hidden rounded-xl bg-white p-2.5 shadow-card ring-1 ring-slate-900/5 transition hover:ring-brand-200 active:scale-[.995] lg:min-h-[152px] lg:gap-3 lg:rounded-2xl lg:p-3">
       <Link to={href} className="relative shrink-0 self-center overflow-hidden rounded-lg bg-slate-100">
-        {card.photo ? (
+        {card.photo && !isStockCover(card.photo) ? (
           <img src={card.photo} alt={card.title} loading="lazy" className="card-hover-photo h-24 w-24 object-cover lg:h-[112px] lg:w-[112px]" />
         ) : (
-          <div className="h-24 w-24 bg-gradient-to-br from-slate-100 to-brand-50 lg:h-[112px] lg:w-[112px]" />
+          <KindTile kind={card.kind} className="h-24 w-24 lg:h-[112px] lg:w-[112px]" />
         )}
         {card.tag && (
           <span className="absolute left-1 top-1 max-w-[88px] truncate rounded bg-white/90 px-1 py-0.5 text-[8.5px] font-bold uppercase tracking-tight text-brand-700">
