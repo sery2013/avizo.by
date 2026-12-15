@@ -57,6 +57,7 @@ def is_junk_photo(url: str) -> bool:
     name = url.split("?")[0].lower()
     return any(marker in name for marker in JUNK_PHOTO_MARKERS)
 RESERVED_PER_SOURCE = 12
+RESERVED_SLOTS = {"praca": 30}
 SITE_URL = os.environ.get("SITE_URL", "https://avizo.by").rstrip("/")
 TELEGRAM_POST_LIMIT = 8
 VERIFY_PER_TABLE = 10
@@ -1663,8 +1664,31 @@ PRACA_TRADE = re.compile(
 PRACA_NOISE = ("Для обеспечения удобства", "cookies", "Внимание! При выборе")
 
 
+PRACA_TRANSLIT = str.maketrans(
+    {
+        "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e", "ж": "zh", "з": "z",
+        "и": "i", "й": "y", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r",
+        "с": "s", "т": "t", "у": "u", "ф": "f", "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh",
+        "щ": "shch", "ъ": "", "ы": "y", "ь": "", "э": "e", "ю": "yu", "я": "ya", "’": "",
+    }
+)
+
+
+def praca_slug(name: str) -> str:
+    slug = name.lower().translate(PRACA_TRANSLIT).replace(" ", "-")
+    return re.sub(r"[^a-z0-9\-]", "", slug)
+
+
 def praca_city_map(session: requests.Session) -> dict[str, str]:
-    return dict(PRACA_CITIES)
+    """Города praca.by берём с их главной: там ссылки на все города, включая мелкие."""
+    response = http_get(session, PRACA_BASE + "/")
+    if response is None:
+        return dict(PRACA_CITIES)
+    slugs = set(re.findall(r"/rabota-([a-z0-9\-]+)/", response.text))
+    mapping = {name: slug for name in CITIES if (slug := praca_slug(name)) in slugs}
+    for name, slug in PRACA_CITIES.items():
+        mapping.setdefault(name, slug)
+    return mapping
 
 
 def praca_blocks(html: str) -> list[str]:
@@ -1678,13 +1702,18 @@ def clean_html_text(raw: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def collect_praca(session: requests.Session, limit: int = 60, per_city: int = 8, pages: int = 3) -> list[RawItem]:
+def collect_praca(session: requests.Session, limit: int = 60, per_city: int = 2, pages: int = 1) -> list[RawItem]:
     """Вакансии praca.by: только рабочие специальности, без кадровых агентств."""
     items: list[RawItem] = []
     seen: set[str] = set()
     cities = praca_city_map(session)
-    log(f"  praca: города {list(cities)[:6]}{'...' if len(cities) > 6 else ''}")
-    for city_name, slug in cities.items():
+    names = list(cities)
+    # каждый прогон начинаем с другого города, чтобы мелкие тоже доходили
+    shift = (datetime.now(timezone.utc).timetuple().tm_yday * 24 + datetime.now(timezone.utc).hour) % max(len(names), 1)
+    names = names[shift:] + names[:shift]
+    log(f"  praca: городов {len(names)}, старт с {names[0] if names else '-'}")
+    for city_name in names:
+        slug = cities[city_name]
         if len(items) >= limit:
             break
         city_added = 0
@@ -4142,7 +4171,7 @@ def main() -> int:
         pool = [
             entry for entry in raw if entry.source == source and entry.source_id not in head_ids
         ]
-        reserved.extend(pool[:RESERVED_PER_SOURCE])
+        reserved.extend(pool[: RESERVED_SLOTS.get(source, RESERVED_PER_SOURCE)])
     raw = head + reserved
     log(f"collected {len(raw)} candidate items")
 
