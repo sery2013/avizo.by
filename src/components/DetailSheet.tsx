@@ -259,7 +259,7 @@ export function DetailContent({
     <div className="min-h-full bg-white">
       <div className="relative">
         <Gallery
-          photos={photos}
+          photos={photos.filter((url) => !isStockCover(url))}
           title={item.title}
           kind={entry.kind}
           contain={entry.kind === 'deal' && isFlyerSource(item.source)}
