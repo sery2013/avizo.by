@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 
 const SITE = 'https://avizo.by'
 // Ключ публичный по спецификации IndexNow: он же лежит файлом в корне сайта.
-const KEY = '68c65268cacb817cc04b875a2eb7195c'
+const KEY = '8183df67ec9fbf17c94e1665f70c74d3'
 
 /** Сообщает Яндексу и Bing, что на сайте появились новые страницы. */
 export async function submitIndexNow() {
