@@ -2900,9 +2900,17 @@ def main() -> int:
         except Exception as error:  # noqa: BLE001 - бот и модерация не должны ронять парсер
             log(f"notifier: пропущено ({type(error).__name__}: {error})")
 
-    if not args.dry_run and not args.no_index and created_urls:
-        queued = enqueue_indexing(sb, created_urls)
-        log(f"indexnow: {queued} новых адресов в очереди на индексацию")
+    if not args.dry_run and not args.no_index:
+        # сначала отправляем то, что уже собрано деплоем, потом ставим в очередь свежие адреса
+        try:
+            import indexnow
+
+            indexnow.main(["--limit", "180"])
+        except Exception as error:  # noqa: BLE001 - индексация не должна ронять парсер
+            log(f"indexnow: отправка пропущена ({type(error).__name__}: {error})")
+        if created_urls:
+            queued = enqueue_indexing(sb, created_urls)
+            log(f"indexnow: {queued} новых адресов в очереди на индексацию")
 
     if not args.no_cleanup:
         cleanup(sb, args.dry_run)
