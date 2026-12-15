@@ -15,12 +15,12 @@ export function CompactEntryCard({ entry }: { entry: FeedEntry }) {
   const href = `/listing/${card.kind}/${card.id}`
 
   return (
-    <article className="relative flex gap-3 rounded-xl bg-white p-2.5 shadow-card ring-1 ring-slate-900/5 transition hover:ring-brand-200 active:scale-[.995]">
+    <article className="relative flex gap-3 rounded-xl bg-white p-2.5 shadow-card ring-1 ring-slate-900/5 transition hover:ring-brand-200 active:scale-[.995] lg:gap-4 lg:rounded-2xl lg:p-3.5">
       <Link to={href} className="relative shrink-0 overflow-hidden rounded-lg bg-slate-100">
         {card.photo ? (
-          <img src={card.photo} alt={card.title} loading="lazy" className="h-24 w-24 object-cover" />
+          <img src={card.photo} alt={card.title} loading="lazy" className="h-24 w-24 object-cover lg:h-[136px] lg:w-[136px]" />
         ) : (
-          <div className="h-24 w-24 bg-gradient-to-br from-slate-100 to-brand-50" />
+          <div className="h-24 w-24 bg-gradient-to-br from-slate-100 to-brand-50 lg:h-[136px] lg:w-[136px]" />
         )}
         {card.tag && (
           <span className="absolute left-1 top-1 max-w-[88px] truncate rounded bg-white/90 px-1 py-0.5 text-[8.5px] font-bold uppercase tracking-tight text-brand-700">
@@ -31,18 +31,18 @@ export function CompactEntryCard({ entry }: { entry: FeedEntry }) {
 
       <div className="min-w-0 flex-1 pr-7">
         <div className="flex items-baseline gap-2">
-          <p className="text-[16.5px] font-extrabold leading-none tracking-tight text-slate-900">{card.price}</p>
+          <p className="text-[16.5px] font-extrabold leading-none tracking-tight text-slate-900 lg:text-[20px]">{card.price}</p>
           {drop && (
             <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
               −{drop.diff}
             </span>
           )}
         </div>
-        <Link to={href} className="mt-1 block line-clamp-2 text-[13px] font-semibold leading-snug text-slate-900">
+        <Link to={href} className="mt-1 block line-clamp-2 text-[13px] font-semibold leading-snug text-slate-900 lg:mt-1.5 lg:text-[15px]">
           {card.title}
         </Link>
-        <p className="mt-0.5 truncate text-[11px] text-slate-500">{card.meta.join(' · ')}</p>
-        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
+        <p className="mt-0.5 truncate text-[11px] text-slate-500 lg:mt-1 lg:text-[13px]">{card.meta.join(' · ')}</p>
+        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 lg:mt-1.5 lg:text-[12.5px]">
           <MapPin size={11} className="shrink-0 text-slate-400" />
           <span className="truncate">{card.city}</span>
           <span className="shrink-0 text-slate-400">· {card.created}</span>

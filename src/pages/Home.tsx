@@ -263,20 +263,20 @@ export function HomePage() {
             <Link
               key={to}
               to={to}
-              className="group flex flex-col gap-2 rounded-2xl bg-white p-3.5 shadow-card ring-1 ring-slate-900/5 transition hover:-translate-y-0.5 hover:shadow-lg"
+              className="group flex flex-col gap-2 rounded-2xl bg-white p-3.5 shadow-card ring-1 ring-slate-900/5 transition hover:-translate-y-0.5 hover:shadow-lg lg:gap-2.5 lg:p-[18px]"
             >
               <span className="flex items-center justify-between">
-                <span className={`grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br ${tone} text-white`}>
-                  <Icon size={17} />
+                <span className={`grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br ${tone} text-white lg:h-12 lg:w-12`}>
+                  <Icon size={17} className="lg:h-5 lg:w-5" />
                 </span>
                 {countKey && counts && (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600 lg:text-[12.5px]">
                     {counts[countKey]}
                   </span>
                 )}
               </span>
-              <span className="text-[13.5px] font-bold leading-tight text-slate-900">{title}</span>
-              <span className="text-[11px] leading-snug text-slate-500">{text}</span>
+              <span className="text-[13.5px] font-bold leading-tight text-slate-900 lg:text-[16.5px]">{title}</span>
+              <span className="text-[11px] leading-snug text-slate-500 lg:text-[13px]">{text}</span>
             </Link>
           ))}
         </div>
@@ -285,7 +285,7 @@ export function HomePage() {
       {loading && (
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2].map((key) => (
-            <div key={key} className="h-[104px] animate-pulse rounded-2xl bg-slate-100/80" />
+            <div key={key} className="h-[104px] animate-pulse rounded-2xl bg-slate-100/80 lg:h-[166px]" />
           ))}
         </div>
       )}
