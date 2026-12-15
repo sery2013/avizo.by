@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -2272,23 +2273,35 @@ def domovita_rent_item(block: str, city_name: str) -> RawItem | None:
 def collect_domovita(
     session: requests.Session,
     cities: Iterable[City],
-    pages: int = 2,
+    pages: int = 1,
+    per_section: int = 4,
     budget: int = 60,
 ) -> list[RawItem]:
-    tasks: list[tuple[str, City, str]] = []
+    per_city: list[list[tuple[str, City, str]]] = []
     for city in cities:
         slug = DOMOVITA_CITY_SLUGS.get(city.name)
         if not slug:
             continue
-        for section in DOMOVITA_SALE_SECTIONS:
-            tasks.append(("sale", city, f"https://domovita.by/{slug}/{section}/sale"))
-        for section in DOMOVITA_RENT_SECTIONS:
-            tasks.append(("rent_long", city, f"https://domovita.by/{slug}/{section}/rent"))
-        tasks.append(("rent_daily", city, f"https://domovita.by/travel/{slug}/flats"))
+        sections = [
+            ("rent_long", city, f"https://domovita.by/{slug}/flats/rent"),
+            ("rent_daily", city, f"https://domovita.by/travel/{slug}/flats"),
+            ("sale", city, f"https://domovita.by/{slug}/flats/sale"),
+        ]
+        sections += [("sale", city, f"https://domovita.by/{slug}/{name}/sale") for name in DOMOVITA_SALE_SECTIONS[1:]]
+        sections += [
+            ("rent_long", city, f"https://domovita.by/{slug}/{name}/rent") for name in DOMOVITA_RENT_SECTIONS[1:]
+        ]
+        per_city.append(sections)
+    # Разделы идут вперемешку по городам: за прогон заглядываем в разные города,
+    # а сдвиг по времени часами обходит весь список за несколько прогонов.
+    tasks: list[tuple[str, City, str]] = []
+    for row in itertools.zip_longest(*per_city):
+        tasks.extend(task for task in row if task)
     if not tasks:
         return []
-    # Прогон за прогоном начинаем с разных разделов, чтобы за неделю обойти все.
-    shift = int(time.time() // 3600) % len(tasks)
+    # Шаг сдвига равен числу разделов за прогон: каждый следующий прогон
+    # продолжает с того места, где остановился предыдущий.
+    shift = (int(time.time() // 7200) * max(budget // max(per_section, 1), 1)) % len(tasks)
     tasks = tasks[shift:] + tasks[:shift]
 
     items: list[RawItem] = []
@@ -2296,12 +2309,12 @@ def collect_domovita(
     for deal_type, city, base in tasks:
         if len(items) >= budget:
             break
+        entries: list[RawItem] = []
         for page_no in range(1, max(1, pages) + 1):
             url = base if page_no == 1 else f"{base}?page={page_no}"
             response = http_get(session, url)
             if response is None:
                 break
-            entries: list[RawItem] = []
             if deal_type == "rent_long":
                 for block in re.split(r'<div class="found_item', response.text)[1:]:
                     parsed = domovita_rent_item(block, city.name)
@@ -2317,20 +2330,20 @@ def collect_domovita(
                     parsed = domovita_item_from_json(entry, city.name, deal_type)
                     if parsed:
                         entries.append(parsed)
-            added = 0
-            for entry in entries:
-                if entry.source_id in seen:
-                    continue
-                seen.add(entry.source_id)
-                entry.extra["prebuilt"] = domovita_prebuilt(entry)
-                items.append(entry)
-                added += 1
-                if len(items) >= budget:
-                    break
-            if not added:
+            if len(entries) >= per_section:
                 break
             time.sleep(0.3)
-    log(f"  domovita: {len(items)}")
+        added = 0
+        for entry in entries:
+            if added >= per_section or len(items) >= budget:
+                break
+            if entry.source_id in seen:
+                continue
+            seen.add(entry.source_id)
+            entry.extra["prebuilt"] = domovita_prebuilt(entry)
+            items.append(entry)
+            added += 1
+    log(f"  domovita: {len(items)} из {min(len(tasks), budget // max(per_section, 1))} разделов")
     return items
 
 
@@ -3162,7 +3175,8 @@ def main() -> int:
     parser.add_argument("--no-index", action="store_true", help="skip queueing new urls for IndexNow")
     parser.add_argument("--no-deals", action="store_true", help="skip flyer refresh (salepost.by)")
     parser.add_argument("--describe", type=int, default=15, help="сколько описаний догенерировать за прогон")
-    parser.add_argument("--domovita-pages", type=int, default=2, help="страниц на раздел Domovita")
+    parser.add_argument("--domovita-pages", type=int, default=1, help="страниц на раздел Domovita")
+    parser.add_argument("--domovita-per-section", type=int, default=4, help="объявлений с раздела Domovita за прогон")
     parser.add_argument("--domovita-limit", type=int, default=60, help="максимум объявлений Domovita за прогон")
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika,domovita")
     parser.add_argument(
@@ -3223,7 +3237,11 @@ def main() -> int:
         add(
             "domovita",
             lambda: collect_domovita(
-                session, cities, pages=args.domovita_pages, budget=args.domovita_limit
+                session,
+                cities,
+                pages=args.domovita_pages,
+                per_section=args.domovita_per_section,
+                budget=args.domovita_limit,
             ),
         )
 
