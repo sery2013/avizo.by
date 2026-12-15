@@ -582,3 +582,23 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Схема: в конце прогона `autoparser.py` (флаг `--no-index` отключает) сначала запускает `scripts/indexnow.py`, который забирает до 180 неотправленных адресов из очереди, проверяет HEAD-запросом, что они уже отдают 200, отправляет одним POST в `https://api.indexnow.org/indexnow` (резервный адрес - `https://yandex.com/indexnow`) и помечает отправленные; затем складывает в очередь `indexing_queue` (`url`, `created_at`, `sent_at`, `provider`, `status`; доступ только у service_role) адреса, созданные в этом прогоне. Так свежие адреса уходят в поисковики на следующем прогоне, уже после сборки сайта.
 - Скрипт на стандартной библиотеке, зависимостей не требует, ошибки сети и лимиты только логирует - деплой и парсер не падают. Ручной запуск: `python scripts/indexnow.py --dry-run` (посмотреть, что уйдёт) и `python scripts/indexnow.py --limit 180`.
 - Google Indexing API не подключён осознанно: он официально работает только для страниц с разметкой JobPosting и BroadcastEvent, для обычных объявлений ускорения не даёт. Google забирает новые страницы из `sitemap.xml`, который пересобирается при каждом деплое. Если когда-нибудь понадобится: положить JSON сервисного аккаунта в секрет `GOOGLE_INDEXING_JSON`, добавить `google-auth` в `scripts/requirements.txt` и вызывать `https://indexing.googleapis.com/v3/urlNotifications:publish` с типом `URL_UPDATED` (квота по умолчанию 200 адресов в сутки, поэтому не больше 150-180 за прогон).
+
+## Архив вместо удаления
+
+- Колонка `archived_at` в `apartments`, `services`, `local_deals`. Снятие объявления (`verify_links` в `autoparser.py`, TTL-`cleanup`, `deleteListing()` и `setListingActive(false)` на фронте) ставит `is_active = false` + `archived_at`, строку не удаляет.
+- Жёсткое удаление осталось только для архива старше `ARCHIVE_TTL_DAYS = 365` (`cleanup`), чтобы база не росла бесконечно.
+- Страница архива отдаёт 200: `prerenderArchivedListings` в `scripts/seo.mjs` собирает HTML с баннером «снято», `<meta name="robots" content="noindex, follow">` и без контактов. В `DetailSheet.tsx` при `!item.is_active` показывается жёлтый баннер, блок «Связаться» заменяется пояснением (телефон не рендерится).
+- RLS: политики `* archived read` (`supabase/migrations/20261215_archived_public_read.sql`) разрешают анонимный SELECT архивных строк, иначе прямая ссылка у посетителя отдавала бы «не найдено».
+- Из `sitemap.xml` архив не попадает (запрос в `seo.mjs` фильтрует `is_active=eq.true`), из очереди IndexNow адрес удаляется через `drop_from_indexing()` при архивации.
+
+## Генератор описаний (`scripts/describer.py`)
+
+- Текст собирается из полей строки (комнаты, метраж, этаж, цена, район, стаж, город в предложном падеже через `CITY_IN`), вариант формулировки детерминирован хешем id. Затем `llm_polish()` переписывает черновик через OpenRouter (ключ и модель берутся из `app_settings`, как в `notifier.py`).
+- `facts_preserved()` - обязательная проверка: все числа из полей (`price`, `area`, `rooms`, `floor`, `total_floors`, `price_from`, `experience_years`) и город должны остаться в ответе модели, иначе повторная попытка при `temperature=0`, затем откат на свой черновик. Происхождение пишется в `description_origin` (`llm`/`template`).
+- Шаблоны не выдумывают условий (бесплатно, скидка, «отвечаю за день») - только нейтральные концовки со ссылкой на автора объявления.
+- Запуск: `python scripts/describer.py --limit 30 [--table apartments] [--no-llm] [--dry-run]`. В конце прогона `autoparser.py` автоматически догенерирует `--describe 15` описаний (флаг `--describe 0` отключает). Обрабатываются только строки с `source is not null` и пустым `description_origin`, поэтому описания владельцев не трогаются.
+
+## Проверка полей перед вставкой
+
+- `validate_row()` в `autoparser.py` вызывается в `save_item()` до любых запросов: длина заголовка, город из `CITIES`, телефон строго `+375XXXXXXXXX`, длина контактов, лимиты цены/метража/этажей/комнат, допустимые `price_unit`, `deal_type`, `property_type`, `section`, `photos` только http(s). Строка с проблемами не пишется и логируется как `отклонено`, счётчик - `stats["invalid"]`.
+- Телефон хранится каноническим `+375XXXXXXXXX` (так работает дедупликация по `contact_phone`), а отображается через `formatPhone()` в `src/lib/utils.ts` как `+375 (29) 123-45-67`.
