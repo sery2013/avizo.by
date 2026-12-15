@@ -25,6 +25,7 @@ import { Stories } from '../components/Stories'
 import { SearchBar } from '../components/SearchBar'
 import { FiltersSheet, countActiveFilters } from '../components/FiltersSheet'
 import { AdFeedCard, EntryCard } from '../components/ListingCards'
+import { CitySummary } from '../components/CitySummary'
 import { FeedSkeleton } from '../components/ui/Skeleton'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Pagination } from '../components/ui/Pagination'
@@ -674,6 +675,8 @@ export function FeedPage({
           </div>
         )}
       </div>
+
+      {citySlug && tab === 'home' && <CitySummary city={city} />}
 
       <FiltersSheet
         open={filtersOpen}

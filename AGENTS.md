@@ -622,3 +622,10 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 ## Переписка с продавцом
 
 - Кнопка «Написать» на `/seller/:id` открывает внутреннюю переписку: `/profile/messages/{kind}/{listingId}/{sellerId}` (берётся первое активное объявление продавца, заголовок передаётся через `location.state.listingTitle`). Гостю показывается «Войдите, чтобы продолжить переписку».
+
+## Города и SEO
+
+- Счётчики по городам отдают RPC `city_counts()` (город, всего объявлений) и `city_stats()` (разбивка: аренда/продажа/мастера/услуги/вакансии/акции + минимальные цены). Обе функции `security definer`, доступны `anon`. При добавлении новых функций PostgREST нужно перезагрузить: `notify pgrst, 'reload schema';`.
+- Порог «живого» города - `CITY_MIN_LISTINGS = 5` в `scripts/seo.mjs` и `CITY_MIN = 5` в `src/components/SiteFooter.tsx`. Города ниже порога не попадают в `sitemap.xml` и получают `noindex` в пререндере.
+- Подвал показывает 24 города сразу (`CITY_VISIBLE`), остальные раскрываются кнопкой и группируются по областям.
+- Тексты и FAQ на страницах городов собираются из `city_stats()` в `scripts/seo.mjs` (пререндер) и `src/components/CitySummary.tsx` (клиент). Числа должны совпадать, поэтому оба места берут данные из одной функции.

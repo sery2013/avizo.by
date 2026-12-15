@@ -219,6 +219,47 @@ export async function fetchCityCounts(): Promise<CityCount[]> {
   return value
 }
 
+export interface CityStats {
+  city: string
+  flats: number
+  rentLong: number
+  rentDaily: number
+  sale: number
+  houses: number
+  masters: number
+  services: number
+  jobs: number
+  deals: number
+  minLongPrice: number | null
+  minDailyPrice: number | null
+}
+
+let cityStatsCache: { at: number; value: CityStats[] } | null = null
+
+/** Разбивка объявлений по городу: аренда, продажа, мастера, услуги, вакансии. */
+export async function fetchCityStats(): Promise<CityStats[]> {
+  if (cityStatsCache && Date.now() - cityStatsCache.at < 5 * 60 * 1000) return cityStatsCache.value
+  const sb = getSupabase()
+  const { data, error } = await sb.rpc('city_stats')
+  if (error) throw error
+  const value = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
+    city: String(row.city),
+    flats: Number(row.flats ?? 0),
+    rentLong: Number(row.rent_long ?? 0),
+    rentDaily: Number(row.rent_daily ?? 0),
+    sale: Number(row.sale ?? 0),
+    houses: Number(row.houses ?? 0),
+    masters: Number(row.masters ?? 0),
+    services: Number(row.services ?? 0),
+    jobs: Number(row.jobs ?? 0),
+    deals: Number(row.deals ?? 0),
+    minLongPrice: row.min_long_price == null ? null : Number(row.min_long_price),
+    minDailyPrice: row.min_daily_price == null ? null : Number(row.min_daily_price),
+  }))
+  cityStatsCache = { at: Date.now(), value }
+  return value
+}
+
 export async function fetchListingCounts(): Promise<ListingCounts> {
   if (countsCache && Date.now() - countsCache.at < 60 * 1000) return countsCache.value
 

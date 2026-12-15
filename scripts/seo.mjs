@@ -189,6 +189,107 @@ export async function applyHomeMeta(readFile, writeFile) {
   return SITE_META.name
 }
 
+/** Город попадает в поиск, только если в нём есть живое содержимое. */
+const CITY_MIN_LISTINGS = 5
+
+function pluralRu(count, one, few, many) {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 === 1 && mod100 !== 11) return one
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
+  return many
+}
+
+/** Счётчики по городам из базы: те же числа, что видит посетитель. */
+async function fetchCityStats() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return new Map()
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/city_stats`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    })
+    if (!response.ok) {
+      console.warn(`seo: city_stats -> ${response.status}`)
+      return new Map()
+    }
+    const rows = await response.json()
+    return new Map(rows.map((row) => [row.city, row]))
+  } catch (error) {
+    console.warn(`seo: city_stats ${error.message}`)
+    return new Map()
+  }
+}
+
+const num = (value) => Number(value ?? 0)
+const cityTotalOf = (stats) =>
+  num(stats.flats) + num(stats.masters) + num(stats.services) + num(stats.jobs) + num(stats.deals)
+
+/** Живой абзац и вопросы-ответы для страницы города: только из данных, без выдумок. */
+function cityTexts(city, where, stats) {
+  const flats = num(stats.flats)
+  const long = num(stats.rent_long)
+  const daily = num(stats.rent_daily)
+  const sale = num(stats.sale)
+  const houses = num(stats.houses)
+  const masters = num(stats.masters)
+  const services = num(stats.services)
+  const jobs = num(stats.jobs)
+  const deals = num(stats.deals)
+  const total = flats + masters + services + jobs + deals
+
+  const parts = []
+  if (flats) {
+    const kinds = []
+    if (long) kinds.push(`${long} на длительный срок`)
+    if (daily) kinds.push(`${daily} посуточно`)
+    if (sale) kinds.push(`${sale} на продажу`)
+    parts.push(`${flats} ${pluralRu(flats, 'квартира', 'квартиры', 'квартир')}${kinds.length ? ` (${kinds.join(', ')})` : ''}`)
+  }
+  if (houses) parts.push(`${houses} ${pluralRu(houses, 'дом', 'дома', 'домов')}`)
+  if (masters) parts.push(`${masters} ${pluralRu(masters, 'мастер', 'мастера', 'мастеров')}`)
+  if (services) parts.push(`${services} ${pluralRu(services, 'услуга', 'услуги', 'услуг')}`)
+  if (jobs) parts.push(`${jobs} ${pluralRu(jobs, 'вакансия', 'вакансии', 'вакансий')}`)
+  if (deals) parts.push(`${deals} ${pluralRu(deals, 'акция', 'акции', 'акций')}`)
+
+  const lead = `В ${where} ${total} ${pluralRu(total, 'активное объявление', 'активных объявления', 'активных объявлений')}`
+  const intro = parts.length ? `${lead}: ${parts.join(', ')}.` : `${lead}.`
+
+  const minLong = stats.min_long_price ? Math.round(Number(stats.min_long_price)) : null
+  const minDaily = stats.min_daily_price ? Math.round(Number(stats.min_daily_price)) : null
+
+  const priceParts = []
+  if (minLong) priceParts.push(`на длительный срок - от ${minLong} BYN в месяц`)
+  if (minDaily) priceParts.push(`посуточно - от ${minDaily} BYN за ночь`)
+  const prices = priceParts.length
+    ? `Аренда ${priceParts.join(', ')}. Цены указаны владельцами и меняются вместе с объявлениями.`
+    : ''
+
+  const rentAnswer = minLong
+    ? `Долгосрочная аренда в ${where} начинается от ${minLong} BYN в месяц${
+        minDaily ? `, посуточная - от ${minDaily} BYN за ночь` : ''
+      }. Точную цену и условия уточняйте у владельца по телефону из объявления.`
+    : daily
+      ? `Сейчас в ${where} есть только посуточные варианты. Объявления на длительный срок появляются регулярно, раздел обновляется автоматически.`
+      : `Жилья в аренду в ${where} пока нет. Как только появятся объявления, они сразу окажутся на этой странице.`
+
+  const faq = [
+    [`Сколько стоит снять квартиру в ${where}?`, rentAnswer],
+    [
+      `Есть ли в ${where} работа?`,
+      jobs
+        ? `Да, сейчас в ${where} ${jobs} ${pluralRu(jobs, 'вакансия', 'вакансии', 'вакансий')}. Зарплаты указаны в белорусских рублях, отклик - напрямую работодателю.`
+        : `Вакансий в ${where} пока нет. Раздел обновляется каждый день, поэтому стоит заглянуть позже.`,
+    ],
+    [
+      `Как разместить объявление в ${where}?`,
+      `Бесплатно и без посредников: нажмите «Подать объявление», выберите город ${city} и заполните пару полей. Объявление появится на сайте сразу, а через несколько минут попадёт в поиск.`,
+    ],
+  ]
+
+  return { intro, prices, faq, total }
+}
+
 export async function generateSitemap(writeFile) {
   const entries = TABS.map((tab) => ({
     loc: `${SITE_URL}${tab.path || '/'}`,
@@ -214,10 +315,16 @@ export async function generateSitemap(writeFile) {
   }
 
   const slugs = await loadCitySlugs()
+  const stats = await fetchCityStats()
   let cityPages = 0
   for (const [city, bucket] of byCity) {
     const slug = slugs.get(city)
     if (!slug) continue
+    const row = stats.get(city)
+    const cityTotal = row
+      ? cityTotalOf(row)
+      : (bucket.apartment ?? 0) + (bucket.master ?? 0) + (bucket.service ?? 0) + (bucket.deal ?? 0)
+    if (cityTotal < CITY_MIN_LISTINGS) continue
     entries.push({ loc: `${SITE_URL}/city/${slug}`, priority: '0.9', lastmod: new Date().toISOString().slice(0, 10) })
     cityPages += 1
     for (const [tab, key] of [['masters', 'master'], ['services', 'service'], ['deals', 'deal']]) {
@@ -478,7 +585,7 @@ function setCanonical(html, url, extra = '') {
     .replace('</head>', head)
 }
 
-function renderCityPage(shell, { title, description, url, heading, intro, items, kindPath, crumbs = [], faq = [] }) {
+function renderCityPage(shell, { title, description, url, heading, intro, items, kindPath, crumbs = [], faq = [], noindex = false }) {
   const list = items
     .slice(0, 24)
     .map((item) => {
@@ -508,11 +615,14 @@ ${faqHtml(faq)}
       `<meta property="og:description" content="${escapeHtml(description)}" />`,
     )
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
+  const htmlIndexed = noindex
+    ? html.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />')
+    : html
   const extra = [crumbs.length ? breadcrumbJsonLd(crumbs) : '', faq.length ? faqJsonLd(faq) : '']
     .filter(Boolean)
     .map((json) => `<script type="application/ld+json">${json}</script>`)
     .join('\n  ')
-  return setCanonical(html, url, extra)
+  return setCanonical(htmlIndexed, url, extra)
 }
 
 /** Городские страницы: /city/grodno, /city/grodno/masters и т. д. */
@@ -520,6 +630,7 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
   const shell = await readFile('dist/index.html', 'utf8')
   const slugs = await loadCitySlugs()
   const overrides = await loadCityIn()
+  const stats = await fetchCityStats()
 
   const buckets = new Map()
   const put = (city, key, item) => {
@@ -540,6 +651,16 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
     if (!slug) continue
     const where = cityIn(city, overrides)
 
+    const row = stats.get(city)
+    const fallbackTotal = bucket.apartments.length + bucket.masters.length + bucket.services.length + bucket.deals.length
+    const thin = (row ? cityTotalOf(row) : fallbackTotal) < CITY_MIN_LISTINGS
+    const texts = row ? cityTexts(city, where, row) : null
+    const cityIntro = texts
+      ? texts.prices
+        ? `${texts.intro} ${texts.prices}`
+        : texts.intro
+      : `${fallbackTotal} объявлений в ${where}. Цены в белорусских рублях, контакты продавцов без посредников.`
+
     const baseItems = bucket.apartments.length
       ? []
       : [...bucket.masters, ...bucket.services, ...bucket.deals]
@@ -550,9 +671,11 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
         description: `Все объявления в ${where}: ${baseItems.length} актуальных предложений с фото, ценами и контактами. Квартиры от собственников, мастера и услуги рядом.`,
         url: `${SITE_URL}/city/${slug}`,
         heading,
-        intro: `${baseItems.length} объявлений в ${where}. Цены в белорусских рублях, контакты продавцов без посредников.`,
+        intro: cityIntro,
         items: baseItems,
         kindPath: bucket.apartments.length ? 'apartment' : bucket.masters.length ? 'service' : 'service',
+        faq: texts ? texts.faq : [],
+        noindex: thin,
         crumbs: [
           { name: 'Главная', path: '/' },
           { name: city, path: `/city/${slug}` },
@@ -576,9 +699,13 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
         description,
         url,
         heading,
-        intro: `${items.length} объявлений в ${where}. Цены в белорусских рублях, контакты продавцов без посредников.`,
+        intro: suffix
+          ? `${items.length} объявлений в ${where}. Цены в белорусских рублях, контакты продавцов без посредников.`
+          : cityIntro,
         items,
         kindPath: section.path,
+        faq: suffix || !texts ? [] : texts.faq,
+        noindex: thin,
         crumbs: [
           { name: 'Главная', path: '/' },
           { name: city, path: `/city/${slug}` },

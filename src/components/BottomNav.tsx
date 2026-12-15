@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Briefcase, Building2, Home, LogIn, Percent, User, Wrench } from 'lucide-react'
+import { Briefcase, BriefcaseBusiness, Building2, Home, LogIn, User, Wrench } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { fetchListingCounts, type ListingCounts } from '../lib/queries'
@@ -10,14 +10,14 @@ const ITEMS = [
   { to: '/apartments', label: 'Квартиры', icon: Building2, end: false },
   { to: '/masters', label: 'Мастера', icon: Wrench, end: false },
   { to: '/services', label: 'Услуги', icon: Briefcase, end: false },
-  { to: '/deals', label: 'Акции', icon: Percent, end: false },
+  { to: '/services/vacancies', label: 'Вакансии', icon: BriefcaseBusiness, end: false },
 ]
 
 const COUNT_BY_PATH: Record<string, keyof ListingCounts> = {
   '/apartments': 'apartments',
   '/masters': 'masters',
   '/services': 'services',
-  '/deals': 'deals',
+  '/services/vacancies': 'jobs',
 }
 
 export function BottomNav() {
@@ -48,7 +48,7 @@ export function BottomNav() {
             end={end}
             className={({ isActive }) =>
               cn(
-                'relative flex flex-col items-center gap-1 py-1.5 text-[10px] font-medium transition-colors',
+                'relative flex min-w-0 flex-col items-center gap-1 py-1.5 text-[10px] font-medium transition-colors',
                 isActive ? 'text-brand-600' : 'text-slate-400 hover:text-slate-600',
               )
             }
@@ -68,7 +68,7 @@ export function BottomNav() {
                     </span>
                   )}
                 </span>
-                <span className={cn(isActive && 'font-semibold')}>{label}</span>
+                <span className={cn('w-full truncate text-center', isActive && 'font-semibold')}>{label}</span>
               </>
             )}
           </NavLink>
