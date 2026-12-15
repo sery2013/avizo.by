@@ -1627,6 +1627,118 @@ def enrich_anika(session: requests.Session, item: RawItem) -> None:
         item.extra.update(extra)
 
 
+# ------------------------------------------------------------------------------ PRACA
+
+
+PRACA_BASE = "https://praca.by"
+PRACA_AGENCY = re.compile(r"кадров|подбор персонал|рекрут|агентств|hr[- ]?агент|лизинг персонал", re.I)
+PRACA_CITY_LINK = re.compile(r'href="/rabota-([a-z0-9-]+)/"[^>]*>\s*([А-ЯЁ][^<]{2,20})\s*<')
+PRACA_TITLE = re.compile(r'vac-small__title-link[^>]*>\s*<h2>(.*?)</h2>', re.S)
+PRACA_SALARY = re.compile(r'vac-small__salary[^>]*>(.*?)</div>', re.S)
+PRACA_ORG = re.compile(r'vac-small__organization[^>]*>(.*?)</a>', re.S)
+PRACA_ID = re.compile(r'href="/vacancy/(\d+)/"')
+PRACA_CITIES = {
+    "Минск": "minsk",
+    "Гомель": "gomel",
+    "Гродно": "grodno",
+    "Брест": "brest",
+    "Витебск": "vitebsk",
+    "Могилёв": "mogilev",
+    "Бобруйск": "bobruysk",
+    "Барановичи": "baranovichi",
+}
+PRACA_TRADE = re.compile(
+    r"слесар|сантехн|электрик|электромонт|монтажник|отдел|плиточ|маляр|штукатур|кровел|сварщ|столяр|"
+    r"ремонт|строит|мастер|автомехан|автослесар|автоэлектр|грузоперевоз|водител|механ|кондиционер|"
+    r"холодильн|бытовой техник|мебел|прораб|стропальщик|токар|фрезеровщ|сборщик|сварк",
+    re.I,
+)
+PRACA_NOISE = ("Для обеспечения удобства", "cookies", "Внимание! При выборе")
+
+
+def praca_city_map(session: requests.Session) -> dict[str, str]:
+    return dict(PRACA_CITIES)
+
+
+def praca_blocks(html: str) -> list[str]:
+    return [chunk for chunk in re.split(r"<li\b", html) if "vac-small__title-link" in chunk][:60]
+
+
+def clean_html_text(raw: str) -> str:
+    text = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = html.unescape(text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def collect_praca(session: requests.Session, limit: int = 8, per_city: int = 2, pages: int = 2) -> list[RawItem]:
+    """Вакансии praca.by: только рабочие специальности, без кадровых агентств."""
+    items: list[RawItem] = []
+    seen: set[str] = set()
+    cities = praca_city_map(session)
+    log(f"  praca: города {list(cities)[:6]}{'...' if len(cities) > 6 else ''}")
+    for city_name, slug in cities.items():
+        if len(items) >= limit:
+            break
+        city_added = 0
+        for page in range(1, pages + 1):
+            if len(items) >= limit:
+                break
+            url = f"{PRACA_BASE}/rabota-{slug}/" + (f"?page={page}" if page > 1 else "")
+            response = http_get(session, url)
+            if response is None:
+                break
+            for block in praca_blocks(response.text):
+                if len(items) >= limit or city_added >= per_city:
+                    break
+                found = PRACA_ID.search(block)
+                title_match = PRACA_TITLE.search(block)
+                if not found or not title_match:
+                    continue
+                vacancy_id = found.group(1)
+                if vacancy_id in seen:
+                    continue
+                title = clean_html_text(title_match.group(1))
+                if not PRACA_TRADE.search(title):
+                    continue
+                org = clean_html_text(PRACA_ORG.search(block).group(1)) if PRACA_ORG.search(block) else ""
+                if PRACA_AGENCY.search(org):
+                    continue
+                seen.add(vacancy_id)
+                detail = http_get(session, f"{PRACA_BASE}/vacancy/{vacancy_id}/")
+                if detail is None:
+                    continue
+                text = clean_html_text(detail.text)
+                phone_match = re.search(r"\+375[\s\-()0-9]{9,18}", detail.text)
+                if phone_match is None:
+                    continue
+                salary_raw = PRACA_SALARY.search(block)
+                salary_text = clean_html_text(salary_raw.group(1)) if salary_raw else ""
+                body = text
+                marker = title[:40]
+                if marker and marker in body:
+                    body = body.split(marker, 1)[1]
+                for noise in PRACA_NOISE:
+                    body = body.split(noise)[0]
+                body = body.strip()[:1800]
+                items.append(
+                    RawItem(
+                        source="praca",
+                        source_id=vacancy_id,
+                        source_url=f"{PRACA_BASE}/vacancy/{vacancy_id}/",
+                        city_hint=city_name,
+                        text=f"{title}\nОрганизация: {org}\nЗарплата: {salary_text}\n{body}",
+                        phone=norm_phone(phone_match.group(0)) if phone_match else None,
+                        extra={"is_job": True, "price_unit": "month", "employer": org},
+                    )
+                )
+                city_added += 1
+                time.sleep(0.3)
+            time.sleep(0.3)
+    log(f"  praca: {len(items)} вакансий")
+    return items
+
+
 def collect_anika(
     session: requests.Session,
     queries: Iterable[str] | None = None,
@@ -3071,8 +3183,9 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
         category = str(parsed.get("category") or "").strip()
         if category not in allowed:
             category = "other" if section == "other" else "remont"
-        unit = str(parsed.get("price_unit") or "").strip()
-        if unit not in ("hour", "m2", "job", "visit", "day"):
+        is_job = bool(item.extra.get("is_job"))
+        unit = "month" if is_job else str(parsed.get("price_unit") or "").strip()
+        if unit not in ("hour", "m2", "job", "visit", "day", "month"):
             unit = "job"
         price = to_float(parsed.get("price"))
         experience = to_int(parsed.get("experience_years"))
@@ -3085,6 +3198,7 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
             "experience_years": max(0, min(70, experience)) if experience else None,
             "address": (str(parsed.get("address") or "").strip() or None),
             "photos": photos or [COVERS["repair" if section == "repair" else "service"]],
+            "is_job": is_job,
         }
         return "services", row
 
@@ -3222,7 +3336,7 @@ def record_price(sb: Supabase, table: str, item_id: str, price: Any, stamp: str)
 PHONE_CANONICAL = re.compile(r"^\+375\d{9}$")
 PRICE_UNITS = {
     "apartments": {"month", "day", "total"},
-    "services": {"hour", "m2", "job", "visit", "day"},
+    "services": {"hour", "m2", "job", "visit", "day", "month"},
 }
 DEAL_TYPES = {"sale", "rent_daily", "rent_long"}
 
@@ -3689,6 +3803,7 @@ def main() -> int:
     parser.add_argument("--no-geocode", action="store_true", help="skip map coordinates lookup")
     parser.add_argument("--no-telegram", action="store_true", help="skip telegram publishing")
     parser.add_argument("--no-index", action="store_true", help="skip queueing new urls for IndexNow")
+    parser.add_argument("--praca-limit", type=int, default=8, help="сколько вакансий praca.by брать за прогон")
     parser.add_argument("--no-deals", action="store_true", help="skip flyer refresh (salepost.by)")
     parser.add_argument("--describe", type=int, default=15, help="сколько описаний догенерировать за прогон")
     parser.add_argument("--domovita-pages", type=int, default=1, help="страниц на раздел Domovita")
@@ -3699,7 +3814,7 @@ def main() -> int:
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika,domovita")
     parser.add_argument(
         "--extra-sources",
-        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika,vne,weekend,posutki,domovita"),
+        default=os.environ.get("PARSER_EXTRA_SOURCES", "anika,vne,weekend,posutki,domovita,praca"),
         help="sources always added on top of --sources (comma separated, empty to disable)",
     )
     args = parser.parse_args()
@@ -3744,6 +3859,8 @@ def main() -> int:
         add("vk", lambda: collect_vk(session, settings.vk_service_token))
     if "gohome" in selected:
         add("gohome", lambda: collect_gohome(session))
+    if "praca" in selected:
+        add("praca", lambda: collect_praca(session, args.praca_limit))
     if "anika" in selected:
         add("anika", lambda: collect_anika(session))
     if "vne" in selected:
