@@ -97,7 +97,9 @@ export function FeedPage({
   const baseMeta = TAB_META[tab]
   const meta = title
     ? { ...baseMeta, title, subtitle: subtitle ?? baseMeta.subtitle }
-    : baseMeta
+    : jobs
+      ? { ...baseMeta, title: 'Вакансии', subtitle: 'Работа в городах Беларуси' }
+      : baseMeta
   const site = useSiteMeta()
   const { pathname } = useLocation()
   // Главная страница: название и описание берём из админки целиком.

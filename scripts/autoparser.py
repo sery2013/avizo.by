@@ -3184,6 +3184,9 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
         if category not in allowed:
             category = "other" if section == "other" else "remont"
         is_job = bool(item.extra.get("is_job"))
+        if is_job:
+            section = "other"
+            allowed = OTHER_CATEGORIES
         unit = "month" if is_job else str(parsed.get("price_unit") or "").strip()
         if unit not in ("hour", "m2", "job", "visit", "day", "month"):
             unit = "job"
