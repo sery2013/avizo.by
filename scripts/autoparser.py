@@ -3544,6 +3544,29 @@ def validate_row(table: str, row: dict[str, Any]) -> list[str]:
     return problems
 
 
+DUP_DAYS = 14
+
+
+def duplicate_reason(sb: "Supabase", table: str, row: dict[str, Any]) -> str:
+    """Повтор того же объявления: тот же телефон или тот же заголовок в том же городе."""
+    since = (datetime.now(timezone.utc) - timedelta(days=DUP_DAYS)).strftime("%Y-%m-%dT%H:%M:%S")
+    checks: list[tuple[str, dict[str, Any]]] = []
+    phone = row.get("contact_phone")
+    if phone:
+        checks.append(("телефон", {"contact_phone": f"eq.{phone}"}))
+    title = (row.get("title") or "").strip()
+    if title and row.get("city"):
+        checks.append(("заголовок", {"title": f"eq.{title}", "city": f"eq.{row.get('city')}"}))
+    for reason, filters in checks:
+        try:
+            rows = sb.get(table, {"select": "id", "created_at": f"gte.{since}", "limit": "1", **filters})
+        except Exception:  # noqa: BLE001
+            continue
+        if rows:
+            return reason
+    return ""
+
+
 def save_item(
     sb: Supabase, item: RawItem, row: dict[str, Any], table: str, dry_run: bool
 ) -> tuple[str, dict[str, Any] | None]:
@@ -4121,6 +4144,11 @@ def main() -> int:
             stats["skipped"] += 1
             continue
         table, row = built
+        reason = duplicate_reason(sb, table, row)
+        if reason:
+            stats["skipped"] += 1
+            log(f"[{index}/{len(raw)}] дубль по {reason}: {(row.get('title') or '')[:50]}")
+            continue
         row["owner_id"] = owner_id if owner_id else "00000000-0000-4000-8000-000000000000"
         outcome, created = save_item(sb, item, row, table, args.dry_run)
         stats[outcome] = stats.get(outcome, 0) + 1
