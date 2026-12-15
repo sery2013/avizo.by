@@ -152,6 +152,16 @@ const HOME_FEEDS: HomeFeed[] = [
         data.items.map((item): FeedEntry => ({ kind: 'service', item })),
       ),
   },
+  {
+    key: 'jobs',
+    to: '/services/vacancies',
+    title: 'Вакансии',
+    subtitle: 'Работа в городах Беларуси',
+    load: (city, limit) =>
+      fetchServices('other', city, emptyFilters, 1, limit, true).then((data) =>
+        data.items.map((item): FeedEntry => ({ kind: 'service', item })),
+      ),
+  },
 ]
 
 export function HomePage() {

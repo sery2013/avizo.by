@@ -225,7 +225,7 @@ export async function fetchListingCounts(): Promise<ListingCounts> {
     count('apartments', undefined, (q) => q.eq('deal_type', 'rent_long')),
     count('apartments', undefined, (q) => q.eq('property_type', 'house')),
     count('services', 'repair'),
-    count('services', 'other'),
+    count('services', 'other', (q) => q.eq('is_job', false)),
     count('services', undefined, (q) => q.eq('is_job', true)),
     count('local_deals'),
   ])
