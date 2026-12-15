@@ -63,13 +63,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
-
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Tell Yandex and Bing about new pages
-        run: node scripts/indexnow.mjs
-        env:
-          SITE_URL: https://avizo.by
-          INDEXNOW_KEY: 68c65268cacb817cc04b875a2eb7195c

@@ -1,4 +1,5 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { submitIndexNow } from './indexnow.mjs'
 import {
   applyHomeMeta,
   generateSitemap,
@@ -36,6 +37,9 @@ const cityPages = await prerenderCities(readFile, writeFile, mkdir)
 const hubCities = await prerenderCitiesHub(readFile, writeFile, mkdir)
 const sections = await prerenderSections(readFile, writeFile, mkdir)
 const filterPages = await prerenderFilterPages(readFile, writeFile, mkdir)
+
+// Отправляем карту сайта в IndexNow: Яндекс и Bing быстрее замечают новые объявления.
+if (process.env.CI) await submitIndexNow().catch(() => undefined)
 
 console.log(`postbuild: 404.html, .nojekyll, sw cache avizo-${buildId}, site "${siteName}"`)
 console.log(

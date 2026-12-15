@@ -1,33 +1,32 @@
-const SITE = process.env.SITE_URL?.replace(/\/$/, '') || 'https://avizo.by'
-const KEY = process.env.INDEXNOW_KEY
+import { readFile } from 'node:fs/promises'
 
-if (!KEY) {
-  console.log('indexnow: ключ не задан, пропускаю')
-  process.exit(0)
+const SITE = 'https://avizo.by'
+// Ключ публичный по спецификации IndexNow: он же лежит файлом в корне сайта.
+const KEY = '68c65268cacb817cc04b875a2eb7195c'
+
+/** Сообщает Яндексу и Bing, что на сайте появились новые страницы. */
+export async function submitIndexNow() {
+  let sitemap = ''
+  try {
+    sitemap = await readFile('dist/sitemap.xml', 'utf8')
+  } catch {
+    return 0
+  }
+
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].trim()).slice(0, 10000)
+  if (!urls.length) return 0
+
+  const response = await fetch('https://api.indexnow.org/indexnow', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json; charset=utf-8' },
+    body: JSON.stringify({
+      host: new URL(SITE).host,
+      key: KEY,
+      keyLocation: `${SITE}/${KEY}.txt`,
+      urlList: urls,
+    }),
+  }).catch(() => null)
+
+  console.log(`indexnow: ${urls.length} ссылок, ответ ${response ? response.status : 'нет связи'}`)
+  return urls.length
 }
-
-const sitemap = await fetch(`${SITE}/sitemap.xml`, { headers: { 'cache-control': 'no-cache' } })
-  .then((response) => response.text())
-  .catch(() => '')
-
-const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].trim())
-if (!urls.length) {
-  console.log('indexnow: в карте сайта нет ссылок, пропускаю')
-  process.exit(0)
-}
-
-const host = new URL(SITE).host
-const batch = urls.slice(0, 10000)
-
-const response = await fetch('https://api.indexnow.org/indexnow', {
-  method: 'POST',
-  headers: { 'content-type': 'application/json; charset=utf-8' },
-  body: JSON.stringify({
-    host,
-    key: KEY,
-    keyLocation: `${SITE}/${KEY}.txt`,
-    urlList: batch,
-  }),
-})
-
-console.log(`indexnow: отправлено ${batch.length} ссылок, ответ ${response.status}`)
