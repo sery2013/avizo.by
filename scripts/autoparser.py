@@ -61,6 +61,9 @@ SITE_URL = os.environ.get("SITE_URL", "https://avizo.by").rstrip("/")
 TELEGRAM_POST_LIMIT = 8
 VERIFY_PER_TABLE = 10
 ARCHIVE_TTL_DAYS = 365
+PRICE_HISTORY_TTL_DAYS = 180
+ANALYTICS_TTL_DAYS = 180
+INDEXING_QUEUE_TTL_DAYS = 14
 VERIFY_TIMEOUT = 10
 DEAD_MARKERS = (
     "объявление снято",
@@ -3160,6 +3163,38 @@ PRICE_COLUMN = {"apartments": "price", "services": "price_from"}
 PRICE_KIND = {"apartments": "apartment", "services": "service"}
 
 
+_LATEST_PRICES: dict[tuple[str, str], float] = {}
+
+
+def latest_prices(sb: Supabase) -> dict[tuple[str, str], float]:
+    """Последняя цена по каждому объявлению: одна выборка на прогон вместо запроса на каждое."""
+    if _LATEST_PRICES:
+        return _LATEST_PRICES
+    since = (now_utc() - timedelta(days=3)).isoformat()
+    rows: list[dict[str, Any]] = []
+    try:
+        while True:
+            batch = sb.get(
+                "price_history",
+                {
+                    "select": "kind,item_id,price",
+                    "recorded_at": f"gte.{since}",
+                    "order": "recorded_at.desc",
+                    "limit": "1000",
+                    "offset": str(len(rows)),
+                },
+            )
+            rows.extend(batch)
+            if len(batch) < 1000 or len(rows) >= 20000:
+                break
+    except Exception as error:  # noqa: BLE001
+        log(f"  ! price_history read: {error}")
+        return _LATEST_PRICES
+    for row in rows:
+        _LATEST_PRICES.setdefault((row["kind"], row["item_id"]), float(row["price"]))
+    return _LATEST_PRICES
+
+
 def record_price(sb: Supabase, table: str, item_id: str, price: Any, stamp: str) -> None:
     column = PRICE_COLUMN.get(table)
     kind = PRICE_KIND.get(table)
@@ -3171,11 +3206,15 @@ def record_price(sb: Supabase, table: str, item_id: str, price: Any, stamp: str)
         return
     if value <= 0:
         return
+    key = (kind, item_id)
+    if latest_prices(sb).get(key) == value:
+        return
     try:
         sb.insert(
             "price_history",
             {"kind": kind, "item_id": item_id, "price": value, "recorded_at": stamp},
         )
+        _LATEST_PRICES[key] = value
     except Exception as error:  # noqa: BLE001 - история цен не должна ронять парсер
         log(f"  ! price_history {item_id}: {error}")
 
@@ -3599,7 +3638,18 @@ def cleanup(sb: Supabase, dry_run: bool) -> dict[str, int]:
             continue
         purged[table] = sum(sb.delete(table, {"id": f"eq.{row['id']}"}) for row in old)
 
-    log(f"cleanup: archived={removed} purged={purged}")
+    retention = {
+        "price_history": ("recorded_at", PRICE_HISTORY_TTL_DAYS),
+        "analytics_events": ("created_at", ANALYTICS_TTL_DAYS),
+        "indexing_queue": ("sent_at", INDEXING_QUEUE_TTL_DAYS),
+    }
+    trimmed: dict[str, int] = {}
+    for table, (column, days) in retention.items():
+        if dry_run:
+            continue
+        trimmed[table] = sb.delete(table, {column: f"lt.{(now - timedelta(days=days)).isoformat()}"})
+
+    log(f"cleanup: archived={removed} purged={purged} retention={trimmed}")
     return removed
 
 
