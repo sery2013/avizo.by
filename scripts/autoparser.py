@@ -1651,7 +1651,13 @@ PRACA_CITIES = {
 PRACA_TRADE = re.compile(
     r"слесар|сантехн|электрик|электромонт|монтажник|отдел|плиточ|маляр|штукатур|кровел|сварщ|столяр|"
     r"ремонт|строит|мастер|автомехан|автослесар|автоэлектр|грузоперевоз|водител|механ|кондиционер|"
-    r"холодильн|бытовой техник|мебел|прораб|стропальщик|токар|фрезеровщ|сборщик|сварк",
+    r"холодильн|бытовой техник|мебел|прораб|стропальщик|токар|фрезеровщ|сборщик|сварк|"
+    r"продав|кассир|грузчик|повар|официант|бармен|уборщ|кладовщик|комплектовщ|фасовщ|"
+    r"оператор|менеджер|инженер|технолог|механик|энергетик|лаборант|медсестр|сиделк|"
+    r"охранник|разнорабоч|подсобн|курьер|шве|парикмахер|маникюр|администратор|диспетчер|"
+    r"экспедитор|тракторист|машинист|крановщ|бетонщ|арматурщ|каменщ|плотник|стекольщик|"
+    r"наладчик|слесар|токарь|дворник|садовник|животновод|доярк|пекар|кондитер|мясник|"
+    r"заправщик|мойщик|шиномонтаж|кузовщ|рихтовщ|маляр",
     re.I,
 )
 PRACA_NOISE = ("Для обеспечения удобства", "cookies", "Внимание! При выборе")
@@ -1672,7 +1678,7 @@ def clean_html_text(raw: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def collect_praca(session: requests.Session, limit: int = 8, per_city: int = 2, pages: int = 2) -> list[RawItem]:
+def collect_praca(session: requests.Session, limit: int = 60, per_city: int = 8, pages: int = 3) -> list[RawItem]:
     """Вакансии praca.by: только рабочие специальности, без кадровых агентств."""
     items: list[RawItem] = []
     seen: set[str] = set()
@@ -3555,7 +3561,7 @@ def duplicate_reason(sb: "Supabase", table: str, row: dict[str, Any]) -> str:
     since = (datetime.now(timezone.utc) - timedelta(days=DUP_DAYS)).strftime("%Y-%m-%dT%H:%M:%S")
     checks: list[tuple[str, dict[str, Any]]] = []
     phone = row.get("contact_phone")
-    if phone:
+    if phone and not row.get("is_job"):
         try:
             same = sb.get(
                 table,
@@ -4000,7 +4006,7 @@ def main() -> int:
     parser.add_argument("--no-geocode", action="store_true", help="skip map coordinates lookup")
     parser.add_argument("--no-telegram", action="store_true", help="skip telegram publishing")
     parser.add_argument("--no-index", action="store_true", help="skip queueing new urls for IndexNow")
-    parser.add_argument("--praca-limit", type=int, default=8, help="сколько вакансий praca.by брать за прогон")
+    parser.add_argument("--praca-limit", type=int, default=60, help="сколько вакансий praca.by брать за прогон")
     parser.add_argument("--no-deals", action="store_true", help="skip flyer refresh (salepost.by)")
     parser.add_argument("--describe", type=int, default=15, help="сколько описаний догенерировать за прогон")
     parser.add_argument("--domovita-pages", type=int, default=1, help="страниц на раздел Domovita")
@@ -4059,9 +4065,9 @@ def main() -> int:
     if "praca" in selected:
         add("praca", lambda: collect_praca(session, args.praca_limit))
     if "doska" in selected:
-        add("doska", lambda: collect_doska(session, args.praca_limit))
+        add("doska", lambda: collect_doska(session, 8))
     if "ibiz" in selected:
-        add("ibiz", lambda: collect_ibiz(session, args.praca_limit))
+        add("ibiz", lambda: collect_ibiz(session, 8))
     if "anika" in selected:
         add("anika", lambda: collect_anika(session))
     if "vne" in selected:
