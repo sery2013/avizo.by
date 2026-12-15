@@ -51,12 +51,14 @@ export interface Apartment {
   bumped_at: string | null
   sort_at: string
   is_active: boolean
+  archived_at: string | null
   views: number
   source: string | null
   source_id: string | null
   source_url: string | null
   merged_sources: MergedSource[]
   checked_at: string | null
+  description_origin: string | null
   lat: number | null
   lng: number | null
   geo_accuracy: 'street' | 'city' | null
@@ -91,12 +93,14 @@ export interface Service {
   bumped_at: string | null
   sort_at: string
   is_active: boolean
+  archived_at: string | null
   views: number
   source: string | null
   source_id: string | null
   source_url: string | null
   merged_sources: MergedSource[]
   checked_at: string | null
+  description_origin: string | null
   lat: number | null
   lng: number | null
   geo_accuracy: 'street' | 'city' | null
@@ -131,12 +135,14 @@ export interface LocalDeal {
   bumped_at: string | null
   sort_at: string
   is_active: boolean
+  archived_at: string | null
   views: number
   source: string | null
   source_id: string | null
   source_url: string | null
   merged_sources: MergedSource[]
   checked_at: string | null
+  description_origin: string | null
   lat: number | null
   lng: number | null
   geo_accuracy: 'street' | 'city' | null

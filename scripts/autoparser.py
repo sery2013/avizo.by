@@ -58,6 +58,7 @@ RESERVED_PER_SOURCE = 12
 SITE_URL = os.environ.get("SITE_URL", "https://avizo.by").rstrip("/")
 TELEGRAM_POST_LIMIT = 8
 VERIFY_PER_TABLE = 10
+ARCHIVE_TTL_DAYS = 365
 VERIFY_TIMEOUT = 10
 DEAD_MARKERS = (
     "объявление снято",
@@ -466,6 +467,14 @@ def enqueue_indexing(sb: Supabase, urls: list[str]) -> int:
         log(f"indexnow: очередь не приняла адреса {response.status_code}: {response.text[:160]}")
         return 0
     return len(unique)
+
+
+def drop_from_indexing(sb: Supabase, urls: list[str]) -> int:
+    """Убирает адреса из очереди IndexNow: снятые объявления не должны попадать в поиск."""
+    removed = 0
+    for url in dict.fromkeys(url for url in urls if url):
+        removed += sb.delete("indexing_queue", {"url": f"eq.{url}"})
+    return removed
 
 
 @dataclass
@@ -2385,9 +2394,75 @@ def record_price(sb: Supabase, table: str, item_id: str, price: Any, stamp: str)
         log(f"  ! price_history {item_id}: {error}")
 
 
+PHONE_CANONICAL = re.compile(r"^\+375\d{9}$")
+PRICE_UNITS = {
+    "apartments": {"month", "day", "total"},
+    "services": {"hour", "m2", "job", "visit", "day"},
+}
+DEAL_TYPES = {"sale", "rent_daily", "rent_long"}
+
+
+def validate_row(table: str, row: dict[str, Any]) -> list[str]:
+    """Проверки перед записью в БД: лучше отбросить строку с логом, чем ловить check constraint."""
+    problems: list[str] = []
+    title = (row.get("title") or "").strip()
+    if not 5 <= len(title) <= 120:
+        problems.append(f"title {len(title)} символов")
+    if row.get("city") not in CITIES:
+        problems.append(f"город '{row.get('city')}' не из справочника")
+    phone = row.get("contact_phone")
+    if phone and not PHONE_CANONICAL.match(phone):
+        problems.append(f"телефон '{phone}' не в формате +375XXXXXXXXX")
+    for field in ("contact_telegram", "contact_email", "contact_instagram"):
+        value = row.get(field)
+        if value and len(value) > 120:
+            problems.append(f"{field} слишком длинный")
+    description = row.get("description") or ""
+    if len(description) > 4000:
+        problems.append("description длиннее 4000 символов")
+
+    if table == "apartments":
+        price = to_float(row.get("price"))
+        if price is None or price <= 0:
+            problems.append("price пустой или <= 0")
+        if row.get("price_unit") not in PRICE_UNITS["apartments"]:
+            problems.append(f"price_unit '{row.get('price_unit')}'")
+        if row.get("deal_type") not in DEAL_TYPES:
+            problems.append(f"deal_type '{row.get('deal_type')}'")
+        if row.get("property_type") not in ("apartment", "house"):
+            problems.append(f"property_type '{row.get('property_type')}'")
+        rooms = row.get("rooms")
+        if rooms is not None and not 0 <= int(rooms) <= 10:
+            problems.append(f"rooms {rooms}")
+        area = row.get("area")
+        if area is not None and not 5 <= float(area) <= 500:
+            problems.append(f"area {area}")
+        for field in ("floor", "total_floors"):
+            value = row.get(field)
+            if value is not None and not -5 <= int(value) <= 200:
+                problems.append(f"{field} {value}")
+    elif table == "services":
+        if row.get("section") not in ("repair", "other"):
+            problems.append(f"section '{row.get('section')}'")
+        if row.get("price_unit") not in PRICE_UNITS["services"]:
+            problems.append(f"price_unit '{row.get('price_unit')}'")
+        price = to_float(row.get("price_from"))
+        if price is not None and price < 0:
+            problems.append("price_from < 0")
+
+    photos = row.get("photos") or []
+    if not isinstance(photos, list) or any(not str(url).startswith("http") for url in photos):
+        problems.append("photos содержит не-URL")
+    return problems
+
+
 def save_item(
     sb: Supabase, item: RawItem, row: dict[str, Any], table: str, dry_run: bool
 ) -> tuple[str, dict[str, Any] | None]:
+    problems = validate_row(table, row)
+    if problems:
+        log(f"  ! отклонено ({table}): {row.get('title', '')[:50]} - {'; '.join(problems)}")
+        return "invalid", None
     if dry_run:
         return "dry-run", None
 
@@ -2405,7 +2480,7 @@ def save_item(
     stamp = now_utc().isoformat()
     if existing:
         found = existing[0]
-        patch: dict[str, Any] = {"created_at": stamp, "updated_at": stamp, "is_active": True}
+        patch: dict[str, Any] = {"created_at": stamp, "updated_at": stamp, "is_active": True, "archived_at": None}
         if price_column:
             previous = found.get(price_column)
             fresh = row.get(price_column)
@@ -2427,7 +2502,7 @@ def save_item(
             sb.patch(
                 table,
                 {"id": f"eq.{duplicates[0]['id']}"},
-                {"created_at": stamp, "updated_at": stamp, "is_active": True},
+                {"created_at": stamp, "updated_at": stamp, "is_active": True, "archived_at": None},
             )
             return "refreshed", None
 
@@ -2595,8 +2670,13 @@ def verify_links(sb: Supabase, session: requests.Session, dry_run: bool) -> dict
             if dead:
                 result["dead"] += 1
                 if not dry_run:
-                    sb.patch(table, {"id": f"eq.{row['id']}"}, {"is_active": False, "checked_at": stamp})
-                log(f"  verify: снято с публикации - {row['source_url'][:70]}")
+                    sb.patch(
+                        table,
+                        {"id": f"eq.{row['id']}"},
+                        {"is_active": False, "archived_at": stamp, "checked_at": stamp},
+                    )
+                    drop_from_indexing(sb, [listing_url(table, row["id"])])
+                log(f"  verify: снято с публикации (архив) - {row['source_url'][:70]}")
             else:
                 result["alive"] += 1
                 if not dry_run:
@@ -2713,9 +2793,27 @@ def cleanup(sb: Supabase, dry_run: bool) -> dict[str, int]:
             continue
         count = 0
         for row_id in stale_ids:
-            count += sb.delete(table, {"id": f"eq.{row_id}"})
+            sb.patch(table, {"id": f"eq.{row_id}"}, {"is_active": False, "archived_at": now.isoformat()})
+            drop_from_indexing(sb, [listing_url(table, row_id)])
+            count += 1
         removed[table] = count
-    log(f"cleanup: {removed}")
+
+    purged: dict[str, int] = {}
+    for table in plan:
+        try:
+            old = sb.get(
+                table,
+                {
+                    "select": "id",
+                    "archived_at": f"lt.{(now - timedelta(days=ARCHIVE_TTL_DAYS)).isoformat()}",
+                },
+            )
+        except Exception as error:  # noqa: BLE001
+            log(f"cleanup {table}: {error}")
+            continue
+        purged[table] = sum(sb.delete(table, {"id": f"eq.{row['id']}"}) for row in old)
+
+    log(f"cleanup: archived={removed} purged={purged}")
     return removed
 
 
@@ -2748,6 +2846,7 @@ def main() -> int:
     parser.add_argument("--no-telegram", action="store_true", help="skip telegram publishing")
     parser.add_argument("--no-index", action="store_true", help="skip queueing new urls for IndexNow")
     parser.add_argument("--no-deals", action="store_true", help="skip flyer refresh (salepost.by)")
+    parser.add_argument("--describe", type=int, default=15, help="сколько описаний догенерировать за прогон")
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika")
     parser.add_argument(
         "--extra-sources",
@@ -2841,7 +2940,7 @@ def main() -> int:
         log("fatal: parser profile not found (create parser@citypulse.by)")
         return 1
 
-    stats = {"created": 0, "refreshed": 0, "merged": 0, "failed": 0, "skipped": 0, "dry-run": 0}
+    stats = {"created": 0, "refreshed": 0, "merged": 0, "failed": 0, "skipped": 0, "invalid": 0, "dry-run": 0}
     by_table: dict[str, int] = {}
     to_publish: list[tuple[str, dict[str, Any]]] = []
     created_urls: list[str] = []
@@ -2879,6 +2978,15 @@ def main() -> int:
             log(f"geo: {geo['street']} по адресу, {geo['city']} по центру города")
         except Exception as error:  # noqa: BLE001 - карта не должна ронять парсер
             log(f"geo: пропущено ({type(error).__name__}: {error})")
+
+    if not args.dry_run and args.describe > 0:
+        try:
+            import describer
+
+            result = describer.backfill(sb, settings, session, limit=args.describe)
+            log(f"describe: {result}")
+        except Exception as error:  # noqa: BLE001 - описания не должны ронять парсер
+            log(f"describe: пропущено ({type(error).__name__}: {error})")
 
     if to_publish and not args.no_telegram and not args.dry_run:
         token, channel, enabled = telegram_settings(sb)

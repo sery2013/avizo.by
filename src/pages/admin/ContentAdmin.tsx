@@ -195,7 +195,7 @@ export function ContentAdmin() {
                     disabled={busy}
                     onClick={() => {
                       if (!window.confirm(`Удалить «${item.title}» безвозвратно?`)) return
-                      void act(item.id, () => deleteListing(kind, item.id), 'Объявление удалено')
+                      void act(item.id, () => deleteListing(kind, item.id), 'Объявление снято с публикации')
                     }}
                     className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-600"
                   >

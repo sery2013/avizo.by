@@ -179,7 +179,7 @@ export function DetailContent({
       if (onDeleted) onDeleted()
       else onClose()
     } catch (error) {
-      setDeleteNote(error instanceof Error ? error.message : 'Не удалось удалить объявление')
+      setDeleteNote(error instanceof Error ? error.message : 'Не удалось снять объявление')
       setDeleteStep('idle')
     }
   }
@@ -245,7 +245,9 @@ export function DetailContent({
   const instagramLink = instagramHref(item.contact_instagram)
   const emailLink = emailHref(item.contact_email)
   const whatsappLink = whatsappHref(item.contact_whatsapp || item.contact_phone)
-  const hasContacts = Boolean(phoneTel || telegramLink || viberLink || instagramLink || emailLink || whatsappLink)
+  const archived = !item.is_active
+  const hasContacts =
+    !archived && Boolean(phoneTel || telegramLink || viberLink || instagramLink || emailLink || whatsappLink)
 
   useEffect(() => {
     setContactsOpen(false)
@@ -322,6 +324,16 @@ export function DetailContent({
             </span>
           )}
         </div>
+
+        {archived && (
+          <div className="mb-2.5 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[12.5px] leading-snug text-amber-900 ring-1 ring-amber-200/70">
+            <Info size={15} className="mt-0.5 shrink-0" />
+            <span>
+              Объявление снято с публикации{item.archived_at ? ` ${timeAgo(item.archived_at)}` : ''}. Контакты скрыты,
+              но страница остаётся доступной по прямой ссылке.
+            </span>
+          </div>
+        )}
 
         <h1 className="text-[21px] font-extrabold leading-tight tracking-tight text-slate-900">{item.title}</h1>
 
@@ -445,7 +457,12 @@ export function DetailContent({
           <h2 className="text-[15px] font-bold text-slate-900">Связаться</h2>
           {item.contact_name && <p className="mt-1 text-[13px] text-slate-500">{item.contact_name}</p>}
 
-          {hasContacts ? (
+          {archived ? (
+            <p className="mt-2 rounded-xl bg-slate-50 px-3.5 py-3 text-[13px] leading-snug text-slate-500">
+              Контакты этого объявления больше не показываются: автор снял его с публикации. Посмотрите похожие
+              предложения ниже.
+            </p>
+          ) : hasContacts ? (
             !contactsOpen ? (
               <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3.5 py-3">
                 <span className="text-[15px] font-bold tabular-nums text-slate-900">
@@ -580,7 +597,7 @@ export function DetailContent({
             {deleteStep === 'confirm' ? (
               <div className="mt-2 rounded-xl bg-rose-50 p-3 ring-1 ring-rose-200">
                 <p className="text-[12.5px] font-semibold text-rose-800">
-                  Удалить «{item.title}» безвозвратно?
+                  Снять «{item.title}» с публикации?
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button
@@ -589,7 +606,7 @@ export function DetailContent({
                     className="flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-[12.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
                   >
                     <Trash2 size={13} />
-                    Да, удалить
+                    Да, снять
                   </button>
                   <button
                     type="button"
@@ -617,7 +634,7 @@ export function DetailContent({
                   className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[12.5px] font-semibold text-rose-600 shadow-sm ring-1 ring-rose-200 transition active:scale-[.98] disabled:opacity-60"
                 >
                   <Trash2 size={13} />
-                  {deleteStep === 'busy' ? 'Удаляем…' : 'Удалить'}
+                  {deleteStep === 'busy' ? 'Снимаем…' : 'Снять с публикации'}
                 </button>
               </div>
             )}

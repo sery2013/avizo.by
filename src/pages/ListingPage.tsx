@@ -80,9 +80,11 @@ export function ListingPage() {
     else navigate('/apartments')
   }
 
+  const archived = Boolean(entry && !entry.item.is_active)
   const seo = entry
     ? {
-        title: `${entry.item.title} - ${entry.item.city} | ${site.name}`,
+        title: `${archived ? 'Снято с публикации: ' : ''}${entry.item.title} - ${entry.item.city} | ${site.name}`,
+        noindex: archived,
         description: (entry.item.description || `${entry.item.city}: ${entry.item.title}. Фото, цена и контакты на ${site.name}.`)
           .replace(/\s+/g, ' ')
           .slice(0, 300),

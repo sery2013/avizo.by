@@ -817,14 +817,14 @@ export function MyListingsPage() {
                     />
                     <ActionButton
                       icon={<Trash2 size={13} />}
-                      label="Удалить"
+                      label="Снять"
                       tone="danger"
                       onClick={() => {
-                        if (!window.confirm(`Удалить «${entry.item.title}» безвозвратно?`)) return
+                        if (!window.confirm(`Снять «${entry.item.title}» с публикации? Страница останется доступной по ссылке.`)) return
                         void runAction(
                           entry.item.id,
                           () => deleteListing(kind, entry.item.id),
-                          'Объявление удалено',
+                          'Объявление снято с публикации',
                         )
                       }}
                       disabled={busy}

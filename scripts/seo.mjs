@@ -121,7 +121,8 @@ async function fetchSiteMeta() {
 export const SITE_META = await fetchSiteMeta()
 const SITE_NAME = SITE_META.name
 
-async function fetchListings(table, priceColumn) {
+async function fetchListings(table, priceColumn, options = {}) {
+  const { archived = false, limit = 2000 } = options
   if (!SUPABASE_URL || !SUPABASE_KEY) return []
   const columns = ['id', 'title', 'description', 'city', 'photos', 'created_at', 'is_active']
   if (priceColumn) columns.push(priceColumn)
@@ -134,7 +135,8 @@ async function fetchListings(table, priceColumn) {
       : `&or=${encodeURIComponent(
           '(contact_phone.not.is.null,contact_telegram.not.is.null,contact_viber.not.is.null,contact_instagram.not.is.null,contact_email.not.is.null,contact_whatsapp.not.is.null)',
         )}`
-  const url = `${SUPABASE_URL}/rest/v1/${table}?select=${columns.join(',')}&is_active=eq.true&order=created_at.desc&limit=2000${withContact}`
+  const filter = archived ? 'is_active=eq.false&archived_at=not.is.null&order=archived_at.desc' : 'is_active=eq.true&order=created_at.desc'
+  const url = `${SUPABASE_URL}/rest/v1/${table}?select=${columns.join(',')}&${filter}&limit=${limit}${archived ? '' : withContact}`
   const response = await fetch(url, {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
   })
@@ -627,6 +629,43 @@ export async function prerenderFilterPages(readFile, writeFile, mkdir) {
   }
 
   return pages
+}
+
+export async function prerenderArchivedListings(readFile, writeFile, mkdir) {
+  const shell = await readFile('dist/index.html', 'utf8')
+  let total = 0
+  for (const kind of KINDS) {
+    const items = await fetchListings(kind.table, kind.priceColumn, { archived: true })
+    for (const item of items) {
+      const title = `Снято с публикации: ${item.title} - ${item.city} | ${SITE_NAME}`
+      const description = `Объявление «${item.title}» в ${item.city} снято с публикации: контакты скрыты, страница остаётся доступной по прямой ссылке.`
+      const image = Array.isArray(item.photos) && item.photos.length ? item.photos[0] : `${SITE_URL}/icons/og-image.png`
+      const body = `<div style="max-width:880px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><p style="display:inline-block;background:#fef3c7;color:#78350f;padding:8px 12px;border-radius:10px;font-size:13px">Объявление снято с публикации</p><h1 style="font-size:22px;margin:12px 0 4px">${escapeHtml(item.title)}</h1><p style="color:#475569;margin:0 0 12px">${escapeHtml(item.city)} · ${escapeHtml(kind.label)}</p><p style="line-height:1.6;color:#334155">Контакты этого объявления больше не показываются. Посмотрите похожие предложения в разделе «${escapeHtml(kind.label)}».</p></div>`
+      const html = shell
+        .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
+        .replace(
+          /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
+          `<meta name="description" content="${escapeHtml(description)}" />`,
+        )
+        .replace(
+          /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
+          `<meta property="og:title" content="${escapeHtml(title)}" />`,
+        )
+        .replace(
+          /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
+          `<meta property="og:description" content="${escapeHtml(description)}" />`,
+        )
+        .replace(/<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/, `<meta property="og:image" content="${escapeHtml(image)}" />`)
+        .replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />')
+        .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
+
+      const dir = `dist/listing/${kind.path}/${item.id}`
+      await mkdir(dir, { recursive: true })
+      await writeFile(`${dir}/index.html`, html)
+      total += 1
+    }
+  }
+  return total
 }
 
 export async function prerenderPrivacy(readFile, writeFile, mkdir) {

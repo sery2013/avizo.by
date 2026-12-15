@@ -694,9 +694,9 @@ export async function fetchListing(
 export async function fetchMyEntries(userId: string): Promise<FeedEntry[]> {
   const sb = getSupabase()
   const [apartments, services, deals] = await Promise.all([
-    sb.from('apartments').select('*').eq('owner_id', userId).order('created_at', { ascending: false }),
-    sb.from('services').select('*').eq('owner_id', userId).order('created_at', { ascending: false }),
-    sb.from('local_deals').select('*').eq('owner_id', userId).order('created_at', { ascending: false }),
+    sb.from('apartments').select('*').eq('owner_id', userId).eq('is_active', true).order('created_at', { ascending: false }),
+    sb.from('services').select('*').eq('owner_id', userId).eq('is_active', true).order('created_at', { ascending: false }),
+    sb.from('local_deals').select('*').eq('owner_id', userId).eq('is_active', true).order('created_at', { ascending: false }),
   ])
   const error = apartments.error || services.error || deals.error
   if (error) throw error
@@ -740,13 +740,20 @@ export async function fetchReviewsFor(ids: string[]): Promise<Review[]> {
 
 export async function setListingActive(kind: ListingKind, id: string, active: boolean): Promise<void> {
   const sb = getSupabase()
-  const { error } = await sb.from(tableFor(kind)).update({ is_active: active }).eq('id', id)
+  const { error } = await sb
+    .from(tableFor(kind))
+    .update({ is_active: active, archived_at: active ? null : new Date().toISOString() })
+    .eq('id', id)
   if (error) throw error
 }
 
+/** Объявление не удаляем, а переносим в архив: страница остаётся, контакты скрываются. */
 export async function deleteListing(kind: ListingKind, id: string): Promise<void> {
   const sb = getSupabase()
-  const { error } = await sb.from(tableFor(kind)).delete().eq('id', id)
+  const { error } = await sb
+    .from(tableFor(kind))
+    .update({ is_active: false, archived_at: new Date().toISOString() })
+    .eq('id', id)
   if (error) throw error
 }
 
