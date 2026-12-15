@@ -8,8 +8,10 @@ import { splitBrand } from '../lib/seo'
 const NAV = [
   { to: '/', label: 'Главная' },
   { to: '/apartments', label: 'Квартиры' },
+  { to: '/houses', label: 'Дома' },
   { to: '/masters', label: 'Мастера' },
   { to: '/services', label: 'Услуги' },
+  { to: '/jobs', label: 'Вакансии' },
   { to: '/deals', label: 'Акции' },
 ]
 

@@ -128,6 +128,14 @@ function AppShell() {
             <Route path="/" element={<HomePage />} />
             <Route path="/apartments" element={<FeedPage tab="home" />} />
             <Route
+              path="/houses"
+              element={<FeedPage tab="home" property="house" title="Дома" subtitle="Дома, коттеджи и дачи в аренду" />}
+            />
+            <Route
+              path="/jobs"
+              element={<FeedPage tab="services" jobs title="Вакансии" subtitle="Работа в городах Беларуси" />}
+            />
+            <Route
               path="/sale"
               element={
                 <FeedPage
