@@ -25,7 +25,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable
-from urllib.parse import quote
+from urllib.parse import quote, urlencode, urlparse
 
 import requests
 
@@ -4191,13 +4191,43 @@ def telegram_markup(link: str) -> dict[str, Any]:
     return {"inline_keyboard": [[{"text": "Смотреть на Avizo BY", "url": link}]]}
 
 
+WATERMARK_SOURCES = {"posutki", "anika", "domovita"}
+WATERMARK_HOSTS = ("posutki.by", "anika.by", "domovita.by")
+WATERMARK_KEEP_HEIGHT = 85
+
+
+def photo_for_post(url: str, source: str | None) -> str:
+    """Ссылка на фото без нижней полосы, где сайт-источник ставит свой логотип."""
+    if not url:
+        return url
+    host = (urlparse(url).hostname or "").removeprefix("www.")
+    marked = (source or "") in WATERMARK_SOURCES or any(
+        host == domain or host.endswith(f".{domain}") for domain in WATERMARK_HOSTS
+    )
+    if not marked:
+        return url
+    query = urlencode(
+        {
+            "url": url,
+            "output": "jpg",
+            "q": "85",
+            "w": "1200",
+            "cx": "0",
+            "cy": "0",
+            "cw": "100%",
+            "ch": f"{WATERMARK_KEEP_HEIGHT}%",
+        }
+    )
+    return f"https://wsrv.nl/?{query}"
+
+
 def telegram_post(session: requests.Session, token: str, channel: str, table: str, row: dict[str, Any]) -> bool:
     kind = {"apartments": "apartment", "services": "service", "local_deals": "deal"}[table]
     link = f"{SITE_URL}/listing/{kind}/{row['id']}/"
     caption = telegram_caption(table, row)
     markup = telegram_markup(link)
     photos = row.get("photos") or []
-    photo = photos[0] if isinstance(photos, list) and photos else None
+    photo = photo_for_post(str(photos[0]), row.get("source")) if isinstance(photos, list) and photos else None
     api = f"https://api.telegram.org/bot{token}"
     base: dict[str, Any] = {"chat_id": channel, "parse_mode": "HTML"}
     attempts: list[tuple[str, dict[str, Any]]] = []
@@ -4322,7 +4352,9 @@ def vk_group_post(
     photos = row.get("photos") or []
     attachment = None
     if user_token and isinstance(photos, list) and photos:
-        attachment = vk_upload_photo(session, user_token, group_id, str(photos[0]))
+        attachment = vk_upload_photo(
+            session, user_token, group_id, photo_for_post(str(photos[0]), row.get("source"))
+        )
         if attachment is None:
             log("  vk: фото не загрузилось, пост уйдет текстом со ссылкой")
     params: dict[str, Any] = {

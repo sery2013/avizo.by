@@ -1,12 +1,9 @@
-const WATERMARK_HOSTS = ['posutki.by', 'anika.by']
-const WATERMARK_SOURCES = new Set(['posutki', 'anika'])
+const WATERMARK_HOSTS = ['posutki.by', 'anika.by', 'domovita.by']
+const WATERMARK_SOURCES = new Set(['posutki', 'anika', 'domovita'])
 
 export type ImageVariant = 'thumb' | 'detail'
 
-const SIZES: Record<ImageVariant, { w: number; h: number; q: number }> = {
-  thumb: { w: 450, h: 270, q: 80 },
-  detail: { w: 900, h: 540, q: 82 },
-}
+const QUALITY: Record<ImageVariant, number> = { thumb: 80, detail: 82 }
 
 // Разные ширины под экраны телефонов и десктопа: телефон не тянет кадр 1600px.
 const WIDTHS: Record<ImageVariant, number[]> = {
@@ -16,8 +13,11 @@ const WIDTHS: Record<ImageVariant, number[]> = {
 
 const DEFAULT_WIDTH: Record<ImageVariant, number> = { thumb: 480, detail: 900 }
 
-// posutki.by и anika.by кладут логотип в нижнюю полосу кадра. wsrv.nl отдаёт
-// кадр 5:3, обрезанный по верхнему краю, поэтому эта полоса не попадает в вывод.
+// posutki.by, anika.by и domovita.by кладут логотип в нижнюю полосу кадра.
+// Отрезаем нижние 15% и оставляем остальное как есть: кадр не перекраивается,
+// а полоса с чужим логотипом не попадает в вывод.
+const WATERMARK_KEEP_HEIGHT = '85%'
+
 export function isWatermarkImage(url: string, source?: string | null): boolean {
   if (source && WATERMARK_SOURCES.has(source)) return true
   try {
@@ -33,15 +33,12 @@ function isRemote(url: string): boolean {
 }
 
 function buildProxyUrl(url: string, width: number, variant: ImageVariant, watermark: boolean): string {
-  const { w, h, q } = SIZES[variant]
-  const params = new URLSearchParams({ url, output: 'webp', q: String(q) })
+  const params = new URLSearchParams({ url, output: 'webp', q: String(QUALITY[variant]), w: String(width) })
   if (watermark) {
-    params.set('w', String(w))
-    params.set('h', String(h))
-    params.set('fit', 'cover')
-    params.set('a', 'top')
-  } else {
-    params.set('w', String(width))
+    params.set('cx', '0')
+    params.set('cy', '0')
+    params.set('cw', '100%')
+    params.set('ch', WATERMARK_KEEP_HEIGHT)
   }
   return `https://wsrv.nl/?${params.toString()}`
 }
