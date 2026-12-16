@@ -16,19 +16,23 @@ export async function submitIndexNow() {
   const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1].trim()).slice(0, 10000)
   if (!urls.length) return 0
 
-  const response = await fetch('https://api.indexnow.org/indexnow', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json; charset=utf-8' },
-    body: JSON.stringify({
-      host: new URL(SITE).host,
-      key: KEY,
-      keyLocation: `${SITE}/${KEY}.txt`,
-      urlList: urls,
-    }),
-  }).catch(() => null)
+  const payload = JSON.stringify({
+    host: new URL(SITE).host,
+    key: KEY,
+    keyLocation: `${SITE}/${KEY}.txt`,
+    urlList: urls,
+  })
 
-  const status = response ? response.status : 0
-  const body = response && status >= 300 ? (await response.text().catch(() => '')).slice(0, 200) : ''
-  console.log(`indexnow: ${urls.length} ссылок, ответ ${status || 'нет связи'}${body ? ` ${body}` : ''}`)
+  // Яндекс принимает заявку сразу, общий шлюз IndexNow (Bing, Seznam) отвечает по-разному.
+  for (const endpoint of ['https://yandex.com/indexnow', 'https://api.indexnow.org/indexnow']) {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json; charset=utf-8' },
+      body: payload,
+    }).catch(() => null)
+    const status = response ? response.status : 0
+    const body = response && status >= 300 ? (await response.text().catch(() => '')).slice(0, 120) : ''
+    console.log(`indexnow: ${new URL(endpoint).host} ${urls.length} ссылок, ответ ${status || 'нет связи'}${body ? ` ${body}` : ''}`)
+  }
   return urls.length
 }
