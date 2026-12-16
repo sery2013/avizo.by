@@ -3166,6 +3166,49 @@ def refresh_known(
     return done
 
 
+def looks_apartment(item: RawItem) -> bool:
+    kind = item.extra.get("type")
+    if kind:
+        return kind == "apartment"
+    low = (item.text or "").lower()
+    return bool(
+        re.search(r"сдам|сдаётся|сдается|сдают|аренд|посуточно|на сутки", low)
+        and re.search(r"квартир|студи|комнат", low)
+    )
+
+
+def known_phones(sb: "Supabase", items: list[RawItem]) -> set[str]:
+    """Телефоны, которые уже есть в квартирах за сутки: такие объявления модель не нужна."""
+    phones = sorted(
+        {
+            phone
+            for item in items
+            if looks_apartment(item)
+            for phone in [norm_phone(item.phone) or norm_phone(find_phone(item.text or ""))]
+            if phone
+        }
+    )
+    found: set[str] = set()
+    since = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S")
+    for start in range(0, len(phones), 100):
+        chunk = '","'.join(phones[start : start + 100])
+        try:
+            rows = sb.get(
+                "apartments",
+                {
+                    "select": "contact_phone",
+                    "contact_phone": f'in.("{chunk}")',
+                    "created_at": f"gte.{since}",
+                    "limit": "1000",
+                },
+            )
+        except Exception as error:  # noqa: BLE001 - без проверки просто разберём моделью
+            log(f"  ! phone check: {error}")
+            return found
+        found.update(str(row.get("contact_phone") or "") for row in rows)
+    return found
+
+
 def junk_verdict(item: RawItem) -> dict[str, Any] | None:
     """Явный мусор отсекаем правилами, не тратя модель.
 
@@ -4278,6 +4321,9 @@ def main() -> int:
     llm_budget = max(0, args.llm_budget)
     llm_calls = 0
     rule_skips = 0
+    seen_phones = known_phones(sb, raw) if not args.dry_run else set()
+    if seen_phones:
+        log(f"phones: {len(seen_phones)} номеров уже есть в свежих квартирах, их не разбираю")
     stats = {"created": 0, "refreshed": 0, "merged": 0, "failed": 0, "skipped": 0, "invalid": 0, "dry-run": 0}
     by_table: dict[str, int] = {}
     to_publish: list[tuple[str, dict[str, Any]]] = []
@@ -4289,6 +4335,15 @@ def main() -> int:
             continue
         if isinstance(prebuilt, dict):
             parsed = prebuilt
+        elif (
+            seen_phones
+            and looks_apartment(item)
+            and not item.extra.get("is_job")
+            and (norm_phone(item.phone) or norm_phone(find_phone(item.text or ""))) in seen_phones
+        ):
+            stats["skipped"] += 1
+            rule_skips += 1
+            continue
         else:
             verdict = junk_verdict(item)
             if verdict is not None:
