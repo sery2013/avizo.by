@@ -4,7 +4,7 @@ import { DetailContent } from '../components/DetailSheet'
 import { AuthSheet } from '../components/AuthSheet'
 import { useBookmarks } from '../hooks/useBookmarks'
 import { fetchListing, fetchSimilarListings, type ListingKind } from '../lib/queries'
-import { EntryCard } from '../components/ListingCards'
+import { CompactEntryCard } from '../components/CompactEntryCard'
 import { ShareRow } from '../components/ShareRow'
 import type { FeedEntry } from '../lib/types'
 import { useSeo, useSiteMeta } from '../lib/seo'
@@ -157,13 +157,9 @@ export function ListingPage() {
       {similar.length > 0 && (
         <section className="mt-7 px-4 lg:px-0">
           <h2 className="text-[15px] font-bold text-slate-900">Похожие объявления в {cityIn(entry.item.city)}</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
             {similar.map((item) => (
-              <EntryCard
-                key={item.item.id}
-                entry={item}
-                onOpen={(next) => navigate(`/listing/${next.kind}/${next.item.id}`)}
-              />
+              <CompactEntryCard key={`${item.kind}-${item.item.id}`} entry={item} />
             ))}
           </div>
         </section>

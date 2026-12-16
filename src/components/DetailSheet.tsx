@@ -36,6 +36,7 @@ import { trackEvent } from '../lib/analytics'
 import { sendMessage } from '../lib/messages'
 import { RatingStars } from './ui/RatingStars'
 import { ReviewsSection } from './ReviewsSection'
+import { SafetyTips } from './SafetyTips'
 import { MasterWorks } from './MasterWorks'
 import { isFlyerSource } from './ListingCards'
 import { PriceHistoryBlock } from './PriceHistoryBlock'
@@ -772,6 +773,8 @@ export function DetailContent({
             документы и товар, договаривайтесь напрямую.
           </p>
         </section>
+
+        <SafetyTips />
 
         <ReportPanel
           itemType={entry.kind === 'service' ? 'service' : entry.kind === 'deal' ? 'deal' : 'apartment'}
