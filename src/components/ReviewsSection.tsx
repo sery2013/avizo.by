@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { MessageSquare, Star } from 'lucide-react'
 import type { ItemType, Review } from '../lib/types'
-import { fetchReviews, replyToReview, submitReview } from '../lib/queries'
+import { fetchReviews, hasConversationWith, replyToReview, submitReview } from '../lib/queries'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { RatingStars, StarPicker } from './ui/RatingStars'
@@ -58,6 +58,32 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
 
   const ownReview = reviews.find((review) => review.user_id === user?.id)
   const isOwner = Boolean(user && ownerId && user.id === ownerId)
+  const [chatChecked, setChatChecked] = useState(false)
+  const [canReview, setCanReview] = useState(false)
+
+  useEffect(() => {
+    if (!user || !ownerId || isOwner) {
+      setChatChecked(true)
+      setCanReview(false)
+      return
+    }
+    let alive = true
+    setChatChecked(false)
+    hasConversationWith(ownerId)
+      .then((ok) => {
+        if (!alive) return
+        setCanReview(ok)
+        setChatChecked(true)
+      })
+      .catch(() => {
+        if (!alive) return
+        setCanReview(false)
+        setChatChecked(true)
+      })
+    return () => {
+      alive = false
+    }
+  }, [user, ownerId, isOwner])
 
   const saveReply = async (review: Review) => {
     setReplyBusy(true)
@@ -121,6 +147,11 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
           isOwner ? (
             <p className="text-[13px] leading-relaxed text-slate-500">
               Это ваше объявление, поэтому оценивать его нельзя. Отзывы других людей можно читать и отвечать на них.
+            </p>
+          ) : !chatChecked ? null : !canReview && !ownReview ? (
+            <p className="text-[13px] leading-relaxed text-slate-500">
+              Отзыв можно оставить после переписки с продавцом. Нажмите «Написать» в карточке объявления и задайте
+              вопрос - форма откроется после ответа.
             </p>
           ) : (
           <>

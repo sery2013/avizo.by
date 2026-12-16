@@ -479,6 +479,22 @@ export async function fetchReviews(itemType: ItemType, itemId: string): Promise<
   return (data ?? []) as Review[]
 }
 
+export async function hasConversationWith(peerId: string): Promise<boolean> {
+  const sb = getSupabase()
+  const {
+    data: { user },
+  } = await sb.auth.getUser()
+  if (!user || !peerId) return false
+  const { count, error } = await sb
+    .from('messages')
+    .select('id', { count: 'exact', head: true })
+    .or(
+      `and(from_user.eq.${user.id},to_user.eq.${peerId}),and(from_user.eq.${peerId},to_user.eq.${user.id})`,
+    )
+  if (error) throw error
+  return (count ?? 0) > 0
+}
+
 export async function submitReview(params: {
   itemType: ItemType
   itemId: string
