@@ -266,6 +266,14 @@
     linear-gradient(158deg, #ffffff 0%, #f8fbff 52%, #eaf2ff 100%);
 }
 
+/* В тёмной теме блик карточки уходит в глубокий синий, иначе текст на белом не читается. */
+.dark .gloss {
+  background-image:
+    radial-gradient(130% 95% at 100% 100%, rgba(37, 99, 235, 0.2), transparent 60%),
+    linear-gradient(158deg, #16203a 0%, #131c33 52%, #101a2e 100%);
+}
+.dark .photo-sheen::after { opacity: 0.22; }
+
 /* Диагональный отсвет на фото: блик как на стекле. */
 .photo-sheen::after {
   content: '';

@@ -96,7 +96,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         </>
       )}
 
-      <div className="shrink-0 max-[419px]:hidden">
+      <div className="shrink-0">
         <ThemeToggle compact />
       </div>
 
