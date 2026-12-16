@@ -263,7 +263,7 @@ export function HomePage() {
             </label>
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900/90 px-5 py-3 text-[14px] font-semibold text-white transition hover:bg-slate-900"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-3 text-[14px] font-semibold text-white shadow-lg shadow-brand-900/25 ring-1 ring-white/25 transition hover:bg-brand-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             >
               Найти
             </button>
