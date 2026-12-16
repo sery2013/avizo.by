@@ -176,9 +176,26 @@ async function fetchSiteMeta() {
 export const SITE_META = await fetchSiteMeta()
 const SITE_NAME = SITE_META.name
 
+const ARCHIVED_KIND = { apartments: 'apartment', services: 'service', local_deals: 'deal' }
+
+/** Снятые объявления закрыты для прямого чтения: берем их функцией без контактов. */
+async function fetchArchivedListings(table, limit) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_archived_listings`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_kind: ARCHIVED_KIND[table], p_limit: limit }),
+  })
+  if (!response.ok) {
+    console.warn(`seo: archived ${table} -> ${response.status}`)
+    return []
+  }
+  return response.json()
+}
+
 async function fetchListings(table, priceColumn, options = {}) {
   const { archived = false, limit = 2000 } = options
   if (!SUPABASE_URL || !SUPABASE_KEY) return []
+  if (archived) return fetchArchivedListings(table, limit)
   const columns = ['id', 'title', 'description', 'city', 'photos', 'created_at', 'is_active']
   if (priceColumn) columns.push(priceColumn)
   if (table === 'services') columns.push('section', 'category')

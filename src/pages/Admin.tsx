@@ -1,8 +1,9 @@
-import { Component, useState } from 'react'
+import { Component, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, KeyRound, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { adminGuardStatus, checkAdminCode, sendAdminCode } from '../lib/adminGuard'
 import { cn } from '../lib/utils'
 
 import { type AdminTab, ADMIN_TAB_GROUPS } from './admin/shared'
@@ -43,10 +44,115 @@ class TabBoundary extends Component<{ children: ReactNode }, { failed: boolean }
 }
 
 
+/** Код подтверждения при входе с нового IP. Проверка дублируется в базе. */
+function AdminGate({ channel, onVerified }: { channel: 'telegram' | 'none'; onVerified: () => void }) {
+  const [code, setCode] = useState('')
+  const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState('')
+
+  const send = async () => {
+    setBusy(true)
+    setNote('')
+    try {
+      await sendAdminCode()
+      setSent(true)
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'Не удалось отправить код')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const submit = async () => {
+    setBusy(true)
+    setNote('')
+    try {
+      await checkAdminCode(code)
+      onVerified()
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'Код не подошёл')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-[420px] px-4 py-14">
+      <div className="card p-5 text-center">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-50 text-amber-600">
+          <KeyRound size={26} />
+        </div>
+        <h1 className="mt-3 text-[17px] font-bold text-slate-900">Подтвердите вход</h1>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500">
+          Вы заходите в админку с нового IP. Отправим код на подтверждение.
+        </p>
+
+        {channel === 'none' ? (
+          <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2.5 text-[12.5px] text-amber-800">
+            Привяжите Телеграм в профиле, чтобы получать код подтверждения.
+          </p>
+        ) : (
+          <>
+            <button type="button" onClick={() => void send()} disabled={busy} className="btn-primary mx-auto mt-4 px-5">
+              {busy ? 'Отправляем…' : sent ? 'Отправить ещё раз' : 'Отправить код в Телеграм'}
+            </button>
+            {sent && (
+              <>
+                <input
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="000000"
+                  className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-[20px] font-bold tracking-[.3em] text-slate-800 outline-none focus:border-brand-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => void submit()}
+                  disabled={busy || code.length !== 6}
+                  className="btn-primary mx-auto mt-2 w-full justify-center"
+                >
+                  Войти
+                </button>
+              </>
+            )}
+          </>
+        )}
+
+        {note && <p className="mt-2 text-[12.5px] text-rose-600">{note}</p>}
+      </div>
+    </div>
+  )
+}
+
 export function AdminPage() {
   const navigate = useNavigate()
   const { user, isAdmin, loading } = useAuth()
   const [tab, setTab] = useState<AdminTab>('ads')
+  const [guard, setGuard] = useState<'checking' | 'ok' | 'code' | 'error'>('checking')
+  const [guardNote, setGuardNote] = useState('')
+  const [channel, setChannel] = useState<'telegram' | 'none'>('telegram')
+
+  useEffect(() => {
+    if (!user || !isAdmin) return
+    let alive = true
+    setGuard('checking')
+    adminGuardStatus()
+      .then((status) => {
+        if (!alive) return
+        setChannel(status.channel ?? 'telegram')
+        setGuard(status.needs_code ? 'code' : 'ok')
+      })
+      .catch((error) => {
+        if (!alive) return
+        setGuardNote(error instanceof Error ? error.message : 'Не удалось проверить вход')
+        setGuard('error')
+      })
+    return () => {
+      alive = false
+    }
+  }, [user, isAdmin])
 
   if (loading) {
     return (
@@ -69,6 +175,33 @@ export function AdminPage() {
         </p>
         <button type="button" onClick={() => navigate('/profile')} className="btn-primary mx-auto mt-5 px-5">
           Перейти в профиль
+        </button>
+      </div>
+    )
+  }
+
+  if (guard === 'checking') {
+    return (
+      <div className="grid place-items-center py-24 text-slate-400">
+        <Loader2 size={24} className="animate-spin" />
+      </div>
+    )
+  }
+
+  if (guard === 'code') {
+    return <AdminGate channel={channel} onVerified={() => setGuard('ok')} />
+  }
+
+  if (guard === 'error') {
+    return (
+      <div className="mx-auto w-full max-w-[420px] px-4 py-14 text-center">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-rose-50 text-rose-500">
+          <ShieldAlert size={26} />
+        </div>
+        <h1 className="mt-3 text-[17px] font-bold text-slate-900">Не удалось проверить вход</h1>
+        <p className="mt-1.5 text-[13px] text-slate-500">{guardNote}</p>
+        <button type="button" onClick={() => window.location.reload()} className="btn-primary mx-auto mt-4 px-5">
+          Повторить
         </button>
       </div>
     )

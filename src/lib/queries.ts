@@ -780,6 +780,7 @@ export async function updateListing(id: string, input: ListingInput, userId: str
   if (error) throw error
 }
 
+/** Снятые объявления отдаются функцией без контактов: прямого чтения таблицы у них нет. */
 export async function fetchListing(
   kind: ListingKind,
   id: string,
@@ -787,7 +788,11 @@ export async function fetchListing(
   const sb = getSupabase()
   const { data, error } = await sb.from(tableFor(kind)).select('*').eq('id', id).maybeSingle()
   if (error) throw error
-  return data as Apartment | Service | LocalDeal | null
+  if (data) return data as Apartment | Service | LocalDeal
+
+  const archived = await sb.rpc('public_archived_listing', { p_kind: itemTypeFor(kind), p_id: id })
+  if (archived.error) return null
+  return (archived.data as Apartment | Service | LocalDeal | null) ?? null
 }
 
 export async function fetchMyEntries(userId: string): Promise<FeedEntry[]> {
@@ -864,6 +869,14 @@ export async function promoteListing(kind: ListingKind, id: string, days: number
     .update({ is_promoted: days > 0, promoted_until: promotedUntil })
     .eq('id', id)
   if (error) throw error
+}
+
+/** Продление срока автором: поднимать в ленте может только админ. */
+export async function renewListing(kind: ListingKind, id: string): Promise<string | null> {
+  const sb = getSupabase()
+  const { data, error } = await sb.rpc('renew_listing', { p_kind: itemTypeFor(kind), p_id: id })
+  if (error) throw error
+  return (data as string | null) ?? null
 }
 
 export async function bumpListing(kind: ListingKind, id: string): Promise<void> {

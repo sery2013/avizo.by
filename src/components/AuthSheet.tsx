@@ -37,6 +37,8 @@ function YandexIcon() {
   )
 }
 
+import { TurnstileWidget, turnstileEnabled, useTurnstileToken } from './TurnstileWidget'
+
 export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const {
     signInWithGoogle,
@@ -49,6 +51,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
     user,
   } = useAuth()
   const { show } = useToast()
+  const captcha = useTurnstileToken()
   const { settings } = useSiteSettings()
   const telegramBot = (settings?.telegram_bot || TELEGRAM_BOT).trim()
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
@@ -101,6 +104,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
     } catch (actionError) {
       const message = authErrorMessage(actionError)
       setError(message)
+      captcha.reset()
       if (message.includes('не подтверждён')) setPendingEmail(email.trim())
     } finally {
       setBusy(null)
@@ -116,13 +120,17 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
       setError('Пароль должен быть не короче 6 символов')
       return
     }
+    if (turnstileEnabled && !captcha.token) {
+      setError('Подтвердите, что вы не робот')
+      return
+    }
     await run('password', async () => {
       if (mode === 'signin') {
-        await signInWithPassword(email, password)
+        await signInWithPassword(email, password, captcha.token)
         show('Вы вошли в аккаунт', 'success')
         onClose()
       } else {
-        const notice = await signUpWithPassword(email, password)
+        const notice = await signUpWithPassword(email, password, captcha.token)
         if (notice) {
           setError(null)
           setPendingEmail(email.trim())
@@ -140,8 +148,12 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
       setError('Укажите корректный email')
       return
     }
+    if (turnstileEnabled && !captcha.token) {
+      setError('Подтвердите, что вы не робот')
+      return
+    }
     await run('magic', async () => {
-      await sendMagicLink(email)
+      await sendMagicLink(email, captcha.token)
       show('Ссылка для входа отправлена на почту', 'success')
     })
   }
@@ -201,15 +213,17 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 </button>
               </div>
             </div>
+            <TurnstileWidget key={captcha.round} onToken={captcha.onToken} />
             <button
               type="button"
               disabled={resending}
               onClick={async () => {
                 setResending(true)
                 try {
-                  await resendConfirmation(pendingEmail)
+                  await resendConfirmation(pendingEmail, captcha.token)
                   show('Письмо отправлено повторно', 'success')
                 } catch (resendError) {
+                  captcha.reset()
                   show(authErrorMessage(resendError), 'error')
                 } finally {
                   setResending(false)
@@ -301,6 +315,8 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
           {error && (
             <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-[12.5px] font-medium text-rose-600">{error}</p>
           )}
+
+          <TurnstileWidget key={captcha.round} onToken={captcha.onToken} />
 
           <button
             type="button"

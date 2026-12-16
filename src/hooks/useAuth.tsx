@@ -16,10 +16,10 @@ interface AuthContextValue {
   displayName: string
   signInWithGoogle: () => Promise<void>
   signInWithYandex: () => Promise<void>
-  signInWithPassword: (email: string, password: string) => Promise<void>
-  signUpWithPassword: (email: string, password: string) => Promise<string | null>
-  sendMagicLink: (email: string) => Promise<void>
-  resendConfirmation: (email: string) => Promise<void>
+  signInWithPassword: (email: string, password: string, captchaToken?: string | null) => Promise<void>
+  signUpWithPassword: (email: string, password: string, captchaToken?: string | null) => Promise<string | null>
+  sendMagicLink: (email: string, captchaToken?: string | null) => Promise<void>
+  resendConfirmation: (email: string, captchaToken?: string | null) => Promise<void>
   verifyEmailCode: (email: string, token: string) => Promise<void>
   emailConfirmed: boolean
   signOut: () => Promise<void>
@@ -141,30 +141,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.location.href = yandexAuthStartUrl(appRedirectUrl())
   }, [])
 
-  const signInWithPassword = useCallback(async (email: string, password: string) => {
+  const signInWithPassword = useCallback(async (email: string, password: string, captchaToken?: string | null) => {
     const sb = getSupabase()
-    const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password })
+    const { error } = await sb.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+      options: captchaToken ? { captchaToken } : undefined,
+    })
     if (error) throw error
   }, [])
 
-  const signUpWithPassword = useCallback(async (email: string, password: string) => {
+  const signUpWithPassword = useCallback(async (email: string, password: string, captchaToken?: string | null) => {
     const sb = getSupabase()
     const { data, error } = await sb.auth.signUp({
       email: email.trim(),
       password,
-      options: { emailRedirectTo: appRedirectUrl() },
+      options: { emailRedirectTo: appRedirectUrl(), ...(captchaToken ? { captchaToken } : {}) },
     })
     if (error) throw error
     if (data.session) return null
     return 'Аккаунт создан. Проверьте почту и подтвердите email, чтобы войти.'
   }, [])
 
-  const resendConfirmation = useCallback(async (email: string) => {
+  const resendConfirmation = useCallback(async (email: string, captchaToken?: string | null) => {
     const sb = getSupabase()
     const { error } = await sb.auth.resend({
       type: 'signup',
       email: email.trim(),
-      options: { emailRedirectTo: appRedirectUrl() },
+      options: { emailRedirectTo: appRedirectUrl(), ...(captchaToken ? { captchaToken } : {}) },
     })
     if (error) throw error
   }, [])
@@ -175,11 +179,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }, [])
 
-  const sendMagicLink = useCallback(async (email: string) => {
+  const sendMagicLink = useCallback(async (email: string, captchaToken?: string | null) => {
     const sb = getSupabase()
     const { error } = await sb.auth.signInWithOtp({
       email: email.trim(),
-      options: { emailRedirectTo: appRedirectUrl() },
+      options: { emailRedirectTo: appRedirectUrl(), ...(captchaToken ? { captchaToken } : {}) },
     })
     if (error) throw error
   }, [])
