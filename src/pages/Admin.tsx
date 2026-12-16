@@ -134,6 +134,18 @@ export function AdminPage() {
   const [guardNote, setGuardNote] = useState('')
   const [channel, setChannel] = useState<'telegram' | 'none'>('telegram')
 
+  // Админка подгружается частями, поэтому браузер не должен восстанавливать
+  // прокрутку сам: иначе он прыгает на старое место уже после загрузки данных.
+  useEffect(() => {
+    if (!('scrollRestoration' in history)) return
+    const previous = history.scrollRestoration
+    history.scrollRestoration = 'manual'
+    window.scrollTo({ top: 0 })
+    return () => {
+      history.scrollRestoration = previous
+    }
+  }, [])
+
   useEffect(() => {
     if (!user || !isAdmin) return
     let alive = true
