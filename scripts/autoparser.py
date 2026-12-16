@@ -4154,77 +4154,93 @@ def telegram_settings(sb: Supabase) -> tuple[str, str, bool]:
     return token, channel, enabled
 
 
-def telegram_caption(table: str, row: dict[str, Any], link: str) -> str:
+def price_label(row: dict[str, Any]) -> str:
+    price = to_float(row.get("price"))
+    if not price:
+        return ""
+    unit = {"day": " в сутки", "month": " в месяц"}.get(str(row.get("price_unit") or ""), "")
+    return f"{price:.0f} BYN{unit}"
+
+
+def telegram_caption(table: str, row: dict[str, Any]) -> str:
     icon = {"apartments": "🏠", "services": "🛠", "local_deals": "🎁"}.get(table, "📌")
     heading = {"apartments": "Квартира", "services": "Услуга", "local_deals": "Акция"}.get(table, "Объявление")
     lines = [f"{icon} <b>{html.escape(row.get('title') or '')}</b>", f"{heading} · {html.escape(row.get('city') or '')}"]
     if table == "apartments":
-        price = to_float(row.get("price"))
-        unit = "в сутки" if row.get("price_unit") == "day" else "в месяц"
         details = []
         if row.get("rooms"):
             details.append(f"{int(row['rooms'])}-комн.")
         if to_float(row.get("area")):
             details.append(f"{to_float(row['area']):.0f} м²")
-        if price:
-            details.append(f"{price:.0f} BYN {unit}")
+        label = price_label(row)
+        if label:
+            details.append(label)
         if details:
             lines.append(" · ".join(details))
     elif row.get("price_from"):
         lines.append(f"от {to_float(row['price_from']):.0f} BYN")
-    lines.append(f'<a href="{link}">Смотреть на Avizo BY</a>')
-    return "\n".join(lines)[:1020]
+    return "\n".join(lines)[:1000]
+
+
+def telegram_markup(link: str) -> dict[str, Any]:
+    return {"inline_keyboard": [[{"text": "Смотреть на Avizo BY", "url": link}]]}
 
 
 def telegram_post(session: requests.Session, token: str, channel: str, table: str, row: dict[str, Any]) -> bool:
     kind = {"apartments": "apartment", "services": "service", "local_deals": "deal"}[table]
     link = f"{SITE_URL}/listing/{kind}/{row['id']}/"
-    caption = telegram_caption(table, row, link)
+    caption = telegram_caption(table, row)
+    markup = telegram_markup(link)
     photos = row.get("photos") or []
     photo = photos[0] if isinstance(photos, list) and photos else None
     api = f"https://api.telegram.org/bot{token}"
+    base: dict[str, Any] = {"chat_id": channel, "parse_mode": "HTML"}
+    attempts: list[tuple[str, dict[str, Any]]] = []
+    if photo:
+        attempts.append(("sendPhoto", {**base, "photo": photo, "caption": caption, "reply_markup": markup}))
+    attempts.append(
+        ("sendMessage", {**base, "text": caption, "reply_markup": markup, "disable_web_page_preview": True})
+    )
+    for method, payload in attempts:
+        try:
+            response = session.post(f"{api}/{method}", json=payload, timeout=20)
+        except Exception as error:  # noqa: BLE001
+            log(f"  telegram error: {error}")
+            continue
+        if response.status_code < 400:
+            return True
+        log(f"  telegram {method} failed {response.status_code}: {response.text[:140]}")
+    # без кнопки пост важнее оформления
+    fallback = f'{caption[:900]}\n\n<a href="{link}">Смотреть на Avizo BY</a>'
+    if photo:
+        method = "sendPhoto"
+        payload = {**base, "photo": photo, "caption": fallback}
+    else:
+        method = "sendMessage"
+        payload = {**base, "text": fallback, "disable_web_page_preview": True}
     try:
-        if photo:
-            response = session.post(
-                f"{api}/sendPhoto",
-                json={"chat_id": channel, "photo": photo, "caption": caption, "parse_mode": "HTML"},
-                timeout=20,
-            )
-            if response.status_code < 400:
-                return True
-            log(f"  telegram photo failed {response.status_code}: {response.text[:120]}")
-        response = session.post(
-            f"{api}/sendMessage",
-            json={
-                "chat_id": channel,
-                "text": caption,
-                "parse_mode": "HTML",
-                "disable_web_page_preview": False,
-            },
-            timeout=20,
-        )
-        if response.status_code >= 400:
-            log(f"  telegram failed {response.status_code}: {response.text[:160]}")
-            return False
-        return True
+        response = session.post(f"{api}/{method}", json=payload, timeout=20)
     except Exception as error:  # noqa: BLE001
         log(f"  telegram error: {error}")
         return False
+    if response.status_code >= 400:
+        log(f"  telegram fallback failed {response.status_code}: {response.text[:160]}")
+        return False
+    return True
 
 
 def vk_group_caption(table: str, row: dict[str, Any], link: str) -> str:
     heading = {"apartments": "Квартира", "services": "Услуга", "local_deals": "Акция"}.get(table, "Объявление")
     lines = [str(row.get("title") or heading), f"{heading} · {row.get('city') or ''}"]
     if table == "apartments":
-        price = to_float(row.get("price"))
-        unit = "в сутки" if row.get("price_unit") == "day" else "в месяц"
         details = []
         if row.get("rooms"):
             details.append(f"{int(row['rooms'])}-комн.")
         if to_float(row.get("area")):
             details.append(f"{to_float(row['area']):.0f} м²")
-        if price:
-            details.append(f"{price:.0f} BYN {unit}")
+        label = price_label(row)
+        if label:
+            details.append(label)
         if details:
             lines.append(" · ".join(details))
     elif row.get("price_from"):
