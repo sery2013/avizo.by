@@ -4270,22 +4270,6 @@ def vk_upload_photo(session: requests.Session, token: str, group_id: str, url: s
     return f"photo{photo.get('owner_id')}_{photo.get('id')}"
 
 
-def vk_preview_ready(session: requests.Session, link: str, listing_id: str) -> bool:
-    """ВК соберет карточку ссылки только со страницы, где есть og:image и og:url этого объявления."""
-    page = http_get(session, link, timeout=15)
-    if page is None:
-        return False
-    html = page.text[:40000]
-    image = re.search(r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"', html)
-    canonical = re.search(r'<meta[^>]+property="og:url"[^>]+content="([^"]+)"', html)
-    return bool(
-        image
-        and image.group(1).startswith("http")
-        and canonical
-        and listing_id in canonical.group(1)
-    )
-
-
 def vk_group_post(
     session: requests.Session,
     token: str,
@@ -4301,28 +4285,15 @@ def vk_group_post(
     if user_token and isinstance(photos, list) and photos:
         attachment = vk_upload_photo(session, user_token, group_id, str(photos[0]))
         if attachment is None:
-            log("  vk: фото не загрузилось, пост уйдет с карточкой ссылки")
-    preview = bool(attachment) or vk_preview_ready(session, link, str(row["id"]))
+            log("  vk: фото не загрузилось, пост уйдет текстом со ссылкой")
     params: dict[str, Any] = {
         "owner_id": f"-{group_id}",
         "from_group": 1,
-        "message": vk_group_caption(table, row, "" if preview else link),
+        "message": vk_group_caption(table, row, link),
     }
     if attachment:
         params["attachments"] = attachment
-    elif preview:
-        params["attachments"] = link
     response = vk_call(session, "wall.post", token, **params)
-    if response is None and preview:
-        log("  vk: карточка ссылки не собралась, пост уходит с текстовой ссылкой")
-        response = vk_call(
-            session,
-            "wall.post",
-            token,
-            owner_id=f"-{group_id}",
-            from_group=1,
-            message=vk_group_caption(table, row, link),
-        )
     return bool(response and response.get("post_id"))
 
 
