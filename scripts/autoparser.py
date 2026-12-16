@@ -4840,6 +4840,26 @@ def main() -> int:
     return 0
 
 
+def run_guarded() -> int:
+    """Тот же main(), но падение не проходит молча.
+
+    В workflow шаг запускается через `|| echo`, поэтому упавший прогон выглядит
+    зелёным. Отдельный шаг с алертом туда не добавить: у токена нет scope
+    workflow. Поэтому о поломке сообщает сам парсер.
+    """
+    try:
+        return main()
+    except SystemExit:
+        raise
+    except BaseException as error:  # noqa: BLE001
+        log(f"run failed: {error!r}")
+        if os.environ.get("DRY_RUN", "false").lower() != "true":
+            from alert import notify
+
+            notify(f"Парсер Avizo BY упал, новые объявления не добавляются: {error!r}"[:600])
+        raise
+
+
 if __name__ == "__main__":
     register_domovita_towns()
-    sys.exit(main())
+    sys.exit(run_guarded())
