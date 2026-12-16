@@ -2366,6 +2366,53 @@ def enrich_weekend_detail(session: requests.Session, item: RawItem, url: str) ->
     return True
 
 
+CONTACT_NOISE = re.compile(r"(https?://\S+|www\.\S+|t\.me/\S+|@\w{3,}|\+?375[\d\s\-()]{7,})", re.I)
+PLATFORM_NOISE = re.compile(
+    r"\b(domovita(?:\.by)?|weekend\.by|realt\.by|onliner(?:\.by)?|kufar(?:\.by)?|gohome\.by"
+    r"|posutki\.by|praca\.by|anika\.by|vne\.by|doska\.by|ibiz\.by)\b",
+    re.I,
+)
+CALL_ONLY = re.compile(r"^(звоните|звонить|пишите|контакты|телефон|тел|whatsapp|viber|telegram)[\s.!:,]*$", re.I)
+TEXT_SWAPS: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
+    (re.compile(r"\bнедалеко от\b", re.I), ("рядом с", "вблизи")),
+    (re.compile(r"\bв шаговой доступности\b", re.I), ("рядом", "неподалёку")),
+    (re.compile(r"\bимеется\b", re.I), ("есть", "в наличии")),
+    (re.compile(r"\bтакже\b", re.I), ("к тому же", "плюс")),
+    (re.compile(r"\bочень\b", re.I), ("довольно", "весьма")),
+    (re.compile(r"\bсвежий ремонт\b", re.I), ("ремонт сделан недавно", "новый ремонт")),
+    (re.compile(r"(?<!возможен )\bторг\b(?!\s+уместен)", re.I), ("возможен торг", "торг уместен")),
+    (re.compile(r"\bможно с животными\b", re.I), ("проживание с животными разрешено", "животные допускаются")),
+    (re.compile(r"\bзвоните\b", re.I), ("звоните", "уточняйте по телефону")),
+)
+
+
+def uniquify_text(text: str, key: str) -> str:
+    """Меняет порядок предложений и часть формулировок: текст остается тем же по смыслу, но не дословной копией."""
+    seed = int(hashlib.md5(key.encode("utf-8")).hexdigest()[:8], 16)
+    clean = CONTACT_NOISE.sub(" ", text or "")
+    clean = PLATFORM_NOISE.sub(" ", clean)
+    clean = re.sub(r"\b(?:м\.?\s?кв\.?|кв\.?\s?м\.?|м2|м\^2)\b", "м²", clean, flags=re.I)
+    clean = re.sub(r"\s+([,.;:!?])", r"\1", clean)
+    clean = re.sub(r"\s{2,}", " ", clean).strip()
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", clean) if part.strip()]
+    # после чистки остаются обрубки вида "Звоните." - без номера они не нужны
+    sentences = [part for part in sentences if not CALL_ONLY.match(part)]
+    if len(sentences) >= 3:
+        shift = seed % len(sentences)
+        sentences = sentences[shift:] + sentences[:shift]
+    result = " ".join(sentences)
+    for index, (pattern, options) in enumerate(TEXT_SWAPS):
+        if (seed + index) % 3:
+            continue
+        result = pattern.sub(options[(seed + index) % len(options)], result, count=1)
+    result = re.sub(r"\s{2,}", " ", result).strip()
+    if result and result[-1] not in ".!?":
+        result += "."
+    parts = re.split(r"(?<=[.!?])\s+", result)
+    parts = [part[:1].upper() + part[1:] if part else part for part in parts]
+    return " ".join(parts)
+
+
 def weekend_prebuilt(item: RawItem) -> dict[str, Any]:
     extra = item.extra
     title = str(extra.get("title") or "").strip()
@@ -2383,7 +2430,7 @@ def weekend_prebuilt(item: RawItem) -> dict[str, Any]:
         else:
             prefix = "Квартира на длительный срок"
         title = f"{prefix}, {address}" if address else f"{prefix}, {extra.get('city') or ''}"
-    description = str(extra.get("description") or "").strip()
+    description = uniquify_text(str(extra.get("description") or "").strip(), item.source_id)
     return {
         "keep": True,
         "type": "apartment",
@@ -2776,7 +2823,7 @@ def domovita_prebuilt(item: RawItem) -> dict[str, Any]:
         "keep": True,
         "type": "apartment",
         "title": clamp(str(extra.get("title") or ""), 5, 120),
-        "description": str(extra.get("description") or ""),
+        "description": uniquify_text(str(extra.get("description") or ""), item.source_id),
         "city": extra.get("city"),
         "rooms": extra.get("rooms"),
         "area": extra.get("area"),
@@ -3413,11 +3460,11 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
     area = item.extra.get("area")
     if area is None and (match := AREA_RE.search(text)):
         area = to_float(match.group(1))
-    description = text
+    description = uniquify_text(text, item.source_id)
     if kind == "apartment" and not (item.extra.get("rooms") or item.extra.get("address")):
         stripped = re.sub(r"\+?375[\d\s\-()]{7,}", "", text)
         stripped = re.sub(r"(https?://\S+|@\w+|t\.me/\S+)", "", stripped)
-        description = clamp(re.sub(r"\s{2,}", " ", stripped).strip(), 0, 3500)
+        description = clamp(uniquify_text(stripped, item.source_id), 0, 3500)
     elif kind == "apartment":
         rooms_label = item.extra.get("rooms")
         address = str(item.extra.get("address") or "").strip()
