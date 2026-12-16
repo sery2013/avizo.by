@@ -3242,12 +3242,15 @@ def uniquify_existing(sb: "Supabase", limit: int, dry_run: bool) -> int:
             for row in fresh:
                 text = str(row.get("description") or "")
                 new = uniquify_text(text, str(row.get("source_id") or row.get("id")))
+                seen.add(str(row.get("id")))
+                if not new.strip():
+                    # пустое описание оставляем шагу дозаполнения, пометку не ставим
+                    continue
                 payload: dict[str, Any] = {"description_origin": "rules"}
-                if new.strip() and new != text:
+                if new != text:
                     payload["description"] = new
                 if not dry_run:
                     sb.patch("apartments", {"id": f"eq.{row['id']}"}, payload)
-                seen.add(str(row.get("id")))
                 done += 1
                 if done >= limit:
                     break
