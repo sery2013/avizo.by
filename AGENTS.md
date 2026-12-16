@@ -216,12 +216,15 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - `--extra-sources` (env `PARSER_EXTRA_SOURCES`, по умолчанию `anika`): добавляет источники поверх `--sources`.
   Сделано потому, что список источников в `parser.yml` нельзя править - токен без scope `workflow`.
 - Перед LLM стоит дешёвый префильтр `looks_like_noise()`: дубли, риелторы, «сниму».
-- Падение прогона видно сразу: `run_guarded()` в `scripts/autoparser.py` ловит
-  исключение, пишет админам в Telegram через `scripts/alert.py` и пробрасывает
-  ошибку дальше. Так сделано, потому что шаг в `parser.yml` запускается через
-  `|| echo` (прогон зелёный), а править сам workflow нельзя: у токена нет scope
-  `workflow`. В `--dry-run` алерт не отправляется. Токен бота - из
-  `integration_settings`, получатели - админы с привязанным Telegram.
+- Падение прогона видно сразу, двумя слоями. `run_guarded()` в
+  `scripts/autoparser.py` ловит исключение, пишет админам в Telegram через
+  `scripts/alert.py` и пробрасывает ошибку дальше, поэтому прогон краснеет
+  (шага `|| echo` в `parser.yml` больше нет). Шаг `if: failure()` в workflow
+  страхует случаи, когда до парсера дело не дошло (например, не поставились
+  библиотеки): условие `steps.parse.outcome != 'failure'` не даёт отправить
+  два сообщения про одну и ту же поломку. В `--dry-run` алерт не отправляется.
+  Токен бота - из `integration_settings`, получатели - админы с привязанным
+  Telegram.
 - Проверенные источники: onliner, realt, gohome, vk, kufar (в CI; локально 403), anika,
   weekend, posutki.
   Заблокированы и не парсятся: minsk.oirr.by (403), ceny.by (403), edc.sale (captcha),
