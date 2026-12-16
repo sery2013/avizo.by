@@ -7,7 +7,7 @@ import { fetchListing, fetchSimilarListings, type ListingKind } from '../lib/que
 import { CompactEntryCard } from '../components/CompactEntryCard'
 import { ShareRow } from '../components/ShareRow'
 import type { FeedEntry } from '../lib/types'
-import { useSeo, useSiteMeta } from '../lib/seo'
+import { SITE_URL, useSeo, useSiteMeta } from '../lib/seo'
 import { cityIn } from '../lib/constants'
 import { listingPath } from '../lib/slug'
 
@@ -15,6 +15,32 @@ const KIND_MAP: Record<string, FeedEntry['kind']> = {
   apartment: 'apartment',
   service: 'service',
   deal: 'deal',
+}
+
+/** Разметка товара: та же, что в готовой странице, чтобы после загрузки приложения не было двух разных версий. */
+function listingJsonLd(entry: FeedEntry, brand: string) {
+  const url = `${SITE_URL}${listingPath(entry.kind, entry.item.id, entry.item.title)}`
+  const price = entry.kind === 'apartment' ? entry.item.price : entry.kind === 'service' ? entry.item.price_from : null
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: entry.item.title,
+    description: entry.item.description?.slice(0, 300) || entry.item.title,
+    image: entry.item.photos?.length ? entry.item.photos : undefined,
+    url,
+    brand: { '@type': 'Brand', name: brand },
+    ...(price
+      ? {
+          offers: {
+            '@type': 'Offer',
+            price: Math.round(Number(price)),
+            priceCurrency: 'BYN',
+            availability: 'https://schema.org/InStock',
+            url,
+          },
+        }
+      : {}),
+  }
 }
 
 export function ListingPage() {
@@ -99,14 +125,7 @@ export function ListingPage() {
           .slice(0, 300),
         path: `${listingPath(kind as string, id, entry.item.title)}/`,
         image: entry.item.photos?.[0] ?? null,
-        jsonLd: {
-          '@context': 'https://schema.org',
-          '@type': 'Product',
-          name: entry.item.title,
-          description: entry.item.description?.slice(0, 300) || entry.item.title,
-          image: entry.item.photos?.length ? entry.item.photos : undefined,
-          brand: { '@type': 'Brand', name: site.name },
-        },
+        jsonLd: listingJsonLd(entry, site.name),
       }
     : null
 

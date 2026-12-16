@@ -80,6 +80,8 @@ export function useSeo({ title, description, path, image, noindex, jsonLd }: Seo
 
     let script: HTMLScriptElement | null = null
     if (jsonLd) {
+      // Готовая страница приходит со своей разметкой: после загрузки приложения она больше не нужна.
+      document.head.querySelectorAll('script[type="application/ld+json"][data-seo="page"]').forEach((node) => node.remove())
       script = document.createElement('script')
       script.type = 'application/ld+json'
       script.dataset.seo = 'page'

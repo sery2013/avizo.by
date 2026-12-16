@@ -58,6 +58,33 @@ function listingPath(kindPath, item) {
   return `/listing/${kindPath}/${item.id}${slug ? `/${slug}` : ''}/`
 }
 
+const byn = (value) => `${Math.round(Number(value)).toLocaleString('ru-RU')} BYN`
+
+/** Цена и основные параметры: робот без JavaScript должен видеть их в тексте страницы. */
+function listingLead(kind, item) {
+  const specs = []
+  let price = ''
+  if (kind.path === 'apartment') {
+    if (item.price) price = byn(item.price) + (item.price_unit === 'm2' ? ' за м²' : '')
+    if (item.rooms) specs.push(item.rooms === 0 ? 'Студия' : `${item.rooms} комн.`)
+    if (item.area) specs.push(`${Math.round(item.area)} м²`)
+    if (item.floor) specs.push(`${item.floor} из ${item.total_floors ?? '?'} этажей`)
+  } else if (kind.path === 'service') {
+    if (item.price_from) price = `от ${byn(item.price_from)}`
+    specs.push(item.section === 'repair' ? 'Мастер' : 'Услуга')
+    if (item.experience_years) specs.push(`опыт ${item.experience_years} лет`)
+  } else {
+    if (item.discount) price = item.discount
+    if (item.place_name) specs.push(item.place_name)
+    if (item.valid_until) specs.push(`до ${new Date(item.valid_until).toLocaleDateString('ru-RU')}`)
+  }
+  if (item.city) specs.push(item.city)
+  const specsHtml = specs.length
+    ? `<ul class="pr-specs">${specs.map((value) => `<li>${escapeHtml(value)}</li>`).join('')}</ul>`
+    : ''
+  return `${price ? `<p class="pr-lead-price">${escapeHtml(price)}</p>` : ''}${specsHtml}`
+}
+
 /** Предложный падеж: тот же алгоритм, что cityIn() в src/lib/constants.ts. */
 function cityIn(city, overrides) {
   const override = overrides[city]
@@ -155,7 +182,9 @@ async function fetchListings(table, priceColumn, options = {}) {
   const columns = ['id', 'title', 'description', 'city', 'photos', 'created_at', 'is_active']
   if (priceColumn) columns.push(priceColumn)
   if (table === 'services') columns.push('section', 'category')
-  if (table === 'apartments') columns.push('rooms', 'deal_type', 'property_type', 'price_unit')
+  if (table === 'apartments') columns.push('rooms', 'deal_type', 'property_type', 'price_unit', 'area', 'floor', 'total_floors', 'district')
+  if (table === 'services') columns.push('experience_years', 'price_unit')
+  if (table === 'local_deals') columns.push('discount', 'place_name', 'valid_until')
   if (table !== 'apartments') columns.push('rating', 'reviews_count')
   const withContact =
     table === 'local_deals'
@@ -633,6 +662,9 @@ const STATIC_CSS = `
   .pr-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px 14px}
   .pr-card a{color:#0f172a;text-decoration:none;font-size:13.5px;font-weight:600;line-height:1.35;display:block}
   .pr-price{display:block;margin-top:6px;font-size:13px;font-weight:800;color:#1d4ed8}
+  .pr-lead-price{margin:0 0 10px;font-size:22px;font-weight:800;color:#0f172a}
+  .pr-specs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;font-size:13px;color:#334155;padding:0;list-style:none}
+  .pr-specs li{background:#f1f5f9;border-radius:8px;padding:6px 10px}
   .pr-h2{font-size:17px;font-weight:800;margin:22px 0 6px}
   .pr-faq{border-top:1px solid #e2e8f0;padding:10px 0}
   .pr-faq summary{font-size:13.5px;font-weight:600;cursor:pointer}
@@ -646,7 +678,7 @@ const STATIC_CSS = `
 `
 
 /** Статичная разметка для пререндера: тот же вид, что у приложения, чтобы не было вспышки голого текста. */
-function staticBody({ heading, intro, items = [], kindPath = 'apartment', crumbs = [], faq = [], city, extra = '' }) {
+function staticBody({ heading, lead = '', intro, items = [], kindPath = 'apartment', crumbs = [], faq = [], city, extra = '' }) {
   const cards = items
     .slice(0, 24)
     .map((item) => {
@@ -682,6 +714,7 @@ function staticBody({ heading, intro, items = [], kindPath = 'apartment', crumbs
 <main class="pr-main">
 ${crumbHtml}
 <h1 class="pr-h1">${escapeHtml(heading)}</h1>
+${lead}
 ${intro ? `<p class="pr-lead">${escapeHtml(intro)}</p>` : ''}
 ${cards ? `<ul class="pr-grid">${cards}</ul>` : ''}
 ${faqHtmlBlock}
@@ -1052,13 +1085,17 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
               },
             }
           : {}),
-        offers: {
-          '@type': 'Offer',
-          price: item[kind.priceColumn] ?? 0,
-          priceCurrency: 'BYN',
-          availability: 'https://schema.org/InStock',
-          url,
-        },
+        ...(kind.priceColumn && item[kind.priceColumn]
+          ? {
+              offers: {
+                '@type': 'Offer',
+                price: Math.round(Number(item[kind.priceColumn])),
+                priceCurrency: 'BYN',
+                availability: 'https://schema.org/InStock',
+                url,
+              },
+            }
+          : {}),
       })
       const sectionPath = kind.path === 'apartment' ? '/apartments' : kind.path === 'service' ? '/services' : '/deals'
       const citySlug = slugs.get(item.city)
@@ -1093,6 +1130,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
           '<div id="root"></div>',
           `<div id="root">${staticBody({
             heading: item.title,
+            lead: listingLead(kind, item),
             intro: description,
             crumbs,
             city: item.city,
@@ -1107,7 +1145,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
           setCanonical(
             html,
             url,
-            `<script type="application/ld+json">${jsonLd}</script>\n  <script type="application/ld+json">${crumbsJsonLd}</script>`,
+            `<script type="application/ld+json" data-seo="page">${jsonLd}</script>\n  <script type="application/ld+json">${crumbsJsonLd}</script>`,
           ),
         ),
       )

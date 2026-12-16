@@ -6,6 +6,7 @@ import { useBookmarks } from '../hooks/useBookmarks'
 import { usePriceDrop } from '../lib/priceHistory'
 import { cn } from '../lib/utils'
 import { listingPath } from '../lib/slug'
+import { SafeImage } from './SafeImage'
 
 /** Заглушки-обложки из парсера: чужое фото вместо отсутствующего своего. */
 export const isStockCover = (url?: string | null) => !!url && /images\.unsplash\.com/.test(url)
@@ -45,7 +46,13 @@ export function CompactEntryCard({ entry }: { entry: FeedEntry }) {
     <article className="card-hover gloss group relative flex h-full gap-3 overflow-hidden rounded-xl bg-white p-2.5 shadow-card ring-1 ring-slate-900/5 transition hover:ring-brand-200 active:scale-[.995] lg:min-h-[152px] lg:gap-3 lg:rounded-2xl lg:p-3">
       <Link to={href} className="photo-sheen relative shrink-0 self-center overflow-hidden rounded-lg bg-slate-100">
         {card.photo && !isStockCover(card.photo) ? (
-          <img src={card.photo} alt={card.title} loading="lazy" className="card-hover-photo h-24 w-24 object-cover lg:h-[112px] lg:w-[112px]" />
+          <SafeImage
+            src={card.photo}
+            alt={card.title}
+            variant="thumb"
+            fallback={<KindTile kind={card.kind} className="h-24 w-24 lg:h-[112px] lg:w-[112px]" />}
+            className="card-hover-photo h-24 w-24 object-cover lg:h-[112px] lg:w-[112px]"
+          />
         ) : (
           <KindTile kind={card.kind} className="h-24 w-24 lg:h-[112px] lg:w-[112px]" />
         )}
