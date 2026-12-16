@@ -816,11 +816,22 @@ class Supabase:
             log(f"  ! patch {table} failed {response.status_code}: {response.text[:180]}")
 
     def delete(self, table: str, params: dict[str, str]) -> int:
-        response = self.session.delete(f"{self.url}/rest/v1/{table}", params=params, timeout=30)
+        response = self.session.delete(
+            f"{self.url}/rest/v1/{table}",
+            params=params,
+            headers={"Prefer": "return=representation"},
+            timeout=30,
+        )
         if response.status_code >= 400:
             log(f"  ! delete {table} failed {response.status_code}: {response.text[:180]}")
             return 0
-        return len(response.json() or [])
+        # Supabase на DELETE может ответить 204 без тела: пустой ответ - это ноль строк
+        if not response.content:
+            return 0
+        try:
+            return len(response.json() or [])
+        except ValueError:
+            return 0
 
 
 LISTING_KIND = {"apartments": "apartment", "services": "service", "local_deals": "deal"}
@@ -2090,7 +2101,8 @@ SYSTEM_PROMPT = """Ты - редактор-классификатор объяв
 ОТКЛОНЯЙ (keep=false, reason):
 - риелторов и агентства: слова «агентство», «риэлтор», «комиссия», «УНП», «лицензия», «ООО», «подбор квартир», «база квартир», несколько вариантов в одном посте;
 - спам, рекламу каналов, розыгрыши, объявления без контактов и без ссылки на оригинал;
-- объявления не про Беларусь или не про один из городов: Минск, Гродно, Брест, Витебск, Гомель, Могилёв, Барановичи, Бобруйск, Пинск, Лида, Солигорск, Новополоцк, Орша, Мозырь.
+- объявления не про Беларусь: Россия, Польша, Литва, Латвия, Украина и другие страны;
+- объявления без города или района - город нужен, чтобы поставить объявление в раздел.
 
 СЧИТАЙ НОРМАЛЬНЫМ (keep=true), даже если в тексте нет телефона:
 - вакансию (работа, требуется сотрудник, есть работодатель, город, зарплата) - это не мусор,
@@ -2111,7 +2123,7 @@ SYSTEM_PROMPT = """Ты - редактор-классификатор объяв
 title - 20-90 символов, по-русски, без КАПСА и эмодзи, без слов «срочно», «торг»;
           для посуточной аренды добавь слово «посуточно»;
 description - 3-4 предложения, 300-600 символов, своими словами: перефразируй формулировки источника, сохранив смысл, числа и город; без ссылок на другие сайты и без телефона внутри текста;
-city - строго одно из названий городов выше;
+city - город из текста по-русски, как он написан: и большой, и маленький (Минск, Борисов, Заславль, Кобрин);
 district - район города или null;
 address - улица и дом, если есть, иначе null;
 rooms - число комнат (0 для студии), только для квартир;
@@ -3167,8 +3179,11 @@ def junk_verdict(item: RawItem) -> dict[str, Any] | None:
         return {"keep": False, "reason": "realtor"}
     if any(marker in low for marker in DEMAND_MARKERS):
         return {"keep": False, "reason": "demand, not an offer"}
-    if item.source not in TEXT_SOURCES and not (item.city_hint or city_from_text(item.text or "")):
-        return {"keep": False, "reason": "unknown city"}
+    if item.source not in TEXT_SOURCES:
+        city = item.city_hint or city_from_text(item.text or "")
+        resolved = resolve_city(city)
+        if not resolved or resolved not in CITIES:
+            return {"keep": False, "reason": "unknown city"}
     return None
 
 
@@ -3384,7 +3399,7 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
         "source_id": item.source_id,
         "source_url": item.source_url,
         "description_origin": item.extra.get("description_origin")
-        or ("llm" if parsed.get("description") else None),
+        or ("llm" if item.extra.get("_parsed_by") == "llm" and parsed.get("description") else None),
         "is_active": True,
     }
 
@@ -4282,6 +4297,7 @@ def main() -> int:
             elif llm_calls < llm_budget:
                 llm_calls += 1
                 parsed = llm_classify(item, settings, session)
+                item.extra["_parsed_by"] = "llm"
             else:
                 if llm_calls == llm_budget:
                     log(f"llm: лимит {llm_budget} запросов исчерпан, дальше только правила")
