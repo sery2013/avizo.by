@@ -230,9 +230,15 @@ export function HomePage() {
 
   return (
     <div className="px-4 pt-4 lg:px-6">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-600 to-indigo-700 px-5 py-7 text-white shadow-lg shadow-brand-600/20 lg:px-9 lg:py-10">
-        <div className="absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/10" />
-        <div className="absolute -bottom-20 -left-10 h-52 w-52 rounded-full bg-white/10" />
+      <section className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(128deg,#062a63_0%,#12379b_28%,#2563eb_50%,#1a43b4_70%,#061c46_100%)] px-5 py-7 text-white shadow-xl shadow-brand-900/30 ring-1 ring-white/10 lg:px-9 lg:py-10">
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          <div className="absolute inset-0 bg-[radial-gradient(120%_100%_at_8%_-20%,rgba(255,255,255,0.32),transparent_55%)]" />
+          <div className="absolute -top-1/2 left-[50%] h-[210%] w-[38%] rotate-[20deg] bg-gradient-to-b from-white/30 via-white/[0.05] to-transparent opacity-80 blur-[3px]" />
+          <div className="absolute -top-1/2 left-[46%] h-[210%] w-px rotate-[20deg] bg-white/25 blur-[1px]" />
+          <div className="absolute -bottom-32 -left-20 h-64 w-64 rounded-full bg-brand-400/25 blur-3xl" />
+          <div className="absolute inset-x-0 top-0 h-px bg-white/35" />
+          <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-white/[0.14] to-transparent" />
+        </div>
         <div className="relative max-w-[720px]">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
             {city === ALL_CITIES ? 'Вся Беларусь' : city}
