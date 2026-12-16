@@ -49,6 +49,9 @@ SERVICE_TTL_DAYS = 30
 SERVICE_UNVIEWED_TTL_DAYS = 14
 DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты - объявления не публикуются"}
 RESERVED_SOURCES = ("anika", "vne", "weekend", "posutki", "praca", "doska", "ibiz")
+CITY_SOFT_SHARE = 0.3
+CITY_HARD_SHARE = 0.4
+TEXT_HEAD_CAP = 15
 # логотипы и заглушки площадок попадают в галерею как обычные фото
 JUNK_PHOTO_MARKERS = ("/logo/", "logo_", "/avatar/", "watermark", "no-photo", "no_photo", "placeholder", "stub-")
 
@@ -3166,6 +3169,49 @@ def refresh_known(
     return done
 
 
+def pick_head(items: list[RawItem], limit: int) -> list[RawItem]:
+    """Свежие сверху, но одному городу не больше 40 процентов слотов: иначе Минск забирает всю выдачу."""
+    city_items = [entry for entry in items if entry.source not in TEXT_SOURCES]
+    present = len({entry.city_hint or "" for entry in city_items}) or 1
+    soft = max(1, min(int(limit * CITY_SOFT_SHARE), limit // present))
+    hard = max(soft, int(limit * CITY_HARD_SHARE))
+    counts: dict[str, int] = {}
+    head: list[RawItem] = []
+    spare: list[RawItem] = []
+    text_taken = 0
+    for entry in items:
+        if len(head) >= limit:
+            break
+        if entry.source in TEXT_SOURCES:
+            if text_taken < TEXT_HEAD_CAP:
+                text_taken += 1
+                head.append(entry)
+            else:
+                spare.append(entry)
+            continue
+        city = entry.city_hint or ""
+        if counts.get(city, 0) < soft:
+            counts[city] = counts.get(city, 0) + 1
+            head.append(entry)
+        else:
+            spare.append(entry)
+    for entry in spare:
+        if len(head) >= limit:
+            break
+        if entry.source in TEXT_SOURCES:
+            if text_taken >= TEXT_HEAD_CAP:
+                continue
+            text_taken += 1
+            head.append(entry)
+            continue
+        city = entry.city_hint or ""
+        if counts.get(city, 0) >= hard:
+            continue
+        counts[city] = counts.get(city, 0) + 1
+        head.append(entry)
+    return head
+
+
 def looks_apartment(item: RawItem) -> bool:
     kind = item.extra.get("type")
     if kind:
@@ -4160,6 +4206,7 @@ def main() -> int:
         help="сколько запросов к модели разрешить за прогон (дальше только правила)",
     )
     parser.add_argument("--per-city", type=int, default=6, help="max Onliner items per city")
+    parser.add_argument("--per-city-small", type=int, default=3, help="max Onliner items per small town")
     parser.add_argument("--city", default="", help="only this city")
     parser.add_argument("--dry-run", action="store_true", help="collect and classify, do not write")
     parser.add_argument("--no-cleanup", action="store_true", help="skip stale rows cleanup")
@@ -4179,8 +4226,9 @@ def main() -> int:
     parser.add_argument("--domovita-pages", type=int, default=1, help="страниц на раздел Domovita")
     parser.add_argument("--domovita-per-section", type=int, default=8, help="объявлений с раздела Domovita за прогон")
     parser.add_argument("--domovita-limit", type=int, default=400, help="максимум объявлений Domovita за прогон")
-    parser.add_argument("--onliner-country-pages", type=int, default=3, help="страниц общероссийской выдачи Onliner")
-    parser.add_argument("--onliner-country-limit", type=int, default=20, help="объявлений Onliner по всей Беларуси")
+    parser.add_argument("--onliner-country-pages", type=int, default=6, help="страниц общероссийской выдачи Onliner")
+    parser.add_argument("--onliner-country-limit", type=int, default=60, help="объявлений Onliner по всей Беларуси")
+    parser.add_argument("--realt-pages", type=int, default=5, help="страниц Realt за прогон")
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika,domovita")
     parser.add_argument(
         "--extra-sources",
@@ -4217,12 +4265,15 @@ def main() -> int:
 
     if "onliner" in selected:
         for city in cities:
-            if city.name not in ONLINER_CITIES:
-                continue
-            add(f"onliner:{city.name}", lambda city=city: collect_onliner(session, city, args.per_city))
+            quota = args.per_city if city.name in ONLINER_CITIES else args.per_city_small
+            add(
+                f"onliner:{city.name}",
+                lambda city=city, quota=quota: collect_onliner(session, city, quota),
+            )
+            time.sleep(0.25)  # городских запросов теперь много: держим темп, чтобы не ловить 429
         add("onliner:страна", lambda: collect_onliner_country(session, args.onliner_country_pages, args.onliner_country_limit))
     if "realt" in selected:
-        add("realt", lambda: collect_realt(session))
+        add("realt", lambda: collect_realt(session, args.realt_pages))
     if "telegram" in selected:
         add("telegram", lambda: collect_telegram(session, settings.telegram_channels))
     if "vk" in selected:
@@ -4303,7 +4354,7 @@ def main() -> int:
 
     # freshest first, then cap
     raw.sort(key=lambda entry: entry.posted_at or "", reverse=True)
-    head = raw[: args.limit]
+    head = pick_head(raw, args.limit)
     head_ids = {entry.source_id for entry in head}
     # маленькие площадки дают мало объявлений и они старше свежих квартир - держим им место
     reserved: list[RawItem] = []
