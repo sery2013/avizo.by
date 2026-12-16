@@ -225,6 +225,13 @@ export const SETTINGS_FIELDS: Array<{
   },
   { key: 'instagram', group: 'social', label: 'Instagram', hint: 'Имя аккаунта без @', placeholder: 'avizo.by' },
   {
+    key: 'vk_group',
+    group: 'social',
+    label: 'Группа ВКонтакте',
+    hint: 'Адрес группы. Появится отдельной строкой «Группа» в контактах футера, адрес будет ссылкой',
+    placeholder: 'vk.com/avizo_by',
+  },
+  {
     key: 'telegram_bot',
     group: 'social',
     label: 'Бот для входа через Telegram',

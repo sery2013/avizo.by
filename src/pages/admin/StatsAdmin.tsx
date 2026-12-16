@@ -23,7 +23,9 @@ import {
 } from '../../lib/queries'
 import type { Profile } from '../../lib/types'
 import { cn, formatDateShort, initials } from '../../lib/utils'
-import { TAB_LABELS, BigStat } from './shared'
+import { TAB_LABELS, BigStat, Pager } from './shared'
+
+const PAGE_SIZE = 10
 
 
 export function StatsAdmin() {
@@ -32,6 +34,7 @@ export function StatsAdmin() {
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [cityPage, setCityPage] = useState(1)
 
   useEffect(() => {
     let active = true
@@ -73,6 +76,9 @@ export function StatsAdmin() {
 
   const totalListings = stats.apartments + stats.services + stats.deals
   const maxCity = Math.max(1, ...stats.by_city.map((row) => row.count))
+  const cityPages = Math.max(1, Math.ceil(stats.by_city.length / PAGE_SIZE))
+  const citySafePage = Math.min(cityPage, cityPages)
+  const cityRows = stats.by_city.slice((citySafePage - 1) * PAGE_SIZE, citySafePage * PAGE_SIZE)
 
   return (
     <div>
@@ -99,7 +105,7 @@ export function StatsAdmin() {
         </h3>
         <div className="mt-3 space-y-2">
           {stats.by_city.length === 0 && <p className="text-[12px] text-slate-400">Пока нет активных объявлений</p>}
-          {stats.by_city.map((row) => (
+          {cityRows.map((row) => (
             <div key={row.city} className="flex items-center gap-2">
               <span className="w-24 shrink-0 truncate text-[11.5px] text-slate-600">{row.city}</span>
               <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
@@ -112,6 +118,7 @@ export function StatsAdmin() {
             </div>
           ))}
         </div>
+        <Pager page={citySafePage} total={cityPages} onChange={setCityPage} />
       </div>
 
       <div className="card mt-3 p-4">
@@ -213,11 +220,13 @@ export function AnalyticsBlock() {
   const [data, setData] = useState<AnalyticsSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [topPage, setTopPage] = useState(1)
 
   useEffect(() => {
     let active = true
     const { from, to, bucket } = analyticsRange(period)
     setLoading(true)
+    setTopPage(1)
     fetchAnalytics(from, to, bucket)
       .then((result) => {
         if (!active) return
@@ -263,6 +272,10 @@ export function AnalyticsBlock() {
   }, [data])
   const peak = Math.max(1, ...series.map((point) => Math.max(point.site_views, point.listing_views)))
   const bucket = data?.bucket ?? 'day'
+  const topRows = data?.top_listings ?? []
+  const topPages = Math.max(1, Math.ceil(topRows.length / PAGE_SIZE))
+  const topSafePage = Math.min(topPage, topPages)
+  const topSlice = topRows.slice((topSafePage - 1) * PAGE_SIZE, topSafePage * PAGE_SIZE)
 
   return (
     <div className="card p-4">
@@ -345,7 +358,7 @@ export function AnalyticsBlock() {
             <div className="mt-4">
               <p className="text-[12px] font-bold text-slate-700">Топ объявлений</p>
               <div className="mt-1.5 divide-y divide-slate-50">
-                {data?.top_listings.map((row) => (
+                {topSlice.map((row) => (
                   <div key={`${row.kind}-${row.id}`} className="flex items-center gap-2 py-2">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12px] font-semibold text-slate-800">{row.title || 'Без названия'}</p>
@@ -364,6 +377,7 @@ export function AnalyticsBlock() {
                   </div>
                 ))}
               </div>
+              <Pager page={topSafePage} total={topPages} onChange={setTopPage} />
             </div>
           )}
 

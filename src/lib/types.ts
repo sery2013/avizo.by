@@ -307,6 +307,7 @@ export interface SiteSettings {
   email: string | null
   telegram: string | null
   telegram_channel: string | null
+  vk_group?: string | null
   instagram: string | null
   address: string | null
   working_hours: string | null

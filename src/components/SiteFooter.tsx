@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentType } from 'react'
 import { Link } from 'react-router-dom'
 import { Clock, Instagram, Mail, MapPin, Megaphone, Phone, Send } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
@@ -18,6 +18,14 @@ const NAV = [
 
 const CITY_MIN = 5
 const CITY_VISIBLE = 24
+
+function VkIcon({ size = 14, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M13.16 17.3c-5.1 0-8.28-3.55-8.4-9.44h2.6c.08 4.33 2.06 6.17 3.55 6.54V7.86h2.45v3.77c1.45-.16 2.96-1.86 3.47-3.77h2.44a7.06 7.06 0 0 1-3.2 4.55 7.3 7.3 0 0 1 3.75 4.9h-2.68a4.72 4.72 0 0 0-3.78-3.2v3.2h-.2z" />
+    </svg>
+  )
+}
 
 function CityPill({ city, total }: { city: string; total?: number }) {
   const slug = citySlug(city)
@@ -137,6 +145,7 @@ export function SiteFooter() {
   const email = settings?.email?.trim()
   const telegram = settings?.telegram?.trim()
   const channel = settings?.telegram_channel?.trim()
+  const vkGroup = settings?.vk_group?.trim()
   const instagram = settings?.instagram?.trim()
   const address = settings?.address?.trim()
   const hours = settings?.working_hours?.trim()
@@ -160,6 +169,12 @@ export function SiteFooter() {
       label: channel.startsWith('@') ? channel : `@${channel}`,
       href: `https://t.me/${channel.replace(/^@/, '').replace(/^https?:\/\/t\.me\//i, '')}`,
     },
+    vkGroup && {
+      icon: VkIcon,
+      prefix: 'Группа:',
+      label: vkGroup.replace(/^https?:\/\//i, '').replace(/\/+$/, ''),
+      href: /^https?:\/\//i.test(vkGroup) ? vkGroup : `https://${vkGroup.replace(/^\/+/, '')}`,
+    },
     instagram && {
       icon: Instagram,
       label: instagram.startsWith('@') ? instagram : `@${instagram}`,
@@ -167,7 +182,12 @@ export function SiteFooter() {
     },
     address && { icon: MapPin, label: address, href: null },
     hours && { icon: Clock, label: hours, href: null },
-  ].filter(Boolean) as { icon: typeof Phone; label: string; href: string | null; prefix?: string }[]
+  ].filter(Boolean) as {
+    icon: ComponentType<{ size?: number; className?: string }>
+    label: string
+    href: string | null
+    prefix?: string
+  }[]
 
   return (
     <footer className="mt-10 border-t border-slate-200/80 bg-white/70 px-4 pb-28 pt-8 lg:px-6 lg:pb-8">
