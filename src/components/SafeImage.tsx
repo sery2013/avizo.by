@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ImgHTMLAttributes, ReactNode } from 'react'
 import { ImageOff } from 'lucide-react'
 import { cn } from '../lib/utils'
-import { proxiedImageUrl } from '../lib/imageProxy'
+import { IMAGE_SIZES, proxiedImageSrcSet, proxiedImageUrl } from '../lib/imageProxy'
 import type { ImageVariant } from '../lib/imageProxy'
 
 interface SafeImageProps extends ImgHTMLAttributes<HTMLImageElement> {
@@ -27,7 +27,17 @@ export function SafeImage({
 }: SafeImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const [useOriginal, setUseOriginal] = useState(false)
-  useEffect(() => setUseOriginal(false), [src, variant, source])
+  const [loaded, setLoaded] = useState(false)
+  const imgRef = useRef<HTMLImageElement | null>(null)
+  useEffect(() => {
+    setUseOriginal(false)
+    setLoaded(false)
+  }, [src, variant, source])
+  // Картинка из кеша успевает загрузиться до подписки на onLoad: иначе она осталась бы прозрачной.
+  useEffect(() => {
+    const node = imgRef.current
+    if (node?.complete && node.naturalWidth > 0) setLoaded(true)
+  })
 
   if (!src || failedSrc === src) {
     if (fallback) return <>{fallback}</>
@@ -43,14 +53,19 @@ export function SafeImage({
     )
   }
   const displaySrc = useOriginal ? src : proxiedImageUrl(src, variant, source)
+  const srcSet = useOriginal ? undefined : proxiedImageSrcSet(src, variant, source)
   return (
     <img
+      ref={imgRef}
       src={displaySrc}
+      srcSet={srcSet}
+      sizes={srcSet ? IMAGE_SIZES[variant] : undefined}
       alt={alt}
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
-      className={className}
+      className={cn(className, 'transition-opacity duration-300', loaded ? 'opacity-100' : 'opacity-0')}
+      onLoad={() => setLoaded(true)}
       onError={() => {
         if (!useOriginal && displaySrc !== src) setUseOriginal(true)
         else setFailedSrc(src)
