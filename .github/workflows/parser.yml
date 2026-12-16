@@ -50,6 +50,7 @@ jobs:
         run: python scripts/describer.py --limit 10
 
       - name: Run autoparser
+        id: parse
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -66,9 +67,18 @@ jobs:
           LOOPS=1
           for i in $(seq 1 "$LOOPS"); do
             echo "::group::Прогон $i из $LOOPS"
-            python scripts/autoparser.py "${args[@]}" || echo "прогон $i завершился с ошибкой"
+            python scripts/autoparser.py "${args[@]}"
             echo "::endgroup::"
             if [ "$i" -lt "$LOOPS" ]; then
               sleep 600
             fi
           done
+
+      - name: Сообщить в Telegram, если прогон упал
+        if: failure() && steps.parse.outcome != 'failure'
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ALERT_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python scripts/alert.py "Прогон парсера Avizo BY упал до старта. Новые объявления не добавляются. Ссылка на прогон:"
