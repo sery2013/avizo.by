@@ -546,6 +546,11 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   `db/migrations/20261212_analytics_views_bumps.sql` (`*_sort_at` и `*_bump_guard`
   для apartments, services, local_deals), остальные лежат явными `create trigger`.
 
+## Переезд на свой сервер
+
+- План переноса, принятые решения, проверенные цифры и подводные камни лежат в
+  `MIGRATION.md`. Перед работами по переносу читать его первым делом.
+
 ## Картинки объявлений
 
 - В `photos` лежат прямые ссылки на площадки, а не файлы в нашем хранилище. Замер
