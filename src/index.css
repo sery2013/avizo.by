@@ -337,7 +337,7 @@
 
 /* Кнопка входа лежит на синей карточке: в тёмной теме она остаётся светлой,
    иначе превращается в чёрную полосу поперёк градиента. */
-.dark .bg-white.text-brand-700 {
+.dark .from-brand-600 .bg-white.text-brand-700 {
   background-color: #dbeafe;
   color: #1e40af;
 }
