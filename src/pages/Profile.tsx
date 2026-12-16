@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   BadgeCheck,
@@ -7,13 +7,18 @@ import {
   Bookmark,
   Building2,
   Camera,
+  Check,
   ChevronRight,
+  Diamond,
   EyeOff,
   Heart,
+  HelpCircle,
   Loader2,
   LogOut,
+  LayoutGrid,
   MailWarning,
   MessageSquare,
+  Package,
   Pencil,
   Phone,
   Plus,
@@ -21,6 +26,7 @@ import {
   Sparkles,
   Trash2,
   User as UserIcon,
+  X,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { useBookmarks } from '../hooks/useBookmarks'
@@ -52,6 +58,28 @@ const DROPS_SEEN_KEY = 'avizo-drops-seen'
 function maskPhone(phone: string): string {
   const local = phone.replace(/\D/g, '').slice(-9)
   return `+375 (${local.slice(0, 2)}) ${local.slice(2, 5)}-••-${local.slice(7)}`
+}
+
+const MONTHS_GENITIVE = [
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
+]
+
+function sinceLabel(iso?: string | null): string | null {
+  if (!iso) return null
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return null
+  return `На Avizo с ${MONTHS_GENITIVE[date.getMonth()]} ${date.getFullYear()}`
 }
 
 function readDropsSeen(): number {
@@ -104,6 +132,7 @@ export function ProfilePage() {
   const [nameOpen, setNameOpen] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const [nameBusy, setNameBusy] = useState(false)
+  const [startOpen, setStartOpen] = useState(true)
 
   const saveName = async () => {
     const value = nameDraft.trim().slice(0, 60)
@@ -209,21 +238,119 @@ export function ProfilePage() {
     )
   }
 
+  const since = sinceLabel(profile?.created_at)
+  const startSteps = [
+    {
+      key: 'listing',
+      icon: Plus,
+      title: 'Подайте первое объявление',
+      text: 'Нужны только фото, заголовок и цена. Размещение бесплатное.',
+      action: 'Подать объявление',
+      to: '/new',
+      done: (myCount ?? 0) > 0,
+    },
+    {
+      key: 'phone',
+      icon: Phone,
+      title: 'Подтвердите телефон',
+      text: 'Появится зелёная галочка, и люди охотнее отвечают.',
+      action: 'Подтвердить',
+      onClick: () => setVerifyOpen(true),
+      done: Boolean(profile?.phone_verified_at),
+    },
+    {
+      key: 'name',
+      icon: UserIcon,
+      title: 'Укажите имя',
+      text: 'Так вас увидят в объявлениях и переписке.',
+      action: 'Указать',
+      onClick: () => {
+        setNameDraft(displayName === 'Пользователь' ? '' : displayName)
+        setNameOpen(true)
+      },
+      done: displayName !== 'Пользователь',
+    },
+    {
+      key: 'bookmarks',
+      icon: Heart,
+      title: 'Сохраните объявление в избранное',
+      text: 'Так вы не потеряете то, что понравилось.',
+      action: 'Смотреть ленту',
+      to: '/',
+      done: bookmarksCount > 0,
+    },
+    {
+      key: 'search',
+      icon: BellRing,
+      title: 'Сохраните подборку',
+      text: 'Пришлём уведомление, когда появится подходящее объявление.',
+      action: 'Мои подборки',
+      to: '/profile/searches',
+      done: savedSearches.length > 0,
+    },
+  ]
+  const doneCount = startSteps.filter((step) => step.done).length
+  const firstOpen = startSteps.findIndex((step) => !step.done)
+
+  const stats = [
+    { label: 'Объявлений', value: myCount ?? 0, note: 'мои публикации' },
+    {
+      label: 'В избранном',
+      value: bookmarksCount,
+      note: dropCount > 0 ? `${dropCount} подешевело` : 'сохранённые',
+    },
+    {
+      label: 'Подборок',
+      value: savedSearches.length,
+      note: savedNewCount > 0 ? `${savedNewCount} новых` : 'уведомления',
+    },
+    {
+      label: 'Сообщений',
+      value: unreadMessages,
+      note: unreadMessages > 0 ? 'новых' : 'нет новых',
+    },
+  ]
+
+  const navItems: { label: string; icon: typeof LayoutGrid; to?: string; value?: number; accent?: boolean }[] = [
+    { label: 'Обзор', icon: LayoutGrid },
+    { label: 'Мои объявления', icon: Package, to: '/profile/listings', value: myCount ?? undefined },
+    { label: 'Избранное', icon: Heart, to: '/profile/bookmarks', value: bookmarksCount, accent: dropCount > 0 },
+    {
+      label: 'Мои подборки',
+      icon: BellRing,
+      to: '/profile/searches',
+      value: savedNewCount || savedSearches.length || undefined,
+      accent: savedNewCount > 0,
+    },
+    {
+      label: 'Сообщения',
+      icon: MessageSquare,
+      to: '/profile/messages',
+      value: unreadMessages || undefined,
+      accent: unreadMessages > 0,
+    },
+  ]
+  if (isAdmin) navItems.push({ label: 'Админ-панель', icon: ShieldCheck, to: '/admin' })
+
   return (
-    <div className="mx-auto w-full max-w-[760px] px-4 pt-4 lg:px-6">
-      <div className="card p-4">
+    <div className="mx-auto w-full max-w-[1120px] px-4 pt-4 pb-8 lg:px-6">
+      <section className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-900/5 lg:p-5">
         <div className="flex items-center gap-3.5">
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => avatarInput.current?.click()}
               aria-label="Загрузить аватар"
-              className="group relative block h-16 w-16 overflow-hidden rounded-full ring-4 ring-brand-50"
+              className="group relative block h-14 w-14 overflow-hidden rounded-full ring-4 ring-slate-100 lg:h-16 lg:w-16"
             >
               {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt={displayName} className="h-16 w-16 rounded-full object-cover" />
+                <img
+                  src={profile.avatar_url}
+                  alt={displayName}
+                  className="h-14 w-14 rounded-full object-cover lg:h-16 lg:w-16"
+                />
               ) : (
-                <span className="grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-indigo-600 text-[19px] font-bold text-white">
+                <span className="grid h-14 w-14 place-items-center rounded-full bg-[linear-gradient(140deg,#2563eb,#0a2350)] text-[17px] font-bold text-white lg:h-16 lg:w-16 lg:text-[19px]">
                   {initials(profile?.full_name, user.email)}
                 </span>
               )}
@@ -256,219 +383,412 @@ export function ProfilePage() {
               <BadgeCheck size={16} className="text-brand-600" />
             </span>
           </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-[17px] font-extrabold tracking-tight text-slate-900">{displayName}</h1>
-            <p className="truncate text-[12.5px] text-slate-500">{profile?.email || user.email}</p>
-            <span
-              className={cn(
-                'mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold',
-                emailConfirmed ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700',
-              )}
-            >
-              {emailConfirmed ? <BadgeCheck size={11} /> : <MailWarning size={11} />}
-              {emailConfirmed ? 'Почта подтверждена' : 'Почта не подтверждена'}
-            </span>
-            {isAdmin && (
-              <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-slate-900 px-2 py-0.5 text-[10.5px] font-semibold text-white">
-                <ShieldCheck size={11} />
-                Администратор
+
+          <div className="min-w-0">
+            <h1 className="truncate text-[19px] font-extrabold tracking-tight text-slate-900 lg:text-[22px]">
+              {displayName}
+            </h1>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold',
+                  emailConfirmed ? 'bg-brand-50 text-brand-700' : 'bg-amber-50 text-amber-700',
+                )}
+              >
+                {emailConfirmed ? <BadgeCheck size={11} /> : <MailWarning size={11} />}
+                <span className="sm:hidden">Почта</span>
+                <span className="hidden sm:inline">
+                  {emailConfirmed ? 'Почта подтверждена' : 'Почта не подтверждена'}
+                </span>
               </span>
-            )}
+              {profile?.phone_verified_at && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                  <Phone size={11} />
+                  <span className="sm:hidden">Телефон</span>
+                  <span className="hidden sm:inline">Телефон подтверждён</span>
+                </span>
+              )}
+              {isAdmin && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                  <ShieldCheck size={11} />
+                  Администратор
+                </span>
+              )}
+              {since && <span className="text-[11.5px] text-slate-500">{since}</span>}
+            </div>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <div className="rounded-xl bg-slate-50 px-3 py-2.5 text-center">
-            <p className="text-[18px] font-extrabold text-slate-900">{myCount ?? '-'}</p>
-            <p className="text-[11px] text-slate-500">мои объявления</p>
-          </div>
-          <div className="rounded-xl bg-slate-50 px-3 py-2.5 text-center">
-            <p className="text-[18px] font-extrabold text-slate-900">{bookmarksCount}</p>
-            <p className="text-[11px] text-slate-500">в избранном</p>
-          </div>
+        <div className="mt-3.5 grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {stats.map((stat) => (
+            <div key={stat.label} className="rounded-xl bg-slate-50 px-3 py-2.5">
+              <p className="text-[11px] text-slate-500">{stat.label}</p>
+              <p className="mt-0.5 text-[20px] font-extrabold leading-none text-slate-900">
+                {formatNumber(stat.value)}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-400">{stat.note}</p>
+            </div>
+          ))}
         </div>
-      </div>
 
-      <div className="mt-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5">
-        {!nameOpen ? (
+        <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap">
           <button
             type="button"
-            onClick={() => {
-              setNameDraft(displayName === 'Пользователь' ? '' : displayName)
-              setNameOpen(true)
-            }}
-            className="flex w-full items-center gap-3 text-left"
+            onClick={() => navigate('/new')}
+            className="btn btn-primary w-full gap-1.5 px-4 py-2.5 text-[13px] sm:col-span-2 lg:col-span-1 lg:w-auto"
           >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-50 text-slate-500">
-              <UserIcon size={16} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[11.5px] font-medium text-slate-400">Ваше имя в объявлениях и переписке</span>
-              <span className="block truncate text-[14px] font-semibold text-slate-900">{displayName}</span>
-            </span>
-            <Pencil size={15} className="shrink-0 text-slate-400" />
+            <Plus size={16} />
+            Подать объявление
           </button>
-        ) : (
-          <div>
-            <label className="block text-[11.5px] font-medium text-slate-400">Ваше имя</label>
-            <input
-              value={nameDraft}
-              onChange={(event) => setNameDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') void saveName()
-                if (event.key === 'Escape') setNameOpen(false)
-              }}
-              maxLength={60}
-              autoFocus
-              placeholder="Например: Сергей"
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] font-semibold text-slate-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
-            />
-            <div className="mt-2 flex gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/profile/listings')}
+            className="btn w-full gap-1.5 bg-white px-2.5 py-2.5 text-[12.5px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:ring-brand-200 lg:w-auto lg:px-4 lg:text-[13px]"
+          >
+            <Package size={15} className="text-slate-500" />
+            Мои объявления
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/profile/bookmarks')}
+            className="btn w-full gap-1.5 bg-white px-2.5 py-2.5 text-[12.5px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:ring-brand-200 lg:w-auto lg:px-4 lg:text-[13px]"
+          >
+            <Heart size={15} className="text-slate-500" />
+            Избранное
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/profile/messages')}
+            className="btn w-full gap-1.5 bg-white px-2.5 py-2.5 text-[12.5px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:ring-brand-200 lg:w-auto lg:px-4 lg:text-[13px]"
+          >
+            <MessageSquare size={15} className="text-slate-500" />
+            Сообщения
+          </button>
+        </div>
+      </section>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <nav className="min-w-0">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 lg:hidden">
+            {navItems.map((item) => {
+              const Icon = item.icon
+              const active = !item.to
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => item.to && navigate(item.to)}
+                  className={cn(
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[12.5px] font-medium transition',
+                    active ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200',
+                  )}
+                >
+                  <Icon size={14} />
+                  {item.label}
+                  {item.value !== undefined && (
+                    <span
+                      className={cn(
+                        'rounded-full px-1.5 text-[10.5px] font-bold',
+                        item.accent ? 'bg-rose-500 text-white' : active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500',
+                      )}
+                    >
+                      {item.value}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="hidden rounded-2xl bg-white p-2 shadow-card ring-1 ring-slate-900/5 lg:block">
+            {navItems.map((item) => {
+              const Icon = item.icon
+              const active = !item.to
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => item.to && navigate(item.to)}
+                  className={cn(
+                    'flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] transition',
+                    active ? 'bg-brand-50 font-semibold text-brand-700' : 'font-medium text-slate-600 hover:bg-slate-50',
+                  )}
+                >
+                  <Icon size={16} className={active ? 'text-brand-600' : 'text-slate-400'} />
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {item.value !== undefined && (
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                        item.accent ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-500',
+                      )}
+                    >
+                      {item.value}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+            <div className="my-1.5 h-px bg-slate-100" />
+            <a
+              href="https://t.me/avizo_by"
+              target="_blank"
+              rel="noreferrer"
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-slate-600 hover:bg-slate-50"
+            >
+              <HelpCircle size={16} className="text-slate-400" />
+              Помощь
+            </a>
+          </div>
+        </nav>
+
+        <div className="min-w-0">
+          <h2 className="mb-2 flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-slate-900">
+            <Diamond size={15} className="fill-brand-600 text-brand-600" />
+            Обзор
+          </h2>
+
+          {startOpen && doneCount < startSteps.length && (
+            <section className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-900/5">
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-slate-900">
+                    <Diamond size={13} className="fill-brand-600 text-brand-600" />
+                    Ваш старт на Avizo
+                  </p>
+                  <p className="mt-0.5 text-[12px] text-slate-500">
+                    {doneCount === 0
+                      ? 'Пять коротких шагов, чтобы вас начали находить.'
+                      : `Готово ${doneCount} из ${startSteps.length}. Осталось ${startSteps.length - doneCount}.`}
+                  </p>
+                </div>
+                <span className="shrink-0 text-[11.5px] font-semibold text-brand-700">
+                  {doneCount} из {startSteps.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStartOpen(false)}
+                  aria-label="Скрыть блок"
+                  className="-mr-1 -mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full text-slate-400 hover:bg-slate-100"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+
+              <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-brand-600 transition-all"
+                  style={{ width: `${Math.round((doneCount / startSteps.length) * 100)}%` }}
+                />
+              </div>
+
+              <div className="mt-3 space-y-2">
+                {startSteps.map((step, index) => {
+                  const Icon = step.icon
+                  const highlight = index === firstOpen
+                  return (
+                    <div
+                      key={step.key}
+                      className={cn(
+                        'flex items-center gap-3 rounded-xl border p-3',
+                        highlight ? 'border-brand-300 bg-brand-50' : 'border-slate-200',
+                        step.done && 'opacity-70',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'grid h-9 w-9 shrink-0 place-items-center rounded-lg',
+                          step.done
+                            ? 'bg-emerald-50 text-emerald-600'
+                            : highlight
+                              ? 'bg-brand-100 text-brand-700'
+                              : 'bg-slate-100 text-slate-500',
+                        )}
+                      >
+                        {step.done ? <Check size={16} /> : <Icon size={16} />}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[13px] font-semibold text-slate-900">{step.title}</p>
+                        <p className="mt-0.5 text-[11.5px] leading-snug text-slate-500">{step.text}</p>
+                      </div>
+                      {step.done ? (
+                        <span className="hidden shrink-0 text-[11.5px] font-semibold text-emerald-600 sm:inline">
+                          Готово
+                        </span>
+                      ) : step.to ? (
+                        <Link
+                          to={step.to}
+                          className={cn(
+                            'btn hidden shrink-0 px-3 py-2 text-[12px] sm:inline-flex',
+                            highlight
+                              ? 'bg-brand-600 text-white hover:bg-brand-700'
+                              : 'bg-white font-semibold text-slate-700 ring-1 ring-slate-200',
+                          )}
+                        >
+                          {step.action}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={step.onClick}
+                          className={cn(
+                            'btn hidden shrink-0 px-3 py-2 text-[12px] sm:inline-flex',
+                            highlight
+                              ? 'bg-brand-600 text-white hover:bg-brand-700'
+                              : 'bg-white font-semibold text-slate-700 ring-1 ring-slate-200',
+                          )}
+                        >
+                          {step.action}
+                        </button>
+                      )}
+                      <ChevronRight size={16} className="shrink-0 text-slate-300 sm:hidden" />
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          )}
+
+          <section
+            className={cn(
+              'rounded-2xl bg-white p-2 shadow-card ring-1 ring-slate-900/5',
+              startOpen && doneCount < startSteps.length && 'mt-3',
+            )}
+          >
+            {!nameOpen ? (
               <button
                 type="button"
-                onClick={() => void saveName()}
-                disabled={nameBusy}
-                className="btn-primary flex-1 px-4 py-2 text-[13px]"
+                onClick={() => {
+                  setNameDraft(displayName === 'Пользователь' ? '' : displayName)
+                  setNameOpen(true)
+                }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-slate-50"
               >
-                {nameBusy ? 'Сохраняем…' : 'Сохранить'}
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500">
+                  <UserIcon size={15} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-semibold text-slate-900">Имя в объявлениях</span>
+                  <span className="block truncate text-[11.5px] text-slate-500">{displayName}</span>
+                </span>
+                <Pencil size={15} className="shrink-0 text-slate-400" />
               </button>
+            ) : (
+              <div className="p-2">
+                <label className="block text-[11.5px] font-medium text-slate-400">Ваше имя</label>
+                <input
+                  value={nameDraft}
+                  onChange={(event) => setNameDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') void saveName()
+                    if (event.key === 'Escape') setNameOpen(false)
+                  }}
+                  maxLength={60}
+                  autoFocus
+                  placeholder="Например: Сергей"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] font-semibold text-slate-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                />
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void saveName()}
+                    disabled={nameBusy}
+                    className="btn-primary flex-1 px-4 py-2 text-[13px]"
+                  >
+                    {nameBusy ? 'Сохраняем…' : 'Сохранить'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNameOpen(false)}
+                    className="rounded-xl bg-slate-100 px-4 py-2 text-[13px] font-semibold text-slate-600"
+                  >
+                    Отмена
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[11px] text-slate-400">
+                  Это имя увидят те, кому вы пишете, и кто пишет вам.
+                </p>
+              </div>
+            )}
+
+            <div className="flex items-center gap-3 rounded-xl px-3 py-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500">
+                <MailWarning size={15} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-semibold text-slate-900">Почта</p>
+                <p className="truncate text-[11.5px] text-slate-500">{profile?.email || user.email}</p>
+              </div>
+              <span
+                className={cn(
+                  'shrink-0 text-[11.5px] font-semibold',
+                  emailConfirmed ? 'text-emerald-600' : 'text-amber-600',
+                )}
+              >
+                {emailConfirmed ? 'подтверждена' : 'не подтверждена'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-xl px-3 py-3">
+              <span
+                className={cn(
+                  'grid h-9 w-9 shrink-0 place-items-center rounded-lg',
+                  profile?.phone_verified_at ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500',
+                )}
+              >
+                <Phone size={15} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-semibold text-slate-900">Телефон</p>
+                <p className="truncate text-[11.5px] text-slate-500">
+                  {profile?.phone_verified_at
+                    ? `Подтверждён${profile.phone ? ` · ${maskPhone(profile.phone)}` : ''}`
+                    : 'Не подтверждён · появится зелёная галочка'}
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setNameOpen(false)}
-                className="rounded-xl bg-slate-100 px-4 py-2 text-[13px] font-semibold text-slate-600"
+                onClick={() => setVerifyOpen(true)}
+                className="shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 text-[12px] font-semibold text-brand-700"
               >
-                Отмена
+                {profile?.phone_verified_at ? 'Изменить' : 'Подтвердить'}
               </button>
             </div>
-            <p className="mt-1.5 text-[11px] text-slate-400">
-              Это имя увидят те, кому вы пишете, и кто пишет вам.
+          </section>
+
+          <section className="mt-3 rounded-2xl bg-white p-3.5 shadow-card ring-1 ring-slate-900/5">
+            <p className="text-[13px] font-bold text-slate-900">Оформление</p>
+            <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500">
+              Тёмная тема меньше утомляет глаза вечером. «Как в телефоне» включается сама вместе с системной настройкой.
             </p>
-          </div>
-        )}
-      </div>
+            <div className="mt-2.5">
+              <ThemeToggle />
+            </div>
+          </section>
 
-      <button
-        type="button"
-        onClick={() => navigate('/new')}
-        className="mt-3.5 flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-brand-600 to-indigo-600 p-4 text-left text-white shadow-lg shadow-brand-600/20 transition active:scale-[.99]"
-      >
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 backdrop-blur">
-          <Plus size={22} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[14.5px] font-bold">Разместить объявление</span>
-          <span className="block text-[11.5px] text-white/75">Квартира, услуга, мастер или акция</span>
-        </span>
-        <ChevronRight size={18} className="text-white/70" />
-      </button>
-
-      <div className="mt-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5">
-        <div className="flex items-start gap-3">
-          <span
-            className={cn(
-              'grid h-9 w-9 shrink-0 place-items-center rounded-xl',
-              profile?.phone_verified_at ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-50 text-slate-500',
-            )}
-          >
-            {profile?.phone_verified_at ? <BadgeCheck size={17} /> : <Phone size={17} />}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[13.5px] font-semibold text-slate-900">Номер телефона</p>
-            {profile?.phone_verified_at ? (
-              <p className="mt-0.5 truncate text-[11.5px] font-medium text-emerald-700">
-                Подтверждён{profile.phone ? ` · ${maskPhone(profile.phone)}` : ''}
-              </p>
-            ) : (
-              <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500">
-                Подтвердите номер - появится зелёная галочка и больше откликов
-              </p>
-            )}
-          </div>
           <button
             type="button"
-            onClick={() => setVerifyOpen(true)}
-            className="shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 text-[12px] font-semibold text-brand-700"
+            onClick={async () => {
+              try {
+                await signOut()
+                show('Вы вышли из аккаунта', 'info')
+              } catch (error) {
+                show(errorMessage(error), 'error')
+              }
+            }}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3 text-[13px] font-semibold text-rose-500 shadow-card ring-1 ring-slate-900/5 transition active:scale-[.99]"
           >
-            {profile?.phone_verified_at ? 'Изменить' : 'Подтвердить'}
+            <LogOut size={16} />
+            Выйти
           </button>
-        </div>
-        <p className="mt-2 border-t border-slate-100 pt-2 text-[11px] leading-relaxed text-slate-400">
-          1. Введите номер · 2. Код придёт в Telegram · 3. Введите 4 цифры
-        </p>
-      </div>
 
-      <div className="mt-3.5 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/5">
-        <MenuRow
-          icon={<Building2 size={18} />}
-          label="Мои объявления"
-          value={myCount ?? undefined}
-          onClick={() => navigate('/profile/listings')}
-        />
-        <MenuRow
-          icon={<Heart size={18} />}
-          label="Избранное"
-          hint={dropCount > 0 ? `${dropCount} ${plural(dropCount, 'объявление', 'объявления', 'объявлений')} подешевело` : 'Сохранённые объявления'}
-          value={bookmarksCount}
-          accent={dropCount > 0}
-          onClick={() => navigate('/profile/bookmarks')}
-        />
-        <MenuRow
-          icon={<BellRing size={18} />}
-          label="Мои подборки"
-          hint="Уведомления о новых объявлениях"
-          value={savedNewCount > 0 ? savedNewCount : savedSearches.length || undefined}
-          accent={savedNewCount > 0}
-          onClick={() => navigate('/profile/searches')}
-        />
-        <MenuRow
-          icon={<MessageSquare size={18} />}
-          label="Сообщения"
-          hint="Переписка по объявлениям"
-          value={unreadMessages || undefined}
-          accent={unreadMessages > 0}
-          onClick={() => navigate('/profile/messages')}
-        />
-        {isAdmin && (
-          <MenuRow
-            icon={<ShieldCheck size={18} />}
-            label="Админ-панель"
-            hint="Реклама, VIP, аналитика"
-            onClick={() => navigate('/admin')}
-          />
-        )}
-      </div>
-
-      <div className="mt-3.5 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5">
-        <p className="text-[13.5px] font-semibold text-slate-800">Оформление</p>
-        <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500">
-          Тёмная тема меньше утомляет глаза вечером. «Как в телефоне» - включается сама вместе с системной настройкой.
-        </p>
-        <div className="mt-2.5">
-          <ThemeToggle />
+          <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-400">
+            Avizo BY · объявления публикуют пользователи
+            <br />
+            Мы не берём комиссию за просмотры
+          </p>
         </div>
       </div>
-
-      <button
-        type="button"
-        onClick={async () => {
-          try {
-            await signOut()
-            show('Вы вышли из аккаунта', 'info')
-          } catch (error) {
-            show(errorMessage(error), 'error')
-          }
-        }}
-        className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3.5 text-[13.5px] font-semibold text-rose-500 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.99]"
-      >
-        <LogOut size={17} />
-        Выйти
-      </button>
-
-      <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-400">
-        Avizo BY · объявления публикуют пользователи
-        <br />
-        Мы не берём комиссию за просмотры
-      </p>
 
       <PhoneVerifySheet
         open={verifyOpen}
@@ -488,47 +808,6 @@ function Benefit({ icon, title, text }: { icon: React.ReactNode; title: string; 
         <p className="text-[11.5px] leading-snug text-slate-500">{text}</p>
       </div>
     </div>
-  )
-}
-
-function MenuRow({
-  icon,
-  label,
-  value,
-  hint,
-  accent,
-  onClick,
-}: {
-  icon: React.ReactNode
-  label: string
-  value?: number
-  hint?: string
-  accent?: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full items-center gap-3 border-b border-slate-50 px-4 py-3.5 text-left transition last:border-b-0 hover:bg-slate-50/70"
-    >
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-50 text-slate-600">{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-semibold text-slate-800">{label}</span>
-        {hint && <span className="block text-[11px] text-slate-400">{hint}</span>}
-      </span>
-      {value !== undefined && (
-        <span
-          className={cn(
-            'rounded-full px-2 py-0.5 text-[11px] font-semibold',
-            accent ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-500',
-          )}
-        >
-          {value}
-        </span>
-      )}
-      <ChevronRight size={16} className="text-slate-300" />
-    </button>
   )
 }
 

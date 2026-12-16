@@ -66,7 +66,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
           aria-label={`Избранное: ${saved}`}
           className={({ isActive }) =>
             cn(
-              'inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-2 text-[12px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 max-[359px]:hidden',
+              'inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-2 text-[12px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 max-[419px]:hidden',
               isActive && 'text-brand-700 ring-brand-200',
             )
           }
@@ -83,7 +83,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
           aria-label={unread > 0 ? `Сообщения: ${unread} новых` : 'Сообщения'}
           className={({ isActive }) =>
             cn(
-              'inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-2 text-[12px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 max-[359px]:hidden',
+              'inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-2 text-[12px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 max-[419px]:hidden',
               isActive && 'text-brand-700 ring-brand-200',
             )
           }
