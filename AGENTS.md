@@ -547,6 +547,10 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 ## Безопасность и зависимости
 
+- `get_peer_info` вызывается только вошедшими: `revoke ... from public, anon` и
+  `grant ... to authenticated, service_role`
+  (`db/migrations/20261220_peer_info_auth_only.sql`). Иначе аноним по номеру
+  профиля из публичной страницы продавца узнавал чужое время «был в сети».
 - В настройках репозитория включены Dependabot alerts и security updates.
   `.github/dependabot.yml` раз в неделю проверяет npm, `scripts/requirements.txt`
   и GitHub Actions. Мажорные версии Dependabot не предлагает: их поднимаем
