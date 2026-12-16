@@ -319,6 +319,7 @@ export interface SiteSettings {
   privacy_updated_at: string | null
   metrika_id: string | null
   telegram_bot: string | null
+  turnstile_site_key: string | null
   google_client_id: string | null
   yandex_client_id: string | null
   home_limit: number

@@ -231,6 +231,13 @@ export const SETTINGS_FIELDS: Array<{
     hint: 'Username без @ - включает кнопку «Войти через Telegram». Токен этого же бота - в разделе «Telegram-канал» выше. Пусто - кнопки нет',
     placeholder: 'avizo_by_login_bot',
   },
+  {
+    key: 'turnstile_site_key',
+    group: 'social',
+    label: 'Капча Cloudflare Turnstile',
+    hint: 'Публичный Site Key из панели Cloudflare. Включает проверку на робота при входе и регистрации. Секретный ключ вводится в Supabase, в разделе Authentication - Bot and Abuse Protection. Пусто - капчи нет',
+    placeholder: '0x4AAAAAAA...',
+  },
   { key: 'address', group: 'contacts', label: 'Адрес', hint: 'Город, улица, офис - по желанию', placeholder: 'Минск, ул. Немига 5' },
   { key: 'working_hours', group: 'contacts', label: 'Часы работы', hint: 'Например, пн-пт 9:00-18:00', placeholder: 'пн-пт 9:00-18:00' },
   {

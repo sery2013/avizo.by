@@ -60,3 +60,6 @@ language sql stable security definer set search_path = public as $$
     where p.id = auth.uid()
   ), false)
 $$;
+
+-- Ключ капчи Turnstile хранится в настройках сайта: менять можно без пересборки.
+alter table public.site_settings add column if not exists turnstile_site_key text;

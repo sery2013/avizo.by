@@ -37,7 +37,7 @@ function YandexIcon() {
   )
 }
 
-import { TurnstileWidget, turnstileEnabled, useTurnstileToken } from './TurnstileWidget'
+import { TurnstileWidget, turnstileEnvKey, useTurnstileToken } from './TurnstileWidget'
 
 export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const {
@@ -54,6 +54,8 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const captcha = useTurnstileToken()
   const { settings } = useSiteSettings()
   const telegramBot = (settings?.telegram_bot || TELEGRAM_BOT).trim()
+  const turnstileKey = (settings?.turnstile_site_key || turnstileEnvKey).trim()
+  const captchaOn = Boolean(turnstileKey)
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -120,7 +122,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
       setError('Пароль должен быть не короче 6 символов')
       return
     }
-    if (turnstileEnabled && !captcha.token) {
+    if (captchaOn && !captcha.token) {
       setError('Подтвердите, что вы не робот')
       return
     }
@@ -148,7 +150,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
       setError('Укажите корректный email')
       return
     }
-    if (turnstileEnabled && !captcha.token) {
+    if (captchaOn && !captcha.token) {
       setError('Подтвердите, что вы не робот')
       return
     }
@@ -213,7 +215,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 </button>
               </div>
             </div>
-            <TurnstileWidget key={captcha.round} onToken={captcha.onToken} />
+            <TurnstileWidget key={captcha.round} siteKey={turnstileKey} onToken={captcha.onToken} />
             <button
               type="button"
               disabled={resending}
@@ -316,7 +318,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
             <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-[12.5px] font-medium text-rose-600">{error}</p>
           )}
 
-          <TurnstileWidget key={captcha.round} onToken={captcha.onToken} />
+          <TurnstileWidget key={captcha.round} siteKey={turnstileKey} onToken={captcha.onToken} />
 
           <button
             type="button"

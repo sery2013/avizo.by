@@ -224,6 +224,7 @@ export const EMPTY_SETTINGS: SiteSettings = {
   privacy_updated_at: null,
   metrika_id: '',
   telegram_bot: '',
+  turnstile_site_key: '',
   google_client_id: '',
   yandex_client_id: '',
   home_limit: 9,

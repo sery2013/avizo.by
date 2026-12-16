@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-const SITE_KEY = String(import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '').trim()
+export const turnstileEnvKey = String(import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '').trim()
 
 declare global {
   interface Window {
@@ -31,15 +31,20 @@ function loadTurnstile(): Promise<void> {
   return loader
 }
 
-export const turnstileEnabled = Boolean(SITE_KEY)
-
 /** Капча Cloudflare Turnstile. Без ключа в настройках просто ничего не показывает. */
-export function TurnstileWidget({ onToken }: { onToken: (token: string | null) => void }) {
+export function TurnstileWidget({
+  siteKey,
+  onToken,
+}: {
+  siteKey: string
+  onToken: (token: string | null) => void
+}) {
+  const key = siteKey.trim() || turnstileEnvKey
   const holder = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    if (!SITE_KEY) return
+    if (!key) return
     let widgetId: string | null = null
     let alive = true
 
@@ -47,7 +52,7 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
       .then(() => {
         if (!alive || !holder.current || !window.turnstile) return
         widgetId = window.turnstile.render(holder.current, {
-          sitekey: SITE_KEY,
+          sitekey: key,
           theme: 'light',
           language: 'ru',
           size: 'flexible',
@@ -64,9 +69,9 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
       alive = false
       if (widgetId && window.turnstile) window.turnstile.remove(widgetId)
     }
-  }, [onToken])
+  }, [key, onToken])
 
-  if (!SITE_KEY) return null
+  if (!key) return null
   if (failed) {
     return <p className="mt-2 text-center text-[12px] text-rose-600">Проверка на робота не загрузилась. Обновите страницу.</p>
   }
