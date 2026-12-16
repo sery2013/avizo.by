@@ -63,7 +63,7 @@ export function ListingPage() {
       return
     }
     let active = true
-    fetchSimilarListings(entry.kind, entry.item.city, entry.item.id, 4)
+    fetchSimilarListings(entry.kind, entry.item.city, entry.item.id, 6)
       .then((items) => {
         if (active) setSimilar(items)
       })
@@ -133,6 +133,8 @@ export function ListingPage() {
     )
   }
 
+  const similarItems = similar.length > 2 && similar.length % 2 === 1 ? similar.slice(0, -1) : similar
+
   return (
     <div className="mx-auto w-full max-w-[880px] pb-6 lg:px-4 lg:pt-4">
       <div className="overflow-hidden bg-white lg:rounded-3xl lg:shadow-card lg:ring-1 lg:ring-slate-900/5">
@@ -154,11 +156,11 @@ export function ListingPage() {
         <ShareRow title={entry.item.title} />
       </div>
 
-      {similar.length > 0 && (
+      {similarItems.length > 0 && (
         <section className="mt-7 px-4 lg:px-0">
           <h2 className="text-[15px] font-bold text-slate-900">Похожие объявления в {cityIn(entry.item.city)}</h2>
-          <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
-            {similar.map((item) => (
+          <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
+            {similarItems.map((item) => (
               <CompactEntryCard key={`${item.kind}-${item.item.id}`} entry={item} />
             ))}
           </div>
