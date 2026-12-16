@@ -3074,31 +3074,102 @@ def refresh_slot(source_id: str) -> int:
     return int(hashlib.sha1(source_id.encode("utf-8")).hexdigest(), 16) % KNOWN_REFRESH_SLOTS
 
 
-def drop_known(sb: "Supabase", items: list[RawItem]) -> tuple[list[RawItem], int]:
-    """Оставляет новые объявления и небольшую долю старых - их обновляем по кругу.
+KNOWN_TABLES: tuple[tuple[str, str | None], ...] = (
+    ("apartments", "price"),
+    ("services", "price_from"),
+    ("local_deals", None),
+)
+# сколько известных объявлений продлевать за прогон: это дешёвые запросы без модели
+REFRESH_PER_RUN = 200
 
-    Так прогон тратит время на новые города, а не на пересохранение того, что уже есть.
+
+def drop_known(
+    sb: "Supabase", items: list[RawItem]
+) -> tuple[list[RawItem], list[tuple[RawItem, dict[str, Any]]], int]:
+    """Делит находки на новые и уже сохранённые.
+
+    Новые идут в разбор, известные только продлеваются. Раньше известные тоже гоняли
+    через модель, чтобы обновить дату, и это была основная статья расходов на ИИ.
     """
     if not items:
-        return items, 0
-    known: set[str] = set()
+        return items, [], 0
+    known: dict[tuple[str, str], dict[str, Any]] = {}
     ids = [item.source_id for item in items]
-    for start in range(0, len(ids), 100):
-        chunk = '","'.join(ids[start : start + 100])
-        try:
-            rows = sb.get(
-                "apartments",
-                {"select": "source_id", "source_id": f'in.("{chunk}")', "limit": "1000"},
-            )
-        except Exception as error:  # noqa: BLE001 - без проверки просто сохраним всё
-            log(f"  ! known check: {error}")
-            return items, 0
-        known.update(str(row.get("source_id") or "") for row in rows)
+    for table, price_column in KNOWN_TABLES:
+        columns = "id,source,source_id" + (f",{price_column}" if price_column else "")
+        for start in range(0, len(ids), 100):
+            chunk = '","'.join(ids[start : start + 100])
+            try:
+                rows = sb.get(
+                    table,
+                    {"select": columns, "source_id": f'in.("{chunk}")', "limit": "1000"},
+                )
+            except Exception as error:  # noqa: BLE001 - без проверки просто сохраним всё
+                log(f"  ! known check {table}: {error}")
+                return items, [], 0
+            for row in rows:
+                key = (str(row.get("source") or ""), str(row.get("source_id") or ""))
+                known[key] = {**row, "_table": table, "_price_column": price_column}
     slot = int(time.time() // 3600) % KNOWN_REFRESH_SLOTS
-    kept = [
-        item for item in items if item.source_id not in known or refresh_slot(item.source_id) == slot
-    ]
-    return kept, len(items) - len(kept)
+    kept: list[RawItem] = []
+    refresh: list[tuple[RawItem, dict[str, Any]]] = []
+    for item in items:
+        row = known.get((item.source, item.source_id))
+        if row is None:
+            kept.append(item)
+        elif refresh_slot(item.source_id) == slot:
+            refresh.append((item, row))
+    return kept, refresh, len(items) - len(kept) - len(refresh)
+
+
+def refresh_known(
+    sb: "Supabase",
+    pairs: list[tuple[RawItem, dict[str, Any]]],
+    dry_run: bool,
+    limit: int = REFRESH_PER_RUN,
+) -> int:
+    """Продлевает известные объявления без ИИ: меняются дата, флаг и цена."""
+    if dry_run:
+        return 0
+    stamp = now_utc().isoformat()
+    done = 0
+    for item, row in pairs[:limit]:
+        patch: dict[str, Any] = {
+            "created_at": stamp,
+            "updated_at": stamp,
+            "is_active": True,
+            "archived_at": None,
+        }
+        column = row.get("_price_column")
+        price = to_float(item.extra.get("price"))
+        previous = to_float(row.get(column)) if column else None
+        if column and price and previous and abs(previous - price) > 0.5:
+            patch[column] = price
+            record_price(sb, row["_table"], row["id"], price, stamp)
+        try:
+            sb.patch(row["_table"], {"id": f"eq.{row['id']}"}, patch)
+            done += 1
+        except Exception as error:  # noqa: BLE001
+            log(f"  ! refresh: {error}")
+    return done
+
+
+def junk_verdict(item: RawItem) -> dict[str, Any] | None:
+    """Явный мусор отсекаем правилами, не тратя модель.
+
+    Отказ возвращаем только когда сомнений нет: риелторское объявление, встречный спрос,
+    карточка без города. Всё спорное по-прежнему уходит в модель.
+    """
+    if item.extra.get("prebuilt"):
+        return None
+    low = (item.text or "").lower()
+    if any(marker in low for marker in REALTOR_MARKERS):
+        return {"keep": False, "reason": "realtor"}
+    if any(marker in low for marker in DEMAND_MARKERS):
+        return {"keep": False, "reason": "demand, not an offer"}
+    if item.source not in TEXT_SOURCES and not (item.city_hint or city_from_text(item.text or "")):
+        return {"keep": False, "reason": "unknown city"}
+    return None
 
 
 def llm_classify(item: RawItem, settings: Settings, session: requests.Session) -> dict[str, Any] | None:
@@ -3108,7 +3179,7 @@ def llm_classify(item: RawItem, settings: Settings, session: requests.Session) -
     body = {
         "model": settings.openrouter_model,
         "temperature": 0.1,
-        "max_tokens": 900,
+        "max_tokens": 700,
         "response_format": {"type": "json_object"},
         "messages": [
             {
@@ -3312,7 +3383,8 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
         "source": item.source,
         "source_id": item.source_id,
         "source_url": item.source_url,
-        "description_origin": item.extra.get("description_origin"),
+        "description_origin": item.extra.get("description_origin")
+        or ("llm" if parsed.get("description") else None),
         "is_active": True,
     }
 
@@ -4021,6 +4093,12 @@ def main() -> int:
     socket.setdefaulttimeout(25)
     parser = argparse.ArgumentParser(description="Avizo BY autoparser")
     parser.add_argument("--limit", type=int, default=120, help="max items processed per run")
+    parser.add_argument(
+        "--llm-budget",
+        type=int,
+        default=int(os.environ.get("LLM_MAX_CALLS", "60")),
+        help="сколько запросов к модели разрешить за прогон (дальше только правила)",
+    )
     parser.add_argument("--per-city", type=int, default=6, help="max Onliner items per city")
     parser.add_argument("--city", default="", help="only this city")
     parser.add_argument("--dry-run", action="store_true", help="collect and classify, do not write")
@@ -4157,9 +4235,11 @@ def main() -> int:
     raw = unique
     log(f"prefilter: dropped {before - len(raw)} of {before} (dupes, realtors, demand ads)")
 
+    bumped = 0
     if not args.dry_run and args.skip_known:
-        raw, dropped = drop_known(sb, raw)
-        log(f"known: {dropped} уже в базе, обновляем часть по кругу")
+        raw, refresh_pairs, dropped = drop_known(sb, raw)
+        log(f"known: {dropped} уже в базе, {len(refresh_pairs)} из них продлеваю без модели")
+        bumped = refresh_known(sb, refresh_pairs, args.dry_run)
 
     # freshest first, then cap
     raw.sort(key=lambda entry: entry.posted_at or "", reverse=True)
@@ -4180,6 +4260,9 @@ def main() -> int:
         log("fatal: parser profile not found (create parser@citypulse.by)")
         return 1
 
+    llm_budget = max(0, args.llm_budget)
+    llm_calls = 0
+    rule_skips = 0
     stats = {"created": 0, "refreshed": 0, "merged": 0, "failed": 0, "skipped": 0, "invalid": 0, "dry-run": 0}
     by_table: dict[str, int] = {}
     to_publish: list[tuple[str, dict[str, Any]]] = []
@@ -4189,7 +4272,20 @@ def main() -> int:
         if not prebuilt and not item.phone and not has_phone(item.text):
             stats["skipped"] += 1
             continue
-        parsed = prebuilt if isinstance(prebuilt, dict) else llm_classify(item, settings, session)
+        if isinstance(prebuilt, dict):
+            parsed = prebuilt
+        else:
+            verdict = junk_verdict(item)
+            if verdict is not None:
+                parsed = verdict
+                rule_skips += 1
+            elif llm_calls < llm_budget:
+                llm_calls += 1
+                parsed = llm_classify(item, settings, session)
+            else:
+                if llm_calls == llm_budget:
+                    log(f"llm: лимит {llm_budget} запросов исчерпан, дальше только правила")
+                parsed = heuristic_classify(item)
         if (
             item.extra.get("is_job")
             and parsed
@@ -4293,6 +4389,10 @@ def main() -> int:
             log(f"deals: пропущено ({error})")
 
     elapsed = time.time() - started
+    log(
+        f"llm: {llm_calls} запросов к модели, {rule_skips} отсеяно правилами, "
+        f"{bumped} продлено без модели"
+    )
     log(f"done in {elapsed:.1f}s: {stats} tables={by_table}")
     return 0
 
