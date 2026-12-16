@@ -3216,6 +3216,44 @@ def refresh_known(
     return done
 
 
+def uniquify_existing(sb: "Supabase", limit: int, dry_run: bool) -> int:
+    """Разовый проход по уже сохраненным описаниям площадок: убираем дословные копии, ставим пометку rules."""
+    done = 0
+    seen: set[str] = set()
+    for origin_filter in ("eq.source", "is.null"):
+        while done < limit:
+            try:
+                rows = sb.get(
+                    "apartments",
+                    {
+                        "select": "id,description,source_id",
+                        "source": "in.(domovita,weekend)",
+                        "description_origin": origin_filter,
+                        "order": "id",
+                        "limit": "100",
+                    },
+                )
+            except Exception as error:  # noqa: BLE001 - проход необязательный, прогон не роняем
+                log(f"  ! uniquify: {error}")
+                return done
+            fresh = [row for row in rows if str(row.get("id")) not in seen]
+            if not fresh:
+                break
+            for row in fresh:
+                text = str(row.get("description") or "")
+                new = uniquify_text(text, str(row.get("source_id") or row.get("id")))
+                payload: dict[str, Any] = {"description_origin": "rules"}
+                if new.strip() and new != text:
+                    payload["description"] = new
+                if not dry_run:
+                    sb.patch("apartments", {"id": f"eq.{row['id']}"}, payload)
+                seen.add(str(row.get("id")))
+                done += 1
+                if done >= limit:
+                    break
+    return done
+
+
 def pick_head(items: list[RawItem], limit: int) -> list[RawItem]:
     """Свежие сверху, но одному городу не больше 40 процентов слотов: иначе Минск забирает всю выдачу."""
     city_items = [entry for entry in items if entry.source not in TEXT_SOURCES]
@@ -4247,6 +4285,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Avizo BY autoparser")
     parser.add_argument("--limit", type=int, default=120, help="max items processed per run")
     parser.add_argument(
+        "--uniquify-existing",
+        type=int,
+        default=200,
+        help="сколько старых описаний Domovita и Weekend уникализировать за прогон",
+    )
+    parser.add_argument(
         "--llm-budget",
         type=int,
         default=int(os.environ.get("LLM_MAX_CALLS", "15")),
@@ -4497,6 +4541,11 @@ def main() -> int:
             to_publish.append((table, created))
         log(f"[{index}/{len(raw)}] {outcome:15s} {table:12s} {row['city']:12s} {row['title'][:60]}")
         time.sleep(0.2 if settings.openrouter_api_key else 0)
+
+    if args.uniquify_existing:
+        updated = uniquify_existing(sb, args.uniquify_existing, args.dry_run)
+        if updated:
+            log(f"uniquify: {updated} старых описаний площадок обновлено")
 
     if not args.no_verify:
         verify_links(sb, session, args.dry_run)
