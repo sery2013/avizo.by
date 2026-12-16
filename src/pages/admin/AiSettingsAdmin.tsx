@@ -33,8 +33,6 @@ export function AiSettingsAdmin() {
   const [showKey, setShowKey] = useState(false)
   const [showVk, setShowVk] = useState(false)
   const [showVkGroup, setShowVkGroup] = useState(false)
-  const [showVkUser, setShowVkUser] = useState(false)
-  const [savedUserToken, setSavedUserToken] = useState('')
 
   useEffect(() => {
     let active = true
@@ -42,7 +40,6 @@ export function AiSettingsAdmin() {
       .then((data) => {
         if (!active || !data) return
         setForm(normalize(data))
-        setSavedUserToken(asText(data.vk_user_token))
       })
       .catch((error) => show(errorMessage(error), 'error'))
       .finally(() => {
@@ -58,7 +55,6 @@ export function AiSettingsAdmin() {
 
   const save = async () => {
     setSaving(true)
-    const userToken = asText(form.vk_user_token).trim()
     try {
       await saveAiSettings({
         openrouter_api_key: asText(form.openrouter_api_key).trim(),
@@ -67,14 +63,8 @@ export function AiSettingsAdmin() {
         vk_group_token: asText(form.vk_group_token).trim(),
         vk_group_id: asText(form.vk_group_id).trim().replace(/^-/, ''),
         vk_group_posting: Boolean(form.vk_group_posting),
-        vk_user_token: userToken,
-        vk_app_id: asText(form.vk_app_id).trim().replace(/\D/g, ''),
-        ...(userToken !== savedUserToken
-          ? { vk_user_token_at: userToken ? new Date().toISOString() : null }
-          : {}),
         telegram_channels: asText(form.telegram_channels).trim(),
       })
-      setSavedUserToken(userToken)
       show('Настройки парсера сохранены', 'success')
     } catch (error) {
       show(errorMessage(error), 'error')
@@ -82,21 +72,6 @@ export function AiSettingsAdmin() {
       setSaving(false)
     }
   }
-
-  const vkAppId = asText(form.vk_app_id).trim().replace(/\D/g, '')
-  const vkOauthUrl =
-    'https://oauth.vk.com/authorize?client_id=' +
-    (vkAppId || 'ID') +
-    '&display=page&redirect_uri=' +
-    encodeURIComponent('https://oauth.vk.com/blank.html') +
-    '&scope=photos&response_type=token&v=5.199'
-  const userTokenAt = form.vk_user_token_at ? new Date(form.vk_user_token_at) : null
-  const userTokenFresh = Boolean(userTokenAt && Date.now() - userTokenAt.getTime() < 24 * 60 * 60 * 1000)
-  const userTokenState = !asText(form.vk_user_token).trim()
-    ? { text: 'Ключ для фото не задан, посты идут текстом со ссылкой.', tone: 'text-slate-400' }
-    : userTokenFresh && userTokenAt
-      ? { text: `Ключ обновлен ${formatDateShort(form.vk_user_token_at ?? '')}, действует около суток.`, tone: 'text-emerald-600' }
-      : { text: 'Ключ старше суток или дата обновления неизвестна. Фото загружаться не будут, обнови ключ по инструкции.', tone: 'text-amber-600' }
 
   const vkGroupReady = Boolean(asText(form.vk_group_token).trim() && asText(form.vk_group_id).trim())
   const vkGroupState = !vkGroupReady
@@ -223,8 +198,8 @@ export function AiSettingsAdmin() {
         </h2>
         <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
           Парсер сам выкладывает новые объявления на стену вашей группы: до 3 постов за прогон, с паузой между
-          постами. Это около 36 постов в сутки, лимит ВК в 50 не превышается. Фото в посте появляется, только
-          если заполнен личный ключ для фото: ВК выдает такой ключ на сутки, поэтому его нужно обновлять.
+          постами. Это около 36 постов в сутки, лимит ВК в 50 не превышается. Пост выглядит так: заголовок,
+          город, комнаты, метраж, цена и кликабельная ссылка на карточку объявления.
         </p>
         <div className="mt-3 space-y-2.5">
           <label className="block">
@@ -267,73 +242,10 @@ export function AiSettingsAdmin() {
             </span>
           </label>
 
-          <label className="block">
-            <span className="text-[11.5px] font-semibold text-slate-600">Ключ пользователя для фото</span>
-            <div className="mt-1 flex items-center gap-2">
-              <input
-                type={showVkUser ? 'text' : 'password'}
-                value={form.vk_user_token}
-                onChange={(event) => update('vk_user_token', event.target.value)}
-                placeholder="Необязательно"
-                autoComplete="off"
-                className="field flex-1 font-mono text-[12px]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowVkUser((value) => !value)}
-                aria-label={showVkUser ? 'Скрыть ключ' : 'Показать ключ'}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-slate-500 ring-1 ring-slate-200"
-              >
-                {showVkUser ? <EyeOff size={15} /> : <Eye size={15} />}
-              </button>
-            </div>
-            <span className="mt-1 block text-[11px] text-slate-400">
-              Необязательно. ВК выдает такой ключ на 24 часа, поэтому фото работают только пока ключ свежий.
-              ВК может отклонить ключ при загрузке с сервера, тогда пост уйдет текстом со ссылкой.
-            </span>
-          </label>
-          <p className={cn('text-[11.5px] font-semibold', userTokenState.tone)}>{userTokenState.text}</p>
-
-          <label className="block">
-            <span className="text-[11.5px] font-semibold text-slate-600">ID приложения ВК</span>
-            <input
-              value={form.vk_app_id}
-              onChange={(event) => update('vk_app_id', event.target.value.replace(/\D/g, ''))}
-              placeholder="1234567"
-              inputMode="numeric"
-              className="field mt-1 w-full"
-            />
-            <span className="mt-1 block text-[11px] text-slate-400">
-              Нужен только для кнопки обновления ключа. Это ID приложения с dev.vk.com, не ключ и не ID группы.
-            </span>
-          </label>
-
-          <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
-            <p className="text-[11.5px] font-bold text-slate-700">Как обновить ключ для фото</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-              Делается раз в сутки по четыре шага, занимает минуту.
-            </p>
-            <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-slate-600">
-              <li>Нажми кнопку ниже и разреши доступ своему аккаунту.</li>
-              <li>В адресной строке найди access_token= и скопируй все до знака &.</li>
-              <li>Вставь в поле «Ключ пользователя для фото» выше.</li>
-              <li>Нажми «Сохранить настройки парсера».</li>
-            </ol>
-            <a
-              href={vkOauthUrl}
-              target="_blank"
-              rel="noreferrer"
-              className={cn(
-                'mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[11.5px] font-semibold text-brand-700 ring-1 ring-slate-200',
-                !vkAppId && 'pointer-events-none opacity-50',
-              )}
-            >
-              Открыть страницу ВК
-            </a>
-            {!vkAppId && (
-              <p className="mt-1 text-[10.5px] text-amber-600">Сначала впиши ID приложения выше.</p>
-            )}
-          </div>
+          <p className="text-[11px] leading-relaxed text-slate-400">
+            Фото в постах ВК недоступны: ВК разрешает загрузку только личным ключом и принимает его лишь с того
+            адреса, где он получен. Парсер работает на сервере, поэтому посты идут текстом со ссылкой на карточку.
+          </p>
 
           <Toggle
             checked={form.vk_group_posting}
