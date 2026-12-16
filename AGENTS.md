@@ -673,3 +673,13 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Снятые объявления не отдают контакты: читать их можно только через `public_archived_listings()` / `public_archived_listing()` (SECURITY DEFINER, без `contact_*`). Прямой select архивных строк закрыт политикой; `scripts/seo.mjs` тоже ходит через эти RPC.
 - Капча - Cloudflare Turnstile. Публичный ключ лежит в `site_settings.turnstile_site_key` (админка → Настройки → Соцсети), секретный - в Supabase → Authentication → Attack Protection. Без ключа виджет не рисуется и формы работают как раньше, поэтому включать можно в любой момент.
 - GitHub-токен в этом окружении имеет только scope `repo`: файлы `.github/workflows/*` им не запушить (нужен scope `workflow`).
+
+### Резервные копии базы
+- Функция `db-backup` (supabase/functions/db-backup) выгружает все публичные таблицы в gzip-JSON и коммитит файл `db/avizo-ГГГГ-ММ-ДД.json.gz` в приватный репозиторий `sery2013/avizo-backups`, оставляя 2 последние копии.
+- Расписание: pg_cron job `avizo-db-backup`, ежедневно 02:15 UTC, вызывает функцию через pg_net.
+- Защита вызова: заголовок `x-backup-secret`, значения лежат в Vault (`backup_cron_secret`, `github_backup_token`), читаются через RPC `backup_config()` (доступ только service_role).
+- Ручной запуск: `curl -X POST https://mmwkrcmhedslwaefdkmc.supabase.co/functions/v1/db-backup -H "x-backup-secret: <из Vault>"`.
+
+### Лимиты и отзывы
+- `guard_listing_daily_limit` (триггеры на apartments, services, local_deals): не больше 5 новых объявлений за 24 часа на пользователя. Админ и service_role (парсер) без лимита.
+- `guard_review_self` дополнительно требует переписку с владельцем объявления: без сообщений между пользователями отзыв не создаётся.
