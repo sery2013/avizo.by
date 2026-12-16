@@ -3,7 +3,6 @@ name: Autoparser
 on:
   schedule:
     - cron: '0 */2 * * *'
-    - cron: '40 */3 * * *'
   workflow_dispatch:
     inputs:
       limit:
@@ -56,6 +55,7 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           LIMIT: ${{ github.event.inputs.limit || '60' }}
+          LLM_MAX_CALLS: '60'
           SOURCES: ${{ github.event.inputs.sources || 'onliner,realt,gohome,telegram,vk,kufar' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
@@ -63,7 +63,7 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then
             args+=(--dry-run)
           fi
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then LOOPS=2; else LOOPS=1; fi
+          LOOPS=1
           for i in $(seq 1 "$LOOPS"); do
             echo "::group::Прогон $i из $LOOPS"
             python scripts/autoparser.py "${args[@]}" || echo "прогон $i завершился с ошибкой"
