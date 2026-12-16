@@ -89,7 +89,7 @@ export function AiSettingsAdmin() {
     (vkAppId || 'ID') +
     '&display=page&redirect_uri=' +
     encodeURIComponent('https://oauth.vk.com/blank.html') +
-    '&scope=photos,wall&response_type=token&v=5.199'
+    '&scope=photos&response_type=token&v=5.199'
   const userTokenAt = form.vk_user_token_at ? new Date(form.vk_user_token_at) : null
   const userTokenFresh = Boolean(userTokenAt && Date.now() - userTokenAt.getTime() < 24 * 60 * 60 * 1000)
   const userTokenState = !asText(form.vk_user_token).trim()
