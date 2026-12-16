@@ -118,6 +118,11 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
 
       <div className="mt-3 rounded-2xl bg-slate-50 p-4">
         {user ? (
+          isOwner ? (
+            <p className="text-[13px] leading-relaxed text-slate-500">
+              Это ваше объявление, поэтому оценивать его нельзя. Отзывы других людей можно читать и отвечать на них.
+            </p>
+          ) : (
           <>
             <p className="text-[13px] font-semibold text-slate-700">
               {ownReview ? 'Ваша оценка' : 'Оцените, если пользовались услугой'}
@@ -144,6 +149,7 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
               </button>
             </div>
           </>
+          )
         ) : (
           <div className="flex items-center gap-3">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-amber-500 shadow-sm">
