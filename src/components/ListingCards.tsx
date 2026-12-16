@@ -93,11 +93,11 @@ export function ApartmentCard({ entry, onOpen, near }: CardProps) {
     <article
       onClick={() => onOpen(entry)}
       className={cn(
-        'card card-hover group flex h-full cursor-pointer flex-col overflow-hidden transition active:scale-[.995]',
+        'card card-hover gloss group flex h-full cursor-pointer flex-col overflow-hidden transition active:scale-[.995]',
         vip && 'vip-card',
       )}
     >
-      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
+      <div className="photo-sheen relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
         {cover ? (
           <SafeImage
             src={cover}
@@ -190,11 +190,11 @@ export function ServiceCard({ entry, onOpen, near }: CardProps) {
     <article
       onClick={() => onOpen(entry)}
       className={cn(
-        'card group flex h-full cursor-pointer flex-col overflow-hidden transition active:scale-[.995]',
+        'card gloss group flex h-full cursor-pointer flex-col overflow-hidden transition active:scale-[.995]',
         vip && 'vip-card',
       )}
     >
-      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
+      <div className="photo-sheen relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
         {cover ? (
           <SafeImage
             src={cover}
@@ -277,11 +277,11 @@ export function DealCard({ entry, onOpen, near }: CardProps) {
     <article
       onClick={() => onOpen(entry)}
       className={cn(
-        'card group flex h-full cursor-pointer flex-col overflow-hidden transition active:scale-[.995]',
+        'card gloss group flex h-full cursor-pointer flex-col overflow-hidden transition active:scale-[.995]',
         vip && 'vip-card',
       )}
     >
-      <div className={cn('relative shrink-0 overflow-hidden', flyer ? 'aspect-[3/4] bg-white' : 'aspect-[4/3] bg-slate-100')}>
+      <div className={cn('photo-sheen relative shrink-0 overflow-hidden', flyer ? 'aspect-[3/4] bg-white' : 'aspect-[4/3] bg-slate-100')}>
         {cover ? (
           <SafeImage
             src={cover}

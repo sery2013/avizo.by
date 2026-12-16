@@ -288,6 +288,29 @@
   .card-hover:hover::after {
     opacity: 1;
   }
+
+  /* Холодный оттенок карточки: белый переходит в очень светлый синий. */
+  .gloss {
+    background-image:
+      radial-gradient(130% 95% at 100% 100%, rgba(37, 99, 235, 0.08), transparent 58%),
+      linear-gradient(158deg, #ffffff 0%, #f8fbff 52%, #eaf2ff 100%);
+  }
+
+  /* Диагональный отсвет на фото: блик как на стекле. */
+  .photo-sheen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(118deg, transparent 34%, rgba(255, 255, 255, 0.5) 45%, rgba(191, 219, 254, 0.45) 53%, transparent 68%);
+    mix-blend-mode: screen;
+    opacity: 0.6;
+    transition: transform 0.6s ease, opacity 0.4s ease;
+  }
+  .group:hover .photo-sheen::after {
+    opacity: 0.8;
+    transform: translateX(6%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
