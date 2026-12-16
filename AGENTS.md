@@ -528,18 +528,19 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   не принимает webp в `sendPhoto`).
 - Остальные источники (weekend.by, gohome, realt и др.) идут напрямую, без прокси.
 
-## Функции базы, которых нет в репозитории
+## Функции базы
 
-- Приложение и функции вызывают 16 RPC. Восемь из них живут только в базе,
-  в `db/migrations` их определений нет: `admin_stats`, `backup_config`,
+- Восемь функций жили только в рабочей базе: `admin_stats`, `backup_config`,
   `city_counts`, `city_stats`, `get_peer_info`, `increment_ad_clicks`,
-  `seller_public_profile`, `site_stats`.
-- Пока база одна, это не мешает. Если понадобится поднять проект с нуля, эти
-  функции придётся достать из прода: SQL-редактор Supabase, запрос
-  `select pg_get_functiondef(oid) from pg_proc where proname = 'имя'`, или
-  `supabase db dump --schema public`. Заодно стоит проверить `bump_listing_view`
-  и `has_contact`: в коде они не встречаются (`HAS_CONTACT` - это JS-константа
-  в `src/lib/queries.ts`), похоже, что это остатки в базе.
+  `seller_public_profile`, `site_stats`. Их определения выгружены из прода через
+  `pg_get_functiondef` и лежат в `db/migrations/20261219_functions_from_prod.sql`.
+  Тела не менялись, применяй файл как есть: `create or replace` с тем же телом
+  ничего не ломает.
+- Права на вызов (`grant`/`revoke`) в выгрузку не входят. При подъёме проекта с
+  нуля их надо проверить отдельно, иначе аноним не сможет вызвать статистику
+  города, а `backup_config` окажется доступен лишним.
+- `bump_listing_view` и `has_contact` в коде не встречаются (`HAS_CONTACT` - это
+  JS-константа в `src/lib/queries.ts`), похоже, это остатки в базе.
 
 ## Безопасность и зависимости
 
