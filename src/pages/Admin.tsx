@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Component, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
@@ -18,6 +19,29 @@ import { DocsAdmin } from './admin/DocsAdmin'
 import { MaintenanceAdmin } from './admin/MaintenanceAdmin'
 import { SettingsAdmin } from './admin/SettingsAdmin'
 import { StatsAdmin } from './admin/StatsAdmin'
+
+class TabBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <div className="card p-4">
+          <p className="text-[14px] font-bold text-slate-900">Раздел не открылся</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+            Обновите страницу. Если ошибка повторяется, напишите нам, посмотрим, что случилось.
+          </p>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
 
 export function AdminPage() {
   const navigate = useNavigate()
@@ -122,19 +146,21 @@ export function AdminPage() {
       })()}
 
       <div className="mt-3.5 pb-2">
-        {tab === 'ads' && <AdsAdmin />}
-        {tab === 'content' && <ContentAdmin />}
-        {tab === 'stats' && <StatsAdmin />}
-        {tab === 'reports' && <ReportsAdmin />}
-        {tab === 'moderation' && <ModerationAdmin />}
-        {tab === 'ai' && <AiSettingsAdmin />}
-        {tab === 'notify' && <NotificationsAdmin />}
-        {tab === 'parser' && <ParserAdmin />}
-        {tab === 'docs' && <DocsAdmin />}
-        {tab === 'maintenance' && <MaintenanceAdmin />}
-        {tab === 'footer' && <SettingsAdmin />}
-        {tab === 'integrations' && <IntegrationsAdmin />}
-        {tab === 'auth' && <AuthAdmin />}
+        <TabBoundary key={tab}>
+          {tab === 'ads' && <AdsAdmin />}
+          {tab === 'content' && <ContentAdmin />}
+          {tab === 'stats' && <StatsAdmin />}
+          {tab === 'reports' && <ReportsAdmin />}
+          {tab === 'moderation' && <ModerationAdmin />}
+          {tab === 'ai' && <AiSettingsAdmin />}
+          {tab === 'notify' && <NotificationsAdmin />}
+          {tab === 'parser' && <ParserAdmin />}
+          {tab === 'docs' && <DocsAdmin />}
+          {tab === 'maintenance' && <MaintenanceAdmin />}
+          {tab === 'footer' && <SettingsAdmin />}
+          {tab === 'integrations' && <IntegrationsAdmin />}
+          {tab === 'auth' && <AuthAdmin />}
+        </TabBoundary>
       </div>
     </div>
   )

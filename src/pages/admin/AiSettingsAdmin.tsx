@@ -8,6 +8,20 @@ import { cn, formatDateShort } from '../../lib/utils'
 import { Toggle } from './shared'
 
 
+const asText = (value: unknown, fallback = '') => (typeof value === 'string' ? value : fallback)
+
+const normalize = (data: Partial<AiSettings> | null): AiSettings => ({
+  openrouter_api_key: asText(data?.openrouter_api_key),
+  openrouter_model: asText(data?.openrouter_model) || AI_MODELS[0],
+  vk_service_token: asText(data?.vk_service_token),
+  vk_group_token: asText(data?.vk_group_token),
+  vk_group_id: asText(data?.vk_group_id),
+  vk_group_posting: Boolean(data?.vk_group_posting),
+  telegram_channels: asText(data?.telegram_channels),
+  updated_at: asText(data?.updated_at),
+})
+
+
 export function AiSettingsAdmin() {
   const { show } = useToast()
   const [form, setForm] = useState<AiSettings>(EMPTY_AI)
@@ -21,7 +35,7 @@ export function AiSettingsAdmin() {
     let active = true
     fetchAiSettings()
       .then((data) => {
-        if (active && data) setForm({ ...EMPTY_AI, ...data })
+        if (active && data) setForm(normalize(data))
       })
       .catch((error) => show(errorMessage(error), 'error'))
       .finally(() => {
@@ -39,13 +53,13 @@ export function AiSettingsAdmin() {
     setSaving(true)
     try {
       await saveAiSettings({
-        openrouter_api_key: form.openrouter_api_key.trim(),
-        openrouter_model: form.openrouter_model,
-        vk_service_token: form.vk_service_token.trim(),
-        vk_group_token: form.vk_group_token.trim(),
-        vk_group_id: form.vk_group_id.trim().replace(/^-/, ''),
-        vk_group_posting: form.vk_group_posting,
-        telegram_channels: form.telegram_channels.trim(),
+        openrouter_api_key: asText(form.openrouter_api_key).trim(),
+        openrouter_model: asText(form.openrouter_model) || AI_MODELS[0],
+        vk_service_token: asText(form.vk_service_token).trim(),
+        vk_group_token: asText(form.vk_group_token).trim(),
+        vk_group_id: asText(form.vk_group_id).trim().replace(/^-/, ''),
+        vk_group_posting: Boolean(form.vk_group_posting),
+        telegram_channels: asText(form.telegram_channels).trim(),
       })
       show('Настройки парсера сохранены', 'success')
     } catch (error) {
@@ -55,7 +69,7 @@ export function AiSettingsAdmin() {
     }
   }
 
-  const vkGroupReady = Boolean(form.vk_group_token.trim() && form.vk_group_id.trim())
+  const vkGroupReady = Boolean(asText(form.vk_group_token).trim() && asText(form.vk_group_id).trim())
   const vkGroupState = !vkGroupReady
     ? 'Не хватает ключа сообщества или id группы'
     : form.vk_group_posting
