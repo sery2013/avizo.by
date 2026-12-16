@@ -66,6 +66,8 @@ SITE_URL = os.environ.get("SITE_URL", "https://avizo.by").rstrip("/")
 TELEGRAM_POST_LIMIT = 8
 VK_POST_LIMIT = 3
 VK_POST_PAUSE = (45, 90)
+VK_DAILY_LIMIT = 20
+VK_MIN_GAP_MINUTES = 30
 VERIFY_PER_TABLE = 10
 ARCHIVE_TTL_DAYS = 365
 PRICE_HISTORY_TTL_DAYS = 180
@@ -4286,6 +4288,24 @@ def vk_upload_photo(session: requests.Session, token: str, group_id: str, url: s
     return f"photo{photo.get('owner_id')}_{photo.get('id')}"
 
 
+def vk_posting_state(sb: Supabase) -> tuple[int, float]:
+    """Сколько постов ушло за сутки и сколько минут прошло с последнего."""
+    try:
+        since = (now_utc() - timedelta(hours=24)).isoformat()
+        rows = sb.get(
+            "vk_post_log",
+            {"select": "created_at", "created_at": f"gte.{since}", "order": "created_at.desc"},
+        )
+    except Exception as error:  # noqa: BLE001 - история постов не должна ронять прогон
+        log(f"vk: история постов недоступна ({type(error).__name__})")
+        return 0, 1e6
+    if not rows:
+        return 0, 1e6
+    last = parse_dt(rows[0].get("created_at"))
+    gap = (now_utc() - last).total_seconds() / 60 if last else 1e6
+    return len(rows), gap
+
+
 def vk_group_post(
     session: requests.Session,
     token: str,
@@ -4704,23 +4724,31 @@ def main() -> int:
         if not (settings.vk_group_posting and settings.vk_group_token and vk_group):
             log("vk: публикация в группу выключена - включите её в админке")
         else:
-            batch = to_publish[:VK_POST_LIMIT]
-            posted = 0
-            for index, (table, created) in enumerate(batch):
-                if index:
-                    pause = random.randint(*VK_POST_PAUSE)
-                    log(f"vk: пауза {pause} с перед следующим постом")
-                    time.sleep(pause)
-                if vk_group_post(
-                    session,
-                    settings.vk_group_token,
-                    vk_group,
-                    table,
-                    created,
-                    settings.vk_user_token,
-                ):
-                    posted += 1
-            log(f"vk: опубликовано {posted} из {len(batch)}")
+            used, gap = vk_posting_state(sb)
+            allowed = min(VK_POST_LIMIT, VK_DAILY_LIMIT - used)
+            if allowed <= 0:
+                log(f"vk: дневной лимит {VK_DAILY_LIMIT} постов исчерпан, остальное завтра")
+            elif gap < VK_MIN_GAP_MINUTES:
+                log(f"vk: прошлый пост {int(gap)} мин назад, ждём {VK_MIN_GAP_MINUTES} мин между постами")
+            else:
+                batch = to_publish[:allowed]
+                posted = 0
+                for index, (table, created) in enumerate(batch):
+                    if index:
+                        pause = random.randint(*VK_POST_PAUSE)
+                        log(f"vk: пауза {pause} с перед следующим постом")
+                        time.sleep(pause)
+                    if vk_group_post(
+                        session,
+                        settings.vk_group_token,
+                        vk_group,
+                        table,
+                        created,
+                        settings.vk_user_token,
+                    ):
+                        posted += 1
+                        sb.insert("vk_post_log", {"item_kind": table, "item_id": created["id"]})
+                log(f"vk: опубликовано {posted} из {len(batch)}")
 
     if not args.dry_run:
         try:
