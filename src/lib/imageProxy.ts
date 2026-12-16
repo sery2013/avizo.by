@@ -43,9 +43,29 @@ function buildProxyUrl(url: string, width: number, variant: ImageVariant, waterm
   return `https://wsrv.nl/?${params.toString()}`
 }
 
+function buildSocialUrl(url: string, watermark: boolean): string {
+  const params = new URLSearchParams({ url, output: 'jpg', q: '82', w: '1200' })
+  if (watermark) {
+    params.set('cx', '0')
+    params.set('cy', '0')
+    params.set('cw', '100%')
+    params.set('ch', WATERMARK_KEEP_HEIGHT)
+  }
+  return `https://wsrv.nl/?${params.toString()}`
+}
+
 export function proxiedImageUrl(url: string, variant: ImageVariant = 'thumb', source?: string | null): string {
   if (!url || !isRemote(url)) return url
   return buildProxyUrl(url, DEFAULT_WIDTH[variant], variant, isWatermarkImage(url, source))
+}
+
+/**
+ * Картинка для превью ссылки (Telegram, WhatsApp, ВК). Отдаём jpg шириной 1200:
+ * мессенджеры не любят webp, а полоса с чужим логотипом в превью тоже не нужна.
+ */
+export function socialImageUrl(url: string, source?: string | null): string {
+  if (!url || !isRemote(url)) return url
+  return buildSocialUrl(url, isWatermarkImage(url, source))
 }
 
 /** Список вариантов ширины: браузер сам выберет самый лёгкий под экран. */

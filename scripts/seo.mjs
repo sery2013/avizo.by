@@ -26,6 +26,28 @@ const TRANSLIT = {
   э: 'e', ю: 'yu', я: 'ya',
 }
 
+const WATERMARK_HOSTS = ['posutki.by', 'anika.by', 'domovita.by']
+
+/** Превью ссылки: jpg 1200px, а для сайтов с логотипом в кадре - без нижней полосы. */
+function socialImageUrl(url) {
+  if (!/^https?:\/\//i.test(url)) return url
+  let host = ''
+  try {
+    host = new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+  const watermark = WATERMARK_HOSTS.some((domain) => host === domain || host.endsWith(`.${domain}`))
+  const params = new URLSearchParams({ url, output: 'jpg', q: '82', w: '1200' })
+  if (watermark) {
+    params.set('cx', '0')
+    params.set('cy', '0')
+    params.set('cw', '100%')
+    params.set('ch', '85%')
+  }
+  return `https://wsrv.nl/?${params.toString()}`
+}
+
 function transliterate(value) {
   return value
     .toLowerCase()
@@ -442,7 +464,6 @@ Disallow: /profile
 Disallow: /edit
 Disallow: /new
 Disallow: /auth
-Disallow: /demo
 
 Sitemap: ${SITE_URL}/sitemap.xml
 `
@@ -953,7 +974,10 @@ export async function prerenderArchivedListings(readFile, writeFile, mkdir) {
     for (const item of items) {
       const title = `Снято с публикации: ${item.title} - ${item.city} | ${SITE_NAME}`
       const description = `Объявление «${item.title}» в ${item.city} снято с публикации: контакты скрыты, страница остаётся доступной по прямой ссылке.`
-      const image = Array.isArray(item.photos) && item.photos.length ? item.photos[0] : `${SITE_URL}/icons/og-image.png`
+      const image =
+        Array.isArray(item.photos) && item.photos.length
+          ? socialImageUrl(item.photos[0])
+          : `${SITE_URL}/icons/og-image.png`
       const body = `<div style="max-width:880px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><p style="display:inline-block;background:#fef3c7;color:#78350f;padding:8px 12px;border-radius:10px;font-size:13px">Объявление снято с публикации</p><h1 style="font-size:22px;margin:12px 0 4px">${escapeHtml(item.title)}</h1><p style="color:#475569;margin:0 0 12px">${escapeHtml(item.city)} · ${escapeHtml(kind.label)}</p><p style="line-height:1.6;color:#334155">Контакты этого объявления больше не показываются. Посмотрите похожие предложения в разделе «${escapeHtml(kind.label)}».</p></div>`
       const html = shell
         .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
@@ -975,7 +999,8 @@ export async function prerenderArchivedListings(readFile, writeFile, mkdir) {
 
       const dir = `dist${listingPath(kind.path, item)}`
       await mkdir(dir, { recursive: true })
-      await writeFile(`${dir}index.html`, html)
+      // Канонический адрес - сама страница, а не главная из общей оболочки.
+      await writeFile(`${dir}index.html`, setCanonical(html, `${SITE_URL}${listingPath(kind.path, item)}`))
       total += 1
     }
   }
@@ -1082,7 +1107,10 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
         .replace(/\s+/g, ' ')
         .slice(0, 300)
       const url = `${SITE_URL}${listingPath(kind.path, item)}`
-      const image = Array.isArray(item.photos) && item.photos.length ? item.photos[0] : `${SITE_URL}/icons/og-image.png`
+      const image =
+        Array.isArray(item.photos) && item.photos.length
+          ? socialImageUrl(item.photos[0])
+          : `${SITE_URL}/icons/og-image.png`
 
       const ratingValue = Number(item.rating)
       const reviewsCount = Number(item.reviews_count)

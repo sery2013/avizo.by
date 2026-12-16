@@ -216,6 +216,9 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - `--extra-sources` (env `PARSER_EXTRA_SOURCES`, по умолчанию `anika`): добавляет источники поверх `--sources`.
   Сделано потому, что список источников в `parser.yml` нельзя править - токен без scope `workflow`.
 - Перед LLM стоит дешёвый префильтр `looks_like_noise()`: дубли, риелторы, «сниму».
+- Падение прогона больше не глотается: шаг `Run autoparser` завершает job с ошибкой,
+  а следующий шаг `if: failure()` запускает `scripts/alert.py` и пишет админам в
+  Telegram со ссылкой на прогон. Токен бота берётся из `integration_settings`.
 - Проверенные источники: onliner, realt, gohome, vk, kufar (в CI; локально 403), anika,
   weekend, posutki.
   Заблокированы и не парсятся: minsk.oirr.by (403), ceny.by (403), edc.sale (captcha),
@@ -513,6 +516,9 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   с логотипом не попадает в вывод. Ширина 480 для карточки и 900 для галереи.
   Если прокси не ответил, `SafeImage` откатывается на исходный URL, и только
   затем - на заглушку.
+- Превью ссылок (`og:image` и `image` в JSON-LD) идут через тот же приём:
+  `socialImageUrl()` в `src/lib/imageProxy.ts` и в `scripts/seo.mjs`, ширина 1200,
+  `output=jpg`. Иначе в мессенджере и в выдаче показывалась полоса с логотипом.
 - Знак, стоящий в середине кадра, так не убирается - это осознанно.
 - Посты в Telegram и ВК берут фото через `photo_for_post()` в
   `scripts/autoparser.py`: тот же приём, но `output=jpg` и ширина 1200 (Telegram
@@ -577,11 +583,10 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Ленты на главной задаются массивом `HOME_FEEDS` в `src/pages/Home.tsx`: продажа, долгосрочная аренда, посуточная аренда, дома, мастера, услуги. Акции на главной не выводим. Количество карточек в каждой ленте - настройка админки `home_limit`.
 - В разделах жилья (кроме домов) над лентой есть чипы числа комнат: 1, 2, 3 - точное совпадение (`filters.rooms`), «4+» - через `filters.roomsMin` (в запросе `gte('rooms', 4)`).
 
-## Демо: профиль продавца и подтверждение номера
+## Демо-страницы
 
-- Демо-страница `/demo/seller` (`src/pages/DemoSeller.tsx`) показывает будущий публичный профиль продавца: шапка с аватаром, бейджем «Номер подтверждён», рейтингом и статистикой, вкладки «Объявления» / «Отзывы» / «Проверки». Ссылки на страницу нет ни в шапке, ни в футере, в sitemap она не попадает. Объявления подтягиваются реальные (`fetchApartments`) только для наглядности, продавец и отзывы - вымышленные.
-- Поток подтверждения номера через Telegram - `src/components/DemoVerifySheet.tsx`: три шага (номер, код, готово), маска `+375 (XX) XXX-XX-XX`, таймер повторной отправки, ввод 4 цифр. В демо код не отправляется, подходит любой.
-- Когда делаем по-настоящему: нужен бот (long polling или webhook), таблица `phone_verifications` (user_id, phone, code_hash, expires_at, attempts), поле `profiles.phone_verified_at`, RPC для выдачи и проверки кода и бейдж в карточках.
+- Демо-страниц больше нет: `/demo/seller` и `src/pages/DemoSeller.tsx` удалены, `DemoVerifySheet` тоже. Подтверждение номера работает по-настоящему через `phone-verify` и бота, поэтому вымышленный экран не нужен.
+- Из `robots.txt`, `postbuild.mjs` и sitemap упоминания демо убраны.
 
 ## Парсер domovita.by: разведка
 

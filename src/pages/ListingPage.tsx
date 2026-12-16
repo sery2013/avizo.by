@@ -9,6 +9,7 @@ import { ShareRow } from '../components/ShareRow'
 import type { FeedEntry } from '../lib/types'
 import { SITE_URL, useSeo, useSiteMeta } from '../lib/seo'
 import { cityIn } from '../lib/constants'
+import { socialImageUrl } from '../lib/imageProxy'
 import { listingPath } from '../lib/slug'
 
 const KIND_MAP: Record<string, FeedEntry['kind']> = {
@@ -26,7 +27,7 @@ function listingJsonLd(entry: FeedEntry, brand: string) {
     '@type': 'Product',
     name: entry.item.title,
     description: entry.item.description?.slice(0, 300) || entry.item.title,
-    image: entry.item.photos?.length ? entry.item.photos : undefined,
+    image: entry.item.photos?.length ? entry.item.photos.map((photo) => socialImageUrl(photo)) : undefined,
     url,
     brand: { '@type': 'Brand', name: brand },
     ...(price
@@ -124,7 +125,7 @@ export function ListingPage() {
           .replace(/\s+/g, ' ')
           .slice(0, 300),
         path: `${listingPath(kind as string, id, entry.item.title)}/`,
-        image: entry.item.photos?.[0] ?? null,
+        image: entry.item.photos?.[0] ? socialImageUrl(entry.item.photos[0]) : null,
         jsonLd: listingJsonLd(entry, site.name),
       }
     : null

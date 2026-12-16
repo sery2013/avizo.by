@@ -220,7 +220,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void sb.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', userId)
     }
     touch()
-    const timer = window.setInterval(touch, 120_000)
+    // Отметка «был в сети» нужна только для зелёной точки в переписке:
+    // раз в 5 минут достаточно, а записей в базу втрое меньше.
+    const timer = window.setInterval(touch, 300_000)
     document.addEventListener('visibilitychange', touch)
     return () => {
       window.clearInterval(timer)
