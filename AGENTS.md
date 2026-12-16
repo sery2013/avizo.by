@@ -533,17 +533,19 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 ## Функции базы
 
-- Восемь функций жили только в рабочей базе: `admin_stats`, `backup_config`,
-  `city_counts`, `city_stats`, `get_peer_info`, `increment_ad_clicks`,
-  `seller_public_profile`, `site_stats`. Их определения выгружены из прода через
-  `pg_get_functiondef` и лежат в `db/migrations/20261219_functions_from_prod.sql`.
-  Тела не менялись, применяй файл как есть: `create or replace` с тем же телом
-  ничего не ломает.
-- Права на вызов (`grant`/`revoke`) в выгрузку не входят. При подъёме проекта с
-  нуля их надо проверить отдельно, иначе аноним не сможет вызвать статистику
-  города, а `backup_config` окажется доступен лишним.
-- `bump_listing_view` и `has_contact` в коде не встречаются (`HAS_CONTACT` - это
-  JS-константа в `src/lib/queries.ts`), похоже, это остатки в базе.
+- В рабочей базе 35 функций, в репозитории описаны 33: `supabase_schema.sql` плюс
+  `db/migrations/20261219_functions_from_prod.sql` (восемь функций, которые раньше
+  жили только в проде: `admin_stats`, `backup_config`, `city_counts`, `city_stats`,
+  `get_peer_info`, `increment_ad_clicks`, `seller_public_profile`, `site_stats`).
+- Двух функций в репозитории нет: `get_presence(uuid[])` и
+  `guard_listing_promotion()`. В коде приложения они не вызываются. `get_presence`
+  при этом открыта анонимам, то есть отдаёт чужую активность без входа на сайт.
+  `guard_listing_promotion` похожа на триггерную функцию, поэтому удалять её
+  вслепую нельзя.
+- `bump_listing_view` и `has_contact` в базе не существуют. `HAS_CONTACT` - это
+  JS-константа в `src/lib/queries.ts`, а не объект базы.
+- Сверку удобно повторять запросом к `pg_proc` (список функций со схемой public)
+  и сравнением с именами в SQL-файлах репозитория.
 
 ## Безопасность и зависимости
 
