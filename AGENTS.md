@@ -533,19 +533,18 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 ## Функции базы
 
-- В рабочей базе 35 функций, в репозитории описаны 33: `supabase_schema.sql` плюс
-  `db/migrations/20261219_functions_from_prod.sql` (восемь функций, которые раньше
-  жили только в проде: `admin_stats`, `backup_config`, `city_counts`, `city_stats`,
-  `get_peer_info`, `increment_ad_clicks`, `seller_public_profile`, `site_stats`).
-- Двух функций в репозитории нет: `get_presence(uuid[])` и
-  `guard_listing_promotion()`. В коде приложения они не вызываются. `get_presence`
-  при этом открыта анонимам, то есть отдаёт чужую активность без входа на сайт.
-  `guard_listing_promotion` похожа на триггерную функцию, поэтому удалять её
-  вслепую нельзя.
+- В рабочей базе 35 функций, в репозитории описаны 34: `supabase_schema.sql`,
+  `db/migrations/20261219_functions_from_prod.sql` (восемь функций, которые жили
+  только в проде) и `db/migrations/20261221_promotion_guard.sql`
+  (`guard_listing_promotion`).
+- `get_presence(uuid[])` в репозиторий не перенесена сознательно: приложение её
+  не вызывает, доступ закрыт (`revoke` от public, anon, authenticated). Если
+  понадобится, сначала выгрузи определение из прода.
 - `bump_listing_view` и `has_contact` в базе не существуют. `HAS_CONTACT` - это
   JS-константа в `src/lib/queries.ts`, а не объект базы.
-- Сверку удобно повторять запросом к `pg_proc` (список функций со схемой public)
-  и сравнением с именами в SQL-файлах репозитория.
+- Триггеры: в базе 32, в репозитории описаны все. Часть создаётся циклом в
+  `db/migrations/20261212_analytics_views_bumps.sql` (`*_sort_at` и `*_bump_guard`
+  для apartments, services, local_deals), остальные лежат явными `create trigger`.
 
 ## Безопасность и зависимости
 
