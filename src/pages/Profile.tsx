@@ -37,6 +37,7 @@ import { AuthSheet } from '../components/AuthSheet'
 import { PhoneVerifySheet } from '../components/PhoneVerifySheet'
 import { MyEntryRow } from '../components/ListingCards'
 import { ListingStatsBlock } from '../components/ListingStatsBlock'
+import { listingPath } from '../lib/slug'
 import { EmptyState } from '../components/ui/EmptyState'
 import { RowSkeleton } from '../components/ui/Skeleton'
 import {
@@ -894,7 +895,7 @@ export function BookmarksPage() {
                 <button
                   key={`${entry.kind}-${entry.item.id}`}
                   type="button"
-                  onClick={() => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
+                  onClick={() => navigate(listingPath(entry.kind, entry.item.id, entry.item.title))}
                   className="flex w-full items-center justify-between gap-2 rounded-xl bg-white/80 px-3 py-2 text-left"
                 >
                   <span className="min-w-0 flex-1">
@@ -960,7 +961,7 @@ export function BookmarksPage() {
               <MyEntryRow
                 key={`${entry.kind}-${entry.item.id}`}
                 entry={entry}
-                onOpen={() => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
+                onOpen={() => navigate(listingPath(entry.kind, entry.item.id, entry.item.title))}
                 badge={
                   drops[`${entry.kind}:${entry.item.id}`] ? (
                     <span className="chip bg-emerald-50 text-emerald-700">
@@ -971,7 +972,7 @@ export function BookmarksPage() {
                 actions={
                   <button
                     type="button"
-                    onClick={() => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
+                    onClick={() => navigate(listingPath(entry.kind, entry.item.id, entry.item.title))}
                     className="btn-ghost px-3 py-2 text-[12px]"
                   >
                     Открыть

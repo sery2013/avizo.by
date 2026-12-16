@@ -190,7 +190,7 @@ function AppShell() {
             <Route path="/profile/messages/:kind/:listingId/:peerId" element={<MessageThreadPage />} />
             <Route path="/new" element={<ListingEditor />} />
             <Route path="/edit/:kind/:id" element={<ListingEditor />} />
-            <Route path="/listing/:kind/:id" element={<ListingPage />} />
+            <Route path="/listing/:kind/:id/:slug?" element={<ListingPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/demo/seller" element={<DemoSellerPage />} />

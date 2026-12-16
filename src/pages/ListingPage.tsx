@@ -9,6 +9,7 @@ import { ShareRow } from '../components/ShareRow'
 import type { FeedEntry } from '../lib/types'
 import { useSeo, useSiteMeta } from '../lib/seo'
 import { cityIn } from '../lib/constants'
+import { listingPath } from '../lib/slug'
 
 const KIND_MAP: Record<string, FeedEntry['kind']> = {
   apartment: 'apartment',
@@ -57,6 +58,14 @@ export function ListingPage() {
     window.scrollTo({ top: 0 })
   }, [id])
 
+  // Ссылка без слов из заголовка тоже работает: адресная строка добирает красивый вариант.
+  useEffect(() => {
+    if (!entry || !kind) return
+    const target = listingPath(kind, entry.item.id, entry.item.title)
+    const trim = (value: string) => value.replace(/\/+$/, '')
+    if (trim(window.location.pathname) !== trim(target)) navigate(target, { replace: true })
+  }, [entry, kind, navigate])
+
   useEffect(() => {
     if (!entry) {
       setSimilar([])
@@ -88,7 +97,7 @@ export function ListingPage() {
         description: (entry.item.description || `${entry.item.city}: ${entry.item.title}. Фото, цена и контакты на ${site.name}.`)
           .replace(/\s+/g, ' ')
           .slice(0, 300),
-        path: `/listing/${rawKind}/${id}/`,
+        path: `${listingPath(kind as string, id, entry.item.title)}/`,
         image: entry.item.photos?.[0] ?? null,
         jsonLd: {
           '@context': 'https://schema.org',

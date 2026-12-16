@@ -36,6 +36,28 @@ function transliterate(value) {
     .replace(/^-+|-+$/g, '')
 }
 
+/** Слова из заголовка для адреса объявления: тот же алгоритм, что slugifyTitle() в src/lib/slug.ts. */
+function slugifyTitle(title, maxLength = 64) {
+  const words = transliterate(title ?? '')
+    .split('-')
+    .filter(Boolean)
+  const kept = []
+  let length = 0
+  for (const word of words) {
+    const next = length ? length + 1 + word.length : word.length
+    if (next > maxLength) break
+    kept.push(word)
+    length = next
+  }
+  return kept.join('-')
+}
+
+/** Адрес объявления: номер обязателен, слова из заголовка нужны только для читаемости. */
+function listingPath(kindPath, item) {
+  const slug = slugifyTitle(item.title)
+  return `/listing/${kindPath}/${item.id}${slug ? `/${slug}` : ''}/`
+}
+
 /** Предложный падеж: тот же алгоритм, что cityIn() в src/lib/constants.ts. */
 function cityIn(city, overrides) {
   const override = overrides[city]
@@ -309,7 +331,7 @@ export async function generateSitemap(writeFile) {
     const items = await fetchListings(kind.table, kind.priceColumn)
     for (const item of items) {
       entries.push({
-        loc: `${SITE_URL}/listing/${kind.path}/${item.id}/`,
+        loc: `${SITE_URL}${listingPath(kind.path, item)}`,
         priority: '0.7',
         lastmod: (item.created_at || new Date().toISOString()).slice(0, 10),
       })
@@ -630,7 +652,7 @@ function staticBody({ heading, intro, items = [], kindPath = 'apartment', crumbs
     .map((item) => {
       const price = item.price ?? item.price_from
       const priceLabel = price ? `${Math.round(price)} BYN` : ''
-      return `<li class="pr-card"><a href="${SITE_URL}/listing/${kindPath}/${item.id}/">${escapeHtml(item.title)}</a>${
+      return `<li class="pr-card"><a href="${SITE_URL}${listingPath(kindPath, item)}">${escapeHtml(item.title)}</a>${
         priceLabel ? `<span class="pr-price">${priceLabel}</span>` : ''
       }</li>`
     })
@@ -718,7 +740,7 @@ function renderCityPage(
         itemListElement: items.slice(0, 20).map((item, index) => ({
           '@type': 'ListItem',
           position: index + 1,
-          url: `${SITE_URL}/listing/${kindPath}/${item.id}/`,
+          url: `${SITE_URL}${listingPath(kindPath, item)}`,
           name: item.title,
         })),
       }).replace(/</g, '\\u003c')
@@ -863,7 +885,7 @@ export async function prerenderFilterPages(readFile, writeFile, mkdir) {
 
     const dir = `dist${target.path}`
     await mkdir(dir, { recursive: true })
-    await writeFile(`${dir}/index.html`, html)
+    await writeFile(`${dir}index.html`, html)
     pages += 1
   }
 
@@ -898,9 +920,9 @@ export async function prerenderArchivedListings(readFile, writeFile, mkdir) {
         .replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />')
         .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
 
-      const dir = `dist/listing/${kind.path}/${item.id}`
+      const dir = `dist${listingPath(kind.path, item)}`
       await mkdir(dir, { recursive: true })
-      await writeFile(`${dir}/index.html`, html)
+      await writeFile(`${dir}index.html`, html)
       total += 1
     }
   }
@@ -1006,7 +1028,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
       const description = (item.description || `${kind.label} в ${item.city}: ${item.title}. Контакты и фото на ${SITE_NAME}.`)
         .replace(/\s+/g, ' ')
         .slice(0, 300)
-      const url = `${SITE_URL}/listing/${kind.path}/${item.id}/`
+      const url = `${SITE_URL}${listingPath(kind.path, item)}`
       const image = Array.isArray(item.photos) && item.photos.length ? item.photos[0] : `${SITE_URL}/icons/og-image.png`
 
       const ratingValue = Number(item.rating)
@@ -1044,7 +1066,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
         { name: 'Главная', path: '/' },
         { name: kind.label, path: sectionPath },
         ...(citySlug ? [{ name: item.city, path: `/city/${citySlug}` }] : []),
-        { name: item.title, path: `/listing/${kind.path}/${item.id}/` },
+        { name: item.title, path: listingPath(kind.path, item) },
       ]
       const crumbsJsonLd = breadcrumbJsonLd(crumbs)
 
@@ -1077,10 +1099,10 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
           })}</div>`,
         )
 
-      const dir = `dist/listing/${kind.path}/${item.id}`
+      const dir = `dist${listingPath(kind.path, item)}`
       await mkdir(dir, { recursive: true })
       await writeFile(
-        `${dir}/index.html`,
+        `${dir}index.html`,
         withStaticCss(
           setCanonical(
             html,
@@ -1089,6 +1111,15 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
           ),
         ),
       )
+      // Старые ссылки без слов из заголовка ведут сюда же, чтобы ничего не ломалось.
+      const aliasDir = `dist/listing/${kind.path}/${item.id}`
+      if (aliasDir !== dir.slice(0, -1)) {
+        await mkdir(aliasDir, { recursive: true })
+        await writeFile(
+          `${aliasDir}/index.html`,
+          `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${escapeHtml(item.title)}</title><link rel="canonical" href="${url}"><meta http-equiv="refresh" content="0; url=${listingPath(kind.path, item)}"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><p><a href="${listingPath(kind.path, item)}">${escapeHtml(item.title)}</a></p><script>location.replace(${JSON.stringify(listingPath(kind.path, item))})</script></body></html>`,
+        )
+      }
       total += 1
     }
   }
@@ -1234,7 +1265,7 @@ export async function prerenderSections(readFile, writeFile, mkdir) {
     const list = items
       .map(
         (item) =>
-          `<li><a href="${SITE_URL}/listing/${kind.path}/${item.id}/">${escapeHtml(item.title)}</a> - ${escapeHtml(item.city)}</li>`,
+          `<li><a href="${SITE_URL}${listingPath(kind.path, item)}">${escapeHtml(item.title)}</a> - ${escapeHtml(item.city)}</li>`,
       )
       .join('')
     const crumbs = [

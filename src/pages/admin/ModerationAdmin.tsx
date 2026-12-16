@@ -12,6 +12,7 @@ import {
 } from '../../lib/queries'
 import { cn } from '../../lib/utils'
 import { CONTENT_PAGE_SIZE, Pager } from './shared'
+import { listingPath } from '../../lib/slug'
 
 
 export function ModerationAdmin() {
@@ -183,7 +184,7 @@ export function ModerationAdmin() {
                   aria-label="Выбрать объявление"
                 />
                 <div className="min-w-0 flex-1">
-                  <Link to={`/listing/${item.kind}/${item.id}`} className="line-clamp-2 text-[13.5px] font-bold text-slate-900 hover:text-brand-700">
+                  <Link to={listingPath(item.kind, item.id, item.title)} className="line-clamp-2 text-[13.5px] font-bold text-slate-900 hover:text-brand-700">
                     {item.title}
                   </Link>
                   <p className="mt-0.5 text-[12px] text-slate-500">

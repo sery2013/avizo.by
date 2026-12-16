@@ -10,6 +10,7 @@ import { RADIUS_OPTIONS, parseNearParam, useNearby } from '../hooks/useNearby'
 import { useAuth } from '../hooks/useAuth'
 import { useSavedSearches } from '../hooks/useSavedSearches'
 import { useSeo, useSiteMeta } from '../lib/seo'
+import { listingPath } from '../lib/slug'
 import {
   errorMessage,
   FEED_PAGE_SIZE,
@@ -670,7 +671,7 @@ export function FeedPage({
               near={nearby.near}
               radius={nearby.filterRadius ? nearby.radius : 0}
               radiusLabel={nearby.label}
-              onOpen={(entry) => navigate(`/listing/${entry.kind}/${entry.item.id}`)}
+              onOpen={(entry) => navigate(listingPath(entry.kind, entry.item.id, entry.item.title))}
             />
           </Suspense>
         ) : (
@@ -684,7 +685,7 @@ export function FeedPage({
                     key={`${row.kind}-${row.item.id}`}
                     entry={row}
                     near={nearby.near}
-                    onOpen={() => navigate(`/listing/${row.kind}/${row.item.id}`)}
+                    onOpen={() => navigate(listingPath(row.kind, row.item.id, row.item.title))}
                   />
                 ),
               )}

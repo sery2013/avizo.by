@@ -15,6 +15,7 @@ import {
   type MessageKind,
 } from '../lib/messages'
 import { cn, initials } from '../lib/utils'
+import { listingPath } from '../lib/slug'
 
 const KIND_PATH: Record<string, string> = {
   apartment: 'apartment',
@@ -178,7 +179,7 @@ export function MessageThreadPage() {
         </div>
         {kind && (
           <Link
-            to={`/listing/${KIND_PATH[kind]}/${listingId}`}
+            to={listingPath(KIND_PATH[kind], listingId, passedTitle)}
             className="flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5"
           >
             <ExternalLink size={12} />

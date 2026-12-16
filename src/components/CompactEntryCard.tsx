@@ -5,6 +5,7 @@ import { cardInfo } from '../lib/cardInfo'
 import { useBookmarks } from '../hooks/useBookmarks'
 import { usePriceDrop } from '../lib/priceHistory'
 import { cn } from '../lib/utils'
+import { listingPath } from '../lib/slug'
 
 /** Заглушки-обложки из парсера: чужое фото вместо отсутствующего своего. */
 export const isStockCover = (url?: string | null) => !!url && /images\.unsplash\.com/.test(url)
@@ -38,7 +39,7 @@ export function CompactEntryCard({ entry }: { entry: FeedEntry }) {
   const drop = usePriceDrop(card.kind === 'deal' ? null : card.kind, card.id)
   const { isSaved, toggle } = useBookmarks()
   const saved = isSaved(card.kind, card.id)
-  const href = `/listing/${card.kind}/${card.id}`
+  const href = listingPath(card.kind, card.id, card.title)
 
   return (
     <article className="card-hover gloss group relative flex h-full gap-3 overflow-hidden rounded-xl bg-white p-2.5 shadow-card ring-1 ring-slate-900/5 transition hover:ring-brand-200 active:scale-[.995] lg:min-h-[152px] lg:gap-3 lg:rounded-2xl lg:p-3">
