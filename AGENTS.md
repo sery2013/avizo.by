@@ -80,6 +80,11 @@ Supabase is the only backend and is called directly from the browser.
   `photos.getWallUploadServer` → `saveWallPhoto` → `wall.post`, posts at most
   `VK_POST_LIMIT = 3` cards per run with a `VK_POST_PAUSE` 45-90 s pause, so ~36 posts/day stays
   under the VK 50/day limit. The service token can read only; posting needs a community token.
+- VK photo upload is not available with a community token (`photos.*` return "method is unavailable
+  with group auth"), so photos need the optional `app_settings.vk_user_token` (personal token with
+  `photos` scope). Without it the post gets a link card when the listing page has og:image/og:url
+  (prerendered pages only), otherwise plain text with the URL. New listings are posted before the
+  next build prerenders them, so most posts have no card until a user token is set.
 - Dedupe: `(source, source_id)` unique index, then `contact_phone`; a repeat bumps
   `created_at` instead of inserting. Cleanup deletes only rows with `source is not null`
   (10 days for apartments, 30 for services/deals), so user listings are never touched.

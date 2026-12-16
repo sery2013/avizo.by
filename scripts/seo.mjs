@@ -1155,7 +1155,19 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
         await mkdir(aliasDir, { recursive: true })
         await writeFile(
           `${aliasDir}/index.html`,
-          `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${escapeHtml(item.title)}</title><link rel="canonical" href="${url}"><meta http-equiv="refresh" content="0; url=${listingPath(kind.path, item)}"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><p><a href="${listingPath(kind.path, item)}">${escapeHtml(item.title)}</a></p><script>location.replace(${JSON.stringify(listingPath(kind.path, item))})</script></body></html>`,
+          `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${escapeHtml(item.title)}</title>` +
+            `<link rel="canonical" href="${url}">` +
+            `<meta property="og:type" content="article" />` +
+            `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />` +
+            `<meta property="og:title" content="${escapeHtml(title)}" />` +
+            `<meta property="og:description" content="${escapeHtml(description)}" />` +
+            `<meta property="og:image" content="${escapeHtml(image)}" />` +
+            `<meta property="og:url" content="${SITE_URL}/listing/${kind.path}/${item.id}/" />` +
+            `<meta name="twitter:card" content="summary_large_image" />` +
+            `<meta http-equiv="refresh" content="0; url=${listingPath(kind.path, item)}">` +
+            `<meta name="viewport" content="width=device-width, initial-scale=1"></head>` +
+            `<body><p><a href="${listingPath(kind.path, item)}">${escapeHtml(item.title)}</a></p>` +
+            `<script>location.replace(${JSON.stringify(listingPath(kind.path, item))})</script></body></html>`,
         )
       }
       total += 1

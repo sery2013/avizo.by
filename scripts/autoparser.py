@@ -884,6 +884,7 @@ class Settings:
     vk_group_token: str = ""
     vk_group_id: str = ""
     vk_group_posting: bool = False
+    vk_user_token: str = ""
     telegram_channels: list[str] = field(default_factory=list)
     usd_rate: float = 0.0
 
@@ -895,6 +896,7 @@ def load_settings(sb: Supabase) -> Settings:
         vk_service_token=os.environ.get("VK_SERVICE_TOKEN", ""),
         vk_group_token=os.environ.get("VK_GROUP_TOKEN", ""),
         vk_group_id=os.environ.get("VK_GROUP_ID", ""),
+        vk_user_token=os.environ.get("VK_USER_TOKEN", ""),
     )
     try:
         rows = sb.get("app_settings", {"select": "*", "id": "eq.1", "limit": "1"})
@@ -909,6 +911,7 @@ def load_settings(sb: Supabase) -> Settings:
         settings.vk_group_token = (row.get("vk_group_token") or "").strip() or settings.vk_group_token
         settings.vk_group_id = str(row.get("vk_group_id") or "").strip() or settings.vk_group_id
         settings.vk_group_posting = bool(row.get("vk_group_posting"))
+        settings.vk_user_token = (row.get("vk_user_token") or "").strip() or settings.vk_user_token
         channels = (row.get("telegram_channels") or "").strip()
         if channels:
             settings.telegram_channels = [c.strip().lstrip("@") for c in channels.split(",") if c.strip()]
@@ -916,12 +919,13 @@ def load_settings(sb: Supabase) -> Settings:
         log(f"settings: unknown model '{settings.openrouter_model}', falling back to {DEFAULT_MODEL}")
         settings.openrouter_model = DEFAULT_MODEL
     log(
-        "settings: model=%s openrouter_key=%s vk_token=%s vk_group=%s channels=%d"
+        "settings: model=%s openrouter_key=%s vk_token=%s vk_group=%s vk_photos=%s channels=%d"
         % (
             settings.openrouter_model,
             "yes" if settings.openrouter_api_key else "no",
             "yes" if settings.vk_service_token else "no",
             "on" if settings.vk_group_posting and settings.vk_group_token and settings.vk_group_id else "off",
+            "yes" if settings.vk_user_token else "no",
             len(settings.telegram_channels),
         )
     )
@@ -4160,8 +4164,8 @@ def telegram_caption(table: str, row: dict[str, Any], link: str) -> str:
         details = []
         if row.get("rooms"):
             details.append(f"{int(row['rooms'])}-комн.")
-        if row.get("area"):
-            details.append(f"{row['area']:.0f} м²")
+        if to_float(row.get("area")):
+            details.append(f"{to_float(row['area']):.0f} м²")
         if price:
             details.append(f"{price:.0f} BYN {unit}")
         if details:
@@ -4208,9 +4212,6 @@ def telegram_post(session: requests.Session, token: str, channel: str, table: st
         return False
 
 
-VK_GROUP_PHOTO_MAX = 50 * 1024 * 1024
-
-
 def vk_group_caption(table: str, row: dict[str, Any], link: str) -> str:
     heading = {"apartments": "Квартира", "services": "Услуга", "local_deals": "Акция"}.get(table, "Объявление")
     lines = [str(row.get("title") or heading), f"{heading} · {row.get('city') or ''}"]
@@ -4220,25 +4221,29 @@ def vk_group_caption(table: str, row: dict[str, Any], link: str) -> str:
         details = []
         if row.get("rooms"):
             details.append(f"{int(row['rooms'])}-комн.")
-        if row.get("area"):
-            details.append(f"{row['area']:.0f} м²")
+        if to_float(row.get("area")):
+            details.append(f"{to_float(row['area']):.0f} м²")
         if price:
             details.append(f"{price:.0f} BYN {unit}")
         if details:
             lines.append(" · ".join(details))
     elif row.get("price_from"):
         lines.append(f"от {to_float(row['price_from']):.0f} BYN")
-    lines.append(link)
+    if link:
+        lines.append(link)
     return "\n".join(lines)[:4000]
 
 
+VK_PHOTO_MAX = 50 * 1024 * 1024
+
+
 def vk_upload_photo(session: requests.Session, token: str, group_id: str, url: str) -> str | None:
-    """Скачивает фото объявления и загружает его в альбом сообщества."""
+    """Загружает фото объявления на стену сообщества. Нужен ключ пользователя: с ключом сообщества ВК не дает загружать фото."""
     response = http_get(session, url, timeout=30)
     if response is None:
         return None
     data = response.content
-    if not data or len(data) > VK_GROUP_PHOTO_MAX:
+    if not data or len(data) > VK_PHOTO_MAX:
         return None
     server = vk_call(session, "photos.getWallUploadServer", token, group_id=group_id)
     upload_url = (server or {}).get("upload_url")
@@ -4265,27 +4270,59 @@ def vk_upload_photo(session: requests.Session, token: str, group_id: str, url: s
     return f"photo{photo.get('owner_id')}_{photo.get('id')}"
 
 
+def vk_preview_ready(session: requests.Session, link: str, listing_id: str) -> bool:
+    """ВК соберет карточку ссылки только со страницы, где есть og:image и og:url этого объявления."""
+    page = http_get(session, link, timeout=15)
+    if page is None:
+        return False
+    html = page.text[:40000]
+    image = re.search(r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"', html)
+    canonical = re.search(r'<meta[^>]+property="og:url"[^>]+content="([^"]+)"', html)
+    return bool(
+        image
+        and image.group(1).startswith("http")
+        and canonical
+        and listing_id in canonical.group(1)
+    )
+
+
 def vk_group_post(
-    session: requests.Session, token: str, group_id: str, table: str, row: dict[str, Any]
+    session: requests.Session,
+    token: str,
+    group_id: str,
+    table: str,
+    row: dict[str, Any],
+    user_token: str = "",
 ) -> bool:
     kind = {"apartments": "apartment", "services": "service", "local_deals": "deal"}[table]
     link = f"{SITE_URL}/listing/{kind}/{row['id']}/"
-    attachments = []
     photos = row.get("photos") or []
-    if isinstance(photos, list) and photos:
-        attachment = vk_upload_photo(session, token, group_id, str(photos[0]))
-        if attachment:
-            attachments.append(attachment)
-        else:
-            log("  vk: фото не загрузилось, пост уйдет без картинки")
+    attachment = None
+    if user_token and isinstance(photos, list) and photos:
+        attachment = vk_upload_photo(session, user_token, group_id, str(photos[0]))
+        if attachment is None:
+            log("  vk: фото не загрузилось, пост уйдет с карточкой ссылки")
+    preview = bool(attachment) or vk_preview_ready(session, link, str(row["id"]))
     params: dict[str, Any] = {
         "owner_id": f"-{group_id}",
         "from_group": 1,
-        "message": vk_group_caption(table, row, link),
+        "message": vk_group_caption(table, row, "" if preview else link),
     }
-    if attachments:
-        params["attachments"] = ",".join(attachments)
+    if attachment:
+        params["attachments"] = attachment
+    elif preview:
+        params["attachments"] = link
     response = vk_call(session, "wall.post", token, **params)
+    if response is None and preview:
+        log("  vk: карточка ссылки не собралась, пост уходит с текстовой ссылкой")
+        response = vk_call(
+            session,
+            "wall.post",
+            token,
+            owner_id=f"-{group_id}",
+            from_group=1,
+            message=vk_group_caption(table, row, link),
+        )
     return bool(response and response.get("post_id"))
 
 
@@ -4687,7 +4724,14 @@ def main() -> int:
                     pause = random.randint(*VK_POST_PAUSE)
                     log(f"vk: пауза {pause} с перед следующим постом")
                     time.sleep(pause)
-                if vk_group_post(session, settings.vk_group_token, vk_group, table, created):
+                if vk_group_post(
+                    session,
+                    settings.vk_group_token,
+                    vk_group,
+                    table,
+                    created,
+                    settings.vk_user_token,
+                ):
                     posted += 1
             log(f"vk: опубликовано {posted} из {len(batch)}")
 

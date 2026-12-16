@@ -17,6 +17,7 @@ const normalize = (data: Partial<AiSettings> | null): AiSettings => ({
   vk_group_token: asText(data?.vk_group_token),
   vk_group_id: asText(data?.vk_group_id),
   vk_group_posting: Boolean(data?.vk_group_posting),
+  vk_user_token: asText(data?.vk_user_token),
   telegram_channels: asText(data?.telegram_channels),
   updated_at: asText(data?.updated_at),
 })
@@ -30,6 +31,7 @@ export function AiSettingsAdmin() {
   const [showKey, setShowKey] = useState(false)
   const [showVk, setShowVk] = useState(false)
   const [showVkGroup, setShowVkGroup] = useState(false)
+  const [showVkUser, setShowVkUser] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -59,6 +61,7 @@ export function AiSettingsAdmin() {
         vk_group_token: asText(form.vk_group_token).trim(),
         vk_group_id: asText(form.vk_group_id).trim().replace(/^-/, ''),
         vk_group_posting: Boolean(form.vk_group_posting),
+        vk_user_token: asText(form.vk_user_token).trim(),
         telegram_channels: asText(form.telegram_channels).trim(),
       })
       show('Настройки парсера сохранены', 'success')
@@ -194,7 +197,8 @@ export function AiSettingsAdmin() {
         </h2>
         <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
           Парсер сам выкладывает новые объявления на стену вашей группы: до 3 постов за прогон, с паузой между
-          постами. Это около 36 постов в сутки, лимит ВК в 50 не превышается.
+          постами. Это около 36 постов в сутки, лимит ВК в 50 не превышается. Фото и заголовок ВК подтягивает
+          из карточки по ссылке, отдельно загружать картинки не нужно.
         </p>
         <div className="mt-3 space-y-2.5">
           <label className="block">
@@ -234,6 +238,32 @@ export function AiSettingsAdmin() {
             />
             <span className="mt-1 block text-[11px] text-slate-400">
               Только цифры, без минуса. Взять можно в настройках сообщества или из адреса стены группы.
+            </span>
+          </label>
+
+          <label className="block">
+            <span className="text-[11.5px] font-semibold text-slate-600">Ключ пользователя для фото</span>
+            <div className="mt-1 flex items-center gap-2">
+              <input
+                type={showVkUser ? 'text' : 'password'}
+                value={form.vk_user_token}
+                onChange={(event) => update('vk_user_token', event.target.value)}
+                placeholder="Необязательно"
+                autoComplete="off"
+                className="field flex-1 font-mono text-[12px]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowVkUser((value) => !value)}
+                aria-label={showVkUser ? 'Скрыть ключ' : 'Показать ключ'}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-slate-500 ring-1 ring-slate-200"
+              >
+                {showVkUser ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
+            <span className="mt-1 block text-[11px] text-slate-400">
+              Без него посты уходят текстом со ссылкой. С ним парсер загружает фото объявления, и пост
+              выглядит как обычная запись с картинкой.
             </span>
           </label>
 
@@ -295,6 +325,7 @@ export const EMPTY_AI: AiSettings = {
   vk_group_token: '',
   vk_group_id: '',
   vk_group_posting: false,
+  vk_user_token: '',
   telegram_channels: '',
   updated_at: '',
 }
