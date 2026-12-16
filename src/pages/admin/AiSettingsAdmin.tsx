@@ -289,7 +289,7 @@ export function AiSettingsAdmin() {
             </div>
             <span className="mt-1 block text-[11px] text-slate-400">
               Необязательно. ВК выдает такой ключ на 24 часа, поэтому фото работают только пока ключ свежий.
-              Без ключа пост уходит текстом со ссылкой: заголовок, город, цена и ссылка на карточку.
+              ВК может отклонить ключ при загрузке с сервера, тогда пост уйдет текстом со ссылкой.
             </span>
           </label>
           <p className={cn('text-[11.5px] font-semibold', userTokenState.tone)}>{userTokenState.text}</p>
