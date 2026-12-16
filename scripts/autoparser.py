@@ -68,6 +68,7 @@ VK_POST_LIMIT = 3
 VK_POST_PAUSE = (45, 90)
 VK_DAILY_LIMIT = 20
 VK_MIN_GAP_MINUTES = 30
+MIN_RUN_GAP_HOURS = float(os.environ.get("PARSER_MIN_GAP_HOURS", "3.5"))
 VERIFY_PER_TABLE = 10
 ARCHIVE_TTL_DAYS = 365
 PRICE_HISTORY_TTL_DAYS = 180
@@ -889,6 +890,7 @@ class Settings:
     vk_user_token: str = ""
     telegram_channels: list[str] = field(default_factory=list)
     usd_rate: float = 0.0
+    parser_last_run_at: str = ""
 
 
 def load_settings(sb: Supabase) -> Settings:
@@ -914,6 +916,7 @@ def load_settings(sb: Supabase) -> Settings:
         settings.vk_group_id = str(row.get("vk_group_id") or "").strip() or settings.vk_group_id
         settings.vk_group_posting = bool(row.get("vk_group_posting"))
         settings.vk_user_token = (row.get("vk_user_token") or "").strip() or settings.vk_user_token
+        settings.parser_last_run_at = str(row.get("parser_last_run_at") or "")
         channels = (row.get("telegram_channels") or "").strip()
         if channels:
             settings.telegram_channels = [c.strip().lstrip("@") for c in channels.split(",") if c.strip()]
@@ -4440,6 +4443,7 @@ def main() -> int:
     parser.add_argument("--per-city-small", type=int, default=3, help="max Onliner items per small town")
     parser.add_argument("--city", default="", help="only this city")
     parser.add_argument("--dry-run", action="store_true", help="collect and classify, do not write")
+    parser.add_argument("--force", action="store_true", help="запустить даже если прошлый прогон был недавно")
     parser.add_argument("--no-cleanup", action="store_true", help="skip stale rows cleanup")
     parser.add_argument(
         "--no-skip-known",
@@ -4475,6 +4479,19 @@ def main() -> int:
 
     sb = Supabase(SUPABASE_URL, SUPABASE_KEY)
     settings = load_settings(sb)
+
+    # Шесть прогонов в сутки: лишние запуски (расписание + ручные триггеры) выходим сразу.
+    if not args.dry_run and not args.force:
+        last_run = parse_dt(settings.parser_last_run_at)
+        if last_run is not None:
+            gap_hours = (now_utc() - last_run).total_seconds() / 3600
+            if gap_hours < MIN_RUN_GAP_HOURS:
+                log(
+                    f"пропуск: прошлый прогон {gap_hours:.1f} ч назад, "
+                    f"следующий не раньше {MIN_RUN_GAP_HOURS:g} ч"
+                )
+                return 0
+        sb.patch("app_settings", {"id": "eq.1"}, {"parser_last_run_at": now_utc().isoformat()})
 
     selected = [name.strip() for name in args.sources.split(",") if name.strip()]
     for extra in (args.extra_sources or "").split(","):

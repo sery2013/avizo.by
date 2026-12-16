@@ -9,3 +9,6 @@ create table if not exists public.vk_post_log (
 create index if not exists vk_post_log_created_idx on public.vk_post_log (created_at desc);
 
 alter table public.vk_post_log enable row level security;
+
+-- Частота прогонов парсера: не чаще одного раза в 3.5 часа (около 6 в сутки).
+alter table public.app_settings add column if not exists parser_last_run_at timestamptz;
