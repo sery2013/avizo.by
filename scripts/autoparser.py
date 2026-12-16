@@ -2388,7 +2388,7 @@ def weekend_prebuilt(item: RawItem) -> dict[str, Any]:
         "keep": True,
         "type": "apartment",
         "title": clamp(title, 5, 120),
-        "description": clamp(description, 0, 600),
+        "description": clamp(description, 0, 3500),
         "city": extra.get("city"),
         "rooms": extra.get("rooms"),
         "area": extra.get("area"),
@@ -3417,7 +3417,7 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
     if kind == "apartment" and not (item.extra.get("rooms") or item.extra.get("address")):
         stripped = re.sub(r"\+?375[\d\s\-()]{7,}", "", text)
         stripped = re.sub(r"(https?://\S+|@\w+|t\.me/\S+)", "", stripped)
-        description = clamp(re.sub(r"\s{2,}", " ", stripped).strip(), 0, 600)
+        description = clamp(re.sub(r"\s{2,}", " ", stripped).strip(), 0, 3500)
     elif kind == "apartment":
         rooms_label = item.extra.get("rooms")
         address = str(item.extra.get("address") or "").strip()
@@ -3442,7 +3442,7 @@ def heuristic_classify(item: RawItem) -> dict[str, Any] | None:
         "keep": True,
         "type": kind,
         "title": clamp(first_line or f"Объявление, {city}", 5, 120),
-        "description": clamp(description, 0, 600),
+        "description": clamp(description, 0, 3500),
         "city": city,
         "rooms": rooms,
         "area": area,
@@ -4202,7 +4202,7 @@ def main() -> int:
     parser.add_argument(
         "--llm-budget",
         type=int,
-        default=int(os.environ.get("LLM_MAX_CALLS", "60")),
+        default=int(os.environ.get("LLM_MAX_CALLS", "15")),
         help="сколько запросов к модели разрешить за прогон (дальше только правила)",
     )
     parser.add_argument("--per-city", type=int, default=6, help="max Onliner items per city")
@@ -4381,6 +4381,8 @@ def main() -> int:
     by_table: dict[str, int] = {}
     to_publish: list[tuple[str, dict[str, Any]]] = []
     created_urls: list[str] = []
+    # посты из соцсетей без модели не разобрать: пускаем их первыми, остальное добьют правила
+    raw.sort(key=lambda entry: 0 if entry.source in TEXT_SOURCES else 1)
     for index, item in enumerate(raw, start=1):
         prebuilt = item.extra.get("prebuilt")
         if not prebuilt and not item.phone and not has_phone(item.text):
