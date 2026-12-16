@@ -156,7 +156,7 @@ export function AdminPage() {
 
   if (loading) {
     return (
-      <div className="grid place-items-center py-24 text-slate-400">
+      <div className="grid min-h-[70vh] place-items-center text-slate-400">
         <Loader2 size={24} className="animate-spin" />
       </div>
     )
@@ -182,7 +182,7 @@ export function AdminPage() {
 
   if (guard === 'checking') {
     return (
-      <div className="grid place-items-center py-24 text-slate-400">
+      <div className="grid min-h-[70vh] place-items-center text-slate-400">
         <Loader2 size={24} className="animate-spin" />
       </div>
     )
@@ -278,7 +278,7 @@ export function AdminPage() {
         )
       })()}
 
-      <div className="mt-3.5 pb-2">
+      <div className="mt-3.5 min-h-[70vh] pb-2">
         <TabBoundary key={tab}>
           {tab === 'ads' && <AdsAdmin />}
           {tab === 'content' && <ContentAdmin />}

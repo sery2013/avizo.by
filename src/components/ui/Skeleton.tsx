@@ -67,13 +67,25 @@ export function RowSkeleton({ count = 3 }: { count?: number }) {
 
 export function StatsSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-3">
-      {Array.from({ length: 6 }).map((_, index) => (
-        <div key={index} className="card space-y-2 p-4">
-          <SkeletonBlock className="h-6 w-14" />
-          <SkeletonBlock className="h-3 w-20" />
-        </div>
-      ))}
+    <div className="space-y-3">
+      <div className="card space-y-3 p-4">
+        <SkeletonBlock className="h-4 w-32" />
+        <SkeletonBlock className="h-24 w-full" />
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <div key={index} className="card space-y-2 p-4">
+            <SkeletonBlock className="h-6 w-14" />
+            <SkeletonBlock className="h-3 w-20" />
+          </div>
+        ))}
+      </div>
+      <div className="card space-y-2.5 p-4">
+        <SkeletonBlock className="h-4 w-40" />
+        {Array.from({ length: 10 }).map((_, index) => (
+          <SkeletonBlock key={index} className="h-2.5 w-full" />
+        ))}
+      </div>
     </div>
   )
 }

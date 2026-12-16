@@ -38,7 +38,7 @@ const SellerPage = lazy(() => import('./pages/SellerPage').then((m) => ({ defaul
 
 function PageLoader() {
   return (
-    <div className="space-y-3 px-4 py-6">
+    <div className="min-h-[70vh] space-y-3 px-4 py-6">
       {[0, 1, 2].map((i) => (
         <div key={i} className="skeleton h-24 rounded-2xl" />
       ))}

@@ -21,7 +21,7 @@ const CITY_VISIBLE = 24
 
 function VkIcon({ size = 14, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+    <svg width={size} height={size} viewBox="4.6 7.7 15.4 9.8" className={className} fill="currentColor" aria-hidden="true">
       <path d="M13.16 17.3c-5.1 0-8.28-3.55-8.4-9.44h2.6c.08 4.33 2.06 6.17 3.55 6.54V7.86h2.45v3.77c1.45-.16 2.96-1.86 3.47-3.77h2.44a7.06 7.06 0 0 1-3.2 4.55 7.3 7.3 0 0 1 3.75 4.9h-2.68a4.72 4.72 0 0 0-3.78-3.2v3.2h-.2z" />
     </svg>
   )
@@ -171,6 +171,7 @@ export function SiteFooter() {
     },
     vkGroup && {
       icon: VkIcon,
+      iconSize: 16,
       prefix: 'Группа:',
       label: vkGroup.replace(/^https?:\/\//i, '').replace(/\/+$/, ''),
       href: /^https?:\/\//i.test(vkGroup) ? vkGroup : `https://${vkGroup.replace(/^\/+/, '')}`,
@@ -184,6 +185,7 @@ export function SiteFooter() {
     hours && { icon: Clock, label: hours, href: null },
   ].filter(Boolean) as {
     icon: ComponentType<{ size?: number; className?: string }>
+    iconSize?: number
     label: string
     href: string | null
     prefix?: string
@@ -237,9 +239,9 @@ export function SiteFooter() {
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Контакты</p>
             <ul className="mt-2.5 space-y-1.5 text-[13px] text-slate-600">
-              {contacts.map(({ icon: Icon, label, href, prefix }) => (
-                <li key={label} className="flex items-start gap-2">
-                  <Icon size={14} className="mt-0.5 shrink-0 text-brand-600" />
+              {contacts.map(({ icon: Icon, iconSize, label, href, prefix }) => (
+                <li key={label} className="flex items-center gap-2">
+                  <Icon size={iconSize ?? 14} className="shrink-0 text-brand-600" />
                   <span className="min-w-0">
                     {prefix ? <span className="mr-1 text-slate-500">{prefix}</span> : null}
                     {href ? (
