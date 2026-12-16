@@ -51,9 +51,14 @@ export function typeLabel(entry: FeedEntry): string {
   return 'Акция'
 }
 
-export const ADMIN_TAB_GROUPS: { title: string; items: { key: AdminTab; label: string; icon: LucideIcon }[] }[] = [
+export const ADMIN_TAB_GROUPS: {
+  title: string
+  short: string
+  items: { key: AdminTab; label: string; icon: LucideIcon }[]
+}[] = [
   {
     title: 'Объявления',
+    short: 'Объявления',
     items: [
       { key: 'content', label: 'Контент', icon: Building2 },
       { key: 'moderation', label: 'Проверка', icon: ShieldAlert },
@@ -63,6 +68,7 @@ export const ADMIN_TAB_GROUPS: { title: string; items: { key: AdminTab; label: s
   },
   {
     title: 'Аналитика и автоматизация',
+    short: 'Аналитика',
     items: [
       { key: 'stats', label: 'Статистика', icon: BarChart3 },
       { key: 'parser', label: 'Парсер', icon: RefreshCw },
@@ -72,6 +78,7 @@ export const ADMIN_TAB_GROUPS: { title: string; items: { key: AdminTab; label: s
   },
   {
     title: 'Настройки сайта',
+    short: 'Настройки',
     items: [
       { key: 'docs', label: 'Документы', icon: FileText },
       { key: 'maintenance', label: 'Техработы', icon: Wrench },

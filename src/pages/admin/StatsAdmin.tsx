@@ -59,7 +59,7 @@ export function StatsAdmin() {
 
   if (loading) return <StatsSkeleton />
 
-  if (error || !stats) {
+  if (error || !stats || !Array.isArray(stats.by_city)) {
     return (
       <div className="card p-5 text-center">
         <p className="text-[13.5px] font-semibold text-slate-800">Не удалось загрузить аналитику</p>

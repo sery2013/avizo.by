@@ -71,37 +71,55 @@ export function AdminPage() {
         </span>
       </div>
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-3">
-        {ADMIN_TAB_GROUPS.map((group) => (
-          <div
-            key={group.title}
-            className="rounded-xl border border-slate-200 bg-white/70 p-1.5"
-          >
-            <div className="px-1.5 pb-1 pt-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-              {group.title}
+      {(() => {
+        const activeGroup = Math.max(
+          0,
+          ADMIN_TAB_GROUPS.findIndex((group) => group.items.some((item) => item.key === tab)),
+        )
+        return (
+          <>
+            <div className="mt-3 flex rounded-2xl bg-slate-100 p-1">
+              {ADMIN_TAB_GROUPS.map((group, index) => (
+                <button
+                  key={group.title}
+                  type="button"
+                  onClick={() => setTab(group.items[0].key)}
+                  aria-current={index === activeGroup ? 'true' : undefined}
+                  title={group.title}
+                  className={cn(
+                    'flex-1 rounded-xl px-2 py-2 text-[12px] font-semibold transition',
+                    index === activeGroup
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-500 hover:text-slate-800',
+                  )}
+                >
+                  {group.short}
+                </button>
+              ))}
             </div>
-            <div className="grid grid-cols-2 gap-1">
-            {group.items.map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setTab(key)}
-                aria-current={tab === key ? 'page' : undefined}
-                className={cn(
-                  'flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-[12px] font-semibold transition',
-                  tab === key
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-                )}
-              >
-                <Icon size={14} className="shrink-0" />
-                <span className="truncate">{label}</span>
-              </button>
-            ))}
+
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {ADMIN_TAB_GROUPS[activeGroup].items.map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTab(key)}
+                  aria-current={tab === key ? 'page' : undefined}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition',
+                    tab === key
+                      ? 'bg-brand-600 text-white shadow-sm'
+                      : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:text-slate-900',
+                  )}
+                >
+                  <Icon size={14} className="shrink-0" />
+                  {label}
+                </button>
+              ))}
             </div>
-          </div>
-        ))}
-      </div>
+          </>
+        )
+      })()}
 
       <div className="mt-3.5 pb-2">
         {tab === 'ads' && <AdsAdmin />}
