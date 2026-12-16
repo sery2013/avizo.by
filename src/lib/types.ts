@@ -177,6 +177,8 @@ export interface AiSettings {
   vk_group_id: string
   vk_group_posting: boolean
   vk_user_token: string
+  vk_app_id: string
+  vk_user_token_at: string | null
   telegram_channels: string
   updated_at: string
 }
