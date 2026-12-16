@@ -16,6 +16,7 @@ import hashlib
 import html
 import json
 import os
+import random
 import re
 import socket
 from pathlib import Path
@@ -63,6 +64,8 @@ RESERVED_PER_SOURCE = 12
 RESERVED_SLOTS = {"praca": 2}
 SITE_URL = os.environ.get("SITE_URL", "https://avizo.by").rstrip("/")
 TELEGRAM_POST_LIMIT = 8
+VK_POST_LIMIT = 3
+VK_POST_PAUSE = (45, 90)
 VERIFY_PER_TABLE = 10
 ARCHIVE_TTL_DAYS = 365
 PRICE_HISTORY_TTL_DAYS = 180
@@ -878,6 +881,9 @@ class Settings:
     openrouter_api_key: str = ""
     openrouter_model: str = DEFAULT_MODEL
     vk_service_token: str = ""
+    vk_group_token: str = ""
+    vk_group_id: str = ""
+    vk_group_posting: bool = False
     telegram_channels: list[str] = field(default_factory=list)
     usd_rate: float = 0.0
 
@@ -887,6 +893,8 @@ def load_settings(sb: Supabase) -> Settings:
         openrouter_api_key=os.environ.get("OPENROUTER_API_KEY", ""),
         openrouter_model=os.environ.get("OPENROUTER_MODEL", DEFAULT_MODEL),
         vk_service_token=os.environ.get("VK_SERVICE_TOKEN", ""),
+        vk_group_token=os.environ.get("VK_GROUP_TOKEN", ""),
+        vk_group_id=os.environ.get("VK_GROUP_ID", ""),
     )
     try:
         rows = sb.get("app_settings", {"select": "*", "id": "eq.1", "limit": "1"})
@@ -898,6 +906,9 @@ def load_settings(sb: Supabase) -> Settings:
         settings.openrouter_api_key = (row.get("openrouter_api_key") or "").strip() or settings.openrouter_api_key
         settings.openrouter_model = (row.get("openrouter_model") or "").strip() or settings.openrouter_model
         settings.vk_service_token = (row.get("vk_service_token") or "").strip() or settings.vk_service_token
+        settings.vk_group_token = (row.get("vk_group_token") or "").strip() or settings.vk_group_token
+        settings.vk_group_id = str(row.get("vk_group_id") or "").strip() or settings.vk_group_id
+        settings.vk_group_posting = bool(row.get("vk_group_posting"))
         channels = (row.get("telegram_channels") or "").strip()
         if channels:
             settings.telegram_channels = [c.strip().lstrip("@") for c in channels.split(",") if c.strip()]
@@ -905,11 +916,12 @@ def load_settings(sb: Supabase) -> Settings:
         log(f"settings: unknown model '{settings.openrouter_model}', falling back to {DEFAULT_MODEL}")
         settings.openrouter_model = DEFAULT_MODEL
     log(
-        "settings: model=%s openrouter_key=%s vk_token=%s channels=%d"
+        "settings: model=%s openrouter_key=%s vk_token=%s vk_group=%s channels=%d"
         % (
             settings.openrouter_model,
             "yes" if settings.openrouter_api_key else "no",
             "yes" if settings.vk_service_token else "no",
+            "on" if settings.vk_group_posting and settings.vk_group_token and settings.vk_group_id else "off",
             len(settings.telegram_channels),
         )
     )
@@ -4196,6 +4208,87 @@ def telegram_post(session: requests.Session, token: str, channel: str, table: st
         return False
 
 
+VK_GROUP_PHOTO_MAX = 50 * 1024 * 1024
+
+
+def vk_group_caption(table: str, row: dict[str, Any], link: str) -> str:
+    heading = {"apartments": "Квартира", "services": "Услуга", "local_deals": "Акция"}.get(table, "Объявление")
+    lines = [str(row.get("title") or heading), f"{heading} · {row.get('city') or ''}"]
+    if table == "apartments":
+        price = to_float(row.get("price"))
+        unit = "в сутки" if row.get("price_unit") == "day" else "в месяц"
+        details = []
+        if row.get("rooms"):
+            details.append(f"{int(row['rooms'])}-комн.")
+        if row.get("area"):
+            details.append(f"{row['area']:.0f} м²")
+        if price:
+            details.append(f"{price:.0f} BYN {unit}")
+        if details:
+            lines.append(" · ".join(details))
+    elif row.get("price_from"):
+        lines.append(f"от {to_float(row['price_from']):.0f} BYN")
+    lines.append(link)
+    return "\n".join(lines)[:4000]
+
+
+def vk_upload_photo(session: requests.Session, token: str, group_id: str, url: str) -> str | None:
+    """Скачивает фото объявления и загружает его в альбом сообщества."""
+    response = http_get(session, url, timeout=30)
+    if response is None:
+        return None
+    data = response.content
+    if not data or len(data) > VK_GROUP_PHOTO_MAX:
+        return None
+    server = vk_call(session, "photos.getWallUploadServer", token, group_id=group_id)
+    upload_url = (server or {}).get("upload_url")
+    if not upload_url:
+        return None
+    try:
+        upload = session.post(upload_url, files={"photo": ("photo.jpg", data, "image/jpeg")}, timeout=60)
+        payload = upload.json()
+    except (requests.RequestException, ValueError) as error:
+        log(f"  vk photo upload failed: {error}")
+        return None
+    saved = vk_call(
+        session,
+        "photos.saveWallPhoto",
+        token,
+        group_id=group_id,
+        photo=payload.get("photo") or "",
+        server=payload.get("server") or "",
+        hash=payload.get("hash") or "",
+    )
+    if not saved:
+        return None
+    photo = saved[0]
+    return f"photo{photo.get('owner_id')}_{photo.get('id')}"
+
+
+def vk_group_post(
+    session: requests.Session, token: str, group_id: str, table: str, row: dict[str, Any]
+) -> bool:
+    kind = {"apartments": "apartment", "services": "service", "local_deals": "deal"}[table]
+    link = f"{SITE_URL}/listing/{kind}/{row['id']}/"
+    attachments = []
+    photos = row.get("photos") or []
+    if isinstance(photos, list) and photos:
+        attachment = vk_upload_photo(session, token, group_id, str(photos[0]))
+        if attachment:
+            attachments.append(attachment)
+        else:
+            log("  vk: фото не загрузилось, пост уйдет без картинки")
+    params: dict[str, Any] = {
+        "owner_id": f"-{group_id}",
+        "from_group": 1,
+        "message": vk_group_caption(table, row, link),
+    }
+    if attachments:
+        params["attachments"] = ",".join(attachments)
+    response = vk_call(session, "wall.post", token, **params)
+    return bool(response and response.get("post_id"))
+
+
 def resolve_owner_id(sb: Supabase) -> str | None:
     rows = sb.get("profiles", {"select": "id", "email": f"eq.{PARSER_EMAIL}", "limit": "1"})
     if rows:
@@ -4313,6 +4406,7 @@ def main() -> int:
     parser.add_argument("--no-verify", action="store_true", help="skip source link verification")
     parser.add_argument("--no-geocode", action="store_true", help="skip map coordinates lookup")
     parser.add_argument("--no-telegram", action="store_true", help="skip telegram publishing")
+    parser.add_argument("--no-vk", action="store_true", help="skip vk group publishing")
     parser.add_argument("--no-index", action="store_true", help="skip queueing new urls for IndexNow")
     parser.add_argument("--praca-limit", type=int, default=60, help="сколько вакансий praca.by брать за прогон")
     parser.add_argument("--no-deals", action="store_true", help="skip flyer refresh (salepost.by)")
@@ -4580,6 +4674,22 @@ def main() -> int:
                     posted += 1
                 time.sleep(1.5)
             log(f"telegram: опубликовано {posted} из {len(to_publish)}")
+
+    if to_publish and not args.no_vk and not args.dry_run:
+        vk_group = str(settings.vk_group_id or "").lstrip("-").strip()
+        if not (settings.vk_group_posting and settings.vk_group_token and vk_group):
+            log("vk: публикация в группу выключена - включите её в админке")
+        else:
+            batch = to_publish[:VK_POST_LIMIT]
+            posted = 0
+            for index, (table, created) in enumerate(batch):
+                if index:
+                    pause = random.randint(*VK_POST_PAUSE)
+                    log(f"vk: пауза {pause} с перед следующим постом")
+                    time.sleep(pause)
+                if vk_group_post(session, settings.vk_group_token, vk_group, table, created):
+                    posted += 1
+            log(f"vk: опубликовано {posted} из {len(batch)}")
 
     if not args.dry_run:
         try:

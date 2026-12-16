@@ -8,6 +8,34 @@ import { cn } from '../../lib/utils'
 import { EMPTY_SETTINGS } from './shared'
 
 
+const SITE_SECTIONS: Array<{
+  group: 'brand' | 'contacts' | 'social' | 'footer'
+  title: string
+  hint: string
+}> = [
+  {
+    group: 'brand',
+    title: 'Название и описание',
+    hint: 'Короткая подпись рядом с логотипом и абзац о проекте. Видны в футере на каждой странице.',
+  },
+  {
+    group: 'contacts',
+    title: 'Контакты',
+    hint: 'Телефон, почта, адрес и часы работы. Пустые поля не показываются.',
+  },
+  {
+    group: 'social',
+    title: 'Соцсети и вход через Telegram',
+    hint: 'Ссылки на аккаунты и бот для входа. Имена пишем без собаки.',
+  },
+  {
+    group: 'footer',
+    title: 'Нижняя строка',
+    hint: 'Мелкий текст в самой нижней полосе сайта.',
+  },
+]
+
+
 export function SettingsAdmin() {
   const { show } = useToast()
   const [form, setForm] = useState<SiteSettings>(EMPTY_SETTINGS)
@@ -64,10 +92,10 @@ export function SettingsAdmin() {
   return (
     <div className="space-y-3">
       <div className="card p-4">
-        <p className="text-[14px] font-bold text-slate-900">Футер сайта</p>
+        <p className="text-[14px] font-bold text-slate-900">Тексты и контакты</p>
         <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-          Эти данные видят все посетители внизу каждой страницы: контакты, описание проекта и мелкая строка.
-          Пустые поля просто не показываются.
+          Эти данные видят все посетители внизу каждой страницы. Поля разложены по разделам: название и
+          описание, контакты, соцсети и нижняя строка. Пустые поля просто не показываются.
         </p>
       </div>
 
@@ -97,16 +125,34 @@ export function SettingsAdmin() {
         </p>
       </div>
 
-      <SettingsFieldList fields={SETTINGS_FIELDS.filter((field) => field.group === 'seo')} form={form} onChange={update} />
+      <section className="card p-4">
+        <h2 className="text-[14px] font-bold text-slate-900">Для поисковиков</h2>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+          Так сайт выглядит в Яндексе и Google. Пустое поле - показываем значение по умолчанию.
+        </p>
+        <div className="-mx-4 mt-2 border-t border-slate-100">
+          <SettingsFieldList
+            fields={SETTINGS_FIELDS.filter((field) => field.group === 'seo')}
+            form={form}
+            onChange={update}
+            bare
+          />
+        </div>
+      </section>
 
-      <div className="card divide-y divide-slate-100">
-        <SettingsFieldList
-          fields={SETTINGS_FIELDS.filter((field) => field.group !== 'seo')}
-          form={form}
-          onChange={update}
-          bare
-        />
-      </div>
+      {SITE_SECTIONS.map((section) => {
+        const fields = SETTINGS_FIELDS.filter((field) => field.group === section.group)
+        if (!fields.length) return null
+        return (
+          <section key={section.group} className="card p-4">
+            <h2 className="text-[14px] font-bold text-slate-900">{section.title}</h2>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">{section.hint}</p>
+            <div className="-mx-4 mt-2 border-t border-slate-100">
+              <SettingsFieldList fields={fields} form={form} onChange={update} bare />
+            </div>
+          </section>
+        )
+      })}
 
       <button type="button" onClick={save} disabled={saving} className="btn-primary w-full">
         {saving ? <Loader2 size={16} className="animate-spin" /> : null}
@@ -124,7 +170,7 @@ export const SETTINGS_FIELDS: Array<{
   placeholder: string
   textarea?: boolean
   max?: number
-  group?: 'seo'
+  group?: 'seo' | 'brand' | 'contacts' | 'social' | 'footer'
 }> = [
   {
     key: 'site_name',
@@ -154,37 +200,42 @@ export const SETTINGS_FIELDS: Array<{
   },
   {
     key: 'brand_tagline',
+    group: 'brand',
     label: 'Подпись под логотипом',
     hint: 'Короткая строка рядом с названием в футере',
     placeholder: 'городской сервис Беларуси',
   },
   {
     key: 'about',
+    group: 'brand',
     label: 'О проекте',
     hint: '1-3 предложения: что делает Avizo BY',
     placeholder: 'Жильё, мастера и услуги в городах Беларуси…',
     textarea: true,
   },
-  { key: 'phone', label: 'Телефон', hint: 'Показывается ссылкой «позвонить»', placeholder: '+375 29 000-00-00' },
-  { key: 'email', label: 'E-mail', hint: 'Почта для связи', placeholder: 'hello@avizo.by' },
-  { key: 'telegram', label: 'Telegram', hint: 'Аккаунт поддержки, без @', placeholder: 'avizo_by' },
+  { key: 'phone', group: 'contacts', label: 'Телефон', hint: 'Показывается ссылкой «позвонить»', placeholder: '+375 29 000-00-00' },
+  { key: 'email', group: 'contacts', label: 'E-mail', hint: 'Почта для связи', placeholder: 'hello@avizo.by' },
+  { key: 'telegram', group: 'social', label: 'Telegram', hint: 'Аккаунт поддержки, без @', placeholder: 'avizo_by' },
   {
     key: 'telegram_channel',
+    group: 'social',
     label: 'Канал в Telegram',
     hint: 'Имя канала без @ - появится отдельной строкой в контактах',
     placeholder: 'avizo_by_news',
   },
-  { key: 'instagram', label: 'Instagram', hint: 'Имя аккаунта без @', placeholder: 'avizo.by' },
+  { key: 'instagram', group: 'social', label: 'Instagram', hint: 'Имя аккаунта без @', placeholder: 'avizo.by' },
   {
     key: 'telegram_bot',
+    group: 'social',
     label: 'Бот для входа через Telegram',
     hint: 'Username без @ - включает кнопку «Войти через Telegram». Токен этого же бота - в разделе «Telegram-канал» выше. Пусто - кнопки нет',
     placeholder: 'avizo_by_login_bot',
   },
-  { key: 'address', label: 'Адрес', hint: 'Город, улица, офис - по желанию', placeholder: 'Минск, ул. Немига 5' },
-  { key: 'working_hours', label: 'Часы работы', hint: 'Например, пн-пт 9:00-18:00', placeholder: 'пн-пт 9:00-18:00' },
+  { key: 'address', group: 'contacts', label: 'Адрес', hint: 'Город, улица, офис - по желанию', placeholder: 'Минск, ул. Немига 5' },
+  { key: 'working_hours', group: 'contacts', label: 'Часы работы', hint: 'Например, пн-пт 9:00-18:00', placeholder: 'пн-пт 9:00-18:00' },
   {
     key: 'footer_note',
+    group: 'footer',
     label: 'Строка внизу',
     hint: 'Мелкий текст справа в нижней полосе',
     placeholder: 'Объявления публикуют пользователи. Мы не берём комиссию за просмотры.',

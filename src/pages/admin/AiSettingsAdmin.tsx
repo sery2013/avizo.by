@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Eye, EyeOff, Loader2 } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Search, Send, Share2, Sparkles } from 'lucide-react'
 import { useToast } from '../../hooks/useToast'
 import { AI_MODELS } from '../../lib/types'
 import type { AiSettings } from '../../lib/types'
 import { errorMessage, fetchAiSettings, saveAiSettings } from '../../lib/queries'
-import { formatDateShort } from '../../lib/utils'
+import { cn, formatDateShort } from '../../lib/utils'
+import { Toggle } from './shared'
 
 
 export function AiSettingsAdmin() {
@@ -14,6 +15,7 @@ export function AiSettingsAdmin() {
   const [saving, setSaving] = useState(false)
   const [showKey, setShowKey] = useState(false)
   const [showVk, setShowVk] = useState(false)
+  const [showVkGroup, setShowVkGroup] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -30,7 +32,8 @@ export function AiSettingsAdmin() {
     }
   }, [show])
 
-  const update = (key: keyof AiSettings, value: string) => setForm((prev) => ({ ...prev, [key]: value }))
+  const update = <K extends keyof AiSettings>(key: K, value: AiSettings[K]) =>
+    setForm((prev) => ({ ...prev, [key]: value }))
 
   const save = async () => {
     setSaving(true)
@@ -39,6 +42,9 @@ export function AiSettingsAdmin() {
         openrouter_api_key: form.openrouter_api_key.trim(),
         openrouter_model: form.openrouter_model,
         vk_service_token: form.vk_service_token.trim(),
+        vk_group_token: form.vk_group_token.trim(),
+        vk_group_id: form.vk_group_id.trim().replace(/^-/, ''),
+        vk_group_posting: form.vk_group_posting,
         telegram_channels: form.telegram_channels.trim(),
       })
       show('Настройки парсера сохранены', 'success')
@@ -48,6 +54,13 @@ export function AiSettingsAdmin() {
       setSaving(false)
     }
   }
+
+  const vkGroupReady = Boolean(form.vk_group_token.trim() && form.vk_group_id.trim())
+  const vkGroupState = !vkGroupReady
+    ? 'Не хватает ключа сообщества или id группы'
+    : form.vk_group_posting
+      ? 'Готово: публикация включена'
+      : 'Готово: публикация выключена'
 
   if (loading) {
     return (
@@ -63,93 +76,189 @@ export function AiSettingsAdmin() {
       <div className="card p-4">
         <p className="text-[14px] font-bold text-slate-900">Автопарсер объявлений</p>
         <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-          Скрипт каждые 30 минут собирает свежие объявления из Onliner, Realt, Telegram, VK и досок, а нейросеть
-          отбрасывает риелторов и посуточную аренду. Ключи хранятся в базе: их читает только скрипт и админ.
+          Скрипт каждые 2 часа собирает свежие объявления из Onliner, Realt, Domovita, Telegram, VK и досок, а
+          нейросеть разбирает посты и отбрасывает риелторов и посуточную аренду. Ключи хранятся в базе: их
+          читает только скрипт и админ.
         </p>
         <p className="mt-2 text-[11.5px] leading-relaxed text-slate-400">
-          Без ключа OpenRouter парсер работает в упрощённом режиме: публикует только Onliner и Realt с готовыми
-          данными, текстовые источники пропускает.
+          Без ключа OpenRouter текстовые источники пропускаются: посты из Telegram и VK без модели не разобрать.
+          Объявления с площадок разбираются правилами и без ключа.
         </p>
       </div>
 
-      <div className="card divide-y divide-slate-100">
-        <label className="block p-4">
-          <span className="text-[12.5px] font-semibold text-slate-800">OpenRouter API key</span>
-          <span className="mt-0.5 block text-[11px] text-slate-400">Начинается с sk-or-v1-…</span>
-          <div className="mt-2 flex gap-2">
-            <input
-              type={showKey ? 'text' : 'password'}
-              value={form.openrouter_api_key}
-              onChange={(event) => update('openrouter_api_key', event.target.value)}
-              placeholder="sk-or-v1-…"
-              autoComplete="off"
-              className="field flex-1 font-mono text-[12.5px]"
-            />
-            <button
-              type="button"
-              onClick={() => setShowKey((value) => !value)}
-              aria-label={showKey ? 'Скрыть ключ' : 'Показать ключ'}
-              className="grid w-11 place-items-center rounded-xl bg-slate-100 text-slate-500"
+      <section className="card p-4">
+        <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+          <Sparkles size={16} className="text-brand-600" />
+          Нейросеть
+        </h2>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+          Ключ и модель OpenRouter. Модель нужна для постов из соцсетей и переписывания описаний.
+        </p>
+        <div className="mt-3 space-y-2.5">
+          <label className="block">
+            <span className="text-[11.5px] font-semibold text-slate-600">Ключ OpenRouter</span>
+            <div className="mt-1 flex items-center gap-2">
+              <input
+                type={showKey ? 'text' : 'password'}
+                value={form.openrouter_api_key}
+                onChange={(event) => update('openrouter_api_key', event.target.value)}
+                placeholder="sk-or-v1-…"
+                autoComplete="off"
+                className="field flex-1 font-mono text-[12px]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowKey((value) => !value)}
+                aria-label={showKey ? 'Скрыть ключ' : 'Показать ключ'}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-slate-500 ring-1 ring-slate-200"
+              >
+                {showKey ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
+            <span className="mt-1 block text-[11px] text-slate-400">Начинается с sk-or-v1-…</span>
+          </label>
+
+          <label className="block">
+            <span className="text-[11.5px] font-semibold text-slate-600">Модель</span>
+            <select
+              value={form.openrouter_model}
+              onChange={(event) => update('openrouter_model', event.target.value)}
+              className="field mt-1 w-full"
             >
-              {showKey ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
-        </label>
+              {AI_MODELS.map((model) => (
+                <option key={model} value={model}>
+                  {model}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-[11px] text-slate-400">
+              Чем дешевле модель, тем меньше расход за прогон
+            </span>
+          </label>
+        </div>
+      </section>
 
-        <label className="block p-4">
-          <span className="text-[12.5px] font-semibold text-slate-800">Модель</span>
-          <span className="mt-0.5 block text-[11px] text-slate-400">Чем дешевле модель, тем больше объявлений за прогон</span>
-          <select
-            value={form.openrouter_model}
-            onChange={(event) => update('openrouter_model', event.target.value)}
-            className="field mt-2"
-          >
-            {AI_MODELS.map((model) => (
-              <option key={model} value={model}>
-                {model}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="block p-4">
-          <span className="text-[12.5px] font-semibold text-slate-800">VK service token</span>
-          <span className="mt-0.5 block text-[11px] text-slate-400">
-            Сервисный ключ приложения ВК. Без него ВКонтакте пропускается
-          </span>
-          <div className="mt-2 flex gap-2">
+      <section className="card p-4">
+        <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+          <Search size={16} className="text-brand-600" />
+          ВКонтакте: сбор объявлений
+        </h2>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+          Сервисный ключ приложения ВК. По нему парсер ищет свежие посты в открытых группах. Без ключа источник
+          ВКонтакте пропускается.
+        </p>
+        <label className="mt-3 block">
+          <span className="text-[11.5px] font-semibold text-slate-600">Сервисный ключ</span>
+          <div className="mt-1 flex items-center gap-2">
             <input
               type={showVk ? 'text' : 'password'}
               value={form.vk_service_token}
               onChange={(event) => update('vk_service_token', event.target.value)}
               placeholder="vk1.a…"
               autoComplete="off"
-              className="field flex-1 font-mono text-[12.5px]"
+              className="field flex-1 font-mono text-[12px]"
             />
             <button
               type="button"
               onClick={() => setShowVk((value) => !value)}
               aria-label={showVk ? 'Скрыть ключ' : 'Показать ключ'}
-              className="grid w-11 place-items-center rounded-xl bg-slate-100 text-slate-500"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-slate-500 ring-1 ring-slate-200"
             >
-              {showVk ? <EyeOff size={16} /> : <Eye size={16} />}
+              {showVk ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
           </div>
-        </label>
-
-        <label className="block p-4">
-          <span className="text-[12.5px] font-semibold text-slate-800">Telegram-каналы</span>
-          <span className="mt-0.5 block text-[11px] text-slate-400">
-            Ники через запятую, без @. Например: podslushano_mogilev, arenda_brest
+          <span className="mt-1 block text-[11px] text-slate-400">
+            Этот ключ только для чтения. Публиковать с ним нельзя, для постов нужен ключ сообщества ниже.
           </span>
+        </label>
+      </section>
+
+      <section className="card p-4">
+        <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+          <Share2 size={16} className="text-brand-600" />
+          ВКонтакте: публикация в группу
+        </h2>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+          Парсер сам выкладывает новые объявления на стену вашей группы: до 3 постов за прогон, с паузой между
+          постами. Это около 36 постов в сутки, лимит ВК в 50 не превышается.
+        </p>
+        <div className="mt-3 space-y-2.5">
+          <label className="block">
+            <span className="text-[11.5px] font-semibold text-slate-600">Ключ сообщества</span>
+            <div className="mt-1 flex items-center gap-2">
+              <input
+                type={showVkGroup ? 'text' : 'password'}
+                value={form.vk_group_token}
+                onChange={(event) => update('vk_group_token', event.target.value)}
+                placeholder="vk1.a…"
+                autoComplete="off"
+                className="field flex-1 font-mono text-[12px]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowVkGroup((value) => !value)}
+                aria-label={showVkGroup ? 'Скрыть ключ' : 'Показать ключ'}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-slate-500 ring-1 ring-slate-200"
+              >
+                {showVkGroup ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
+            <span className="mt-1 block text-[11px] text-slate-400">
+              Создается в настройках сообщества, раздел «Работа с API». Нужны права на управление сообществом и
+              на фотографии.
+            </span>
+          </label>
+
+          <label className="block">
+            <span className="text-[11.5px] font-semibold text-slate-600">ID группы</span>
+            <input
+              value={form.vk_group_id}
+              onChange={(event) => update('vk_group_id', event.target.value.replace(/\D/g, ''))}
+              placeholder="123456789"
+              inputMode="numeric"
+              className="field mt-1 w-full"
+            />
+            <span className="mt-1 block text-[11px] text-slate-400">
+              Только цифры, без минуса. Взять можно в настройках сообщества или из адреса стены группы.
+            </span>
+          </label>
+
+          <Toggle
+            checked={form.vk_group_posting}
+            onChange={(value) => update('vk_group_posting', value)}
+            label="Публиковать новые объявления в группу"
+            hint="До 3 постов за один прогон парсера, только новые карточки."
+          />
+
+          <p className={cn('text-[11.5px] font-semibold', vkGroupReady ? 'text-emerald-600' : 'text-amber-600')}>
+            {vkGroupState}
+          </p>
+        </div>
+      </section>
+
+      <section className="card p-4">
+        <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+          <Send size={16} className="text-brand-600" />
+          Telegram: каналы для сбора
+        </h2>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+          Из этих каналов парсер забирает посты с объявлениями. Публикация в свой канал настраивается отдельно,
+          на вкладке «Уведомления».
+        </p>
+        <label className="mt-3 block">
+          <span className="text-[11.5px] font-semibold text-slate-600">Ники каналов</span>
           <textarea
             value={form.telegram_channels}
             onChange={(event) => update('telegram_channels', event.target.value)}
             rows={3}
-            className="field mt-2 resize-y font-mono text-[12.5px]"
+            placeholder="podslushano_mogilev, arenda_brest"
+            className="field mt-1 resize-y font-mono text-[12px]"
           />
+          <span className="mt-1 block text-[11px] text-slate-400">
+            Через запятую, без собаки. Например: podslushano_mogilev, arenda_brest
+          </span>
         </label>
-      </div>
+      </section>
 
       <button type="button" onClick={() => void save()} disabled={saving} className="btn-primary w-full">
         {saving ? <Loader2 size={16} className="animate-spin" /> : null}
@@ -169,6 +278,9 @@ export const EMPTY_AI: AiSettings = {
   openrouter_api_key: '',
   openrouter_model: AI_MODELS[0],
   vk_service_token: '',
+  vk_group_token: '',
+  vk_group_id: '',
+  vk_group_posting: false,
   telegram_channels: '',
   updated_at: '',
 }

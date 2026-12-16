@@ -74,6 +74,12 @@ Supabase is the only backend and is called directly from the browser.
   posts and listings without contacts.
 - LLM step via OpenRouter returns strict JSON. Without a key the script falls back to
   heuristics and only publishes Onliner/Realt items; text-only sources are skipped on purpose.
+- Publishing: Telegram takes up to 8 created cards per run (`TELEGRAM_POST_LIMIT`) with the first
+  photo and an HTML link. VK group posting uses `app_settings.vk_group_token` / `vk_group_id` /
+  `vk_group_posting` (Admin → «ИИ»), uploads the first photo through
+  `photos.getWallUploadServer` → `saveWallPhoto` → `wall.post`, posts at most
+  `VK_POST_LIMIT = 3` cards per run with a `VK_POST_PAUSE` 45-90 s pause, so ~36 posts/day stays
+  under the VK 50/day limit. The service token can read only; posting needs a community token.
 - Dedupe: `(source, source_id)` unique index, then `contact_phone`; a repeat bumps
   `created_at` instead of inserting. Cleanup deletes only rows with `source is not null`
   (10 days for apartments, 30 for services/deals), so user listings are never touched.

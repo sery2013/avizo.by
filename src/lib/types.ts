@@ -173,6 +173,9 @@ export interface AiSettings {
   openrouter_api_key: string
   openrouter_model: string
   vk_service_token: string
+  vk_group_token: string
+  vk_group_id: string
+  vk_group_posting: boolean
   telegram_channels: string
   updated_at: string
 }
