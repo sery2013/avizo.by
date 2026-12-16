@@ -469,8 +469,11 @@ function plural(count, one, few, many) {
   return many
 }
 
+/** JSON для тега script: экранируем <, иначе текст объявления закроет тег раньше времени. */
+const jsonLdString = (value) => JSON.stringify(value).replace(/</g, '\\u003c')
+
 function breadcrumbJsonLd(crumbs) {
-  return JSON.stringify({
+  return jsonLdString({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: crumbs.map((crumb, index) => ({
@@ -483,7 +486,7 @@ function breadcrumbJsonLd(crumbs) {
 }
 
 function faqJsonLd(pairs) {
-  return JSON.stringify({
+  return jsonLdString({
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: pairs.map(([question, answer]) => ({
@@ -766,7 +769,7 @@ function renderCityPage(
     ? html.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />')
     : html
   const itemList = items.length
-    ? JSON.stringify({
+    ? jsonLdString({
         '@context': 'https://schema.org',
         '@type': 'ItemList',
         numberOfItems: items.length,
@@ -776,7 +779,7 @@ function renderCityPage(
           url: `${SITE_URL}${listingPath(kindPath, item)}`,
           name: item.title,
         })),
-      }).replace(/</g, '\\u003c')
+      })
     : ''
   const jsonBlocks = [crumbs.length ? breadcrumbJsonLd(crumbs) : '', faq.length ? faqJsonLd(faq) : '', itemList]
     .filter(Boolean)
@@ -1066,7 +1069,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
 
       const ratingValue = Number(item.rating)
       const reviewsCount = Number(item.reviews_count)
-      const jsonLd = JSON.stringify({
+      const jsonLd = jsonLdString({
         '@context': 'https://schema.org',
         '@type': 'Product',
         name: item.title,
@@ -1167,7 +1170,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
             `<meta http-equiv="refresh" content="0; url=${listingPath(kind.path, item)}">` +
             `<meta name="viewport" content="width=device-width, initial-scale=1"></head>` +
             `<body><p><a href="${listingPath(kind.path, item)}">${escapeHtml(item.title)}</a></p>` +
-            `<script>location.replace(${JSON.stringify(listingPath(kind.path, item))})</script></body></html>`,
+            `<script>location.replace(${jsonLdString(listingPath(kind.path, item))})</script></body></html>`,
         )
       }
       total += 1

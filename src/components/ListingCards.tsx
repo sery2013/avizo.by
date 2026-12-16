@@ -15,7 +15,7 @@ import {
 import type { Ad, FeedEntry, ItemType } from '../lib/types'
 import { categoryLabel } from '../lib/constants'
 import { useBookmarks } from '../hooks/useBookmarks'
-import { checkedRecently, cn, formatNumber, formatPrice, isPromoted, timeAgo, formatDateShort, unitLabel } from '../lib/utils'
+import { checkedRecently, cn, formatNumber, formatPrice, isPromoted, safeExternalUrl, timeAgo, formatDateShort, unitLabel } from '../lib/utils'
 import { usePriceDrop } from '../lib/priceHistory'
 import { registerAdClick } from '../lib/queries'
 import { SafeImage } from './SafeImage'
@@ -353,9 +353,11 @@ export function EntryCard({ entry, onOpen, near }: CardProps) {
 }
 
 export function AdFeedCard({ ad }: { ad: Ad }) {
+  const link = safeExternalUrl(ad.link_url)
+
   const handleClick = async () => {
     await registerAdClick(ad.id)
-    if (ad.link_url) window.open(ad.link_url, '_blank', 'noopener,noreferrer')
+    if (link) window.open(link, '_blank', 'noopener,noreferrer')
   }
 
   return (
