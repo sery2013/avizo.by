@@ -528,6 +528,19 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   не принимает webp в `sendPhoto`).
 - Остальные источники (weekend.by, gohome, realt и др.) идут напрямую, без прокси.
 
+## Функции базы, которых нет в репозитории
+
+- Приложение и функции вызывают 16 RPC. Восемь из них живут только в базе,
+  в `db/migrations` их определений нет: `admin_stats`, `backup_config`,
+  `city_counts`, `city_stats`, `get_peer_info`, `increment_ad_clicks`,
+  `seller_public_profile`, `site_stats`.
+- Пока база одна, это не мешает. Если понадобится поднять проект с нуля, эти
+  функции придётся достать из прода: SQL-редактор Supabase, запрос
+  `select pg_get_functiondef(oid) from pg_proc where proname = 'имя'`, или
+  `supabase db dump --schema public`. Заодно стоит проверить `bump_listing_view`
+  и `has_contact`: в коде они не встречаются (`HAS_CONTACT` - это JS-константа
+  в `src/lib/queries.ts`), похоже, что это остатки в базе.
+
 ## Безопасность и зависимости
 
 - В настройках репозитория включены Dependabot alerts и security updates.
