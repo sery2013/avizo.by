@@ -10,7 +10,7 @@ import {
   RefreshCw,
   ShieldAlert,
   Sparkles,
-  type LucideIcon, Wrench, FileText } from 'lucide-react'
+  type LucideIcon, Wrench, FileText, Mail } from 'lucide-react'
 import { type ListingKind } from '../../lib/queries'
 import { cn } from '../../lib/utils'
 import type { FeedEntry, SiteSettings } from '../../lib/types'
@@ -29,6 +29,7 @@ export type AdminTab =
   | 'parser'
   | 'footer'
   | 'integrations'
+  | 'mail'
   | 'auth'
 
 export function kindOf(entry: FeedEntry): ListingKind {
@@ -84,6 +85,7 @@ export const ADMIN_TAB_GROUPS: {
       { key: 'maintenance', label: 'Техработы', icon: Wrench },
       { key: 'footer', label: 'Футер', icon: PanelBottom },
       { key: 'integrations', label: 'Интеграции', icon: Plug },
+      { key: 'mail', label: 'Почта', icon: Mail },
       { key: 'auth', label: 'Входы', icon: KeyRound },
     ],
   },

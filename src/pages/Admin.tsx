@@ -12,6 +12,7 @@ import { AiSettingsAdmin } from './admin/AiSettingsAdmin'
 import { AuthAdmin } from './admin/AuthAdmin'
 import { ContentAdmin } from './admin/ContentAdmin'
 import { IntegrationsAdmin } from './admin/IntegrationsAdmin'
+import { MailAdmin } from './admin/MailAdmin'
 import { ModerationAdmin } from './admin/ModerationAdmin'
 import { NotificationsAdmin } from './admin/NotificationsAdmin'
 import { ParserAdmin } from './admin/ParserAdmin'
@@ -304,6 +305,7 @@ export function AdminPage() {
           {tab === 'maintenance' && <MaintenanceAdmin />}
           {tab === 'footer' && <SettingsAdmin />}
           {tab === 'integrations' && <IntegrationsAdmin />}
+          {tab === 'mail' && <MailAdmin />}
           {tab === 'auth' && <AuthAdmin />}
         </TabBoundary>
       </div>

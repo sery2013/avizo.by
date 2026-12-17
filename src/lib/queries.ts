@@ -12,6 +12,7 @@ import type {
   ItemType,
   LocalDeal,
   Profile,
+  MailSettings,
   MasterWork,
   Report,
   ReportReason,
@@ -1142,6 +1143,47 @@ export async function saveIntegrationSettings(
     .single()
   if (error) throw error
   return data as IntegrationSettings
+}
+
+export async function fetchMailSettings(): Promise<MailSettings | null> {
+  const sb = getSupabase()
+  const { data, error } = await sb
+    .from('app_settings')
+    .select('brevo_smtp_login,brevo_smtp_key,brevo_api_key,mail_sender_email,mail_sender_name,mail_enabled')
+    .eq('id', 1)
+    .maybeSingle()
+  if (error) throw error
+  return (data as MailSettings | null) ?? null
+}
+
+export async function saveMailSettings(patch: Partial<MailSettings>): Promise<void> {
+  const sb = getSupabase()
+  const { error } = await sb.from('app_settings').update(patch).eq('id', 1)
+  if (error) throw error
+}
+
+/** Проверочное письмо через API Brevo. Тот же ключ и отправитель, что и у SMTP. */
+export async function sendBrevoTest(
+  apiKey: string,
+  senderEmail: string,
+  senderName: string,
+  to: string,
+): Promise<void> {
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': apiKey, 'Content-Type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({
+      sender: { email: senderEmail, name: senderName || 'Avizo BY' },
+      to: [{ email: to }],
+      subject: 'Avizo BY: проверка почты',
+      htmlContent:
+        '<p>Это проверочное письмо с сайта Avizo BY.</p><p>Если вы его видите, ключ и адрес отправителя верные.</p>',
+    }),
+  })
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as { message?: string } | null
+    throw new Error(payload?.message || `Brevo ответил кодом ${response.status}`)
+  }
 }
 
 export async function sendTelegramTest(token: string, channel: string): Promise<void> {
