@@ -170,13 +170,13 @@
 .dark .bg-white\/80 { background-color: rgba(var(--dk-surface-rgb, 23, 28, 38), 0.82); }
 .dark .bg-white\/70 { background-color: rgba(var(--dk-surface-rgb, 23, 28, 38), 0.7); }
 
-.dark .bg-slate-50 { background-color: #0e1729; }
-.dark .bg-slate-100 { background-color: #16203a; }
-.dark .bg-slate-100\/70 { background-color: rgba(22, 32, 58, 0.7); }
-.dark .bg-slate-100\/80 { background-color: rgba(22, 32, 58, 0.8); }
-.dark .bg-slate-200 { background-color: #1d2942; }
-.dark .bg-slate-200\/70 { background-color: rgba(29, 41, 66, 0.7); }
-.dark .bg-slate-300 { background-color: #253352; }
+.dark .bg-slate-50 { background-color: var(--dk-s50, #121d16); }
+.dark .bg-slate-100 { background-color: var(--dk-s100, #1a2a21); }
+.dark .bg-slate-100\/70 { background-color: var(--dk-s100, #1a2a21); }
+.dark .bg-slate-100\/80 { background-color: var(--dk-s100, #1a2a21); }
+.dark .bg-slate-200 { background-color: var(--dk-s200, #23382c); }
+.dark .bg-slate-200\/70 { background-color: var(--dk-s200, #23382c); }
+.dark .bg-slate-300 { background-color: var(--dk-s200, #23382c); }
 
 .dark .text-slate-900,
 .dark .text-slate-800 { color: #e8eefc; }
@@ -291,10 +291,10 @@
 .dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.2); }
 .dark .bg-brand-50\/70,
 .dark .bg-brand-50\/60 { background-color: rgba(var(--dk-accent-rgb, 37, 99, 235), 0.14); }
-.dark .bg-sky-50 { background-color: rgba(14, 165, 233, 0.14); }
-.dark .bg-blue-50 { background-color: rgba(37, 99, 235, 0.16); }
-.dark .bg-violet-50 { background-color: rgba(139, 92, 246, 0.16); }
-.dark .bg-indigo-50 { background-color: rgba(99, 102, 241, 0.16); }
+.dark .bg-sky-50 { background-color: rgba(var(--dk-accent-rgb, 34, 255, 136), 0.12); }
+.dark .bg-blue-50 { background-color: rgba(var(--dk-accent-rgb, 34, 255, 136), 0.12); }
+.dark .bg-violet-50 { background-color: rgba(var(--dk-accent-rgb, 34, 255, 136), 0.12); }
+.dark .bg-indigo-50 { background-color: rgba(var(--dk-accent-rgb, 34, 255, 136), 0.12); }
 .dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.22); }
 
 /* Насыщенный текст на этих плашках. */
@@ -304,10 +304,10 @@
 .dark .text-rose-700,
 .dark .text-rose-800 { color: #fda4af; }
 .dark .text-sky-600,
-.dark .text-sky-700 { color: #7dd3fc; }
+.dark .text-sky-700 { color: var(--dk-link-soft, #86efac); }
 .dark .text-violet-600,
-.dark .text-violet-700 { color: #c4b5fd; }
-.dark .text-indigo-600 { color: #a5b4fc; }
+.dark .text-violet-700 { color: var(--dk-link-soft, #86efac); }
+.dark .text-indigo-600 { color: var(--dk-link-soft, #86efac); }
 .dark .text-brand-900 { color: var(--dk-link-strong, #bfdbfe); }
 .dark .text-brand-600 { color: var(--dk-link, #60a5fa); }
 
@@ -321,8 +321,8 @@
 .dark .ring-rose-700\/20 { --tw-ring-color: rgba(244, 63, 94, 0.35); }
 .dark .ring-emerald-200,
 .dark .ring-emerald-700\/20 { --tw-ring-color: rgba(16, 185, 129, 0.32); }
-.dark .ring-sky-100 { --tw-ring-color: rgba(14, 165, 233, 0.3); }
-.dark .ring-violet-100 { --tw-ring-color: rgba(139, 92, 246, 0.3); }
+.dark .ring-sky-100 { --tw-ring-color: rgba(var(--dk-accent-rgb, 34, 255, 136), 0.28); }
+.dark .ring-violet-100 { --tw-ring-color: rgba(var(--dk-accent-rgb, 34, 255, 136), 0.28); }
 .dark .ring-brand-500 { --tw-ring-color: var(--dk-accent-strong, #3b82f6); }
 .dark .ring-brand-100 { --tw-ring-color: rgba(var(--dk-accent-rgb, 37, 99, 235), 0.3); }
 .dark .ring-brand-200 { --tw-ring-color: rgba(var(--dk-accent-rgb, 37, 99, 235), 0.42); }
@@ -338,6 +338,46 @@
 .dark .via-slate-50 { --tw-gradient-via: var(--dk-s50, #141922) var(--tw-gradient-via-position); }
 .dark .from-amber-100 { --tw-gradient-from: rgba(245, 158, 11, 0.2) var(--tw-gradient-from-position); }
 .dark .via-white { --tw-gradient-via: var(--dk-s100, #171c26) var(--tw-gradient-via-position); }
+/* Акценты в тёмной теме одной гаммы: синие и фиолетовые утилиты тоже
+   перекрашиваем в зелёный, иначе на зелёном фоне остаются чужие пятна. */
+.dark .text-brand-300,
+.dark .text-brand-400,
+.dark .text-brand-500 { color: var(--dk-link-soft, #86efac); }
+
+.dark .bg-brand-700,
+.dark .hover\:bg-brand-700:hover { background-color: var(--dk-accent-3, #15803d); }
+
+.dark .border-brand-300,
+.dark .border-brand-400,
+.dark .border-brand-500,
+.dark .border-brand-600 { border-color: var(--dk-accent-strong, #22c55e); }
+
+.dark .ring-brand-400,
+.dark .ring-brand-600 { --tw-ring-color: var(--dk-accent-strong, #22c55e); }
+
+.dark .from-brand-500 { --tw-gradient-from: #22c55e var(--tw-gradient-from-position); }
+.dark .from-brand-600 { --tw-gradient-from: #16a34a var(--tw-gradient-from-position); }
+.dark .from-brand-700 { --tw-gradient-from: #15803d var(--tw-gradient-from-position); }
+.dark .via-brand-600 { --tw-gradient-via: #16a34a var(--tw-gradient-via-position); }
+.dark .to-brand-500 { --tw-gradient-to: #4ade80 var(--tw-gradient-to-position); }
+.dark .to-brand-600 { --tw-gradient-to: #22c55e var(--tw-gradient-to-position); }
+.dark .to-brand-700 { --tw-gradient-to: #16a34a var(--tw-gradient-to-position); }
+
+.dark .from-sky-500,
+.dark .from-indigo-500,
+.dark .from-violet-500 { --tw-gradient-from: #22c55e var(--tw-gradient-from-position); }
+
+.dark .to-indigo-500,
+.dark .to-indigo-600,
+.dark .to-indigo-700,
+.dark .to-blue-600,
+.dark .to-violet-600,
+.dark .to-purple-600 { --tw-gradient-to: #16a34a var(--tw-gradient-to-position); }
+
+.dark .bg-sky-500,
+.dark .bg-indigo-500,
+.dark .bg-violet-500 { background-color: var(--dk-accent-1, #22c55e); }
+
 .dark .to-brand-50 { --tw-gradient-to: rgba(var(--dk-accent-rgb, 37, 99, 235), 0.18) var(--tw-gradient-to-position); }
 
 /* Плашка поверх фото: светлая подложка со светлым текстом не читалась. */

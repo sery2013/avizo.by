@@ -796,7 +796,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
         )}
 
         {canBump && (
-          <section className="mt-3 rounded-2xl bg-amber-50/70 p-3 ring-1 ring-amber-200">
+          <section className="manage-promo mt-3 rounded-2xl bg-amber-50/70 p-3 ring-1 ring-amber-200">
             <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-amber-800">
               <Sparkles size={13} />
               Админ: закрепление и поднятие
