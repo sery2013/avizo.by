@@ -337,6 +337,38 @@ html.mirror.dark .gloss::before {
   background-size: 300% 100%;
 }
 
+/* Поиск и карточка-превью в шапке остаются светлыми: они лежат на цветном фоне. */
+html.mirror.dark .hero-search,
+html.mirror.dark .hero-preview,
+html.mirror.dark .hero-float {
+  background-color: #ffffff;
+}
+html.mirror.dark .hero-float .text-slate-900 {
+  color: #0f172a;
+}
+html.mirror.dark .hero-float .text-slate-500 {
+  color: #64748b;
+}
+html.mirror.dark .hero-preview .bg-slate-100 {
+  background-color: #f1f5f9;
+}
+html.mirror.dark .hero-search input,
+html.mirror.dark .hero-preview .text-slate-900 {
+  color: #0f172a;
+}
+html.mirror.dark .hero-preview .text-slate-700 {
+  color: #334155;
+}
+html.mirror.dark .hero-preview .text-slate-600 {
+  color: #475569;
+}
+
+/* Плашки-счётчики под шапкой: в тёмной теме светлее обычных белых блоков. */
+html.mirror.dark .stat-card {
+  background-color: rgba(40, 52, 84, 0.96);
+  border-color: rgba(148, 163, 184, 0.18);
+}
+
 /* Светлее заливки второстепенных поверхностей. */
 html.mirror.dark .bg-slate-50 { background-color: #1c2740; }
 html.mirror.dark .bg-slate-50\/70 { background-color: rgba(28, 38, 62, 0.72); }

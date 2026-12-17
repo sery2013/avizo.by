@@ -49,13 +49,12 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         aria-label={user ? 'Профиль' : 'Войти'}
         className={({ isActive }) =>
           cn(
-            'ml-auto inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 text-[12.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 lg:px-3',
+            'ml-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95',
             isActive && 'text-brand-700 ring-brand-200',
           )
         }
       >
         {user ? <User size={18} /> : <LogIn size={18} />}
-        <span className="hidden lg:inline">{user ? 'Профиль' : 'Войти'}</span>
       </NavLink>
 
       {user && (
