@@ -104,7 +104,7 @@ export function FeedSections() {
           </p>
           <Link
             to="/new"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[14.5px] font-bold text-brand-700 transition hover:bg-white/90 group-hover:shadow-md active:scale-[.98]"
+            className="promo-cta mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[14.5px] font-bold text-brand-700 transition hover:bg-white/90 group-hover:shadow-md active:scale-[.98]"
           >
             <Plus size={14} strokeWidth={2.8} />
             Подать объявление

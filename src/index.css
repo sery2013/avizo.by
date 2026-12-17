@@ -200,6 +200,12 @@
 .dark .text-brand-700 { color: #93c5fd; }
 
 .dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.14); }
+.dark .bg-emerald-50\/80 { background-color: rgba(16, 185, 129, 0.16); }
+.dark .bg-brand-50\/70,
+.dark .bg-brand-50\/60 { background-color: rgba(37, 99, 235, 0.22); }
+.dark .bg-amber-50\/70,
+.dark .bg-amber-50\/80 { background-color: rgba(245, 158, 11, 0.16); }
+.dark .bg-rose-50\/80 { background-color: rgba(244, 63, 94, 0.16); }
 .dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.2); }
 .dark .text-emerald-600,
 .dark .text-emerald-700,
