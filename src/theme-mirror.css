@@ -311,6 +311,60 @@ html.mirror.dark {
   --dk-promo-3: #0e7490;
 }
 
+/* Демо-вариант «Неон»: светло-неоновый зелёный. Включается классом t-neon
+   на html, смотреть по ссылке вида /?dark=1&theme=neon. */
+html.mirror.dark.t-neon {
+  --dk-bg: #080e0a;
+  --dk-bg-1: #09110c;
+  --dk-bg-2: #0b150f;
+  --dk-bg-3: #0d1811;
+  --dk-glow-1: rgba(34, 255, 136, 0.3);
+  --dk-glow-2: rgba(132, 204, 22, 0.22);
+  --dk-glow-3: rgba(16, 185, 129, 0.18);
+  --dk-aurora-1: rgba(34, 255, 136, 0.26);
+  --dk-aurora-2: rgba(163, 230, 53, 0.2);
+  --dk-aurora-3: rgba(45, 212, 191, 0.16);
+  --dk-frame: rgba(8, 14, 10, 0.72);
+  --dk-nav: rgba(19, 32, 24, 0.9);
+  --dk-header: rgba(11, 21, 15, 0.9);
+  --dk-header-line: rgba(74, 222, 128, 0.3);
+  --dk-card-1: rgba(25, 43, 33, 0.96);
+  --dk-card-2: rgba(18, 31, 24, 0.96);
+  --dk-card-3: rgba(22, 40, 30, 0.96);
+  --dk-card-tint: rgba(74, 222, 128, 0.22);
+  --dk-line-1: rgba(187, 247, 208, 0.55);
+  --dk-line-2: rgba(74, 222, 128, 0.62);
+  --dk-line-3: rgba(163, 230, 53, 0.5);
+  --dk-line-4: rgba(45, 212, 191, 0.42);
+  --dk-field: rgba(17, 28, 21, 0.92);
+  --dk-ghost: rgba(25, 40, 31, 0.9);
+  --dk-s50: #121d16;
+  --dk-s100: #1a2a21;
+  --dk-s200: #23382c;
+  --dk-t1: #f3fff7;
+  --dk-t2: #d2f2dc;
+  --dk-t3: #aed4bb;
+  --dk-t4: #90b89d;
+  --dk-link: #4ade80;
+  --dk-link-soft: #86efac;
+  --dk-link-strong: #bbf7d0;
+  --dk-accent-rgb: 34, 255, 136;
+  --dk-accent-strong: #22c55e;
+  --dk-chip-bg: #dcfce7;
+  --dk-chip-text: #14532d;
+  --dk-accent-1: #22c55e;
+  --dk-accent-2: #16a34a;
+  --dk-accent-3: #15803d;
+  --dk-hero-1: #07130b;
+  --dk-hero-2: #0f3a22;
+  --dk-hero-3: #16a34a;
+  --dk-hero-4: #84cc16;
+  --dk-hero-5: #0b2a18;
+  --dk-promo-1: #14532d;
+  --dk-promo-2: #16a34a;
+  --dk-promo-3: #4d7c0f;
+}
+
 html.mirror.dark body {
   background-color: var(--dk-bg);
   background-image:
@@ -563,6 +617,14 @@ html.mirror.dark .border-slate-200\/60 {
 .ticker:hover .ticker-track,
 .ticker-track:focus-within {
   animation-play-state: paused;
+}
+
+.ticker-pill {
+  background-image: linear-gradient(100deg, #4f46e5 0%, #7c3aed 55%, #a855f7 100%);
+}
+
+html.mirror.dark .ticker-pill {
+  background-image: linear-gradient(100deg, var(--dk-accent-1) 0%, var(--dk-accent-2) 55%, var(--dk-accent-3) 100%);
 }
 
 .ticker-fade {
