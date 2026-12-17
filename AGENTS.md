@@ -772,7 +772,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 ## Домен и DNS
 
 - Регистратор avizo.by - hostfly.by, DNS ведёт Cloudflare, зона `avizo.by`, ID `78dffc59dcf9e280656c060143448272`, аккаунт `3b9b4ace3f95e0ffe04c512ed2484cf9`. Пары NS: `cody.ns.cloudflare.com` и `gina.ns.cloudflare.com`.
-- Записи сайта: четыре A на `185.199.108-111.153` и CNAME `www` на `sery2013.github.io`. Они специально DNS only, без оранжевого облака: так GitHub Pages сам выпускает сертификат на avizo.by. Режим SSL/TLS в зоне стоит Full, он включится в работу, если записи когда-нибудь переведут в прокси.
+- Записи сайта: четыре A на `185.199.108-111.153` (DNS only) и CNAME `www` на `sery2013.github.io`, он проксируется Cloudflare. Apex оставлен без прокси, чтобы GitHub Pages сам продлевал сертификат: его сертификат покрывает только avizo.by, без www. Поэтому www идёт через прокси и правилом Redirect отдаёт 301 на `https://avizo.by` с сохранением пути и параметров. Режим SSL/TLS в зоне Full, Universal SSL покрывает `avizo.by` и `*.avizo.by`.
 - Почта: TXT `v=spf1 include:spf.sendinblue.com include:spf.brevo.com ~all`, TXT `_dmarc` с `p=none`, CNAME `brevo1._domainkey` на `b1.avizo-by.dkim.brevo.com`, `brevo2._domainkey` на `b2.avizo-by.dkim.brevo.com`. DKIM только DNS only, иначе Brevo не увидит ключ.
 - MX `0 avizo.by` - домен ничего не принимает, ответы на письма идут на `MAIL_REPLY_TO`.
 - Turnstile: виджет `avizo.by`, sitekey `0x4AAAAAAGzAm21hUORG1zjJ`, секрет лежит в секретах функции как `TURNSTILE_SECRET` и в репозиторий не попадает.
