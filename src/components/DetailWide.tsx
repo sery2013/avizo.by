@@ -16,7 +16,6 @@ import {
   Pencil,
   Phone,
   Send,
-  ShieldAlert,
   Sparkles,
   Star,
   Tag,
@@ -898,13 +897,6 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
             </div>
           </section>
         )}
-
-        <div className="mt-4 flex items-start gap-2 rounded-xl bg-amber-50 px-3.5 py-3 text-[11.5px] leading-relaxed text-amber-900 ring-1 ring-amber-200/70">
-          <ShieldAlert size={15} className="mt-0.5 shrink-0" />
-          <span>
-            Администрация Avizo не участвует в сделках. Не переводите предоплату незнакомым людям до личной встречи.
-          </span>
-        </div>
 
         <section className="mt-4 rounded-xl bg-slate-50 px-3.5 py-3">
           <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-slate-400">
