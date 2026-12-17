@@ -33,7 +33,7 @@ function GoogleIcon() {
 
 function YandexIcon() {
   return (
-    <span className="grid h-[18px] w-[18px] place-items-center rounded-full bg-[#FC3F1D] text-[11px] font-bold text-white">
+    <span className="grid h-[18px] w-[18px] place-items-center rounded-full bg-[#FC3F1D] text-[13px] font-bold text-white">
       Я
     </span>
   )
@@ -184,22 +184,22 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-50 text-brand-600">
               <MailCheck size={22} />
             </div>
-            <h3 className="mt-3 text-[16px] font-extrabold tracking-tight text-slate-900">Подтвердите почту</h3>
-            <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-600">
+            <h3 className="mt-3 text-[18px] font-extrabold tracking-tight text-slate-900">Подтвердите почту</h3>
+            <p className="mt-1.5 text-[14.5px] leading-relaxed text-slate-600">
               Мы отправили письмо на <span className="font-semibold text-slate-900">{pendingEmail}</span>. Откройте его и
               нажмите «Подтвердить почту» либо введите код ниже.
             </p>
             {notice && (
-              <p className="mt-2 rounded-xl bg-brand-50 px-3 py-2 text-[11.5px] leading-relaxed text-brand-700">{notice}</p>
+              <p className="mt-2 rounded-xl bg-brand-50 px-3 py-2 text-[13.5px] leading-relaxed text-brand-700">{notice}</p>
             )}
-            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[11.5px] leading-relaxed text-amber-800">
+            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[13.5px] leading-relaxed text-amber-800">
               Письма нет? Проверьте папки «Спам» и «Промоакции». Ссылка и код действуют 30 минут, письмо иногда идёт до
               2 минут.
             </p>
 
             <div className="mt-4 rounded-2xl bg-slate-50 p-3.5">
-              <p className="text-[12.5px] font-semibold text-slate-800">Или введите код из письма</p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+              <p className="text-[14.5px] font-semibold text-slate-800">Или введите код из письма</p>
+              <p className="mt-0.5 text-[13px] leading-relaxed text-slate-500">
                 Подойдёт, если ссылка не открывается или вы читаете почту на другом устройстве.
               </p>
               <div className="mt-2 flex gap-2">
@@ -210,7 +210,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
                   value={code}
                   onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
                   placeholder="123456"
-                  className="field flex-1 text-center text-[18px] font-bold tracking-[0.3em]"
+                  className="field flex-1 text-center text-[20px] font-bold tracking-[0.3em]"
                 />
                 <button
                   type="button"
@@ -274,7 +274,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 setPendingEmail(null)
                 setMode('signin')
               }}
-              className="mt-2 w-full rounded-xl py-2.5 text-[13px] font-semibold text-slate-500 transition hover:text-slate-800"
+              className="mt-2 w-full rounded-xl py-2.5 text-[15px] font-semibold text-slate-500 transition hover:text-slate-800"
             >
               Я уже подтвердил - войти
             </button>
@@ -288,7 +288,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 type="button"
                 disabled={Boolean(busy)}
                 onClick={() => void run('google', signInWithGoogle)}
-                className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white py-3 text-[14px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white py-3 text-[16px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
               >
                 {busy === 'google' ? <Loader2 size={18} className="animate-spin" /> : <GoogleIcon />}
                 Войти через Google
@@ -299,7 +299,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 type="button"
                 disabled={Boolean(busy)}
                 onClick={() => void run('yandex', signInWithYandex)}
-                className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white py-3 text-[14px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white py-3 text-[16px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
               >
                 {busy === 'yandex' ? <Loader2 size={18} className="animate-spin" /> : <YandexIcon />}
                 Войти через Яндекс
@@ -317,7 +317,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
         {mode !== 'reset' && (hasOAuth || telegramBot) && (
           <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-slate-100" />
-            <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">или по email</span>
+            <span className="text-[13px] font-medium uppercase tracking-wide text-slate-400">или по email</span>
             <span className="h-px flex-1 bg-slate-100" />
           </div>
         )}
@@ -349,7 +349,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
           )}
 
           {mode === 'reset' && (
-            <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-slate-600">
+            <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-slate-600">
               {resetSent
                 ? 'Письмо со ссылкой отправлено. Откройте его и задайте новый пароль. Ссылка действует 30 минут, проверьте папку «Спам».'
                 : 'Пришлём на эту почту ссылку для сброса пароля. Ссылка действует 30 минут.'}
@@ -357,7 +357,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
           )}
 
           {error && (
-            <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-[12.5px] font-medium text-rose-600">{error}</p>
+            <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-[14.5px] font-medium text-rose-600">{error}</p>
           )}
 
           <TurnstileWidget key={captcha.round} siteKey={turnstileKey} onToken={captcha.onToken} />
@@ -390,14 +390,14 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 setNotice(null)
                 setResetSent(false)
               }}
-              className="w-full rounded-xl py-1.5 text-[12.5px] font-semibold text-slate-500 transition hover:text-slate-800"
+              className="w-full rounded-xl py-1.5 text-[14.5px] font-semibold text-slate-500 transition hover:text-slate-800"
             >
               Забыли пароль?
             </button>
           )}
         </div>
 
-        <p className="mt-4 text-center text-[12.5px] text-slate-500">
+        <p className="mt-4 text-center text-[14.5px] text-slate-500">
           {mode === 'reset' ? (
             <button
               type="button"
@@ -424,7 +424,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
           )}
         </p>
 
-        <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-400">
+        <p className="mt-5 text-center text-[13px] leading-relaxed text-slate-400">
           Продолжая, вы соглашаетесь с обработкой персональных данных по{' '}
           <Link to="/privacy" className="font-semibold text-brand-600 hover:underline">
             политике конфиденциальности

@@ -118,15 +118,15 @@ export function ModerationAdmin() {
   return (
     <div className="space-y-3">
       <div className="card p-4">
-        <p className="text-[14px] font-bold text-slate-900">Проверка объявлений</p>
-        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+        <p className="text-[16px] font-bold text-slate-900">Проверка объявлений</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
           Модель проверяет новые объявления каждые полчаса и помечает подозрительные. Здесь - очередь на ручную
           проверку: {flagged.length} с замечаниями и {unchecked.length} ещё не проверенных.
         </p>
 
         {items.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-            <label className="flex items-center gap-2 text-[12px] font-semibold text-slate-600">
+            <label className="flex items-center gap-2 text-[14px] font-semibold text-slate-600">
               <input
                 type="checkbox"
                 checked={allSelected}
@@ -135,7 +135,7 @@ export function ModerationAdmin() {
               />
               Выбрать на странице
             </label>
-            <span className="text-[12px] text-slate-400">
+            <span className="text-[14px] text-slate-400">
               {pageStart + 1}-{pageStart + visibleItems.length} из {items.length} · выбрано: {selected.size}
             </span>
             <div className="ml-auto flex gap-2">
@@ -143,7 +143,7 @@ export function ModerationAdmin() {
                 type="button"
                 onClick={() => void applyBulk('ok')}
                 disabled={bulkBusy || selected.size === 0}
-                className="btn-soft px-3 py-1.5 text-[12px] disabled:opacity-40"
+                className="btn-soft px-3 py-1.5 text-[14px] disabled:opacity-40"
               >
                 {bulkBusy ? <Loader2 size={13} className="animate-spin" /> : null}
                 Одобрить выбранные
@@ -152,7 +152,7 @@ export function ModerationAdmin() {
                 type="button"
                 onClick={() => void applyBulk('hide')}
                 disabled={bulkBusy || selected.size === 0}
-                className="btn-primary px-3 py-1.5 text-[12px] disabled:opacity-40"
+                className="btn-primary px-3 py-1.5 text-[14px] disabled:opacity-40"
               >
                 Скрыть выбранные
               </button>
@@ -168,8 +168,8 @@ export function ModerationAdmin() {
           <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-500">
             <ShieldCheck size={22} />
           </div>
-          <p className="mt-3 text-[14px] font-semibold text-slate-800">Очередь пуста</p>
-          <p className="mt-1 text-[12.5px] text-slate-500">Все объявления проверены.</p>
+          <p className="mt-3 text-[16px] font-semibold text-slate-800">Очередь пуста</p>
+          <p className="mt-1 text-[14.5px] text-slate-500">Все объявления проверены.</p>
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -184,10 +184,10 @@ export function ModerationAdmin() {
                   aria-label="Выбрать объявление"
                 />
                 <div className="min-w-0 flex-1">
-                  <Link to={listingPath(item.kind, item.id, item.title)} className="line-clamp-2 text-[13.5px] font-bold text-slate-900 hover:text-brand-700">
+                  <Link to={listingPath(item.kind, item.id, item.title)} className="line-clamp-2 text-[15.5px] font-bold text-slate-900 hover:text-brand-700">
                     {item.title}
                   </Link>
-                  <p className="mt-0.5 text-[12px] text-slate-500">
+                  <p className="mt-0.5 text-[14px] text-slate-500">
                     {item.kind === 'apartment' ? 'Квартира' : item.kind === 'service' ? 'Услуга' : 'Акция'} · {item.city}
                   </p>
                 </div>
@@ -211,7 +211,7 @@ export function ModerationAdmin() {
               </div>
 
               {item.ai_reason && (
-                <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-[12.5px] leading-relaxed text-slate-600">
+                <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-[14.5px] leading-relaxed text-slate-600">
                   {item.ai_reason}
                 </p>
               )}
@@ -221,7 +221,7 @@ export function ModerationAdmin() {
                   type="button"
                   onClick={() => void decide(item, 'ok')}
                   disabled={busyId === item.id}
-                  className="btn-soft flex-1 py-2 text-[12.5px]"
+                  className="btn-soft flex-1 py-2 text-[14.5px]"
                 >
                   {busyId === item.id ? <Loader2 size={14} className="animate-spin" /> : 'Всё в порядке'}
                 </button>
@@ -229,7 +229,7 @@ export function ModerationAdmin() {
                   type="button"
                   onClick={() => void decide(item, 'hide')}
                   disabled={busyId === item.id}
-                  className="btn-primary flex-1 py-2 text-[12.5px]"
+                  className="btn-primary flex-1 py-2 text-[14.5px]"
                 >
                   Скрыть
                 </button>

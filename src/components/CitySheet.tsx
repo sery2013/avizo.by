@@ -34,14 +34,14 @@ export function CitySheet({ open, onClose }: { open: boolean; onClose: () => voi
         type="button"
         onClick={() => pick(value)}
         className={cn(
-          'flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[14px] transition',
+          'flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-[16px] transition',
           active ? 'bg-brand-50 font-semibold text-brand-700' : 'text-slate-700 hover:bg-slate-50',
         )}
       >
         <span className="flex min-w-0 items-center gap-2">
           <MapPin size={15} className={cn('shrink-0', active ? 'text-brand-600' : 'text-slate-300')} />
           <span className="truncate">{cityLabel(value)}</span>
-          {hint && <span className="shrink-0 text-[11px] text-slate-400">{hint}</span>}
+          {hint && <span className="shrink-0 text-[13px] text-slate-400">{hint}</span>}
         </span>
         {active && <Check size={16} className="shrink-0 text-brand-600" />}
       </button>
@@ -72,7 +72,7 @@ export function CitySheet({ open, onClose }: { open: boolean; onClose: () => voi
               type="button"
               onClick={() => pick(ALL_CITIES)}
               className={cn(
-                'mb-4 flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-[14px] transition',
+                'mb-4 flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-[16px] transition',
                 city === ALL_CITIES
                   ? 'bg-brand-50 font-semibold text-brand-700'
                   : 'bg-slate-50 text-slate-700 hover:bg-slate-100',
@@ -85,7 +85,7 @@ export function CitySheet({ open, onClose }: { open: boolean; onClose: () => voi
               {city === ALL_CITIES && <Check size={16} className="text-brand-600" />}
             </button>
 
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Популярные</p>
+            <p className="mb-1.5 text-[13px] font-semibold uppercase tracking-wide text-slate-400">Популярные</p>
             <div className="mb-4 flex flex-wrap gap-1.5">
               {POPULAR_CITIES.map((item) => (
                 <button
@@ -93,7 +93,7 @@ export function CitySheet({ open, onClose }: { open: boolean; onClose: () => voi
                   type="button"
                   onClick={() => pick(item)}
                   className={cn(
-                    'rounded-full px-3 py-1.5 text-[12.5px] font-medium transition',
+                    'rounded-full px-3 py-1.5 text-[14.5px] font-medium transition',
                     item === city
                       ? 'bg-brand-600 text-white'
                       : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50',
@@ -122,7 +122,7 @@ export function CitySheet({ open, onClose }: { open: boolean; onClose: () => voi
                     type="button"
                     onClick={() => setOpenRegion(expanded ? null : region.id)}
                     className={cn(
-                      'flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-[13.5px] font-semibold transition',
+                      'flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-[15.5px] font-semibold transition',
                       expanded ? 'bg-brand-50/70 text-brand-700' : 'bg-white text-slate-700 hover:bg-slate-50',
                     )}
                   >
@@ -130,7 +130,7 @@ export function CitySheet({ open, onClose }: { open: boolean; onClose: () => voi
                       {region.label}
                       {hasCurrent && <Check size={14} className="text-brand-600" />}
                     </span>
-                    <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                    <span className="flex items-center gap-1.5 text-[13px] font-medium text-slate-400">
                       {region.cities.length}
                       <ChevronDown size={15} className={cn('transition-transform', expanded && 'rotate-180')} />
                     </span>
@@ -143,7 +143,7 @@ export function CitySheet({ open, onClose }: { open: boolean; onClose: () => voi
                           type="button"
                           onClick={() => pick(item)}
                           className={cn(
-                            'truncate rounded-lg px-2.5 py-2 text-left text-[13px] transition',
+                            'truncate rounded-lg px-2.5 py-2 text-left text-[15px] transition',
                             item === city
                               ? 'bg-brand-50 font-semibold text-brand-700'
                               : 'text-slate-600 hover:bg-slate-50',

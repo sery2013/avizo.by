@@ -99,34 +99,34 @@ export function CitySummary({ city }: Props) {
 
   return (
     <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4">
-      <h2 className="text-[15px] font-bold text-slate-900">Объявления в {cityIn(city)}</h2>
-      <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">{intro}</p>
-      {prices && <p className="mt-1.5 text-[13px] leading-relaxed text-slate-600">{prices}</p>}
+      <h2 className="text-[17px] font-bold text-slate-900">Объявления в {cityIn(city)}</h2>
+      <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">{intro}</p>
+      {prices && <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">{prices}</p>}
 
-      <h3 className="mt-4 text-[13px] font-semibold uppercase tracking-wide text-slate-400">Частые вопросы</h3>
+      <h3 className="mt-4 text-[15px] font-semibold uppercase tracking-wide text-slate-400">Частые вопросы</h3>
       <div className="mt-2 divide-y divide-slate-100">
         {faq.map(([question, answer]) => (
           <details key={question} className="group py-2">
-            <summary className="cursor-pointer list-none text-[13px] font-medium text-slate-800 transition hover:text-brand-600">
+            <summary className="cursor-pointer list-none text-[15px] font-medium text-slate-800 transition hover:text-brand-600">
               {question}
             </summary>
-            <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-500">{answer}</p>
+            <p className="mt-1.5 text-[14.5px] leading-relaxed text-slate-500">{answer}</p>
           </details>
         ))}
       </div>
 
       {nearby.length > 0 && (
         <>
-          <h3 className="mt-4 text-[13px] font-semibold uppercase tracking-wide text-slate-400">Города рядом</h3>
+          <h3 className="mt-4 text-[15px] font-semibold uppercase tracking-wide text-slate-400">Города рядом</h3>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {nearby.map((row) => (
               <li key={row.name}>
                 <Link
                   to={`/city/${citySlug(row.name)}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[14.5px] font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700"
                 >
                   {row.name}
-                  <span className="text-[11px] font-extrabold text-brand-600">{row.total}</span>
+                  <span className="text-[13px] font-extrabold text-brand-600">{row.total}</span>
                 </Link>
               </li>
             ))}

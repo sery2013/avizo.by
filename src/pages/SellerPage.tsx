@@ -94,8 +94,8 @@ export function SellerPage() {
   if (state === 'missing' || !seller) {
     return (
       <div className="mx-auto w-full max-w-[520px] px-4 py-16 text-center">
-        <p className="text-[17px] font-extrabold text-slate-900">Профиль не найден</p>
-        <p className="mt-1.5 text-[13px] text-slate-500">Возможно, продавец удалил аккаунт или ссылка устарела.</p>
+        <p className="text-[19px] font-extrabold text-slate-900">Профиль не найден</p>
+        <p className="mt-1.5 text-[15px] text-slate-500">Возможно, продавец удалил аккаунт или ссылка устарела.</p>
         <Link to="/" className="btn-primary mx-auto mt-5 inline-flex px-5">
           На главную
         </Link>
@@ -115,7 +115,7 @@ export function SellerPage() {
             if (window.history.state && window.history.state.idx > 0) navigate(-1)
             else navigate('/')
           }}
-          className="mb-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-slate-500"
+          className="mb-3 inline-flex items-center gap-1 text-[14.5px] font-medium text-slate-500"
         >
           <ChevronLeft size={15} />
           Назад
@@ -127,7 +127,7 @@ export function SellerPage() {
               {seller.avatar_url ? (
                 <img src={seller.avatar_url} alt={seller.name} className="h-16 w-16 rounded-2xl object-cover" />
               ) : (
-                <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-indigo-600 text-[20px] font-bold text-white">
+                <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-indigo-600 text-[22px] font-bold text-white">
                   {initials(seller.name, '')}
                 </div>
               )}
@@ -137,10 +137,10 @@ export function SellerPage() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <h1 className="truncate text-[19px] font-bold text-slate-900">{seller.name}</h1>
+                <h1 className="truncate text-[21px] font-bold text-slate-900">{seller.name}</h1>
                 {seller.phone_verified && <BadgeCheck size={18} className="shrink-0 text-emerald-500" />}
               </div>
-              <div className="mt-0.5 flex items-center gap-1 text-[12px] text-slate-500">
+              <div className="mt-0.5 flex items-center gap-1 text-[14px] text-slate-500">
                 {seller.cities?.[0] && (
                   <>
                     <MapPin size={12} />
@@ -153,7 +153,7 @@ export function SellerPage() {
               {rating !== null && (
                 <div className="mt-1.5 flex items-center gap-1.5">
                   <RatingStars value={rating} showValue size={13} />
-                  <span className="text-[11.5px] text-slate-400">
+                  <span className="text-[13.5px] text-slate-400">
                     {reviewsCount} {plural(reviewsCount, 'отзыв', 'отзыва', 'отзывов')}
                   </span>
                 </div>
@@ -163,17 +163,17 @@ export function SellerPage() {
 
           <div className="mt-3 flex flex-wrap gap-1.5">
             {seller.phone_verified ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-100">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[13px] font-semibold text-emerald-700 ring-1 ring-emerald-100">
                 <BadgeCheck size={12} />
                 Номер подтверждён
               </span>
             ) : (
-              <span className="rounded-full bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-500 ring-1 ring-slate-200">
+              <span className="rounded-full bg-slate-50 px-2 py-1 text-[13px] font-medium text-slate-500 ring-1 ring-slate-200">
                 Номер не подтверждён
               </span>
             )}
             {seller.telegram && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-1 text-[11px] font-semibold text-brand-700 ring-1 ring-brand-100">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-1 text-[13px] font-semibold text-brand-700 ring-1 ring-brand-100">
                 <Send size={12} />
                 @{seller.telegram}
               </span>
@@ -182,16 +182,16 @@ export function SellerPage() {
 
           <div className="mt-3 grid grid-cols-3 divide-x divide-slate-100 rounded-xl bg-slate-50 py-2.5 text-center">
             <div>
-              <div className="text-[16px] font-bold text-slate-900">{seller.listings}</div>
-              <div className="text-[10.5px] text-slate-500">объявлений</div>
+              <div className="text-[18px] font-bold text-slate-900">{seller.listings}</div>
+              <div className="text-[12.5px] text-slate-500">объявлений</div>
             </div>
             <div>
-              <div className="text-[16px] font-bold text-slate-900">{reviewsCount}</div>
-              <div className="text-[10.5px] text-slate-500">отзывов</div>
+              <div className="text-[18px] font-bold text-slate-900">{reviewsCount}</div>
+              <div className="text-[12.5px] text-slate-500">отзывов</div>
             </div>
             <div>
-              <div className="text-[16px] font-bold text-slate-900">{rating ?? '-'}</div>
-              <div className="text-[10.5px] text-slate-500">рейтинг</div>
+              <div className="text-[18px] font-bold text-slate-900">{rating ?? '-'}</div>
+              <div className="text-[12.5px] text-slate-500">рейтинг</div>
             </div>
           </div>
 
@@ -207,7 +207,7 @@ export function SellerPage() {
                   setTab('Объявления')
                 }
               }}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2.5 text-[13px] font-semibold text-white"
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2.5 text-[15px] font-semibold text-white"
             >
               <MessageSquare size={15} />
               Написать
@@ -215,7 +215,7 @@ export function SellerPage() {
             <button
               type="button"
               onClick={() => setTab('Объявления')}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2.5 text-[13px] font-semibold text-slate-700"
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2.5 text-[15px] font-semibold text-slate-700"
             >
               <Star size={15} />
               Все объявления
@@ -230,7 +230,7 @@ export function SellerPage() {
               type="button"
               onClick={() => setTab(item)}
               className={cn(
-                'flex-1 rounded-lg px-2 py-2 text-[12.5px] font-semibold transition',
+                'flex-1 rounded-lg px-2 py-2 text-[14.5px] font-semibold transition',
                 tab === item ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500',
               )}
             >
@@ -242,7 +242,7 @@ export function SellerPage() {
         {tab === 'Объявления' && (
           <div className="mt-3 space-y-2.5">
             {entries.length === 0 ? (
-              <div className="rounded-2xl bg-white p-6 text-center text-[12.5px] text-slate-400 ring-1 ring-slate-900/5">
+              <div className="rounded-2xl bg-white p-6 text-center text-[14.5px] text-slate-400 ring-1 ring-slate-900/5">
                 Активных объявлений нет
               </div>
             ) : (
@@ -254,27 +254,27 @@ export function SellerPage() {
         {tab === 'Отзывы' && (
           <div className="mt-3 space-y-2.5">
             {reviews.length === 0 ? (
-              <div className="rounded-2xl bg-white p-6 text-center text-[12.5px] text-slate-400 ring-1 ring-slate-900/5">
+              <div className="rounded-2xl bg-white p-6 text-center text-[14.5px] text-slate-400 ring-1 ring-slate-900/5">
                 Отзывов пока нет
               </div>
             ) : (
               reviews.map((review) => (
                 <article key={review.id} className="rounded-2xl bg-white p-3.5 shadow-card ring-1 ring-slate-900/5">
                   <div className="flex items-center gap-2.5">
-                    <div className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-[11.5px] font-bold text-slate-600">
+                    <div className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-[13.5px] font-bold text-slate-600">
                       {initials(review.author_name ?? '', '')}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[13px] font-semibold text-slate-900">{review.author_name || 'Покупатель'}</div>
-                      <div className="text-[11px] text-slate-400">{reviewDate(review.created_at)}</div>
+                      <div className="text-[15px] font-semibold text-slate-900">{review.author_name || 'Покупатель'}</div>
+                      <div className="text-[13px] text-slate-400">{reviewDate(review.created_at)}</div>
                     </div>
                     <RatingStars value={review.rating} size={12} />
                   </div>
                   {review.comment && (
-                    <p className="mt-2 text-[12.5px] leading-relaxed text-slate-700">{review.comment}</p>
+                    <p className="mt-2 text-[14.5px] leading-relaxed text-slate-700">{review.comment}</p>
                   )}
                   {review.reply && (
-                    <div className="mt-2.5 rounded-lg bg-slate-50 px-3 py-2 text-[11.5px] leading-relaxed text-slate-600">
+                    <div className="mt-2.5 rounded-lg bg-slate-50 px-3 py-2 text-[13.5px] leading-relaxed text-slate-600">
                       <span className="font-semibold text-slate-700">Ответ продавца: </span>
                       {review.reply}
                     </div>
@@ -299,10 +299,10 @@ export function SellerPage() {
                 <ShieldCheck size={17} />
               </span>
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-slate-900">
+                <div className="text-[15px] font-semibold text-slate-900">
                   {seller.phone_verified ? 'Телефон подтверждён через Telegram' : 'Телефон не подтверждён'}
                 </div>
-                <div className="mt-0.5 text-[11.5px] text-slate-500">
+                <div className="mt-0.5 text-[13.5px] text-slate-500">
                   {seller.phone_verified
                     ? 'Номер привязан к аккаунту и не менялся после проверки'
                     : 'Продавец пока не прошёл проверку номера'}
@@ -314,8 +314,8 @@ export function SellerPage() {
                 <BadgeCheck size={17} />
               </span>
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-slate-900">Аккаунт на Avizo с {monthYear(seller.member_since)}</div>
-                <div className="mt-0.5 text-[11.5px] text-slate-500">
+                <div className="text-[15px] font-semibold text-slate-900">Аккаунт на Avizo с {monthYear(seller.member_since)}</div>
+                <div className="mt-0.5 text-[13.5px] text-slate-500">
                   {seller.listings} {plural(seller.listings, 'активное объявление', 'активных объявления', 'активных объявлений')}
                 </div>
               </div>

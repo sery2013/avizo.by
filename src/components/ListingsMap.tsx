@@ -133,7 +133,7 @@ export default function ListingsMap({
           ))}
         </MapContainer>
       </div>
-      <p className="mt-2 text-center text-[11.5px] text-slate-400">
+      <p className="mt-2 text-center text-[13.5px] text-slate-400">
         {near
           ? allPlaced.length > 0
             ? `В радиусе ${radiusLabel} - ${allPlaced.length} ${plural(allPlaced.length, 'объявление', 'объявления', 'объявлений')}`

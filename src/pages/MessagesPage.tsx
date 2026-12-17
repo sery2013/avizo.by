@@ -24,7 +24,7 @@ export function MessagesPage() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-[520px] px-4 py-16 text-center">
-        <p className="text-[17px] font-extrabold text-slate-900">Войдите, чтобы видеть сообщения</p>
+        <p className="text-[19px] font-extrabold text-slate-900">Войдите, чтобы видеть сообщения</p>
         <Link to="/profile" className="btn-primary mx-auto mt-5 inline-flex px-5">
           Перейти в профиль
         </Link>
@@ -51,9 +51,9 @@ export function MessagesPage() {
         >
           <ArrowLeft size={18} />
         </button>
-        <h1 className="text-[19px] font-extrabold tracking-tight text-slate-900">Сообщения</h1>
+        <h1 className="text-[21px] font-extrabold tracking-tight text-slate-900">Сообщения</h1>
         {unread > 0 && (
-          <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10.5px] font-bold text-white">{unread}</span>
+          <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[12.5px] font-bold text-white">{unread}</span>
         )}
       </div>
 

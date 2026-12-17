@@ -20,14 +20,14 @@ export function SafetyTips({ className }: { className?: string }) {
 
   return (
     <section className={cn('mt-5 rounded-xl bg-white px-3.5 py-3 ring-1 ring-slate-200', className)}>
-      <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-slate-400">
+      <p className="flex items-center gap-1.5 text-[14px] font-semibold uppercase tracking-wide text-slate-400">
         <ShieldCheck size={13} />
         Безопасная сделка
       </p>
       <ol className="mt-2 space-y-1.5">
         {rules.map((rule, index) => (
-          <li key={rule} className="flex gap-2 text-[12px] leading-relaxed text-slate-600">
-            <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-bold text-brand-600">
+          <li key={rule} className="flex gap-2 text-[14px] leading-relaxed text-slate-600">
+            <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[12px] font-bold text-brand-600">
               {index + 1}
             </span>
             <span>{rule}</span>
@@ -37,7 +37,7 @@ export function SafetyTips({ className }: { className?: string }) {
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="mt-2 flex items-center gap-1 text-[12px] font-semibold text-brand-600 transition hover:text-brand-700"
+        className="mt-2 flex items-center gap-1 text-[14px] font-semibold text-brand-600 transition hover:text-brand-700"
       >
         {open ? 'Свернуть' : `Показать все ${RULES.length} правил`}
         <ChevronDown size={13} className={cn('transition', open && 'rotate-180')} />

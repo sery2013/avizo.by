@@ -73,7 +73,7 @@ export function TurnstileWidget({
 
   if (!key) return null
   if (failed) {
-    return <p className="mt-2 text-center text-[12px] text-rose-600">Проверка на робота не загрузилась. Обновите страницу.</p>
+    return <p className="mt-2 text-center text-[14px] text-rose-600">Проверка на робота не загрузилась. Обновите страницу.</p>
   }
   return <div ref={holder} className="mt-2 flex justify-center" />
 }

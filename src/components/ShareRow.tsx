@@ -26,20 +26,20 @@ export function ShareRow({ title, url: urlProp }: { title: string; url?: string 
 
   return (
     <section className="mt-5">
-      <h2 className="text-[15px] font-bold text-slate-900">Поделиться</h2>
+      <h2 className="text-[17px] font-bold text-slate-900">Поделиться</h2>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <a
           href={TELEGRAM(text, url)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 rounded-xl bg-sky-50 px-3 py-2.5 text-[13px] font-semibold text-sky-700 ring-1 ring-sky-100 transition active:scale-[.98]"
+          className="flex items-center justify-center gap-2 rounded-xl bg-sky-50 px-3 py-2.5 text-[15px] font-semibold text-sky-700 ring-1 ring-sky-100 transition active:scale-[.98]"
         >
           <Send size={15} />
           Telegram
         </a>
         <a
           href={VIBER(`${text} ${url}`)}
-          className="flex items-center justify-center gap-2 rounded-xl bg-violet-50 px-3 py-2.5 text-[13px] font-semibold text-violet-700 ring-1 ring-violet-100 transition active:scale-[.98]"
+          className="flex items-center justify-center gap-2 rounded-xl bg-violet-50 px-3 py-2.5 text-[15px] font-semibold text-violet-700 ring-1 ring-violet-100 transition active:scale-[.98]"
         >
           Viber
         </a>
@@ -47,14 +47,14 @@ export function ShareRow({ title, url: urlProp }: { title: string; url?: string 
           href={WHATSAPP(`${text} ${url}`)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-[13px] font-semibold text-emerald-700 ring-1 ring-emerald-100 transition active:scale-[.98]"
+          className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-[15px] font-semibold text-emerald-700 ring-1 ring-emerald-100 transition active:scale-[.98]"
         >
           WhatsApp
         </a>
         <button
           type="button"
           onClick={() => void copy()}
-          className="flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2.5 text-[13px] font-semibold text-slate-700 ring-1 ring-slate-200 transition active:scale-[.98]"
+          className="flex items-center justify-center gap-2 rounded-xl bg-slate-100 px-3 py-2.5 text-[15px] font-semibold text-slate-700 ring-1 ring-slate-200 transition active:scale-[.98]"
         >
           {copied ? <Check size={15} /> : <Copy size={15} />}
           {copied ? 'Скопировано' : 'Ссылка'}

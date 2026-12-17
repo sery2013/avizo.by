@@ -135,7 +135,7 @@ export function EmailLinkSheet() {
     <Sheet open onClose={() => setStage('idle')} title={title} subtitle={subtitle}>
       <div className="px-5 pb-7">
         {stage === 'confirming' && (
-          <div className="flex items-center gap-2 py-6 text-[13px] font-semibold text-slate-600">
+          <div className="flex items-center gap-2 py-6 text-[15px] font-semibold text-slate-600">
             <Loader2 size={18} className="animate-spin text-brand-600" />
             Подтверждаем почту…
           </div>
@@ -170,7 +170,7 @@ export function EmailLinkSheet() {
                 />
               </label>
               {error && (
-                <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-[12.5px] font-medium text-rose-600">{error}</p>
+                <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-[14.5px] font-medium text-rose-600">{error}</p>
               )}
               <button type="button" disabled={busy} onClick={() => void save()} className="btn-primary w-full">
                 {busy ? <Loader2 size={17} className="animate-spin" /> : null}
@@ -179,7 +179,7 @@ export function EmailLinkSheet() {
               <button
                 type="button"
                 onClick={() => setStage('idle')}
-                className="w-full rounded-xl py-2.5 text-[13px] font-semibold text-slate-500 transition hover:text-slate-800"
+                className="w-full rounded-xl py-2.5 text-[15px] font-semibold text-slate-500 transition hover:text-slate-800"
               >
                 Не сейчас
               </button>
@@ -192,7 +192,7 @@ export function EmailLinkSheet() {
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-600">
               <MailCheck size={22} />
             </div>
-            <p className="mt-3 text-[12.5px] leading-relaxed text-slate-600">
+            <p className="mt-3 text-[14.5px] leading-relaxed text-slate-600">
               {kind === 'signup'
                 ? 'Почта подтверждена. Теперь можно войти в аккаунт.'
                 : 'Пароль изменён. Войдите с новым паролем.'}
@@ -216,13 +216,13 @@ export function EmailLinkSheet() {
               <Mail size={22} />
             </div>
             {notice ? (
-              <p className="mt-3 text-[12.5px] leading-relaxed text-slate-600">
+              <p className="mt-3 text-[14.5px] leading-relaxed text-slate-600">
                 Новое письмо отправлено на <span className="font-semibold text-slate-900">{email.trim()}</span>. Откройте
                 его и перейдите по ссылке.
               </p>
             ) : (
               <>
-                <p className="mt-3 text-[12.5px] leading-relaxed text-slate-600">
+                <p className="mt-3 text-[14.5px] leading-relaxed text-slate-600">
                   {error ??
                     'Ссылка из письма действует 30 минут и работает один раз. Запросите новую: впишите почту, на которую зарегистрирован аккаунт.'}
                 </p>
@@ -254,7 +254,7 @@ export function EmailLinkSheet() {
                 setStage('idle')
                 navigate('/profile')
               }}
-              className="mt-2 w-full rounded-xl py-2.5 text-[13px] font-semibold text-slate-500 transition hover:text-slate-800"
+              className="mt-2 w-full rounded-xl py-2.5 text-[15px] font-semibold text-slate-500 transition hover:text-slate-800"
             >
               Перейти к входу
             </button>

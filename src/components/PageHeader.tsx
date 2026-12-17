@@ -14,8 +14,8 @@ export function PageHeader({ title, subtitle, backTo = '/profile' }: { title: st
         <ArrowLeft size={18} />
       </button>
       <div>
-        <h1 className="text-[18px] font-extrabold leading-tight tracking-tight text-slate-900">{title}</h1>
-        {subtitle && <p className="text-[11.5px] text-slate-500">{subtitle}</p>}
+        <h1 className="text-[20px] font-extrabold leading-tight tracking-tight text-slate-900">{title}</h1>
+        {subtitle && <p className="text-[13.5px] text-slate-500">{subtitle}</p>}
       </div>
     </div>
   )

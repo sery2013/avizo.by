@@ -132,9 +132,9 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
   return (
     <section className="mt-6 border-t border-slate-100 pt-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[15px] font-bold text-slate-900">Отзывы и оценки</h2>
+        <h2 className="text-[17px] font-bold text-slate-900">Отзывы и оценки</h2>
         {reviews.length > 0 && (
-          <span className="flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[12.5px] font-bold text-amber-600">
+          <span className="flex items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[14.5px] font-bold text-amber-600">
             <Star size={13} fill="currentColor" strokeWidth={0} />
             {average.toFixed(1)}
             <span className="font-medium text-amber-500/80">· {reviews.length}</span>
@@ -145,17 +145,17 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
       <div className="mt-3 rounded-2xl bg-slate-50 p-4">
         {user ? (
           isOwner ? (
-            <p className="text-[13px] leading-relaxed text-slate-500">
+            <p className="text-[15px] leading-relaxed text-slate-500">
               Это ваше объявление, поэтому оценивать его нельзя. Отзывы других людей можно читать и отвечать на них.
             </p>
           ) : !chatChecked ? null : !canReview && !ownReview ? (
-            <p className="text-[13px] leading-relaxed text-slate-500">
+            <p className="text-[15px] leading-relaxed text-slate-500">
               Отзыв можно оставить после переписки с продавцом. Нажмите «Написать» в карточке объявления и задайте
               вопрос - форма откроется после ответа.
             </p>
           ) : (
           <>
-            <p className="text-[13px] font-semibold text-slate-700">
+            <p className="text-[15px] font-semibold text-slate-700">
               {ownReview ? 'Ваша оценка' : 'Оцените, если пользовались услугой'}
             </p>
             <div className="mt-2">
@@ -166,15 +166,15 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
               onChange={(event) => setComment(event.target.value.slice(0, 600))}
               rows={3}
               placeholder="Короткий отзыв: что понравилось, что нет"
-              className="field mt-3 resize-none text-[13.5px]"
+              className="field mt-3 resize-none text-[15.5px]"
             />
             <div className="mt-2.5 flex items-center justify-between">
-              <span className="text-[11px] text-slate-400">{comment.length}/600</span>
+              <span className="text-[13px] text-slate-400">{comment.length}/600</span>
               <button
                 type="button"
                 onClick={() => void handleSubmit()}
                 disabled={submitting}
-                className="btn-primary px-4 py-2 text-[13px]"
+                className="btn-primary px-4 py-2 text-[15px]"
               >
                 {submitting ? 'Сохраняем…' : ownReview ? 'Обновить отзыв' : 'Отправить отзыв'}
               </button>
@@ -187,10 +187,10 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
               <Star size={18} fill="currentColor" strokeWidth={0} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold text-slate-700">Хотите оставить отзыв?</p>
-              <p className="text-[12px] text-slate-500">Войдите, чтобы поставить оценку</p>
+              <p className="text-[15px] font-semibold text-slate-700">Хотите оставить отзыв?</p>
+              <p className="text-[14px] text-slate-500">Войдите, чтобы поставить оценку</p>
             </div>
-            <button type="button" onClick={onAuthRequired} className="btn-soft shrink-0 px-3 py-2 text-[12.5px]">
+            <button type="button" onClick={onAuthRequired} className="btn-soft shrink-0 px-3 py-2 text-[14.5px]">
               Войти
             </button>
           </div>
@@ -202,36 +202,36 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
           <RowSkeleton count={2} />
         </div>
       ) : error ? (
-        <p className="mt-3 text-[13px] text-rose-500">{error}</p>
+        <p className="mt-3 text-[15px] text-rose-500">{error}</p>
       ) : reviews.length ? (
         <div className="mt-4 space-y-3">
           {visible.map((review) => (
             <article key={review.id} className="rounded-xl border border-slate-100 bg-white p-3.5">
               <div className="flex items-start gap-2.5">
-                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">
+                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-50 text-[13px] font-bold text-brand-700">
                   {initials(review.author_name)}
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-[12.5px] font-semibold text-slate-800">
+                    <p className="truncate text-[14.5px] font-semibold text-slate-800">
                       {review.author_name || 'Пользователь'}
                       {review.user_id === user?.id && <span className="ml-1 text-brand-600">(вы)</span>}
                     </p>
-                    <span className="shrink-0 text-[11px] text-slate-400">{formatDateShort(review.created_at)}</span>
+                    <span className="shrink-0 text-[13px] text-slate-400">{formatDateShort(review.created_at)}</span>
                   </div>
                   <RatingStars value={review.rating} size={12} className="mt-1" />
                   {review.comment && (
-                    <p className="mt-1.5 whitespace-pre-line text-[13px] leading-relaxed text-slate-600">
+                    <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed text-slate-600">
                       {review.comment}
                     </p>
                   )}
 
                   {review.reply && (
                     <div className="mt-2 rounded-xl border-l-2 border-brand-300 bg-brand-50/60 px-3 py-2">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-700">
+                      <p className="text-[13px] font-semibold uppercase tracking-wide text-brand-700">
                         Ответ автора{review.replied_at ? ` · ${formatDateShort(review.replied_at)}` : ''}
                       </p>
-                      <p className="mt-1 whitespace-pre-line text-[12.5px] leading-relaxed text-slate-600">
+                      <p className="mt-1 whitespace-pre-line text-[14.5px] leading-relaxed text-slate-600">
                         {review.reply}
                       </p>
                     </div>
@@ -245,10 +245,10 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
                           onChange={(event) => setReplyDraft(event.target.value.slice(0, 1000))}
                           rows={3}
                           placeholder="Ответьте на отзыв: уточните детали, предложите решение"
-                          className="field resize-none text-[13px]"
+                          className="field resize-none text-[15px]"
                         />
                         <div className="mt-1.5 flex items-center justify-between">
-                          <span className="text-[11px] text-slate-400">{replyDraft.length}/1000</span>
+                          <span className="text-[13px] text-slate-400">{replyDraft.length}/1000</span>
                           <div className="flex gap-2">
                             <button
                               type="button"
@@ -256,7 +256,7 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
                                 setReplyFor(null)
                                 setReplyDraft('')
                               }}
-                              className="rounded-lg bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-500 ring-1 ring-slate-200"
+                              className="rounded-lg bg-white px-3 py-1.5 text-[14px] font-semibold text-slate-500 ring-1 ring-slate-200"
                             >
                               Отмена
                             </button>
@@ -264,7 +264,7 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
                               type="button"
                               onClick={() => void saveReply(review)}
                               disabled={replyBusy}
-                              className="btn-primary px-3 py-1.5 text-[12px]"
+                              className="btn-primary px-3 py-1.5 text-[14px]"
                             >
                               {replyBusy ? 'Сохраняем…' : 'Опубликовать'}
                             </button>
@@ -278,7 +278,7 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
                           setReplyFor(review.id)
                           setReplyDraft(review.reply ?? '')
                         }}
-                        className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-brand-700"
+                        className="mt-2 flex items-center gap-1.5 text-[14px] font-semibold text-brand-700"
                       >
                         <MessageSquare size={13} />
                         {review.reply ? 'Изменить ответ' : 'Ответить на отзыв'}
@@ -293,7 +293,7 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
             <button
               type="button"
               onClick={() => setExpanded((value) => !value)}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2.5 text-[12.5px] font-semibold text-slate-600"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 py-2.5 text-[14.5px] font-semibold text-slate-600"
             >
               <MessageSquare size={14} />
               {expanded ? 'Свернуть отзывы' : `Показать все ${reviews.length} отзывов`}
@@ -301,7 +301,7 @@ export function ReviewsSection({ itemType, itemId, ownerId, onAuthRequired }: Re
           )}
         </div>
       ) : (
-        <p className="mt-3 rounded-xl border border-dashed border-slate-200 px-3.5 py-4 text-center text-[12.5px] text-slate-400">
+        <p className="mt-3 rounded-xl border border-dashed border-slate-200 px-3.5 py-4 text-center text-[14.5px] text-slate-400">
           Отзывов пока нет - станьте первым
         </p>
       )}

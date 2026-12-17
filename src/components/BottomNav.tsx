@@ -48,7 +48,7 @@ export function BottomNav() {
             end={end}
             className={({ isActive }) =>
               cn(
-                'relative flex min-w-0 flex-col items-center gap-1 py-1.5 text-[10px] font-medium transition-colors',
+                'relative flex min-w-0 flex-col items-center gap-1 py-1.5 text-[12px] font-medium transition-colors',
                 isActive ? 'text-brand-600' : 'text-slate-400 hover:text-slate-600',
               )
             }
@@ -63,7 +63,7 @@ export function BottomNav() {
                 >
                   <Icon size={19} strokeWidth={isActive ? 2.4 : 2} />
                   {counts && COUNT_BY_PATH[to] && counts[COUNT_BY_PATH[to]] > 0 && (
-                    <span className="absolute -right-0.5 -top-1 rounded-full bg-slate-900 px-1 py-px text-[9px] font-bold leading-none text-white">
+                    <span className="absolute -right-0.5 -top-1 rounded-full bg-slate-900 px-1 py-px text-[10px] font-bold leading-none text-white">
                       {counts[COUNT_BY_PATH[to]]}
                     </span>
                   )}

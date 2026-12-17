@@ -98,7 +98,7 @@ export default function MapPicker({
           type="button"
           onClick={locate}
           disabled={locating}
-          className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[12px] font-semibold text-brand-700 ring-1 ring-brand-100"
+          className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[14px] font-semibold text-brand-700 ring-1 ring-brand-100"
         >
           {locating ? <Loader2 size={13} className="animate-spin" /> : <LocateFixed size={13} />}
           Где я сейчас
@@ -107,17 +107,17 @@ export default function MapPicker({
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[12px] font-semibold text-slate-500"
+            className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-[14px] font-semibold text-slate-500"
           >
             <X size={13} />
             Убрать точку
           </button>
         )}
-        <span className="ml-auto text-[11px] text-slate-400">
+        <span className="ml-auto text-[13px] text-slate-400">
           {value ? `${value.lat.toFixed(5)}, ${value.lng.toFixed(5)}` : 'нажмите на карту, чтобы поставить метку'}
         </span>
       </div>
-      {error && <p className="mt-1 text-[11.5px] text-rose-500">{error}</p>}
+      {error && <p className="mt-1 text-[13.5px] text-rose-500">{error}</p>}
     </div>
   )
 }

@@ -59,7 +59,7 @@ export function PortfolioUploader({ serviceId, userId }: PortfolioUploaderProps)
 
   return (
     <div>
-      <p className="mb-2 text-[12.5px] leading-relaxed text-slate-500">
+      <p className="mb-2 text-[14.5px] leading-relaxed text-slate-500">
         Фотографии ваших работ: до и после ремонта, установленная сантехника, готовые объекты. До 24 фото.
       </p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">

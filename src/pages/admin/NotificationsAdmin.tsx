@@ -59,11 +59,11 @@ export function NotificationsAdmin() {
   return (
     <div className="space-y-3">
       <div className="card p-4">
-        <p className="flex items-center gap-1.5 text-[14px] font-bold text-slate-900">
+        <p className="flex items-center gap-1.5 text-[16px] font-bold text-slate-900">
           <Bell size={15} className="text-brand-600" />
           Уведомления о сообщениях
         </p>
-        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+        <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
           Когда пользователю пишут по объявлению, сообщение приходит в реальном времени - без перезагрузки
           страницы. Звук и всплывающая подсказка включаются здесь.
         </p>
@@ -85,8 +85,8 @@ export function NotificationsAdmin() {
       </div>
 
       <div className="card p-4">
-        <p className="text-[12.5px] font-bold text-slate-800">Как это работает</p>
-        <ul className="mt-1.5 space-y-1.5 text-[11.5px] leading-relaxed text-slate-500">
+        <p className="text-[14.5px] font-bold text-slate-800">Как это работает</p>
+        <ul className="mt-1.5 space-y-1.5 text-[13.5px] leading-relaxed text-slate-500">
           <li>
             Доставка сообщений идёт через <b className="text-slate-700">Supabase Realtime</b> - это встроенный
             канал проекта, отдельные сервисы вроде Pusher не нужны: нет аккаунтов, ключей и оплаты.
@@ -102,7 +102,7 @@ export function NotificationsAdmin() {
           <button
             type="button"
             onClick={() => playChime()}
-            className="rounded-lg bg-slate-900 px-3 py-2 text-[11.5px] font-semibold text-white"
+            className="rounded-lg bg-slate-900 px-3 py-2 text-[13.5px] font-semibold text-white"
           >
             Проверить звук
           </button>
@@ -118,7 +118,7 @@ export function NotificationsAdmin() {
                 'Настройки уведомлений сохранены',
               )
             }
-            className="rounded-lg bg-brand-600 px-3 py-2 text-[11.5px] font-semibold text-white disabled:opacity-60"
+            className="rounded-lg bg-brand-600 px-3 py-2 text-[13.5px] font-semibold text-white disabled:opacity-60"
           >
             {saving ? 'Сохраняем…' : 'Сохранить'}
           </button>

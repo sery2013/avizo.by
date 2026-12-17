@@ -43,7 +43,7 @@ export function FeedSections() {
               key={to}
               to={to}
               className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-semibold transition',
+                'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[14px] font-semibold transition',
                 active
                   ? 'bg-brand-600 text-white'
                   : 'bg-white text-slate-600 ring-1 ring-slate-900/5 active:scale-[.98]',
@@ -59,7 +59,7 @@ export function FeedSections() {
 
       <div className="hidden lg:sticky lg:top-4 lg:flex lg:flex-col lg:gap-4">
         <div className="card p-3">
-          <p className="px-2 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Разделы</p>
+          <p className="px-2 pb-2 pt-1 text-[12px] font-bold uppercase tracking-[0.14em] text-slate-400">Разделы</p>
           <div className="flex flex-col">
             {ITEMS.map(({ to, label, icon: Icon, key }) => {
               const active = isActive(to)
@@ -68,7 +68,7 @@ export function FeedSections() {
                   key={to}
                   to={to}
                   className={cn(
-                    'flex items-center gap-2.5 rounded-xl px-2 py-2 text-[13.5px] font-semibold transition',
+                    'flex items-center gap-2.5 rounded-xl px-2 py-2 text-[15.5px] font-semibold transition',
                     active ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-50',
                   )}
                 >
@@ -84,7 +84,7 @@ export function FeedSections() {
                   {counts && (
                     <span
                       className={cn(
-                        'shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums',
+                        'shrink-0 rounded-full px-1.5 py-0.5 text-[13px] font-bold tabular-nums',
                         active ? 'bg-white text-brand-700' : 'bg-slate-100 text-slate-500',
                       )}
                     >
@@ -98,13 +98,13 @@ export function FeedSections() {
         </div>
 
         <div className="group rounded-[20px] bg-gradient-to-br from-brand-700 via-brand-600 to-violet-600 p-4 text-white shadow-[0_24px_48px_-28px_rgba(79,70,229,0.8)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_30px_60px_-24px_rgba(79,70,229,0.85)]">
-          <p className="text-[16px] font-extrabold leading-tight">Есть что предложить городу?</p>
-          <p className="mt-1.5 text-[12px] leading-relaxed text-white/80">
+          <p className="text-[18px] font-extrabold leading-tight">Есть что предложить городу?</p>
+          <p className="mt-1.5 text-[14px] leading-relaxed text-white/80">
             Разместите объявление за пару минут — его увидят соседи по городу.
           </p>
           <Link
             to="/new"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-bold text-brand-700 transition hover:bg-white/90 group-hover:shadow-md active:scale-[.98]"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[14.5px] font-bold text-brand-700 transition hover:bg-white/90 group-hover:shadow-md active:scale-[.98]"
           >
             <Plus size={14} strokeWidth={2.8} />
             Подать объявление

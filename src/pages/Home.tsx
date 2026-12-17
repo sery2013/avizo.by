@@ -229,8 +229,8 @@ export function HomePage() {
       <HomeHero />
       <div className="mt-6">
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-          <h2 className="text-[19px] font-extrabold tracking-tight text-slate-900 lg:text-[22px]">Выберите раздел</h2>
-          <span className="text-[11.5px] text-slate-500 lg:text-[12.5px]">8 направлений · обновляется каждый час</span>
+          <h2 className="text-[21px] font-extrabold tracking-tight text-slate-900 lg:text-[24px]">Выберите раздел</h2>
+          <span className="text-[13.5px] text-slate-500 lg:text-[14.5px]">8 направлений · обновляется каждый час</span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-x-1 gap-y-3 rounded-[26px] bg-white/90 p-3 shadow-card ring-1 ring-slate-900/5 sm:grid-cols-4 lg:grid-cols-8 lg:gap-y-2 lg:p-4">
           {SECTIONS.map(({ to, title, icon: Icon, soft, countKey }) => (
@@ -244,9 +244,9 @@ export function HomePage() {
               >
                 <Icon size={19} strokeWidth={2.1} />
               </span>
-              <span className="text-[12px] font-bold leading-tight text-slate-800">{title}</span>
+              <span className="text-[14px] font-bold leading-tight text-slate-800">{title}</span>
               {countKey && counts ? (
-                <span className="text-[10.5px] font-medium text-slate-500">{counts[countKey]} объявл.</span>
+                <span className="text-[12.5px] font-medium text-slate-500">{counts[countKey]} объявл.</span>
               ) : null}
             </Link>
           ))}
@@ -263,8 +263,8 @@ export function HomePage() {
 
       {!hasAny && !loading && (
         <div className="mt-6 rounded-2xl bg-white p-6 text-center shadow-card ring-1 ring-slate-900/5">
-          <p className="text-[14px] font-semibold text-slate-800">Пока нет объявлений</p>
-          <p className="mx-auto mt-1 max-w-[46ch] text-[12.5px] leading-relaxed text-slate-500">
+          <p className="text-[16px] font-semibold text-slate-800">Пока нет объявлений</p>
+          <p className="mx-auto mt-1 max-w-[46ch] text-[14.5px] leading-relaxed text-slate-500">
             Станьте первым: разместите квартиру, услугу или акцию - публикация занимает пару минут и ничего не стоит.
           </p>
           <button type="button" onClick={() => navigate('/new')} className="btn-primary mx-auto mt-4 px-5">
@@ -280,15 +280,15 @@ export function HomePage() {
           <section key={feed.key} className="mt-7">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <h2 className="text-[19px] font-extrabold tracking-tight text-slate-900">{feed.title}</h2>
-                <p className="mt-0.5 text-[12px] text-slate-500">
+                <h2 className="text-[21px] font-extrabold tracking-tight text-slate-900">{feed.title}</h2>
+                <p className="mt-0.5 text-[14px] text-slate-500">
                   {feed.subtitle} ·{' '}
                   {fallback ? `в городе ${city} пока нет, показываем по всей Беларуси` : city === ALL_CITIES ? 'вся Беларусь' : city}
                 </p>
               </div>
               <Link
                 to={feed.to}
-                className="flex shrink-0 items-center gap-1 text-[12.5px] font-semibold text-brand-600"
+                className="flex shrink-0 items-center gap-1 text-[14.5px] font-semibold text-brand-600"
               >
                 Смотреть все
                 <ArrowRight size={14} />
@@ -310,10 +310,10 @@ export function HomePage() {
               </div>
             ) : (
               <div className="mt-3 rounded-2xl border border-dashed border-slate-300 bg-white/70 px-4 py-5 text-center">
-                <p className="text-[13px] font-semibold text-slate-700">
+                <p className="text-[15px] font-semibold text-slate-700">
                   {city === ALL_CITIES ? 'Пока нет объявлений' : `В городе ${city} пока нет объявлений`}
                 </p>
-                <p className="mx-auto mt-1 max-w-[44ch] text-[12px] leading-relaxed text-slate-500">
+                <p className="mx-auto mt-1 max-w-[44ch] text-[14px] leading-relaxed text-slate-500">
                   Разместите первым, это бесплатно. Или посмотрите, что есть в других городах.
                 </p>
                 <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -321,7 +321,7 @@ export function HomePage() {
                     <button
                       type="button"
                       onClick={() => setCity(ALL_CITIES)}
-                      className="rounded-xl bg-slate-100 px-3.5 py-2 text-[12.5px] font-semibold text-slate-700 transition hover:bg-slate-200"
+                      className="rounded-xl bg-slate-100 px-3.5 py-2 text-[14.5px] font-semibold text-slate-700 transition hover:bg-slate-200"
                     >
                       Показать по всей Беларуси
                     </button>
@@ -329,7 +329,7 @@ export function HomePage() {
                   <button
                     type="button"
                     onClick={() => navigate('/new')}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-[12.5px] font-semibold text-white transition hover:bg-brand-700"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-[14.5px] font-semibold text-white transition hover:bg-brand-700"
                   >
                     <Plus size={14} />
                     Разместить

@@ -94,14 +94,14 @@ function LegalDocument({ kind }: { kind: 'privacy' | 'terms' }) {
       <div className="flex items-center gap-3">
         <BackButton to="/" />
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Документы</p>
-          <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-slate-900">
+          <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-slate-400">Документы</p>
+          <h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-slate-900">
             {isTerms ? 'Пользовательское соглашение' : 'Политика конфиденциальности'}
           </h1>
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 text-[11.5px] text-slate-500">
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-[13.5px] text-slate-500">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 font-semibold text-brand-700">
           <ShieldCheck size={13} /> {isTerms ? 'Публичная оферта' : 'Закон РБ № 99-З'}
         </span>
@@ -121,7 +121,7 @@ function LegalDocument({ kind }: { kind: 'privacy' | 'terms' }) {
               return (
                 <h2
                   key={index}
-                  className="mt-6 text-[15px] font-bold leading-snug text-slate-900 first:mt-0"
+                  className="mt-6 text-[17px] font-bold leading-snug text-slate-900 first:mt-0"
                 >
                   {block.text}
                 </h2>
@@ -131,7 +131,7 @@ function LegalDocument({ kind }: { kind: 'privacy' | 'terms' }) {
               return (
                 <ul key={index} className="mt-2 space-y-1.5">
                   {block.items.map((item, itemIndex) => (
-                    <li key={itemIndex} className="flex gap-2 text-[13.5px] leading-relaxed text-slate-600">
+                    <li key={itemIndex} className="flex gap-2 text-[15.5px] leading-relaxed text-slate-600">
                       <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />
                       <span>{item}</span>
                     </li>
@@ -140,23 +140,23 @@ function LegalDocument({ kind }: { kind: 'privacy' | 'terms' }) {
               )
             }
             return (
-              <p key={index} className="mt-2.5 text-[13.5px] leading-relaxed text-slate-600">
+              <p key={index} className="mt-2.5 text-[15.5px] leading-relaxed text-slate-600">
                 {block.text}
               </p>
             )
           })}
 
           <div className="mt-6 rounded-2xl bg-slate-50 p-3.5">
-            <p className="text-[12.5px] font-semibold text-slate-800">Вопросы по данным</p>
+            <p className="text-[14.5px] font-semibold text-slate-800">Вопросы по данным</p>
             {email ? (
               <a
                 href={`mailto:${email}`}
-                className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-600 hover:underline"
+                className="mt-1 inline-flex items-center gap-1.5 text-[15px] font-semibold text-brand-600 hover:underline"
               >
                 <Mail size={14} /> {email}
               </a>
             ) : (
-              <p className="mt-1 text-[12.5px] text-slate-500">
+              <p className="mt-1 text-[14.5px] text-slate-500">
                 Адрес для обращений указан в контактах внизу сайта.
               </p>
             )}

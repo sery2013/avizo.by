@@ -142,7 +142,7 @@ export function MessageThreadPage() {
   if (!loading && !user) {
     return (
       <div className="mx-auto w-full max-w-[520px] px-4 py-16 text-center">
-        <p className="text-[17px] font-extrabold text-slate-900">Войдите, чтобы продолжить переписку</p>
+        <p className="text-[19px] font-extrabold text-slate-900">Войдите, чтобы продолжить переписку</p>
         <Link to="/profile" className="btn-primary mx-auto mt-5 inline-flex px-5">
           Перейти в профиль
         </Link>
@@ -163,7 +163,7 @@ export function MessageThreadPage() {
             <ArrowLeft size={18} />
           </button>
         )}
-        <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">
+        <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-50 text-[13px] font-bold text-brand-700">
           {peerInfo.avatarUrl ? (
             <img src={peerInfo.avatarUrl} alt={peerName} className="h-9 w-9 object-cover" />
           ) : (
@@ -171,8 +171,8 @@ export function MessageThreadPage() {
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-extrabold leading-tight text-slate-900">{peerName}</p>
-          <p className="flex items-center gap-1 text-[11px] text-slate-400">
+          <p className="truncate text-[17px] font-extrabold leading-tight text-slate-900">{peerName}</p>
+          <p className="flex items-center gap-1 text-[13px] text-slate-400">
             <span className={cn('inline-block h-1.5 w-1.5 rounded-full', peer.online ? 'bg-emerald-500' : 'bg-slate-300')} />
             {peer.text || 'не в сети'}
           </p>
@@ -180,7 +180,7 @@ export function MessageThreadPage() {
         {kind && (
           <Link
             to={listingPath(KIND_PATH[kind], listingId, passedTitle)}
-            className="flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5"
+            className="flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[13.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5"
           >
             <ExternalLink size={12} />
             Объявление
@@ -190,7 +190,7 @@ export function MessageThreadPage() {
 
       <div
         className={cn(
-          'flex items-center gap-1.5 rounded-xl bg-brand-50/70 px-3 py-2 text-[11.5px] font-semibold text-brand-700',
+          'flex items-center gap-1.5 rounded-xl bg-brand-50/70 px-3 py-2 text-[13.5px] font-semibold text-brand-700',
           isDesktop ? 'mx-4 mt-2' : 'mt-2.5',
         )}
       >
@@ -211,7 +211,7 @@ export function MessageThreadPage() {
         )}
 
         {messages?.length === 0 && (
-          <p className="rounded-xl bg-white px-3 py-4 text-center text-[12.5px] text-slate-500 ring-1 ring-slate-900/5">
+          <p className="rounded-xl bg-white px-3 py-4 text-center text-[14.5px] text-slate-500 ring-1 ring-slate-900/5">
             Переписки пока нет - напишите первым.
           </p>
         )}
@@ -223,19 +223,19 @@ export function MessageThreadPage() {
           return (
             <div key={message.id}>
               {showDay && (
-                <p className="my-2 text-center text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">
+                <p className="my-2 text-center text-[12.5px] font-semibold uppercase tracking-wide text-slate-400">
                   {dayLabel(message.created_at)}
                 </p>
               )}
               <div className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
                 <div
                   className={cn(
-                    'max-w-[85%] rounded-2xl px-3.5 py-2 text-[13.5px] leading-snug shadow-sm',
+                    'max-w-[85%] rounded-2xl px-3.5 py-2 text-[15.5px] leading-snug shadow-sm',
                     mine ? 'bg-brand-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-900/5',
                   )}
                 >
                   <p className="whitespace-pre-line break-words">{message.body}</p>
-                  <p className={cn('mt-1 text-right text-[10px]', mine ? 'text-white/70' : 'text-slate-400')}>
+                  <p className={cn('mt-1 text-right text-[12px]', mine ? 'text-white/70' : 'text-slate-400')}>
                     {message.is_auto ? 'автоответ · ' : ''}
                     {clock(message.created_at)}
                     {mine && message.read_at ? ' · прочитано' : ''}
@@ -248,7 +248,7 @@ export function MessageThreadPage() {
       </div>
 
       {error && (
-        <p className={cn('mt-2 rounded-lg bg-rose-50 px-3 py-2 text-[12px] text-rose-700', isDesktop && 'mx-4')}>
+        <p className={cn('mt-2 rounded-lg bg-rose-50 px-3 py-2 text-[14px] text-rose-700', isDesktop && 'mx-4')}>
           {error}
         </p>
       )}
@@ -278,7 +278,7 @@ export function MessageThreadPage() {
           {sending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
         </button>
       </div>
-      <p className={cn('mt-1 text-[10.5px] text-slate-400', isDesktop && 'mx-4 mb-3')}>
+      <p className={cn('mt-1 text-[12.5px] text-slate-400', isDesktop && 'mx-4 mb-3')}>
         Enter - отправить, Shift+Enter - новая строка
       </p>
     </div>

@@ -495,8 +495,8 @@ export function ListingEditor() {
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-brand-50 text-brand-600">
           <Building2 size={26} />
         </div>
-        <h1 className="mt-4 text-[18px] font-bold text-slate-900">Войдите, чтобы разместить объявление</h1>
-        <p className="mx-auto mt-1.5 max-w-[280px] text-[13px] text-slate-500">
+        <h1 className="mt-4 text-[20px] font-bold text-slate-900">Войдите, чтобы разместить объявление</h1>
+        <p className="mx-auto mt-1.5 max-w-[280px] text-[15px] text-slate-500">
           Публикация бесплатна. Понадобится аккаунт, чтобы управлять объявлениями.
         </p>
         <button type="button" onClick={() => setAuthOpen(true)} className="btn-primary mx-auto mt-5 px-6">
@@ -510,8 +510,8 @@ export function ListingEditor() {
   if (!kind) {
     return (
       <div className="mx-auto w-full max-w-[880px] px-4 pt-4 lg:px-6">
-        <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900">Что разместим?</h1>
-        <p className="mt-0.5 text-[12.5px] text-slate-500">Выберите раздел - публикация займёт пару минут</p>
+        <h1 className="text-[24px] font-extrabold tracking-tight text-slate-900">Что разместим?</h1>
+        <p className="mt-0.5 text-[14.5px] text-slate-500">Выберите раздел - публикация займёт пару минут</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
           {CHOICES.map((choice) => {
             const meta = choice
@@ -533,8 +533,8 @@ export function ListingEditor() {
                   <Icon size={20} />
                 </span>
                 <span>
-                  <span className="block text-[14px] font-bold text-slate-900">{meta.title}</span>
-                  <span className="mt-0.5 block text-[11.5px] leading-snug text-slate-500">{meta.subtitle}</span>
+                  <span className="block text-[16px] font-bold text-slate-900">{meta.title}</span>
+                  <span className="mt-0.5 block text-[13.5px] leading-snug text-slate-500">{meta.subtitle}</span>
                 </span>
               </button>
             )
@@ -547,8 +547,8 @@ export function ListingEditor() {
   if (loadError) {
     return (
       <div className="mx-auto w-full max-w-[880px] px-4 py-10 text-center">
-        <p className="text-[14px] font-semibold text-slate-800">Не удалось загрузить объявление</p>
-        <p className="mt-1 text-[12.5px] text-slate-500">{loadError}</p>
+        <p className="text-[16px] font-semibold text-slate-800">Не удалось загрузить объявление</p>
+        <p className="mt-1 text-[14.5px] text-slate-500">{loadError}</p>
         <button type="button" onClick={() => navigate('/profile/listings')} className="btn-ghost mx-auto mt-4 px-5">
           Назад
         </button>
@@ -587,19 +587,19 @@ export function ListingEditor() {
           <ArrowLeft size={18} />
         </button>
         <div>
-          <h1 className="text-[18px] font-extrabold leading-tight tracking-tight text-slate-900">
+          <h1 className="text-[20px] font-extrabold leading-tight tracking-tight text-slate-900">
             {editId ? 'Редактирование' : 'Новое объявление'}
           </h1>
-          <p className="text-[11.5px] text-slate-500">{meta.title}</p>
+          <p className="text-[13.5px] text-slate-500">{meta.title}</p>
         </div>
       </div>
 
       {draftRestored && !editId && (
         <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200">
-          <span className="text-[11.5px] leading-snug text-slate-600">
+          <span className="text-[13.5px] leading-snug text-slate-600">
             Восстановили черновик. Дальше он сохраняется сам.
           </span>
-          <button type="button" onClick={clearDraft} className="shrink-0 text-[11.5px] font-semibold text-brand-600">
+          <button type="button" onClick={clearDraft} className="shrink-0 text-[13.5px] font-semibold text-brand-600">
             Очистить
           </button>
         </div>
@@ -844,11 +844,11 @@ export function ListingEditor() {
               className="field resize-none"
             />
           </Field>
-          <p className="text-right text-[11px] text-slate-400">{form.description.length}/4000</p>
+          <p className="text-right text-[13px] text-slate-400">{form.description.length}/4000</p>
         </FormSection>
 
         <FormSection title="Точка на карте" hint="Необязательно">
-          <p className="-mt-1 text-[11.5px] leading-snug text-slate-400">
+          <p className="-mt-1 text-[13.5px] leading-snug text-slate-400">
             Покажите примерно, где находится объект. Точный адрес видят только те, кому вы его сообщите.
           </p>
           <Suspense fallback={<div className="h-[240px] animate-pulse rounded-xl bg-slate-100" />}>
@@ -869,16 +869,16 @@ export function ListingEditor() {
               onChange={(event) => update('autoReply', event.target.value.slice(0, 600))}
               rows={3}
               placeholder="Например: Здравствуйте! Квартира свободна, могу показать сегодня после 18:00."
-              className="field resize-none text-[13.5px]"
+              className="field resize-none text-[15.5px]"
             />
           </Field>
-          <p className="text-[11.5px] leading-snug text-slate-400">
+          <p className="text-[13.5px] leading-snug text-slate-400">
             Отправим автоматически, когда вам впервые напишут по этому объявлению. Дальше отвечаете сами.
           </p>
         </FormSection>
 
         <FormSection title="Контакты">
-          <p className="text-[11.5px] leading-snug text-slate-400">
+          <p className="text-[13.5px] leading-snug text-slate-400">
             Нужен хотя бы один способ связи: телефон, Telegram, Viber, Instagram, email или WhatsApp. Без
             контактов объявление не опубликуется.
           </p>
@@ -947,7 +947,7 @@ export function ListingEditor() {
           </Field>
         </FormSection>
 
-        <div className="rounded-xl bg-slate-100/70 px-3.5 py-3 text-[11.5px] leading-relaxed text-slate-500">
+        <div className="rounded-xl bg-slate-100/70 px-3.5 py-3 text-[13.5px] leading-relaxed text-slate-500">
           Публикуя объявление, вы подтверждаете достоверность данных. VIP-продвижение и модерация - через
           администратора сервиса.
         </div>
@@ -957,7 +957,7 @@ export function ListingEditor() {
           {editId ? 'Сохранить изменения' : 'Опубликовать бесплатно'}
         </button>
 
-        <div className="flex items-center justify-center gap-1.5 pb-2 text-[11px] text-slate-400">
+        <div className="flex items-center justify-center gap-1.5 pb-2 text-[13px] text-slate-400">
           <CalendarDays size={12} />
           Публикация занимает меньше минуты
         </div>
@@ -971,9 +971,9 @@ export function ListingEditor() {
 function FormSection({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section className="card p-4">
-      <h2 className="mb-3 flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide text-slate-400">
+      <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold uppercase tracking-wide text-slate-400">
         {title}
-        {hint && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold normal-case text-slate-500">{hint}</span>}
+        {hint && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[12px] font-semibold normal-case text-slate-500">{hint}</span>}
       </h2>
       <div className="space-y-3">{children}</div>
     </section>
@@ -985,7 +985,7 @@ function Field({ label, error, children }: { label: string; error?: string; chil
     <label className="block">
       <span className="label">{label}</span>
       {children}
-      {error && <span className="mt-1 block text-[11.5px] font-medium text-rose-500">{error}</span>}
+      {error && <span className="mt-1 block text-[13.5px] font-medium text-rose-500">{error}</span>}
     </label>
   )
 }

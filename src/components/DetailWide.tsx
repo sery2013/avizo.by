@@ -311,7 +311,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
   const photo = photos[index] ?? photos[0]
   const sellerInner = (
     <>
-      <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-[14px] font-bold text-white">
+      <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-[16px] font-bold text-white">
         {seller?.avatar_url ? (
           <img src={seller.avatar_url} alt={sellerName} className="h-11 w-11 object-cover" />
         ) : (
@@ -319,11 +319,11 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1 text-[13.5px] font-bold text-slate-900">
+        <span className="flex items-center gap-1 text-[15.5px] font-bold text-slate-900">
           {sellerName}
           {seller?.phone_verified && <BadgeCheck size={14} className="text-emerald-500" />}
         </span>
-        <span className="block truncate text-[11.5px] text-slate-500">
+        <span className="block truncate text-[13.5px] text-slate-500">
           {sellerSince ? `на Avizo с ${sellerSince}` : seller ? 'Проверенный продавец' : 'Частное лицо'}
         </span>
       </span>
@@ -353,7 +353,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
               <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
                 <Tag size={24} />
               </span>
-              <p className="max-w-[260px] text-center text-[13px] font-semibold text-slate-500">{item.title}</p>
+              <p className="max-w-[260px] text-center text-[15px] font-semibold text-slate-500">{item.title}</p>
             </div>
           )}
 
@@ -406,7 +406,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                   <ChevronRight size={20} />
                 </button>
               )}
-              <span className="absolute bottom-3 right-3 rounded-full bg-slate-900/50 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
+              <span className="absolute bottom-3 right-3 rounded-full bg-slate-900/50 px-2.5 py-1 text-[13px] font-semibold text-white backdrop-blur">
                 {index + 1} / {photos.length}
               </span>
             </>
@@ -435,7 +435,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
 
       <div className="px-5 pb-8 pt-5 lg:px-2 lg:pt-1">
         <div className="flex items-start justify-between gap-3">
-          <p className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-slate-500">
+          <p className="flex flex-wrap items-center gap-1.5 text-[14.5px] font-medium text-slate-500">
             <MapPin size={14} className="text-brand-500" />
             {item.city}
             <span className="text-slate-300">·</span>
@@ -457,22 +457,22 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
           </button>
         </div>
 
-        <h1 className="mt-2 text-[23px] font-extrabold leading-tight tracking-tight text-slate-900 lg:text-[26px]">
+        <h1 className="mt-2 text-[25px] font-extrabold leading-tight tracking-tight text-slate-900 lg:text-[28px]">
           {item.title}
         </h1>
 
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          <span className="text-[30px] font-extrabold leading-none tracking-tight text-brand-600 lg:text-[34px]">
+          <span className="text-[32px] font-extrabold leading-none tracking-tight text-brand-600 lg:text-[36px]">
             {price.amount}
           </span>
-          {price.unit && <span className="pb-1 text-[15px] font-bold text-slate-700">{price.unit}</span>}
+          {price.unit && <span className="pb-1 text-[17px] font-bold text-slate-700">{price.unit}</span>}
           {entry.kind === 'apartment' && entry.item.price_unit === 'month' && (
-            <span className="pb-1 text-[12px] text-slate-400">без коммунальных</span>
+            <span className="pb-1 text-[14px] text-slate-400">без коммунальных</span>
           )}
         </div>
 
         {archived && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[12.5px] leading-snug text-amber-900 ring-1 ring-amber-200/70">
+          <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-[14.5px] leading-snug text-amber-900 ring-1 ring-amber-200/70">
             <Info size={15} className="mt-0.5 shrink-0" />
             <span>
               Объявление снято с публикации{item.archived_at ? ` ${timeAgo(item.archived_at)}` : ''}. Контакты скрыты.
@@ -483,27 +483,27 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {tiles.map((tile) => (
             <div key={tile.label} className="rounded-xl bg-white px-2 py-2.5 text-center ring-1 ring-slate-200">
-              <p className="truncate text-[15px] font-bold text-slate-900">{tile.value}</p>
-              <p className="mt-0.5 text-[10.5px] uppercase tracking-wide text-slate-400">{tile.label}</p>
+              <p className="truncate text-[17px] font-bold text-slate-900">{tile.value}</p>
+              <p className="mt-0.5 text-[12.5px] uppercase tracking-wide text-slate-400">{tile.label}</p>
             </div>
           ))}
         </div>
 
         {item.description && (
           <section className="mt-5">
-            <h2 className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Описание</h2>
-            <p className="mt-2 whitespace-pre-line text-[13.5px] leading-relaxed text-slate-600">{item.description}</p>
+            <h2 className="text-[12.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Описание</h2>
+            <p className="mt-2 whitespace-pre-line text-[15.5px] leading-relaxed text-slate-600">{item.description}</p>
           </section>
         )}
 
         {features.length > 0 && (
           <section className="mt-5">
-            <h2 className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Что включено</h2>
+            <h2 className="text-[12.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Что включено</h2>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {features.map((feature) => (
                 <span
                   key={feature}
-                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[12px] font-semibold text-emerald-700 ring-1 ring-emerald-100"
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1.5 text-[14px] font-semibold text-emerald-700 ring-1 ring-emerald-100"
                 >
                   <Check size={12} strokeWidth={3} />
                   {feature}
@@ -518,7 +518,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
         {(entry.kind === 'service' || entry.kind === 'deal') && (
           <div className="mt-3 flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
             <RatingStars value={Number(entry.item.rating)} size={15} showValue />
-            <span className="text-[12px] text-slate-500">
+            <span className="text-[14px] text-slate-500">
               {entry.item.reviews_count > 0 ? `${entry.item.reviews_count} отзывов` : 'Ещё нет отзывов'}
             </span>
           </div>
@@ -526,14 +526,14 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
 
         <section className="mt-4 space-y-1.5">
           {item.address && (
-            <div className="flex items-start gap-2 text-[13px] text-slate-600">
+            <div className="flex items-start gap-2 text-[15px] text-slate-600">
               <MapPin size={15} className="mt-0.5 shrink-0 text-slate-400" />
               <span>
                 {item.city}, {item.address}
               </span>
             </div>
           )}
-          <div className="flex items-center gap-2 text-[13px] text-slate-600">
+          <div className="flex items-center gap-2 text-[15px] text-slate-600">
             <CalendarDays size={15} className="shrink-0 text-slate-400" />
             <span>Опубликовано {formatDate(item.created_at)}</span>
           </div>
@@ -544,7 +544,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
             href={safeExternalUrl(entry.item.website_url) ?? undefined}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-50 px-3.5 py-2.5 text-[13px] font-semibold text-brand-700 ring-1 ring-slate-200 transition active:scale-[.98]"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-50 px-3.5 py-2.5 text-[15px] font-semibold text-brand-700 ring-1 ring-slate-200 transition active:scale-[.98]"
           >
             Сайт заведения
             <ExternalLink size={13} className="text-slate-400" />
@@ -566,7 +566,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
             <div className="flex min-w-0 flex-1 items-center gap-3">{sellerInner}</div>
           )}
           {sellerReviews > 0 && (
-            <span className="flex shrink-0 items-center gap-1 text-[12px] font-bold text-slate-700">
+            <span className="flex shrink-0 items-center gap-1 text-[14px] font-bold text-slate-700">
               <Star size={13} className="text-amber-400" fill="currentColor" />
               {Number(sellerRating).toFixed(1)}
               <span className="font-medium text-slate-400">({sellerReviews})</span>
@@ -579,7 +579,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
             href={photos[0]}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-3 py-3 text-[13.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+            className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-3 py-3 text-[15.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
           >
             Открыть листовку в полном размере
           </a>
@@ -619,17 +619,17 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
               <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200">
                 <div className="flex items-center justify-between gap-3">
                   {phoneTel ? (
-                    <a href={phoneTel} className="text-[17px] font-extrabold tabular-nums text-slate-900">
+                    <a href={phoneTel} className="text-[19px] font-extrabold tabular-nums text-slate-900">
                       {formatPhone(item.contact_phone)}
                     </a>
                   ) : (
-                    <span className="text-[13px] font-semibold text-slate-500">Контакты в мессенджерах</span>
+                    <span className="text-[15px] font-semibold text-slate-500">Контакты в мессенджерах</span>
                   )}
                   {phoneTel && (
                     <button
                       type="button"
                       onClick={() => void copyPhone()}
-                      className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200 transition active:scale-[.98]"
+                      className="flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[14px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200 transition active:scale-[.98]"
                     >
                       {phoneCopied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
                       {phoneCopied ? 'Скопирован' : 'Копировать'}
@@ -641,7 +641,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                     <a
                       href={phoneTel}
                       onClick={() => trackEvent('contact_click', { kind: type, id: item.id, city: item.city })}
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2.5 text-[12.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2.5 text-[14.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
                     >
                       <Phone size={14} />
                       Позвонить
@@ -652,7 +652,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                       href={telegramLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2.5 text-[12.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-sky-500 px-3 py-2.5 text-[14.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
                     >
                       <Send size={14} />
                       Telegram
@@ -661,7 +661,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                   {viberLink && (
                     <a
                       href={viberLink}
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-3 py-2.5 text-[12.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-3 py-2.5 text-[14.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
                     >
                       <MessageCircle size={14} />
                       Viber
@@ -672,7 +672,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                       href={whatsappLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2.5 text-[12.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2.5 text-[14.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
                     >
                       <MessageCircle size={14} />
                       WhatsApp
@@ -683,7 +683,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                       href={instagramLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-fuchsia-500 to-rose-500 px-3 py-2.5 text-[12.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-fuchsia-500 to-rose-500 px-3 py-2.5 text-[14.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
                     >
                       Instagram
                     </a>
@@ -691,20 +691,20 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                   {emailLink && (
                     <a
                       href={emailLink}
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-700 px-3 py-2.5 text-[12.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-700 px-3 py-2.5 text-[14.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
                     >
                       Email
                     </a>
                   )}
                 </div>
-                {item.contact_name && <p className="mt-2 text-[11.5px] text-slate-500">{item.contact_name}</p>}
+                {item.contact_name && <p className="mt-2 text-[13.5px] text-slate-500">{item.contact_name}</p>}
               </div>
             )}
           </div>
         )}
 
         {!archived && !hasContacts && (
-          <p className="mt-4 rounded-xl bg-slate-50 px-3.5 py-3 text-[13px] text-slate-500">
+          <p className="mt-4 rounded-xl bg-slate-50 px-3.5 py-3 text-[15px] text-slate-500">
             Автор не указал контакты. Попробуйте написать позже.
           </p>
         )}
@@ -717,22 +717,22 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
               rows={3}
               maxLength={2000}
               placeholder="Здравствуйте! Объявление ещё актуально?"
-              className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13.5px] text-slate-700 outline-none focus:border-brand-400"
+              className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2 text-[15.5px] text-slate-700 outline-none focus:border-brand-400"
             />
-            {messageState === 'error' && <p className="mt-1.5 text-[12px] text-rose-600">Не удалось отправить. Попробуйте ещё раз.</p>}
+            {messageState === 'error' && <p className="mt-1.5 text-[14px] text-rose-600">Не удалось отправить. Попробуйте ещё раз.</p>}
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
                 onClick={() => void submitMessage()}
                 disabled={messageState === 'sending' || !messageText.trim()}
-                className="btn-primary flex-1 py-2.5 text-[13px] disabled:opacity-60"
+                className="btn-primary flex-1 py-2.5 text-[15px] disabled:opacity-60"
               >
                 {messageState === 'sending' ? 'Отправляем…' : 'Отправить'}
               </button>
               <button
                 type="button"
                 onClick={() => setMessageOpen(false)}
-                className="rounded-xl bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-500 ring-1 ring-slate-200"
+                className="rounded-xl bg-white px-4 py-2.5 text-[15px] font-semibold text-slate-500 ring-1 ring-slate-200"
               >
                 Отмена
               </button>
@@ -740,23 +740,23 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
           </div>
         )}
         {messageState === 'sent' && (
-          <p className="mt-2 text-[12.5px] text-emerald-600">Сообщение отправлено. Автор увидит его в разделе «Сообщения».</p>
+          <p className="mt-2 text-[14.5px] text-emerald-600">Сообщение отправлено. Автор увидит его в разделе «Сообщения».</p>
         )}
 
         {canManage && (
           <section className="mt-5 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200">
-            <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-slate-700">
+            <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-slate-700">
               <BadgeCheck size={13} className="text-slate-400" />
               {isAdmin ? 'Админ: управление объявлением' : 'Это ваше объявление'}
             </p>
             {deleteStep === 'confirm' ? (
               <div className="mt-2 rounded-xl bg-rose-50 p-3 ring-1 ring-rose-200">
-                <p className="text-[12.5px] font-semibold text-rose-800">Снять «{item.title}» с публикации?</p>
+                <p className="text-[14.5px] font-semibold text-rose-800">Снять «{item.title}» с публикации?</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => void removeListing()}
-                    className="flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-[12.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
+                    className="flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-[14.5px] font-semibold text-white shadow-sm transition active:scale-[.98]"
                   >
                     <Trash2 size={13} />
                     Да, снять
@@ -764,7 +764,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                   <button
                     type="button"
                     onClick={() => setDeleteStep('idle')}
-                    className="rounded-lg bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 ring-1 ring-slate-200"
+                    className="rounded-lg bg-white px-3 py-2 text-[14.5px] font-semibold text-slate-600 ring-1 ring-slate-200"
                   >
                     Отмена
                   </button>
@@ -775,7 +775,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                 <button
                   type="button"
                   onClick={() => navigate(`/edit/${type}/${item.id}`)}
-                  className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition active:scale-[.98]"
+                  className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[14.5px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition active:scale-[.98]"
                 >
                   <Pencil size={13} />
                   Изменить
@@ -784,20 +784,20 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                   type="button"
                   disabled={deleteStep === 'busy'}
                   onClick={() => setDeleteStep('confirm')}
-                  className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[12.5px] font-semibold text-rose-600 shadow-sm ring-1 ring-rose-200 transition active:scale-[.98] disabled:opacity-60"
+                  className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[14.5px] font-semibold text-rose-600 shadow-sm ring-1 ring-rose-200 transition active:scale-[.98] disabled:opacity-60"
                 >
                   <Trash2 size={13} />
                   {deleteStep === 'busy' ? 'Снимаем…' : 'Снять с публикации'}
                 </button>
               </div>
             )}
-            {deleteNote && <p className="mt-1.5 text-[11.5px] text-rose-700">{deleteNote}</p>}
+            {deleteNote && <p className="mt-1.5 text-[13.5px] text-rose-700">{deleteNote}</p>}
           </section>
         )}
 
         {canBump && (
           <section className="mt-3 rounded-2xl bg-amber-50/70 p-3 ring-1 ring-amber-200">
-            <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-amber-800">
+            <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-amber-800">
               <Sparkles size={13} />
               Админ: закрепление и поднятие
             </p>
@@ -806,14 +806,14 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                 type="button"
                 disabled={bumpBusy}
                 onClick={() => void applyBump()}
-                className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-[12.5px] font-semibold text-white shadow-sm transition active:scale-[.98] disabled:opacity-60"
+                className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-[14.5px] font-semibold text-white shadow-sm transition active:scale-[.98] disabled:opacity-60"
               >
                 <ArrowUp size={13} />
                 {bumpBusy ? 'Поднимаем…' : 'Поднять в топ ленты'}
               </button>
-              {bumpedAt && <span className="text-[11.5px] text-amber-700">поднято {timeAgo(bumpedAt)}</span>}
+              {bumpedAt && <span className="text-[13.5px] text-amber-700">поднято {timeAgo(bumpedAt)}</span>}
             </div>
-            {bumpNote && <p className="mt-1.5 text-[11.5px] text-amber-800">{bumpNote}</p>}
+            {bumpNote && <p className="mt-1.5 text-[13.5px] text-amber-800">{bumpNote}</p>}
             <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-amber-200/70 pt-2">
               <select
                 disabled={promoteBusy}
@@ -823,7 +823,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                   event.target.value = ''
                   if (days) void applyPromotion(days)
                 }}
-                className="rounded-lg bg-white px-2.5 py-2 text-[12.5px] font-semibold text-slate-700 ring-1 ring-amber-200"
+                className="rounded-lg bg-white px-2.5 py-2 text-[14.5px] font-semibold text-slate-700 ring-1 ring-amber-200"
               >
                 <option value="">Закрепить на…</option>
                 {[7, 14, 30, 60, 90, 180, 365].map((days) => (
@@ -837,24 +837,24 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                   type="button"
                   disabled={promoteBusy}
                   onClick={() => void applyPromotion(0)}
-                  className="rounded-lg bg-white px-2.5 py-2 text-[12.5px] font-semibold text-slate-600 ring-1 ring-slate-200"
+                  className="rounded-lg bg-white px-2.5 py-2 text-[14.5px] font-semibold text-slate-600 ring-1 ring-slate-200"
                 >
                   Снять закреп
                 </button>
               )}
-              {promoted && <span className="text-[11.5px] text-amber-700">сейчас в топе</span>}
+              {promoted && <span className="text-[13.5px] text-amber-700">сейчас в топе</span>}
             </div>
           </section>
         )}
 
         {entry.kind === 'apartment' ? (
           <section className="mt-5">
-            <h2 className="text-[15px] font-bold text-slate-900">Отзывы и оценки</h2>
-            <div className="mt-2 rounded-xl bg-slate-50 px-3.5 py-3 text-[12px] leading-relaxed text-slate-500">
+            <h2 className="text-[17px] font-bold text-slate-900">Отзывы и оценки</h2>
+            <div className="mt-2 rounded-xl bg-slate-50 px-3.5 py-3 text-[14px] leading-relaxed text-slate-500">
               Отзыв можно оставить после переписки с продавцом. Нажмите «Написать» в карточке объявления и задайте вопрос -
               форма откроется после ответа.
             </div>
-            <div className="mt-2 rounded-xl border border-dashed border-slate-200 px-3 py-4 text-center text-[12.5px] text-slate-400">
+            <div className="mt-2 rounded-xl border border-dashed border-slate-200 px-3 py-4 text-center text-[14.5px] text-slate-400">
               Отзывов пока нет - станьте первым
             </div>
           </section>
@@ -869,7 +869,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
 
         {similar.length > 0 && (
           <section className="mt-5">
-            <h2 className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">
+            <h2 className="text-[12.5px] font-bold uppercase tracking-[0.14em] text-slate-400">
               Похожие рядом в {cityIn(item.city)}
             </h2>
             <div className="mt-2 space-y-2">
@@ -896,8 +896,8 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                       ) : null}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[13px] font-bold text-slate-900">{itemPrice}</span>
-                      <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-slate-500">
+                      <span className="block text-[15px] font-bold text-slate-900">{itemPrice}</span>
+                      <span className="mt-0.5 line-clamp-2 block text-[13.5px] leading-snug text-slate-500">
                         {entryItem.item.title}
                       </span>
                     </span>
@@ -910,11 +910,11 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
         )}
 
         <section className="mt-4 rounded-xl bg-slate-50 px-3.5 py-3">
-          <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-slate-400">
+          <p className="flex items-center gap-1.5 text-[14px] font-semibold uppercase tracking-wide text-slate-400">
             <Info size={13} />
             Важно знать
           </p>
-          <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-slate-500">
             Avizo BY - доска объявлений. Администрация не участвует в сделках и не несёт ответственности за качество
             товаров и услуг, достоверность описаний, оплату и другие последствия покупок. Проверяйте продавца, документы
             и товар, договаривайтесь напрямую.

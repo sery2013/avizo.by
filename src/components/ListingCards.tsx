@@ -49,7 +49,7 @@ function PhotoFallback({ label, icon }: { label: string; icon?: ReactNode }) {
       <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white/80 text-brand-500 shadow-sm">
         {icon ?? <Building2 size={22} />}
       </div>
-      <span className="line-clamp-1 max-w-[80%] text-[11px] font-medium text-slate-400">{label}</span>
+      <span className="line-clamp-1 max-w-[80%] text-[13px] font-medium text-slate-400">{label}</span>
     </div>
   )
 }
@@ -123,13 +123,13 @@ export function ApartmentCard({ entry, onOpen, near }: CardProps) {
         </div>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/25 to-transparent px-3 pb-2.5 pt-10">
-          <span className="block truncate text-[19px] font-extrabold leading-none tracking-tight text-white drop-shadow min-[420px]:text-[20px]">
+          <span className="block truncate text-[21px] font-extrabold leading-none tracking-tight text-white drop-shadow min-[420px]:text-[22px]">
             {formatPrice(item.price, unitLabel(item.price_unit))}
           </span>
           {drop && (
             <span className="mt-1 flex items-center gap-1.5">
-              <span className="text-[12px] font-semibold text-white/60 line-through">{formatNumber(drop.from)}</span>
-              <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+              <span className="text-[14px] font-semibold text-white/60 line-through">{formatNumber(drop.from)}</span>
+              <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[12px] font-bold leading-none text-white">
                 −{formatNumber(drop.diff)}
               </span>
             </span>
@@ -159,9 +159,9 @@ export function ApartmentCard({ entry, onOpen, near }: CardProps) {
           )}
         </div>
 
-        <h3 className="mt-2 line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900">{item.title}</h3>
+        <h3 className="mt-2 line-clamp-2 text-[17px] font-semibold leading-snug text-slate-900">{item.title}</h3>
 
-        <div className="mt-auto flex items-center gap-1 pt-2 text-[12px] text-slate-500">
+        <div className="mt-auto flex items-center gap-1 pt-2 text-[14px] text-slate-500">
           <MapPin size={13} className="shrink-0 text-slate-400" />
           <span className="truncate">
             {[item.district, item.city].filter(Boolean).join(', ')}
@@ -219,15 +219,15 @@ export function ServiceCard({ entry, onOpen, near }: CardProps) {
         </div>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/25 to-transparent px-3 pb-2.5 pt-10">
-          <span className="block truncate text-[19px] font-extrabold leading-none tracking-tight text-white drop-shadow min-[420px]:text-[20px]">
+          <span className="block truncate text-[21px] font-extrabold leading-none tracking-tight text-white drop-shadow min-[420px]:text-[22px]">
             {item.price_from !== null
               ? `от ${formatPrice(item.price_from, unitLabel(item.price_unit))}`
               : 'Цена по договорённости'}
           </span>
           {drop && (
             <span className="mt-1 flex items-center gap-1.5">
-              <span className="text-[12px] font-semibold text-white/60 line-through">{formatNumber(drop.from)}</span>
-              <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+              <span className="text-[14px] font-semibold text-white/60 line-through">{formatNumber(drop.from)}</span>
+              <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[12px] font-bold leading-none text-white">
                 −{formatNumber(drop.diff)}
               </span>
             </span>
@@ -237,16 +237,16 @@ export function ServiceCard({ entry, onOpen, near }: CardProps) {
 
       <div className="flex flex-1 flex-col p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="line-clamp-2 flex-1 text-[15px] font-semibold leading-snug text-slate-900">{item.title}</h3>
+          <h3 className="line-clamp-2 flex-1 text-[17px] font-semibold leading-snug text-slate-900">{item.title}</h3>
           {item.reviews_count > 0 && (
-            <span className="flex shrink-0 items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[12px] font-bold text-amber-600">
+            <span className="flex shrink-0 items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[14px] font-bold text-amber-600">
               <Star size={12} fill="currentColor" strokeWidth={0} />
               {Number(item.rating).toFixed(1)}
             </span>
           )}
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-[12px] text-slate-500">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-[14px] text-slate-500">
           <span className="flex min-w-0 items-center gap-1">
             <MapPin size={13} className="shrink-0 text-slate-400" />
             <span className="truncate">{item.city}</span>
@@ -313,28 +313,28 @@ export function DealCard({ entry, onOpen, near }: CardProps) {
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             {item.place_name && (
-              <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              <p className="truncate text-[13px] font-semibold uppercase tracking-wide text-slate-400">
                 {item.place_name}
               </p>
             )}
-            <h3 className="mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900">{item.title}</h3>
+            <h3 className="mt-0.5 line-clamp-2 text-[17px] font-semibold leading-snug text-slate-900">{item.title}</h3>
           </div>
           {item.reviews_count > 0 && (
-            <span className="flex shrink-0 items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[12px] font-bold text-amber-600">
+            <span className="flex shrink-0 items-center gap-1 rounded-lg bg-amber-50 px-2 py-1 text-[14px] font-bold text-amber-600">
               <Star size={12} fill="currentColor" strokeWidth={0} />
               {Number(item.rating).toFixed(1)}
             </span>
           )}
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-[12px] text-slate-500">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2 text-[14px] text-slate-500">
           <span className="flex min-w-0 items-center gap-1">
             <MapPin size={13} className="shrink-0 text-slate-400" />
             <span className="truncate">{item.city}</span>
             {dist && <span className="shrink-0 font-medium text-brand-600">· {dist}</span>}
           </span>
           {item.valid_until ? (
-            <span className="shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">
+            <span className="shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[13px] font-medium text-emerald-700">
               до {formatDateShort(item.valid_until)}
             </span>
           ) : (
@@ -372,7 +372,7 @@ export function AdFeedCard({ ad }: { ad: Ad }) {
           <div className="h-full w-full bg-gradient-to-br from-amber-100 via-white to-brand-50" />
         )}
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2.5">
-          <span className="chip bg-white/85 text-[10px] uppercase tracking-wide text-slate-500 backdrop-blur">
+          <span className="chip bg-white/85 text-[12px] uppercase tracking-wide text-slate-500 backdrop-blur">
             {ad.link_url ? 'Партнёр' : 'Реклама'}
           </span>
           <span className="chip bg-slate-900/50 text-white backdrop-blur">
@@ -383,10 +383,10 @@ export function AdFeedCard({ ad }: { ad: Ad }) {
       </div>
       <div className="flex items-center justify-between gap-3 p-3.5">
         <div className="min-w-0">
-          <h3 className="truncate text-[14.5px] font-semibold text-slate-900">{ad.title}</h3>
-          {ad.description && <p className="mt-0.5 line-clamp-2 text-[12.5px] text-slate-500">{ad.description}</p>}
+          <h3 className="truncate text-[16.5px] font-semibold text-slate-900">{ad.title}</h3>
+          {ad.description && <p className="mt-0.5 line-clamp-2 text-[14.5px] text-slate-500">{ad.description}</p>}
         </div>
-        <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1.5 text-[11.5px] font-semibold text-amber-700">
+        <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1.5 text-[13.5px] font-semibold text-amber-700">
           {ad.link_url ? 'Купить' : 'Открыть'}
           <ExternalLink size={13} />
         </span>
@@ -434,7 +434,7 @@ export function MyEntryRow({
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <button type="button" onClick={onOpen} className="min-w-0 text-left">
-              <h4 className="line-clamp-2 text-[13.5px] font-semibold leading-snug text-slate-900">{title}</h4>
+              <h4 className="line-clamp-2 text-[15.5px] font-semibold leading-snug text-slate-900">{title}</h4>
             </button>
             <span
               className={cn(
@@ -445,7 +445,7 @@ export function MyEntryRow({
               {active ? 'Активно' : 'Скрыто'}
             </span>
           </div>
-          <p className="mt-1 flex items-center gap-1 text-[11.5px] text-slate-500">
+          <p className="mt-1 flex items-center gap-1 text-[13.5px] text-slate-500">
             <span className="font-medium text-slate-600">{kindLabel}</span>
             <span className="text-slate-300">·</span>
             {entry.item.city}
@@ -454,7 +454,7 @@ export function MyEntryRow({
           </p>
           {badge && <div className="mt-1.5">{badge}</div>}
           {vip && (
-            <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-600">
+            <span className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-semibold text-amber-600">
               <Sparkles size={11} />
               VIP до {entry.item.promoted_until ? formatDateShort(entry.item.promoted_until) : '-'}
             </span>

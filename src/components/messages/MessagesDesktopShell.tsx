@@ -23,7 +23,7 @@ export function MessagesDesktopShell({ children }: { children: ReactNode }) {
         >
           <ArrowLeft size={18} />
         </button>
-        <h1 className="text-[19px] font-extrabold tracking-tight text-slate-900">Сообщения</h1>
+        <h1 className="text-[21px] font-extrabold tracking-tight text-slate-900">Сообщения</h1>
       </div>
 
       <div className="mt-3 grid h-[calc(100dvh-170px)] min-h-[520px] grid-cols-[340px_1fr] overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-slate-900/5">
@@ -43,8 +43,8 @@ export function ChatPlaceholder() {
         <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-slate-300 shadow-sm ring-1 ring-slate-900/5">
           <MessageSquare size={22} />
         </span>
-        <p className="mt-3 text-[14px] font-semibold text-slate-700">Выберите диалог</p>
-        <p className="mt-1 max-w-[260px] text-[12.5px] text-slate-500">
+        <p className="mt-3 text-[16px] font-semibold text-slate-700">Выберите диалог</p>
+        <p className="mt-1 max-w-[260px] text-[14.5px] text-slate-500">
           Слева собраны переписки по объявлениям. Откройте любую, чтобы ответить.
         </p>
       </div>

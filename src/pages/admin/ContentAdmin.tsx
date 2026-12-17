@@ -83,7 +83,7 @@ export function ContentAdmin() {
         />
       </div>
 
-      <p className="mt-2.5 text-[12px] text-slate-500">
+      <p className="mt-2.5 text-[14px] text-slate-500">
         {loading
           ? 'Загружаем…'
           : entries.length === 0
@@ -95,7 +95,7 @@ export function ContentAdmin() {
         {loading ? (
           <RowSkeleton count={4} />
         ) : entries.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-[13px] text-slate-400">
+          <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-[15px] text-slate-400">
             Ничего не найдено
           </p>
         ) : (
@@ -118,10 +118,10 @@ export function ContentAdmin() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="line-clamp-2 text-[13px] font-semibold text-slate-900">{item.title}</p>
+                      <p className="line-clamp-2 text-[15px] font-semibold text-slate-900">{item.title}</p>
                       <span className="chip shrink-0 bg-slate-100 text-slate-500">{typeLabel(entry)}</span>
                     </div>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11px] text-slate-500">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px] text-slate-500">
                       <span>{item.city} · {formatDateShort(item.created_at)}</span>
                       <span className="inline-flex items-center gap-0.5">
                         <Eye size={10} />
@@ -131,7 +131,7 @@ export function ContentAdmin() {
                       {!item.is_active && <span>· скрыто</span>}
                     </p>
                     {vipActive && (
-                      <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-amber-600">
+                      <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-50 px-1.5 py-0.5 text-[12.5px] font-semibold text-amber-600">
                         <Sparkles size={10} />
                         VIP до {item.promoted_until ? formatDateShort(item.promoted_until) : '-'}
                       </p>
@@ -148,7 +148,7 @@ export function ContentAdmin() {
                       if (!days) return
                       void act(item.id, () => promoteListing(kind, item.id, days), `Закреплено на ${days} дн.`)
                     }}
-                    className="rounded-lg bg-amber-50 px-2 py-1.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200"
+                    className="rounded-lg bg-amber-50 px-2 py-1.5 text-[13px] font-semibold text-amber-800 ring-1 ring-amber-200"
                   >
                     <option value="">Закрепить в топе…</option>
                     {[7, 14, 30, 60, 90, 180, 365].map((days) => (
@@ -161,7 +161,7 @@ export function ContentAdmin() {
                     type="button"
                     disabled={busy}
                     onClick={() => void act(item.id, () => bumpListing(kind, item.id), 'Объявление поднято в ленте')}
-                    className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1.5 text-[11px] font-semibold text-brand-700 ring-1 ring-brand-100"
+                    className="inline-flex items-center gap-1 rounded-lg bg-brand-50 px-2.5 py-1.5 text-[13px] font-semibold text-brand-700 ring-1 ring-brand-100"
                   >
                     <ArrowUp size={11} />
                     Поднять
@@ -171,7 +171,7 @@ export function ContentAdmin() {
                       type="button"
                       disabled={busy}
                       onClick={() => void act(item.id, () => promoteListing(kind, item.id, 0), 'VIP снят')}
-                      className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600"
+                      className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[13px] font-semibold text-slate-600"
                     >
                       Снять закреп
                     </button>
@@ -186,7 +186,7 @@ export function ContentAdmin() {
                         item.is_active ? 'Объявление скрыто' : 'Объявление восстановлено',
                       )
                     }
-                    className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600"
+                    className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[13px] font-semibold text-slate-600"
                   >
                     {item.is_active ? 'Скрыть' : 'Показать'}
                   </button>
@@ -197,7 +197,7 @@ export function ContentAdmin() {
                       if (!window.confirm(`Удалить «${item.title}» безвозвратно?`)) return
                       void act(item.id, () => deleteListing(kind, item.id), 'Объявление снято с публикации')
                     }}
-                    className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-600"
+                    className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-[13px] font-semibold text-rose-600"
                   >
                     Удалить
                   </button>

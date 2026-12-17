@@ -48,8 +48,8 @@ export function MaintenanceAdmin() {
     <div className="rounded-2xl border border-slate-200 bg-white p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h2 className="text-[15px] font-bold text-slate-900">Технические работы</h2>
-          <p className="mt-1 max-w-xl text-[12.5px] leading-relaxed text-slate-500">
+          <h2 className="text-[17px] font-bold text-slate-900">Технические работы</h2>
+          <p className="mt-1 max-w-xl text-[14.5px] leading-relaxed text-slate-500">
             Когда режим включён, посетители видят только заглушку. Вы как администратор видите сайт
             как обычно, сверху появляется жёлтая полоска. Парсер и база работают без остановки.
           </p>
@@ -72,14 +72,14 @@ export function MaintenanceAdmin() {
         </button>
       </div>
 
-      <div className={cn('mt-4 rounded-xl px-3.5 py-2.5 text-[12.5px] font-semibold',
+      <div className={cn('mt-4 rounded-xl px-3.5 py-2.5 text-[14.5px] font-semibold',
         on ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700')}>
         {on ? 'Сейчас сайт закрыт для посетителей' : 'Сейчас сайт открыт для всех'}
       </div>
 
       <label className="mt-4 block">
-        <span className="text-[12.5px] font-semibold text-slate-800">Текст на странице</span>
-        <span className="mt-0.5 block text-[11px] text-slate-400">
+        <span className="text-[14.5px] font-semibold text-slate-800">Текст на странице</span>
+        <span className="mt-0.5 block text-[13px] text-slate-400">
           Показывается под заголовком. Пусто - будет «Обычно это занимает 15-30 минут»
         </span>
         <input

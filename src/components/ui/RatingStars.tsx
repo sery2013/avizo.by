@@ -29,12 +29,12 @@ export function RatingStars({ value, size = 13, className, showValue, count }: R
         </span>
       </span>
       {showValue && (
-        <span className="text-[12px] font-semibold text-slate-700">
+        <span className="text-[14px] font-semibold text-slate-700">
           {value > 0 ? rounded.toFixed(1) : 'Нет оценок'}
         </span>
       )}
       {typeof count === 'number' && (
-        <span className="text-[11.5px] text-slate-400">
+        <span className="text-[13.5px] text-slate-400">
           ({count})
         </span>
       )}

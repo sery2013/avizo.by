@@ -135,8 +135,8 @@ export function SavedSearchesPage() {
             <Send size={18} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[13.5px] font-semibold text-slate-800">Уведомления в Telegram</p>
-            <p className="mt-0.5 text-[11.5px] leading-snug text-slate-500">
+            <p className="text-[15.5px] font-semibold text-slate-800">Уведомления в Telegram</p>
+            <p className="mt-0.5 text-[13.5px] leading-snug text-slate-500">
               {telegram.chatId
                 ? `Привязан${telegram.username ? `: @${telegram.username}` : ''}. Новые объявления придут в чат с ботом.`
                 : 'Подключите бота - и новые объявления по подборкам будут приходить сообщением.'}
@@ -148,7 +148,7 @@ export function SavedSearchesPage() {
                     type="button"
                     onClick={() => void checkTelegram()}
                     disabled={telegramBusy}
-                    className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 ring-1 ring-slate-200 disabled:opacity-60"
+                    className="flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[14.5px] font-semibold text-slate-600 ring-1 ring-slate-200 disabled:opacity-60"
                   >
                     {telegramBusy ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
                     Обновить
@@ -157,7 +157,7 @@ export function SavedSearchesPage() {
                     type="button"
                     onClick={() => void unlink()}
                     disabled={telegramBusy}
-                    className="rounded-lg bg-white px-3 py-2 text-[12.5px] font-semibold text-rose-500 ring-1 ring-rose-200 disabled:opacity-60"
+                    className="rounded-lg bg-white px-3 py-2 text-[14.5px] font-semibold text-rose-500 ring-1 ring-rose-200 disabled:opacity-60"
                   >
                     Отвязать
                   </button>
@@ -168,7 +168,7 @@ export function SavedSearchesPage() {
                     type="button"
                     onClick={() => void linkTelegram()}
                     disabled={telegramBusy}
-                    className="flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-2 text-[12.5px] font-semibold text-white disabled:opacity-60"
+                    className="flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-2 text-[14.5px] font-semibold text-white disabled:opacity-60"
                   >
                     {telegramBusy ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
                     Привязать Telegram
@@ -177,7 +177,7 @@ export function SavedSearchesPage() {
                     type="button"
                     onClick={() => void checkTelegram()}
                     disabled={telegramBusy}
-                    className="rounded-lg bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 ring-1 ring-slate-200 disabled:opacity-60"
+                    className="rounded-lg bg-white px-3 py-2 text-[14.5px] font-semibold text-slate-600 ring-1 ring-slate-200 disabled:opacity-60"
                   >
                     Я нажал Start
                   </button>
@@ -209,11 +209,11 @@ export function SavedSearchesPage() {
             <article key={search.id} className="card p-3.5">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-bold text-slate-900">{search.title}</p>
-                  <p className="mt-0.5 text-[11.5px] text-slate-500">{summary(search)}</p>
+                  <p className="truncate text-[16px] font-bold text-slate-900">{search.title}</p>
+                  <p className="mt-0.5 text-[13.5px] text-slate-500">{summary(search)}</p>
                 </div>
                 {count > 0 && (
-                  <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11.5px] font-bold text-emerald-700">
+                  <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[13.5px] font-bold text-emerald-700">
                     +{count}
                   </span>
                 )}
@@ -226,7 +226,7 @@ export function SavedSearchesPage() {
                     void markSavedSearchSeen(search.id)
                     navigate(feedPath(search))
                   }}
-                  className="rounded-lg bg-brand-600 px-3 py-2 text-[12.5px] font-semibold text-white"
+                  className="rounded-lg bg-brand-600 px-3 py-2 text-[14.5px] font-semibold text-white"
                 >
                   {count > 0 ? `Показать новые (${count})` : 'Открыть поиск'}
                 </button>
@@ -235,7 +235,7 @@ export function SavedSearchesPage() {
                   onClick={() => {
                     void updateSavedSearch(search.id, { notify_site: !search.notify_site }).then(reload)
                   }}
-                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[12px] font-semibold ring-1 ${
+                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[14px] font-semibold ring-1 ${
                     search.notify_site
                       ? 'bg-brand-50 text-brand-700 ring-brand-100'
                       : 'bg-white text-slate-500 ring-slate-200'
@@ -250,7 +250,7 @@ export function SavedSearchesPage() {
                   onClick={() => {
                     void updateSavedSearch(search.id, { notify_telegram: !search.notify_telegram }).then(reload)
                   }}
-                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[12px] font-semibold ring-1 disabled:opacity-50 ${
+                  className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[14px] font-semibold ring-1 disabled:opacity-50 ${
                     search.notify_telegram
                       ? 'bg-sky-50 text-sky-700 ring-sky-100'
                       : 'bg-white text-slate-500 ring-slate-200'
@@ -267,14 +267,14 @@ export function SavedSearchesPage() {
                         void deleteSavedSearch(search.id).then(reload)
                         setConfirmId(null)
                       }}
-                      className="rounded-lg bg-rose-600 px-2.5 py-2 text-[12px] font-semibold text-white"
+                      className="rounded-lg bg-rose-600 px-2.5 py-2 text-[14px] font-semibold text-white"
                     >
                       Удалить
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmId(null)}
-                      className="rounded-lg bg-white px-2.5 py-2 text-[12px] font-semibold text-slate-500 ring-1 ring-slate-200"
+                      className="rounded-lg bg-white px-2.5 py-2 text-[14px] font-semibold text-slate-500 ring-1 ring-slate-200"
                     >
                       Отмена
                     </button>
@@ -292,7 +292,7 @@ export function SavedSearchesPage() {
               </div>
             </article>
           ))}
-          <p className="flex items-center gap-1.5 px-1 pt-1 text-[11.5px] text-slate-400">
+          <p className="flex items-center gap-1.5 px-1 pt-1 text-[13.5px] text-slate-400">
             <BellRing size={12} />
             Счётчик обновляется каждые 1,5 минуты
           </p>

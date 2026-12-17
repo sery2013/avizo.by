@@ -92,8 +92,8 @@ export function SettingsAdmin() {
   return (
     <div className="space-y-3">
       <div className="card p-4">
-        <p className="text-[14px] font-bold text-slate-900">Тексты и контакты</p>
-        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+        <p className="text-[16px] font-bold text-slate-900">Тексты и контакты</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
           Эти данные видят все посетители внизу каждой страницы. Поля разложены по разделам: название и
           описание, контакты, соцсети и нижняя строка. Пустые поля просто не показываются.
         </p>
@@ -101,8 +101,8 @@ export function SettingsAdmin() {
 
       <div className="card p-4">
         <label className="block">
-          <span className="text-[12.5px] font-semibold text-slate-800">Объявлений на главной</span>
-          <span className="mt-0.5 block text-[11px] text-slate-400">
+          <span className="text-[14.5px] font-semibold text-slate-800">Объявлений на главной</span>
+          <span className="mt-0.5 block text-[13px] text-slate-400">
             Сколько карточек показывать в блоке «Свежие объявления». От 3 до 24, по умолчанию 9.
           </span>
           <input
@@ -117,8 +117,8 @@ export function SettingsAdmin() {
       </div>
 
       <div className="card p-4">
-        <p className="text-[14px] font-bold text-slate-900">Название и описание для поисковиков</p>
-        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+        <p className="text-[16px] font-bold text-slate-900">Название и описание для поисковиков</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
           Так сайт выглядит в Яндексе и Google: заголовок строкой и описание под ним. Эти же значения
           попадают в ссылки при пересылке в Telegram и соцсети. Пустое поле - показываем значение по умолчанию.
           Посетители увидят правки сразу, а поисковики - после ближайшего обновления сайта.
@@ -126,8 +126,8 @@ export function SettingsAdmin() {
       </div>
 
       <section className="card p-4">
-        <h2 className="text-[14px] font-bold text-slate-900">Для поисковиков</h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <h2 className="text-[16px] font-bold text-slate-900">Для поисковиков</h2>
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Так сайт выглядит в Яндексе и Google. Пустое поле - показываем значение по умолчанию.
         </p>
         <div className="-mx-4 mt-2 border-t border-slate-100">
@@ -145,8 +145,8 @@ export function SettingsAdmin() {
         if (!fields.length) return null
         return (
           <section key={section.group} className="card p-4">
-            <h2 className="text-[14px] font-bold text-slate-900">{section.title}</h2>
-            <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">{section.hint}</p>
+            <h2 className="text-[16px] font-bold text-slate-900">{section.title}</h2>
+            <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">{section.hint}</p>
             <div className="-mx-4 mt-2 border-t border-slate-100">
               <SettingsFieldList fields={fields} form={form} onChange={update} bare />
             </div>
@@ -276,8 +276,8 @@ export function SettingsFieldList({
         <div key={key} className={bare ? 'block p-4' : 'block border-t border-slate-100 p-4 first:border-t-0'}>
           <div className="flex items-center justify-between gap-3">
             <div>
-              <span className="text-[12.5px] font-semibold text-slate-800">{label}</span>
-              <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-400">{hint}</span>
+              <span className="text-[14.5px] font-semibold text-slate-800">{label}</span>
+              <span className="mt-0.5 block text-[13px] leading-relaxed text-slate-400">{hint}</span>
             </div>
             <button
               type="button"
@@ -297,7 +297,7 @@ export function SettingsFieldList({
             </button>
           </div>
           {on && (
-            <p className="mt-2 text-[11px] font-semibold text-rose-500">
+            <p className="mt-2 text-[13px] font-semibold text-rose-500">
               Сайт закрыт для посетителей. Вы как администратор видите его как обычно.
             </p>
           )}
@@ -306,8 +306,8 @@ export function SettingsFieldList({
     }
     return (
       <label key={key} className={bare ? 'block p-4' : 'block border-t border-slate-100 p-4 first:border-t-0'}>
-        <span className="text-[12.5px] font-semibold text-slate-800">{label}</span>
-        <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-400">{hint}</span>
+        <span className="text-[14.5px] font-semibold text-slate-800">{label}</span>
+        <span className="mt-0.5 block text-[13px] leading-relaxed text-slate-400">{hint}</span>
         {textarea ? (
           <textarea
             value={value}
@@ -327,7 +327,7 @@ export function SettingsFieldList({
         {max ? (
           <span
             className={cn(
-              'mt-1 block text-right text-[11px] tabular-nums',
+              'mt-1 block text-right text-[13px] tabular-nums',
               value.length > max ? 'text-rose-500' : 'text-slate-400',
             )}
           >

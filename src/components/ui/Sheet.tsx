@@ -44,8 +44,8 @@ export function Sheet({ open, onClose, children, title, subtitle, full, footer, 
         {(title || subtitle) && (
           <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-3">
             <div>
-              {title && <h2 className="text-[17px] font-bold tracking-tight text-slate-900">{title}</h2>}
-              {subtitle && <p className="mt-0.5 text-[12.5px] text-slate-500">{subtitle}</p>}
+              {title && <h2 className="text-[19px] font-bold tracking-tight text-slate-900">{title}</h2>}
+              {subtitle && <p className="mt-0.5 text-[14.5px] text-slate-500">{subtitle}</p>}
             </div>
             <button
               type="button"

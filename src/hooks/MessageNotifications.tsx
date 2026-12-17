@@ -72,11 +72,11 @@ export function MessageNotifications() {
       >
         <Bell size={17} className="mt-0.5 shrink-0 text-brand-300" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[12.5px] font-bold text-white/90">
+          <span className="block truncate text-[14.5px] font-bold text-white/90">
             {message.from_name || 'Новое сообщение'}
           </span>
-          <span className="mt-0.5 block text-[13px] leading-snug text-white/95">{message.body.slice(0, 120)}</span>
-          <span className="mt-1 block text-[11.5px] font-semibold text-brand-300">Открыть переписку →</span>
+          <span className="mt-0.5 block text-[15px] leading-snug text-white/95">{message.body.slice(0, 120)}</span>
+          <span className="mt-1 block text-[13.5px] font-semibold text-brand-300">Открыть переписку →</span>
         </span>
         <button
           type="button"

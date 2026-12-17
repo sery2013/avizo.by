@@ -49,7 +49,7 @@ export function PhotoUploader({ userId, photos, onChange, max = 6 }: PhotoUpload
           <div key={photo} className="relative aspect-square overflow-hidden rounded-xl bg-slate-100">
             <img src={photo} alt={`Фото ${index + 1}`} className="h-full w-full object-cover" />
             {index === 0 && (
-              <span className="absolute bottom-1 left-1 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-[9.5px] font-semibold text-white">
+              <span className="absolute bottom-1 left-1 rounded-md bg-slate-900/70 px-1.5 py-0.5 text-[11.5px] font-semibold text-white">
                 Обложка
               </span>
             )}
@@ -80,7 +80,7 @@ export function PhotoUploader({ userId, photos, onChange, max = 6 }: PhotoUpload
             )}
           >
             <ImagePlus size={22} />
-            <span className="text-[10.5px] font-medium">Добавить</span>
+            <span className="text-[12.5px] font-medium">Добавить</span>
           </button>
         )}
       </div>
@@ -93,7 +93,7 @@ export function PhotoUploader({ userId, photos, onChange, max = 6 }: PhotoUpload
         className="hidden"
         onChange={(event) => void handleFiles(event.target.files)}
       />
-      <p className="mt-2 text-[11px] text-slate-400">
+      <p className="mt-2 text-[13px] text-slate-400">
         До {max} фото. Первое станет обложкой, изображения сжимаются автоматически.
       </p>
     </div>

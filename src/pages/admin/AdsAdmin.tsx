@@ -74,7 +74,7 @@ export function AdsAdmin() {
         {loading ? (
           <RowSkeleton count={3} />
         ) : ads.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-[13px] text-slate-400">
+          <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-[15px] text-slate-400">
             Рекламы пока нет. Создайте сторис или карточку в ленту.
           </p>
         ) : (
@@ -94,7 +94,7 @@ export function AdsAdmin() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="line-clamp-2 text-[13px] font-semibold text-slate-900">{ad.title}</p>
+                      <p className="line-clamp-2 text-[15px] font-semibold text-slate-900">{ad.title}</p>
                       <span
                         className={cn(
                           'chip shrink-0',
@@ -104,12 +104,12 @@ export function AdsAdmin() {
                         {ad.ad_type === 'story' ? 'Сторис' : 'Лента'}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-500">
+                    <p className="mt-1 text-[13px] text-slate-500">
                       {ad.city}
                       {ad.ad_type === 'feed' && ad.target_tab !== 'all' ? ` · вкладка «${TAB_LABELS[ad.target_tab]}»` : ''}
                       {ad.expires_at ? ` · до ${formatDateShort(ad.expires_at)}` : ' · бессрочно'}
                     </p>
-                    <div className="mt-1.5 flex items-center gap-3 text-[11px] text-slate-500">
+                    <div className="mt-1.5 flex items-center gap-3 text-[13px] text-slate-500">
                       <span className="flex items-center gap-1">
                         <MousePointerClick size={12} />
                         {ad.clicks} кликов
@@ -135,7 +135,7 @@ export function AdsAdmin() {
                         setBusyId(null)
                       }
                     }}
-                    className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-600"
+                    className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[13.5px] font-semibold text-slate-600"
                   >
                     {ad.is_active ? <EyeOff size={13} /> : <Eye size={13} />}
                     {ad.is_active ? 'Выключить' : 'Включить'}
@@ -156,7 +156,7 @@ export function AdsAdmin() {
                         setBusyId(null)
                       }
                     }}
-                    className="flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11.5px] font-semibold text-rose-600"
+                    className="flex items-center gap-1.5 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[13.5px] font-semibold text-rose-600"
                   >
                     <Trash2 size={13} />
                     Удалить
@@ -280,7 +280,7 @@ export function AdFormSheet({
               type="button"
               onClick={() => setType('story')}
               className={cn(
-                'rounded-xl border px-3 py-2.5 text-[13px] font-semibold transition',
+                'rounded-xl border px-3 py-2.5 text-[15px] font-semibold transition',
                 type === 'story' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
               )}
             >
@@ -290,7 +290,7 @@ export function AdFormSheet({
               type="button"
               onClick={() => setType('feed')}
               className={cn(
-                'rounded-xl border px-3 py-2.5 text-[13px] font-semibold transition',
+                'rounded-xl border px-3 py-2.5 text-[15px] font-semibold transition',
                 type === 'feed' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
               )}
             >
@@ -313,7 +313,7 @@ export function AdFormSheet({
             ) : (
               <span className="flex flex-col items-center gap-1.5">
                 <ImagePlus size={22} />
-                <span className="text-[11.5px] font-medium">Загрузить изображение</span>
+                <span className="text-[13.5px] font-medium">Загрузить изображение</span>
               </span>
             )}
           </button>
@@ -392,7 +392,7 @@ export function AdFormSheet({
           <input value={link} onChange={(event) => setLink(event.target.value)} className="field" placeholder="https://…" />
         </label>
 
-        <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-amber-700">
+        <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-amber-700">
           Сторис показываются в ленте сторис, карточки - каждые 5 объявлений. Клики считаются автоматически.
         </p>
       </div>

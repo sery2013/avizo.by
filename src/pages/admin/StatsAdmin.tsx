@@ -65,9 +65,9 @@ export function StatsAdmin() {
   if (error || !stats || !Array.isArray(stats.by_city)) {
     return (
       <div className="card p-5 text-center">
-        <p className="text-[13.5px] font-semibold text-slate-800">Не удалось загрузить аналитику</p>
-        <p className="mt-1 text-[12px] text-slate-500">{error}</p>
-        <p className="mt-2 text-[11.5px] text-slate-400">
+        <p className="text-[15.5px] font-semibold text-slate-800">Не удалось загрузить аналитику</p>
+        <p className="mt-1 text-[14px] text-slate-500">{error}</p>
+        <p className="mt-2 text-[13.5px] text-slate-400">
           Проверьте, что SQL-миграция применена: функция <code>admin_stats()</code>.
         </p>
       </div>
@@ -99,22 +99,22 @@ export function StatsAdmin() {
       </div>
 
       <div className="card mt-3 p-4">
-        <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-slate-800">
+        <h3 className="flex items-center gap-1.5 text-[15px] font-bold text-slate-800">
           <TrendingUp size={15} className="text-brand-600" />
           Объявления по городам
         </h3>
         <div className="mt-3 space-y-2">
-          {stats.by_city.length === 0 && <p className="text-[12px] text-slate-400">Пока нет активных объявлений</p>}
+          {stats.by_city.length === 0 && <p className="text-[14px] text-slate-400">Пока нет активных объявлений</p>}
           {cityRows.map((row) => (
             <div key={row.city} className="flex items-center gap-2">
-              <span className="w-24 shrink-0 truncate text-[11.5px] text-slate-600">{row.city}</span>
+              <span className="w-24 shrink-0 truncate text-[13.5px] text-slate-600">{row.city}</span>
               <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
                 <span
                   className="block h-full rounded-full bg-gradient-to-r from-brand-500 to-indigo-500"
                   style={{ width: `${(row.count / maxCity) * 100}%` }}
                 />
               </span>
-              <span className="w-7 shrink-0 text-right text-[11px] font-semibold text-slate-500">{row.count}</span>
+              <span className="w-7 shrink-0 text-right text-[13px] font-semibold text-slate-500">{row.count}</span>
             </div>
           ))}
         </div>
@@ -122,7 +122,7 @@ export function StatsAdmin() {
       </div>
 
       <div className="card mt-3 p-4">
-        <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-slate-800">
+        <h3 className="flex items-center gap-1.5 text-[15px] font-bold text-slate-800">
           <Users size={15} className="text-emerald-600" />
           Пользователи
         </h3>
@@ -132,27 +132,27 @@ export function StatsAdmin() {
               {profile.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="h-8 w-8 rounded-full object-cover" />
               ) : (
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-[10.5px] font-bold text-slate-500">
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-slate-100 text-[12.5px] font-bold text-slate-500">
                   {initials(profile.full_name, profile.email)}
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[12.5px] font-semibold text-slate-800">
+                <p className="truncate text-[14.5px] font-semibold text-slate-800">
                   {profile.full_name || 'Без имени'}
                   {profile.is_admin && (
-                    <span className="ml-1.5 rounded bg-slate-900 px-1 py-0.5 text-[9px] font-bold text-white">ADMIN</span>
+                    <span className="ml-1.5 rounded bg-slate-900 px-1 py-0.5 text-[11px] font-bold text-white">ADMIN</span>
                   )}
                 </p>
-                <p className="truncate text-[11px] text-slate-400">{profile.email}</p>
+                <p className="truncate text-[13px] text-slate-400">{profile.email}</p>
               </div>
-              <span className="shrink-0 text-[10.5px] text-slate-400">{formatDateShort(profile.created_at)}</span>
+              <span className="shrink-0 text-[12.5px] text-slate-400">{formatDateShort(profile.created_at)}</span>
             </div>
           ))}
-          {profiles.length === 0 && <p className="py-3 text-[12px] text-slate-400">Пользователей пока нет</p>}
+          {profiles.length === 0 && <p className="py-3 text-[14px] text-slate-400">Пользователей пока нет</p>}
         </div>
       </div>
 
-      <p className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-400">
+      <p className="mt-3 flex items-center gap-1.5 text-[13px] text-slate-400">
         <CalendarClock size={12} />
         Данные обновляются при открытии вкладки
       </p>
@@ -205,7 +205,7 @@ class AnalyticsBoundary extends Component<{ children: React.ReactNode }, { faile
   render() {
     if (this.state.failed) {
       return (
-        <div className="card p-4 text-[12px] text-slate-500">
+        <div className="card p-4 text-[14px] text-slate-500">
           Не удалось показать аналитику. Остальная статистика ниже работает.
         </div>
       )
@@ -280,7 +280,7 @@ export function AnalyticsBlock() {
   return (
     <div className="card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-slate-800">
+        <h3 className="flex items-center gap-1.5 text-[15px] font-bold text-slate-800">
           <BarChart3 size={15} className="text-brand-600" />
           Аналитика сайта
         </h3>
@@ -291,7 +291,7 @@ export function AnalyticsBlock() {
               type="button"
               onClick={() => setPeriod(item.key)}
               className={cn(
-                'shrink-0 rounded-lg px-2 py-1 text-[11.5px] font-semibold transition',
+                'shrink-0 rounded-lg px-2 py-1 text-[13.5px] font-semibold transition',
                 period === item.key ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-500',
               )}
             >
@@ -304,7 +304,7 @@ export function AnalyticsBlock() {
       {loading && !data && <div className="skeleton mt-3 h-24 rounded-xl" />}
 
       {error && !loading && (
-        <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-[12px] text-rose-700">{error}</p>
+        <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-[14px] text-rose-700">{error}</p>
       )}
 
       {totals && (
@@ -316,14 +316,14 @@ export function AnalyticsBlock() {
             <BigStat label="Посетители" value={totals.visitors} icon={<Users size={16} />} tone="bg-amber-50 text-amber-600" />
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-slate-500">
             <span>Новых объявлений: <b className="text-slate-800">{data?.new_listings ?? 0}</b></span>
             <span>Новых пользователей: <b className="text-slate-800">{data?.new_users ?? 0}</b></span>
             <span className="flex items-center gap-1"><CalendarRange size={11} /> {ANALYTICS_PERIODS.find((item) => item.key === period)?.label}</span>
           </div>
 
           {series.length === 0 ? (
-            <p className="mt-3 rounded-xl bg-slate-50 px-3 py-3 text-[12px] text-slate-500">
+            <p className="mt-3 rounded-xl bg-slate-50 px-3 py-3 text-[14px] text-slate-500">
               За выбранный период событий ещё нет. Статистика начнёт собираться с момента публикации обновления.
             </p>
           ) : (
@@ -343,11 +343,11 @@ export function AnalyticsBlock() {
                         title={`${bucketLabel(point.bucket, bucket)}: ${point.listing_views} просмотров объявлений`}
                       />
                     </div>
-                    <span className="whitespace-nowrap text-[9px] text-slate-400">{bucketLabel(point.bucket, bucket)}</span>
+                    <span className="whitespace-nowrap text-[11px] text-slate-400">{bucketLabel(point.bucket, bucket)}</span>
                   </div>
                 ))}
               </div>
-              <div className="mt-2 flex items-center gap-3 text-[10.5px] text-slate-500">
+              <div className="mt-2 flex items-center gap-3 text-[12.5px] text-slate-500">
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-brand-500/80" /> просмотры сайта</span>
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-indigo-400/80" /> просмотры объявлений</span>
               </div>
@@ -356,21 +356,21 @@ export function AnalyticsBlock() {
 
           {(data?.top_listings.length ?? 0) > 0 && (
             <div className="mt-4">
-              <p className="text-[12px] font-bold text-slate-700">Топ объявлений</p>
+              <p className="text-[14px] font-bold text-slate-700">Топ объявлений</p>
               <div className="mt-1.5 divide-y divide-slate-50">
                 {topSlice.map((row) => (
                   <div key={`${row.kind}-${row.id}`} className="flex items-center gap-2 py-2">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-semibold text-slate-800">{row.title || 'Без названия'}</p>
-                      <p className="truncate text-[10.5px] text-slate-400">
+                      <p className="truncate text-[14px] font-semibold text-slate-800">{row.title || 'Без названия'}</p>
+                      <p className="truncate text-[12.5px] text-slate-400">
                         {TAB_LABELS[row.kind === 'apartment' ? 'home' : row.kind === 'deal' ? 'deals' : 'services']} · {row.city || '-'}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-slate-600">
+                    <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[12.5px] font-semibold text-slate-600">
                       <Eye size={10} className="mr-0.5 inline" />
                       {row.views}
                     </span>
-                    <span className="shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-emerald-700">
+                    <span className="shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[12.5px] font-semibold text-emerald-700">
                       <MousePointerClick size={10} className="mr-0.5 inline" />
                       {row.clicks}
                     </span>
@@ -383,20 +383,20 @@ export function AnalyticsBlock() {
 
           {(data?.by_city.length ?? 0) > 0 && (
             <div className="mt-4">
-              <p className="text-[12px] font-bold text-slate-700">Просмотры по городам</p>
+              <p className="text-[14px] font-bold text-slate-700">Просмотры по городам</p>
               <div className="mt-1.5 space-y-1.5">
                 {data?.by_city.slice(0, 8).map((row) => {
                   const maxCityViews = Math.max(1, ...(data?.by_city ?? []).map((entry) => entry.views))
                   return (
                     <div key={row.city} className="flex items-center gap-2">
-                      <span className="w-24 shrink-0 truncate text-[11px] text-slate-600">{row.city}</span>
+                      <span className="w-24 shrink-0 truncate text-[13px] text-slate-600">{row.city}</span>
                       <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                         <span
                           className="block h-full rounded-full bg-gradient-to-r from-brand-500 to-indigo-500"
                           style={{ width: `${(row.views / maxCityViews) * 100}%` }}
                         />
                       </span>
-                      <span className="w-8 shrink-0 text-right text-[10.5px] font-semibold text-slate-500">{row.views}</span>
+                      <span className="w-8 shrink-0 text-right text-[12.5px] font-semibold text-slate-500">{row.views}</span>
                     </div>
                   )
                 })}

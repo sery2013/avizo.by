@@ -195,16 +195,16 @@ export function ProfilePage() {
             <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15 backdrop-blur">
               <UserIcon size={24} />
             </div>
-            <h1 className="mt-4 text-[21px] font-extrabold leading-tight tracking-tight">
+            <h1 className="mt-4 text-[23px] font-extrabold leading-tight tracking-tight">
               Войдите в Avizo BY
             </h1>
-            <p className="mt-1.5 max-w-[290px] text-[13px] leading-relaxed text-white/80">
+            <p className="mt-1.5 max-w-[290px] text-[15px] leading-relaxed text-white/80">
               Сохраняйте объявления, размещайте свои и оставляйте отзывы мастерам и заведениям.
             </p>
             <button
               type="button"
               onClick={() => setAuthOpen(true)}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-[14px] font-semibold text-brand-700 shadow-sm transition active:scale-[.99]"
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-[16px] font-semibold text-brand-700 shadow-sm transition active:scale-[.99]"
             >
               Войти или зарегистрироваться
             </button>
@@ -223,11 +223,11 @@ export function ProfilePage() {
             onClick={() => navigate('/profile/bookmarks')}
             className="flex w-full items-center justify-between rounded-2xl bg-white px-4 py-3.5 shadow-sm ring-1 ring-slate-900/5"
           >
-            <span className="flex items-center gap-2.5 text-[14px] font-semibold text-slate-700">
+            <span className="flex items-center gap-2.5 text-[16px] font-semibold text-slate-700">
               <Bookmark size={18} className="text-brand-600" />
               Избранное
             </span>
-            <span className="flex items-center gap-1 text-[12.5px] text-slate-400">
+            <span className="flex items-center gap-1 text-[14.5px] text-slate-400">
               {bookmarksCount}
               <ChevronRight size={16} />
             </span>
@@ -351,7 +351,7 @@ export function ProfilePage() {
                   className="h-14 w-14 rounded-full object-cover lg:h-16 lg:w-16"
                 />
               ) : (
-                <span className="grid h-14 w-14 place-items-center rounded-full bg-[linear-gradient(140deg,#2563eb,#0a2350)] text-[17px] font-bold text-white lg:h-16 lg:w-16 lg:text-[19px]">
+                <span className="grid h-14 w-14 place-items-center rounded-full bg-[linear-gradient(140deg,#2563eb,#0a2350)] text-[19px] font-bold text-white lg:h-16 lg:w-16 lg:text-[21px]">
                   {initials(profile?.full_name, user.email)}
                 </span>
               )}
@@ -386,13 +386,13 @@ export function ProfilePage() {
           </div>
 
           <div className="min-w-0">
-            <h1 className="truncate text-[19px] font-extrabold tracking-tight text-slate-900 lg:text-[22px]">
+            <h1 className="truncate text-[21px] font-extrabold tracking-tight text-slate-900 lg:text-[24px]">
               {displayName}
             </h1>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <span
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold',
+                  'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[13px] font-semibold',
                   emailConfirmed ? 'bg-brand-50 text-brand-700' : 'bg-amber-50 text-amber-700',
                 )}
               >
@@ -403,19 +403,19 @@ export function ProfilePage() {
                 </span>
               </span>
               {profile?.phone_verified_at && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[13px] font-semibold text-emerald-700">
                   <Phone size={11} />
                   <span className="sm:hidden">Телефон</span>
                   <span className="hidden sm:inline">Телефон подтверждён</span>
                 </span>
               )}
               {isAdmin && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                <span className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-1.5 py-0.5 text-[13px] font-semibold text-white">
                   <ShieldCheck size={11} />
                   Администратор
                 </span>
               )}
-              {since && <span className="text-[11.5px] text-slate-500">{since}</span>}
+              {since && <span className="text-[13.5px] text-slate-500">{since}</span>}
             </div>
           </div>
         </div>
@@ -423,11 +423,11 @@ export function ProfilePage() {
         <div className="mt-3.5 grid grid-cols-2 gap-2 lg:grid-cols-4">
           {stats.map((stat) => (
             <div key={stat.label} className="rounded-xl bg-slate-50 px-3 py-2.5">
-              <p className="text-[11px] text-slate-500">{stat.label}</p>
-              <p className="mt-0.5 text-[20px] font-extrabold leading-none text-slate-900">
+              <p className="text-[13px] text-slate-500">{stat.label}</p>
+              <p className="mt-0.5 text-[22px] font-extrabold leading-none text-slate-900">
                 {formatNumber(stat.value)}
               </p>
-              <p className="mt-1 text-[11px] text-slate-400">{stat.note}</p>
+              <p className="mt-1 text-[13px] text-slate-400">{stat.note}</p>
             </div>
           ))}
         </div>
@@ -436,7 +436,7 @@ export function ProfilePage() {
           <button
             type="button"
             onClick={() => navigate('/new')}
-            className="btn btn-primary w-full gap-1.5 px-4 py-2.5 text-[13px] sm:col-span-2 lg:col-span-1 lg:w-auto"
+            className="btn btn-primary w-full gap-1.5 px-4 py-2.5 text-[15px] sm:col-span-2 lg:col-span-1 lg:w-auto"
           >
             <Plus size={16} />
             Подать объявление
@@ -444,7 +444,7 @@ export function ProfilePage() {
           <button
             type="button"
             onClick={() => navigate('/profile/listings')}
-            className="btn w-full gap-1.5 bg-white px-2.5 py-2.5 text-[12.5px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:ring-brand-200 lg:w-auto lg:px-4 lg:text-[13px]"
+            className="btn w-full gap-1.5 bg-white px-2.5 py-2.5 text-[14.5px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:ring-brand-200 lg:w-auto lg:px-4 lg:text-[15px]"
           >
             <Package size={15} className="text-slate-500" />
             Мои объявления
@@ -452,7 +452,7 @@ export function ProfilePage() {
           <button
             type="button"
             onClick={() => navigate('/profile/bookmarks')}
-            className="btn w-full gap-1.5 bg-white px-2.5 py-2.5 text-[12.5px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:ring-brand-200 lg:w-auto lg:px-4 lg:text-[13px]"
+            className="btn w-full gap-1.5 bg-white px-2.5 py-2.5 text-[14.5px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:ring-brand-200 lg:w-auto lg:px-4 lg:text-[15px]"
           >
             <Heart size={15} className="text-slate-500" />
             Избранное
@@ -460,7 +460,7 @@ export function ProfilePage() {
           <button
             type="button"
             onClick={() => navigate('/profile/messages')}
-            className="btn w-full gap-1.5 bg-white px-2.5 py-2.5 text-[12.5px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:ring-brand-200 lg:w-auto lg:px-4 lg:text-[13px]"
+            className="btn w-full gap-1.5 bg-white px-2.5 py-2.5 text-[14.5px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:ring-brand-200 lg:w-auto lg:px-4 lg:text-[15px]"
           >
             <MessageSquare size={15} className="text-slate-500" />
             Сообщения
@@ -480,7 +480,7 @@ export function ProfilePage() {
                   type="button"
                   onClick={() => item.to && navigate(item.to)}
                   className={cn(
-                    'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[12.5px] font-medium transition',
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[14.5px] font-medium transition',
                     active ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200',
                   )}
                 >
@@ -489,7 +489,7 @@ export function ProfilePage() {
                   {item.value !== undefined && (
                     <span
                       className={cn(
-                        'rounded-full px-1.5 text-[10.5px] font-bold',
+                        'rounded-full px-1.5 text-[12.5px] font-bold',
                         item.accent ? 'bg-rose-500 text-white' : active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500',
                       )}
                     >
@@ -511,7 +511,7 @@ export function ProfilePage() {
                   type="button"
                   onClick={() => item.to && navigate(item.to)}
                   className={cn(
-                    'flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] transition',
+                    'flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] transition',
                     active ? 'bg-brand-50 font-semibold text-brand-700' : 'font-medium text-slate-600 hover:bg-slate-50',
                   )}
                 >
@@ -520,7 +520,7 @@ export function ProfilePage() {
                   {item.value !== undefined && (
                     <span
                       className={cn(
-                        'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                        'shrink-0 rounded-full px-2 py-0.5 text-[13px] font-semibold',
                         item.accent ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-500',
                       )}
                     >
@@ -535,7 +535,7 @@ export function ProfilePage() {
               href="https://t.me/avizo_by"
               target="_blank"
               rel="noreferrer"
-              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-slate-600 hover:bg-slate-50"
+              className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[15px] font-medium text-slate-600 hover:bg-slate-50"
             >
               <HelpCircle size={16} className="text-slate-400" />
               Помощь
@@ -544,7 +544,7 @@ export function ProfilePage() {
         </nav>
 
         <div className="min-w-0">
-          <h2 className="mb-2 flex items-center gap-2 text-[17px] font-extrabold tracking-tight text-slate-900">
+          <h2 className="mb-2 flex items-center gap-2 text-[19px] font-extrabold tracking-tight text-slate-900">
             <Diamond size={15} className="fill-brand-600 text-brand-600" />
             Обзор
           </h2>
@@ -553,17 +553,17 @@ export function ProfilePage() {
             <section className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-900/5">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-slate-900">
+                  <p className="flex items-center gap-1.5 text-[16.5px] font-bold text-slate-900">
                     <Diamond size={13} className="fill-brand-600 text-brand-600" />
                     Ваш старт на Avizo
                   </p>
-                  <p className="mt-0.5 text-[12px] text-slate-500">
+                  <p className="mt-0.5 text-[14px] text-slate-500">
                     {doneCount === 0
                       ? 'Пять коротких шагов, чтобы вас начали находить.'
                       : `Готово ${doneCount} из ${startSteps.length}. Осталось ${startSteps.length - doneCount}.`}
                   </p>
                 </div>
-                <span className="shrink-0 text-[11.5px] font-semibold text-brand-700">
+                <span className="shrink-0 text-[13.5px] font-semibold text-brand-700">
                   {doneCount} из {startSteps.length}
                 </span>
                 <button
@@ -609,18 +609,18 @@ export function ProfilePage() {
                         {step.done ? <Check size={16} /> : <Icon size={16} />}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-semibold text-slate-900">{step.title}</p>
-                        <p className="mt-0.5 text-[11.5px] leading-snug text-slate-500">{step.text}</p>
+                        <p className="text-[15px] font-semibold text-slate-900">{step.title}</p>
+                        <p className="mt-0.5 text-[13.5px] leading-snug text-slate-500">{step.text}</p>
                       </div>
                       {step.done ? (
-                        <span className="hidden shrink-0 text-[11.5px] font-semibold text-emerald-600 sm:inline">
+                        <span className="hidden shrink-0 text-[13.5px] font-semibold text-emerald-600 sm:inline">
                           Готово
                         </span>
                       ) : step.to ? (
                         <Link
                           to={step.to}
                           className={cn(
-                            'btn hidden shrink-0 px-3 py-2 text-[12px] sm:inline-flex',
+                            'btn hidden shrink-0 px-3 py-2 text-[14px] sm:inline-flex',
                             highlight
                               ? 'bg-brand-600 text-white hover:bg-brand-700'
                               : 'bg-white font-semibold text-slate-700 ring-1 ring-slate-200',
@@ -633,7 +633,7 @@ export function ProfilePage() {
                           type="button"
                           onClick={step.onClick}
                           className={cn(
-                            'btn hidden shrink-0 px-3 py-2 text-[12px] sm:inline-flex',
+                            'btn hidden shrink-0 px-3 py-2 text-[14px] sm:inline-flex',
                             highlight
                               ? 'bg-brand-600 text-white hover:bg-brand-700'
                               : 'bg-white font-semibold text-slate-700 ring-1 ring-slate-200',
@@ -669,14 +669,14 @@ export function ProfilePage() {
                   <UserIcon size={15} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-semibold text-slate-900">Имя в объявлениях</span>
-                  <span className="block truncate text-[11.5px] text-slate-500">{displayName}</span>
+                  <span className="block text-[15px] font-semibold text-slate-900">Имя в объявлениях</span>
+                  <span className="block truncate text-[13.5px] text-slate-500">{displayName}</span>
                 </span>
                 <Pencil size={15} className="shrink-0 text-slate-400" />
               </button>
             ) : (
               <div className="p-2">
-                <label className="block text-[11.5px] font-medium text-slate-400">Ваше имя</label>
+                <label className="block text-[13.5px] font-medium text-slate-400">Ваше имя</label>
                 <input
                   value={nameDraft}
                   onChange={(event) => setNameDraft(event.target.value)}
@@ -687,26 +687,26 @@ export function ProfilePage() {
                   maxLength={60}
                   autoFocus
                   placeholder="Например: Сергей"
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] font-semibold text-slate-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[16px] font-semibold text-slate-900 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
                 />
                 <div className="mt-2 flex gap-2">
                   <button
                     type="button"
                     onClick={() => void saveName()}
                     disabled={nameBusy}
-                    className="btn-primary flex-1 px-4 py-2 text-[13px]"
+                    className="btn-primary flex-1 px-4 py-2 text-[15px]"
                   >
                     {nameBusy ? 'Сохраняем…' : 'Сохранить'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setNameOpen(false)}
-                    className="rounded-xl bg-slate-100 px-4 py-2 text-[13px] font-semibold text-slate-600"
+                    className="rounded-xl bg-slate-100 px-4 py-2 text-[15px] font-semibold text-slate-600"
                   >
                     Отмена
                   </button>
                 </div>
-                <p className="mt-1.5 text-[11px] text-slate-400">
+                <p className="mt-1.5 text-[13px] text-slate-400">
                   Это имя увидят те, кому вы пишете, и кто пишет вам.
                 </p>
               </div>
@@ -717,12 +717,12 @@ export function ProfilePage() {
                 <MailWarning size={15} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold text-slate-900">Почта</p>
-                <p className="truncate text-[11.5px] text-slate-500">{profile?.email || user.email}</p>
+                <p className="text-[15px] font-semibold text-slate-900">Почта</p>
+                <p className="truncate text-[13.5px] text-slate-500">{profile?.email || user.email}</p>
               </div>
               <span
                 className={cn(
-                  'shrink-0 text-[11.5px] font-semibold',
+                  'shrink-0 text-[13.5px] font-semibold',
                   emailConfirmed ? 'text-emerald-600' : 'text-amber-600',
                 )}
               >
@@ -740,8 +740,8 @@ export function ProfilePage() {
                 <Phone size={15} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold text-slate-900">Телефон</p>
-                <p className="truncate text-[11.5px] text-slate-500">
+                <p className="text-[15px] font-semibold text-slate-900">Телефон</p>
+                <p className="truncate text-[13.5px] text-slate-500">
                   {profile?.phone_verified_at
                     ? `Подтверждён${profile.phone ? ` · ${maskPhone(profile.phone)}` : ''}`
                     : 'Не подтверждён · появится зелёная галочка'}
@@ -750,7 +750,7 @@ export function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setVerifyOpen(true)}
-                className="shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 text-[12px] font-semibold text-brand-700"
+                className="shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 text-[14px] font-semibold text-brand-700"
               >
                 {profile?.phone_verified_at ? 'Изменить' : 'Подтвердить'}
               </button>
@@ -758,8 +758,8 @@ export function ProfilePage() {
           </section>
 
           <section className="mt-3 rounded-2xl bg-white p-3.5 shadow-card ring-1 ring-slate-900/5">
-            <p className="text-[13px] font-bold text-slate-900">Оформление</p>
-            <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500">
+            <p className="text-[15px] font-bold text-slate-900">Оформление</p>
+            <p className="mt-0.5 text-[13.5px] leading-relaxed text-slate-500">
               Тёмная тема меньше утомляет глаза вечером. «Как в телефоне» включается сама вместе с системной настройкой.
             </p>
             <div className="mt-2.5">
@@ -777,13 +777,13 @@ export function ProfilePage() {
                 show(errorMessage(error), 'error')
               }
             }}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3 text-[13px] font-semibold text-rose-500 shadow-card ring-1 ring-slate-900/5 transition active:scale-[.99]"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-white py-3 text-[15px] font-semibold text-rose-500 shadow-card ring-1 ring-slate-900/5 transition active:scale-[.99]"
           >
             <LogOut size={16} />
             Выйти
           </button>
 
-          <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-400">
+          <p className="mt-4 text-center text-[13px] leading-relaxed text-slate-400">
             Avizo BY · объявления публикуют пользователи
             <br />
             Мы не берём комиссию за просмотры
@@ -805,8 +805,8 @@ function Benefit({ icon, title, text }: { icon: React.ReactNode; title: string; 
     <div className="flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-900/5">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">{icon}</span>
       <div className="min-w-0">
-        <p className="text-[13.5px] font-semibold text-slate-800">{title}</p>
-        <p className="text-[11.5px] leading-snug text-slate-500">{text}</p>
+        <p className="text-[15.5px] font-semibold text-slate-800">{title}</p>
+        <p className="text-[13.5px] leading-snug text-slate-500">{text}</p>
       </div>
     </div>
   )
@@ -860,10 +860,10 @@ export function BookmarksPage() {
         <div className="mt-3 rounded-2xl bg-emerald-50 p-3.5 ring-1 ring-emerald-600/15">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[13.5px] font-semibold text-emerald-800">
+              <p className="text-[15.5px] font-semibold text-emerald-800">
                 {freshDrops > 0 ? 'Новые снижения цены' : 'Цены снизились'}
               </p>
-              <p className="mt-0.5 text-[11.5px] text-emerald-700/80">
+              <p className="mt-0.5 text-[13.5px] text-emerald-700/80">
                 {droppedEntries.length}{' '}
                 {plural(droppedEntries.length, 'объявление', 'объявления', 'объявлений')} из избранного подешевело
               </p>
@@ -880,7 +880,7 @@ export function BookmarksPage() {
                   }
                   setSeenAt(now)
                 }}
-                className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-600/15"
+                className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[13px] font-semibold text-emerald-700 ring-1 ring-emerald-600/15"
               >
                 Отметить просмотренным
               </button>
@@ -899,21 +899,21 @@ export function BookmarksPage() {
                   className="flex w-full items-center justify-between gap-2 rounded-xl bg-white/80 px-3 py-2 text-left"
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12.5px] font-semibold text-slate-800">
+                    <span className="block truncate text-[14.5px] font-semibold text-slate-800">
                       {entry.item.title}
                     </span>
-                    <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-slate-500">
+                    <span className="mt-0.5 flex items-center gap-1.5 text-[13.5px] text-slate-500">
                       <span className="line-through">{formatNumber(drop.from)}</span>
                       <span className="text-slate-300">→</span>
                       <span className="font-semibold text-slate-700">{formatNumber(drop.to)} BYN</span>
                       {isFresh && (
-                        <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9.5px] font-bold uppercase text-white">
+                        <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[11.5px] font-bold uppercase text-white">
                           новое
                         </span>
                       )}
                     </span>
                   </span>
-                  <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                  <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[13px] font-bold text-white">
                     −{formatNumber(drop.diff)}
                   </span>
                 </button>
@@ -935,7 +935,7 @@ export function BookmarksPage() {
             type="button"
             onClick={() => setFilter(option.value)}
             className={cn(
-              'shrink-0 rounded-full px-3.5 py-2 text-[12.5px] font-semibold transition',
+              'shrink-0 rounded-full px-3.5 py-2 text-[14.5px] font-semibold transition',
               filter === option.value ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200',
             )}
           >
@@ -973,7 +973,7 @@ export function BookmarksPage() {
                   <button
                     type="button"
                     onClick={() => navigate(listingPath(entry.kind, entry.item.id, entry.item.title))}
-                    className="btn-ghost px-3 py-2 text-[12px]"
+                    className="btn-ghost px-3 py-2 text-[14px]"
                   >
                     Открыть
                   </button>
@@ -1033,7 +1033,7 @@ export function MyListingsPage() {
   if (!authLoading && !user) {
     return (
       <div className="mx-auto w-full max-w-[760px] px-4 py-10 text-center">
-        <p className="text-[14px] font-semibold text-slate-800">Войдите, чтобы управлять объявлениями</p>
+        <p className="text-[16px] font-semibold text-slate-800">Войдите, чтобы управлять объявлениями</p>
         <button type="button" onClick={() => navigate('/profile')} className="btn-primary mx-auto mt-4 px-5">
           Перейти в профиль
         </button>
@@ -1048,7 +1048,7 @@ export function MyListingsPage() {
       <button
         type="button"
         onClick={() => navigate('/new')}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-50 py-3 text-[13px] font-semibold text-brand-700 ring-1 ring-brand-600/10"
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-50 py-3 text-[15px] font-semibold text-brand-700 ring-1 ring-brand-600/10"
       >
         <Plus size={16} />
         Добавить объявление
@@ -1133,8 +1133,8 @@ function PageHeader({ title, subtitle }: { title: string; subtitle: string }) {
         <ArrowLeft size={18} />
       </button>
       <div>
-        <h1 className="text-[18px] font-extrabold leading-tight tracking-tight text-slate-900">{title}</h1>
-        <p className="text-[11.5px] text-slate-500">{subtitle}</p>
+        <h1 className="text-[20px] font-extrabold leading-tight tracking-tight text-slate-900">{title}</h1>
+        <p className="text-[13.5px] text-slate-500">{subtitle}</p>
       </div>
     </div>
   )
@@ -1159,7 +1159,7 @@ function ActionButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11.5px] font-semibold transition disabled:opacity-50',
+        'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13.5px] font-semibold transition disabled:opacity-50',
         tone === 'danger' ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-600',
       )}
     >

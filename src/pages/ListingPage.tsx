@@ -129,8 +129,8 @@ export function ListingPage() {
   if (state === 'missing' || !entry) {
     return (
       <div className="mx-auto w-full max-w-[520px] px-4 py-16 text-center">
-        <p className="text-[17px] font-extrabold text-slate-900">Объявление не найдено</p>
-        <p className="mt-1.5 text-[13px] text-slate-500">
+        <p className="text-[19px] font-extrabold text-slate-900">Объявление не найдено</p>
+        <p className="mt-1.5 text-[15px] text-slate-500">
           Возможно, его сняли с публикации или ссылка устарела.
         </p>
         <Link to="/apartments" className="btn-primary mx-auto mt-5 inline-flex px-5">

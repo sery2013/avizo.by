@@ -55,21 +55,21 @@ export function ReportPanel({ itemType, itemId, onAuthRequired }: ReportPanelPro
   return (
     <div className="mt-6 border-t border-slate-100 pt-4">
       {sent ? (
-        <p className="text-[12.5px] text-slate-500">
+        <p className="text-[14.5px] text-slate-500">
           Спасибо, жалоба уже у модератора. Мы скроем объявление, если нарушение подтвердится.
         </p>
       ) : !open ? (
         <button
           type="button"
           onClick={start}
-          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-400 transition hover:text-rose-500"
+          className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-slate-400 transition hover:text-rose-500"
         >
           <Flag size={13} />
           Пожаловаться на объявление
         </button>
       ) : (
         <div className="rounded-2xl bg-slate-50 p-3.5">
-          <p className="flex items-center gap-1.5 text-[13px] font-bold text-slate-800">
+          <p className="flex items-center gap-1.5 text-[15px] font-bold text-slate-800">
             <ShieldAlert size={15} className="text-rose-500" />
             Что не так с объявлением?
           </p>
@@ -102,15 +102,15 @@ export function ReportPanel({ itemType, itemId, onAuthRequired }: ReportPanelPro
               type="button"
               onClick={() => void send()}
               disabled={!reason || sending}
-              className="btn-primary flex-1 py-2.5 text-[13px]"
+              className="btn-primary flex-1 py-2.5 text-[15px]"
             >
               {sending ? <Loader2 size={15} className="animate-spin" /> : 'Отправить жалобу'}
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="btn-soft px-4 py-2.5 text-[13px]">
+            <button type="button" onClick={() => setOpen(false)} className="btn-soft px-4 py-2.5 text-[15px]">
               Отмена
             </button>
           </div>
-          <p className="mt-2 text-[11px] leading-snug text-slate-400">
+          <p className="mt-2 text-[13px] leading-snug text-slate-400">
             Жалоба видна только модератору. Автор объявления не узнает, кто её отправил.
           </p>
         </div>

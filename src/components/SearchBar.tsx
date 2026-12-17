@@ -19,7 +19,7 @@ export function SearchBar({ value, onChange, placeholder, onOpenFilters, activeF
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
           enterKeyHint="search"
-          className="w-full rounded-xl border border-transparent bg-white py-3 pl-10 pr-9 text-[14px] text-slate-900 shadow-sm ring-1 ring-slate-900/5 placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+          className="w-full rounded-xl border border-transparent bg-white py-3 pl-10 pr-9 text-[16px] text-slate-900 shadow-sm ring-1 ring-slate-900/5 placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
         />
         {value && (
           <button
@@ -45,7 +45,7 @@ export function SearchBar({ value, onChange, placeholder, onOpenFilters, activeF
       >
         <SlidersHorizontal size={18} />
         {activeFilters > 0 && (
-          <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-white ring-2 ring-slate-50">
+          <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-amber-400 px-1 text-[12px] font-bold text-white ring-2 ring-slate-50">
             {activeFilters}
           </span>
         )}

@@ -57,7 +57,7 @@ export function CompactEntryCard({ entry }: { entry: FeedEntry }) {
           <KindTile kind={card.kind} className="h-24 w-24 lg:h-[112px] lg:w-[112px]" />
         )}
         {card.tag && (
-          <span className="absolute left-1 top-1 max-w-[88px] truncate rounded bg-white/90 px-1 py-0.5 text-[8.5px] font-bold uppercase tracking-tight text-brand-700">
+          <span className="absolute left-1 top-1 max-w-[88px] truncate rounded bg-white/90 px-1 py-0.5 text-[10.5px] font-bold uppercase tracking-tight text-brand-700">
             {card.tag}
           </span>
         )}
@@ -65,18 +65,18 @@ export function CompactEntryCard({ entry }: { entry: FeedEntry }) {
 
       <div className="min-w-0 flex-1 pr-7">
         <div className="flex items-baseline gap-2">
-          <p className="text-[16.5px] font-extrabold leading-none tracking-tight text-slate-900 lg:text-[19px]">{card.price}</p>
+          <p className="text-[18.5px] font-extrabold leading-none tracking-tight text-slate-900 lg:text-[21px]">{card.price}</p>
           {drop && (
-            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[12px] font-bold text-emerald-700">
               −{drop.diff}
             </span>
           )}
         </div>
-        <Link to={href} className="mt-1 block line-clamp-2 text-[13px] font-semibold leading-snug text-slate-900 lg:mt-1.5 lg:text-[14px]">
+        <Link to={href} className="mt-1 block line-clamp-2 text-[15px] font-semibold leading-snug text-slate-900 lg:mt-1.5 lg:text-[16px]">
           {card.title}
         </Link>
-        <p className="mt-0.5 truncate text-[11px] text-slate-500 lg:mt-1 lg:text-[12px]">{card.meta.join(' · ')}</p>
-        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 lg:mt-1.5 lg:text-[12px]">
+        <p className="mt-0.5 truncate text-[13px] text-slate-500 lg:mt-1 lg:text-[14px]">{card.meta.join(' · ')}</p>
+        <div className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-500 lg:mt-1.5 lg:text-[14px]">
           <MapPin size={11} className="shrink-0 text-slate-400" />
           <span className="truncate">{card.city}</span>
           <span className="shrink-0 text-slate-400">· {card.created}</span>

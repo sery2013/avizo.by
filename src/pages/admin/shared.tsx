@@ -94,11 +94,11 @@ export const ADMIN_TAB_GROUPS: {
 export function MiniStat({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
   return (
     <div className="card px-3 py-2.5">
-      <span className="flex items-center gap-1 text-[10.5px] font-medium text-slate-400">
+      <span className="flex items-center gap-1 text-[12.5px] font-medium text-slate-400">
         {icon}
         {label}
       </span>
-      <p className="mt-1 text-[18px] font-extrabold leading-none text-slate-900">{value}</p>
+      <p className="mt-1 text-[20px] font-extrabold leading-none text-slate-900">{value}</p>
     </div>
   )
 }
@@ -117,8 +117,8 @@ export function BigStat({
   return (
     <div className="card p-3.5">
       <span className={cn('grid h-8 w-8 place-items-center rounded-lg', tone)}>{icon}</span>
-      <p className="mt-2 text-[22px] font-extrabold leading-none tracking-tight text-slate-900">{value}</p>
-      <p className="mt-1 text-[11px] text-slate-500">{label}</p>
+      <p className="mt-2 text-[24px] font-extrabold leading-none tracking-tight text-slate-900">{value}</p>
+      <p className="mt-1 text-[13px] text-slate-500">{label}</p>
     </div>
   )
 }
@@ -154,8 +154,8 @@ export function Toggle({
         />
       </button>
       <span className="min-w-0">
-        <span className="block text-[12.5px] font-semibold text-slate-800">{label}</span>
-        <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-400">{hint}</span>
+        <span className="block text-[14.5px] font-semibold text-slate-800">{label}</span>
+        <span className="mt-0.5 block text-[13px] leading-relaxed text-slate-400">{hint}</span>
       </span>
     </label>
   )
@@ -172,19 +172,19 @@ export function Pager({ page, total, onChange }: { page: number; total: number; 
         type="button"
         onClick={() => onChange(page - 1)}
         disabled={page === 1}
-        className="btn-soft px-3.5 py-2 text-[12.5px] disabled:opacity-40"
+        className="btn-soft px-3.5 py-2 text-[14.5px] disabled:opacity-40"
       >
         Назад
       </button>
       <div className="flex items-center gap-1">
         {numbers.map((number, index) => (
           <span key={number} className="flex items-center gap-1">
-            {index > 0 && number - numbers[index - 1] > 1 && <span className="px-0.5 text-[12px] text-slate-400">…</span>}
+            {index > 0 && number - numbers[index - 1] > 1 && <span className="px-0.5 text-[14px] text-slate-400">…</span>}
             <button
               type="button"
               onClick={() => onChange(number)}
               className={cn(
-                'h-8 min-w-8 rounded-lg px-2 text-[12.5px] font-semibold',
+                'h-8 min-w-8 rounded-lg px-2 text-[14.5px] font-semibold',
                 number === page ? 'bg-brand-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200',
               )}
             >
@@ -197,7 +197,7 @@ export function Pager({ page, total, onChange }: { page: number; total: number; 
         type="button"
         onClick={() => onChange(page + 1)}
         disabled={page === total}
-        className="btn-soft px-3.5 py-2 text-[12.5px] disabled:opacity-40"
+        className="btn-soft px-3.5 py-2 text-[14.5px] disabled:opacity-40"
       >
         Дальше
       </button>

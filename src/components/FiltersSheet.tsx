@@ -48,7 +48,7 @@ function Chip({
       type="button"
       onClick={onClick}
       className={cn(
-        'rounded-full border px-3.5 py-2 text-[13px] font-medium transition active:scale-95',
+        'rounded-full border px-3.5 py-2 text-[15px] font-medium transition active:scale-95',
         active
           ? 'border-brand-600 bg-brand-600 text-white shadow-sm'
           : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
@@ -202,7 +202,7 @@ export function FiltersSheet({ open, onClose, tab, city, filters, onApply }: Fil
                 type="button"
                 onClick={() => setDraft((prev) => ({ ...prev, sort: option.value }))}
                 className={cn(
-                  'rounded-xl border px-3 py-2.5 text-left text-[12.5px] font-medium transition',
+                  'rounded-xl border px-3 py-2.5 text-left text-[14.5px] font-medium transition',
                   draft.sort === option.value
                     ? 'border-brand-600 bg-brand-50 text-brand-700'
                     : 'border-slate-200 bg-white text-slate-600',

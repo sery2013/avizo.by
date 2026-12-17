@@ -32,8 +32,8 @@ export function LatestFeed() {
     <div className="mt-6 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-6">
       <FeedSections />
       <div className="min-w-0">
-        <h1 className="text-[22px] font-extrabold tracking-tight text-slate-900 lg:text-[26px]">Последние объявления</h1>
-        <p className="mt-1 text-[12.5px] text-slate-500 lg:text-[13px]">
+        <h1 className="text-[24px] font-extrabold tracking-tight text-slate-900 lg:text-[28px]">Последние объявления</h1>
+        <p className="mt-1 text-[14.5px] text-slate-500 lg:text-[15px]">
           Квартиры, дома, мастера, услуги и вакансии в одном потоке
         </p>
 
@@ -44,7 +44,7 @@ export function LatestFeed() {
             ))}
           </div>
         ) : entries.length === 0 ? (
-          <div className="mt-3 rounded-2xl bg-white p-6 text-center text-[13px] font-semibold text-slate-500 ring-1 ring-slate-900/5">
+          <div className="mt-3 rounded-2xl bg-white p-6 text-center text-[15px] font-semibold text-slate-500 ring-1 ring-slate-900/5">
             Пока нет объявлений
           </div>
         ) : (

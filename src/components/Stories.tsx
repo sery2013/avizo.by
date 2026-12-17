@@ -40,7 +40,7 @@ export function Stories({ stories, loading }: { stories: Ad[]; loading: boolean 
             </span>
             <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-slate-50 bg-emerald-500" />
           </span>
-          <span className="line-clamp-2 w-full text-center text-[10.5px] font-medium leading-tight text-slate-600">
+          <span className="line-clamp-2 w-full text-center text-[12.5px] font-medium leading-tight text-slate-600">
             {story.title}
           </span>
         </button>
@@ -155,8 +155,8 @@ function StoryViewer({ stories, startIndex, onClose }: { stories: Ad[]; startInd
                 )}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-[13.5px] font-semibold text-white">{story.title}</p>
-                <p className="text-[11px] text-white/70">
+                <p className="truncate text-[15.5px] font-semibold text-white">{story.title}</p>
+                <p className="text-[13px] text-white/70">
                   Реклама · {story.city} · {timeAgo(story.created_at)}
                 </p>
               </div>
@@ -187,14 +187,14 @@ function StoryViewer({ stories, startIndex, onClose }: { stories: Ad[]; startInd
 
         <div className="relative z-10 space-y-3 bg-gradient-to-t from-slate-950/80 to-transparent p-5 pb-8">
           {story.description && (
-            <p className="text-[14px] leading-relaxed text-white/90 drop-shadow">{story.description}</p>
+            <p className="text-[16px] leading-relaxed text-white/90 drop-shadow">{story.description}</p>
           )}
           {link && (
             <button
               type="button"
               onClick={handleOpenLink}
               className={cn(
-                'flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-[14px] font-semibold text-slate-900',
+                'flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-[16px] font-semibold text-slate-900',
                 'shadow-lg transition active:scale-[.99]',
               )}
             >

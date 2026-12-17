@@ -97,15 +97,15 @@ export function SaveSearchSheet({
       subtitle="Пришлём, когда появится подходящее объявление"
     >
       <div className="px-5 pb-5">
-        <label className="block text-[12px] font-semibold text-slate-500">Название подборки</label>
+        <label className="block text-[14px] font-semibold text-slate-500">Название подборки</label>
         <input
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           maxLength={120}
-          className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-[14px] text-slate-800 outline-none focus:border-brand-400"
+          className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-[16px] text-slate-800 outline-none focus:border-brand-400"
         />
 
-        <p className="mt-3 rounded-xl bg-slate-50 px-3.5 py-2.5 text-[12px] leading-relaxed text-slate-500">
+        <p className="mt-3 rounded-xl bg-slate-50 px-3.5 py-2.5 text-[14px] leading-relaxed text-slate-500">
           {city && city !== ALL_CITIES ? `Город: ${city}` : 'Город: вся Беларусь'}
           {filters.rooms.length ? ` · Комнат: ${filters.rooms.join(', ')}` : ''}
           {filters.priceMin ? ` · от ${filters.priceMin} BYN` : ''}
@@ -123,8 +123,8 @@ export function SaveSearchSheet({
             <Bell size={17} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[13.5px] font-semibold text-slate-800">Показывать на сайте</span>
-            <span className="block text-[11.5px] text-slate-500">Счётчик новых объявлений в профиле</span>
+            <span className="block text-[15.5px] font-semibold text-slate-800">Показывать на сайте</span>
+            <span className="block text-[13.5px] text-slate-500">Счётчик новых объявлений в профиле</span>
           </span>
           <Toggle checked={notifySite} />
         </button>
@@ -139,8 +139,8 @@ export function SaveSearchSheet({
             <Send size={16} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[13.5px] font-semibold text-slate-800">Присылать в Telegram</span>
-            <span className="block text-[11.5px] text-slate-500">
+            <span className="block text-[15.5px] font-semibold text-slate-800">Присылать в Telegram</span>
+            <span className="block text-[13.5px] text-slate-500">
               {telegramLinked === null
                 ? 'Проверяем привязку…'
                 : telegramLinked
@@ -155,7 +155,7 @@ export function SaveSearchSheet({
           type="button"
           onClick={() => void save()}
           disabled={busy}
-          className="btn-primary mt-4 flex w-full items-center justify-center gap-2 py-3 text-[14px] disabled:opacity-60"
+          className="btn-primary mt-4 flex w-full items-center justify-center gap-2 py-3 text-[16px] disabled:opacity-60"
         >
           {busy ? <Loader2 size={16} className="animate-spin" /> : <BellRing size={16} />}
           {busy ? 'Сохраняем…' : 'Сохранить подборку'}

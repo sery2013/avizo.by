@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={item.id}
             className={cn(
-              'animate-pop-in flex w-full items-start gap-2.5 rounded-xl px-3.5 py-3 text-[13px] font-medium shadow-lg ring-1',
+              'animate-pop-in flex w-full items-start gap-2.5 rounded-xl px-3.5 py-3 text-[15px] font-medium shadow-lg ring-1',
               item.tone === 'success' && 'bg-emerald-600 text-white ring-emerald-700/20',
               item.tone === 'error' && 'bg-rose-600 text-white ring-rose-700/20',
               item.tone === 'info' && 'bg-slate-900 text-white ring-slate-700/20',

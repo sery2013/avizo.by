@@ -12,7 +12,7 @@ function CopyBlock({ code }: { code: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <div className="relative mt-2 overflow-hidden rounded-xl bg-slate-900">
-      <pre className="no-scrollbar overflow-x-auto p-3.5 pr-12 text-[11px] leading-relaxed text-slate-200">
+      <pre className="no-scrollbar overflow-x-auto p-3.5 pr-12 text-[13px] leading-relaxed text-slate-200">
         <code>{code}</code>
       </pre>
       <button
@@ -48,17 +48,17 @@ export function SetupNotice() {
             <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-50" />
           </div>
           <div>
-            <p className="text-[17px] font-extrabold leading-none tracking-tight text-slate-900">
+            <p className="text-[19px] font-extrabold leading-none tracking-tight text-slate-900">
               Avizo <span className="text-brand-600">BY</span>
             </p>
-            <p className="mt-1 text-[10.5px] font-medium uppercase tracking-[0.14em] text-slate-400">городской сервис</p>
+            <p className="mt-1 text-[12.5px] font-medium uppercase tracking-[0.14em] text-slate-400">городской сервис</p>
           </div>
         </div>
 
-        <h1 className="mt-7 text-[24px] font-extrabold leading-tight tracking-tight text-slate-900">
+        <h1 className="mt-7 text-[26px] font-extrabold leading-tight tracking-tight text-slate-900">
           Осталось подключить Supabase
         </h1>
-        <p className="mt-2 text-[13.5px] leading-relaxed text-slate-500">
+        <p className="mt-2 text-[15.5px] leading-relaxed text-slate-500">
           Приложение полностью статическое и работает напрямую с вашей базой. Пока не заданы ключи, лента
           намеренно пустая - демо-данных нет.
         </p>
@@ -98,21 +98,21 @@ export function SetupNotice() {
         </div>
 
         <div className="mt-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-900/5">
-          <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-slate-800">
+          <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-slate-800">
             <Terminal size={14} className="text-brand-600" />
             Администратор
           </p>
-          <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+          <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
             После первой регистрации выдайте себе флаг администратора:
           </p>
           <CopyBlock code="update public.profiles set is_admin = true where email = 'you@example.com';" />
-          <p className="mt-2 text-[11.5px] leading-relaxed text-slate-400">
+          <p className="mt-2 text-[13.5px] leading-relaxed text-slate-400">
             Тот же email укажите в NEXT_PUBLIC_ADMIN_EMAIL - кнопка админки появится в профиле. Реальный доступ
             всё равно проверяется RLS на сервере.
           </p>
         </div>
 
-        <p className="mt-6 text-center text-[11px] text-slate-400">
+        <p className="mt-6 text-center text-[13px] text-slate-400">
           Подробная инструкция - в README.md репозитория
         </p>
       </div>
@@ -135,9 +135,9 @@ function Step({
     <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-900/5">
       <div className="flex items-center gap-2">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">{icon}</span>
-        <h2 className="text-[13.5px] font-bold text-slate-900">{title}</h2>
+        <h2 className="text-[15.5px] font-bold text-slate-900">{title}</h2>
       </div>
-      <p className="mt-2 text-[12px] leading-relaxed text-slate-500">{text}</p>
+      <p className="mt-2 text-[14px] leading-relaxed text-slate-500">{text}</p>
       {children}
     </section>
   )

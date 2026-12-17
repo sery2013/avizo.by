@@ -33,11 +33,11 @@ function CityPill({ city, total }: { city: string; total?: number }) {
   return (
     <Link
       to={`/city/${slug}`}
-      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-2.5 py-1 text-[12px] text-slate-600 transition hover:border-brand-400 hover:text-brand-600"
+      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-2.5 py-1 text-[14px] text-slate-600 transition hover:border-brand-400 hover:text-brand-600"
     >
       {city}
       {total ? (
-        <span className="rounded-full bg-brand-50 px-1.5 text-[10px] font-semibold text-brand-600">{total}</span>
+        <span className="rounded-full bg-brand-50 px-1.5 text-[12px] font-semibold text-brand-600">{total}</span>
       ) : null}
     </Link>
   )
@@ -94,11 +94,11 @@ function CityLinks() {
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
-            className="mt-2 text-[12px] font-semibold text-brand-600 transition hover:text-brand-700"
+            className="mt-2 text-[14px] font-semibold text-brand-600 transition hover:text-brand-700"
           >
             {open ? 'Свернуть' : `Ещё ${rest.length} ${plural(rest.length, 'город', 'города', 'городов')}`}
           </button>
-          <Link to="/cities" className="mt-2 block text-[12px] font-semibold text-brand-600 transition hover:text-brand-700">
+          <Link to="/cities" className="mt-2 block text-[14px] font-semibold text-brand-600 transition hover:text-brand-700">
             Все города Беларуси
           </Link>
           {open && (
@@ -108,7 +108,7 @@ function CityLinks() {
                 if (!cities.length) return null
                 return (
                   <div key={region.id}>
-                    <p className="text-[10.5px] uppercase tracking-wide text-slate-400">
+                    <p className="text-[12.5px] uppercase tracking-wide text-slate-400">
                       {region.label.replace(/^г\.\s*/, '')}
                     </p>
                     <ul className="mt-1 flex flex-wrap gap-1.5">
@@ -209,22 +209,22 @@ export function SiteFooter() {
               </svg>
             </span>
             <div>
-              <p className="text-[17px] font-extrabold leading-none tracking-tight text-slate-900">
+              <p className="text-[19px] font-extrabold leading-none tracking-tight text-slate-900">
                 <span className="logo-word">{brand.lead}</span>
                 {brand.accent ? <span className="text-brand-600"> {brand.accent}</span> : null}
               </p>
-              <p className="mt-1 text-[10.5px] font-medium uppercase tracking-[0.14em] text-slate-400">{tagline}</p>
+              <p className="mt-1 text-[12.5px] font-medium uppercase tracking-[0.14em] text-slate-400">{tagline}</p>
             </div>
           </div>
-          <p className="mt-3 max-w-[42ch] text-[12.5px] leading-relaxed text-slate-500">
+          <p className="mt-3 max-w-[42ch] text-[14.5px] leading-relaxed text-slate-500">
             {about ||
               'Жильё, мастера, услуги и акции в городах Беларуси. Публикация объявлений - бесплатно, без комиссии за просмотры.'}
           </p>
         </div>
 
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Разделы</p>
-          <ul className="mt-2.5 grid grid-cols-2 gap-y-1.5 text-[13px] text-slate-600 sm:grid-cols-1">
+          <p className="text-[13px] font-semibold uppercase tracking-wide text-slate-400">Разделы</p>
+          <ul className="mt-2.5 grid grid-cols-2 gap-y-1.5 text-[15px] text-slate-600 sm:grid-cols-1">
             {nav.map((item) => (
               <li key={item.to}>
                 <Link to={item.to} className="transition hover:text-brand-600">
@@ -237,8 +237,8 @@ export function SiteFooter() {
 
         {contacts.length > 0 && (
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Контакты</p>
-            <ul className="mt-2.5 space-y-1.5 text-[13px] text-slate-600">
+            <p className="text-[13px] font-semibold uppercase tracking-wide text-slate-400">Контакты</p>
+            <ul className="mt-2.5 space-y-1.5 text-[15px] text-slate-600">
               {contacts.map(({ icon: Icon, iconSize, label, href, prefix }) => (
                 <li key={label} className="flex items-center gap-2">
                   <Icon size={iconSize ?? 14} className="shrink-0 text-brand-600" />
@@ -260,12 +260,12 @@ export function SiteFooter() {
       </div>
 
       <div className="mx-auto mt-7 w-full max-w-[1120px] border-t border-slate-100 pt-4">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Города</p>
+        <p className="text-[13px] font-semibold uppercase tracking-wide text-slate-400">Города</p>
         <CityLinks />
       </div>
 
       <div
-        className={`mx-auto mt-5 grid w-full max-w-[1120px] gap-1.5 border-t border-slate-100 pt-4 text-[11.5px] text-slate-400 sm:gap-7 ${
+        className={`mx-auto mt-5 grid w-full max-w-[1120px] gap-1.5 border-t border-slate-100 pt-4 text-[13.5px] text-slate-400 sm:gap-7 ${
           contacts.length ? 'sm:grid-cols-[1.4fr_1fr_1.2fr]' : 'sm:grid-cols-2'
         }`}
       >

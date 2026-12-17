@@ -48,7 +48,7 @@ export function SafeImage({
         className={cn('flex h-full w-full flex-col items-center justify-center gap-1 bg-slate-100 text-slate-400', className)}
       >
         <ImageOff size={20} />
-        <span className="px-2 text-center text-[10px] font-medium leading-tight">{fallbackLabel}</span>
+        <span className="px-2 text-center text-[12px] font-medium leading-tight">{fallbackLabel}</span>
       </span>
     )
   }

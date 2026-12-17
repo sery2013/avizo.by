@@ -33,8 +33,8 @@ class TabBoundary extends Component<{ children: ReactNode }, { failed: boolean }
     if (this.state.failed) {
       return (
         <div className="card p-4">
-          <p className="text-[14px] font-bold text-slate-900">Раздел не открылся</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+          <p className="text-[16px] font-bold text-slate-900">Раздел не открылся</p>
+          <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
             Обновите страницу. Если ошибка повторяется, напишите нам, посмотрим, что случилось.
           </p>
         </div>
@@ -115,13 +115,13 @@ function AdminGate({ channel, onVerified }: { channel: 'telegram' | 'none'; onVe
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-50 text-amber-600">
           <KeyRound size={26} />
         </div>
-        <h1 className="mt-3 text-[17px] font-bold text-slate-900">Подтвердите вход</h1>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500">
+        <h1 className="mt-3 text-[19px] font-bold text-slate-900">Подтвердите вход</h1>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-slate-500">
           Вы заходите в админку с нового IP. Отправим код на подтверждение.
         </p>
 
         {channel === 'none' ? (
-          <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2.5 text-[12.5px] text-amber-800">
+          <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2.5 text-[14.5px] text-amber-800">
             Привяжите Телеграм в профиле, чтобы получать код подтверждения.
           </p>
         ) : (
@@ -137,7 +137,7 @@ function AdminGate({ channel, onVerified }: { channel: 'telegram' | 'none'; onVe
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   placeholder="000000"
-                  className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-[20px] font-bold tracking-[.3em] text-slate-800 outline-none focus:border-brand-400"
+                  className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-[22px] font-bold tracking-[.3em] text-slate-800 outline-none focus:border-brand-400"
                 />
                 <button
                   type="button"
@@ -152,7 +152,7 @@ function AdminGate({ channel, onVerified }: { channel: 'telegram' | 'none'; onVe
           </>
         )}
 
-        {note && <p className="mt-2 text-[12.5px] text-rose-600">{note}</p>}
+        {note && <p className="mt-2 text-[14.5px] text-rose-600">{note}</p>}
       </div>
     </div>
   )
@@ -246,8 +246,8 @@ export function AdminPage() {
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-rose-50 text-rose-500">
           <ShieldAlert size={28} />
         </div>
-        <h1 className="mt-4 text-[18px] font-bold text-slate-900">Доступ только для администратора</h1>
-        <p className="mx-auto mt-1.5 max-w-[300px] text-[13px] leading-relaxed text-slate-500">
+        <h1 className="mt-4 text-[20px] font-bold text-slate-900">Доступ только для администратора</h1>
+        <p className="mx-auto mt-1.5 max-w-[300px] text-[15px] leading-relaxed text-slate-500">
           Войдите под аккаунтом администратора. Флаг <code className="rounded bg-slate-100 px-1">is_admin</code> выдаётся
           в таблице profiles.
         </p>
@@ -284,8 +284,8 @@ export function AdminPage() {
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-rose-50 text-rose-500">
           <ShieldAlert size={26} />
         </div>
-        <h1 className="mt-3 text-[17px] font-bold text-slate-900">Не удалось проверить вход</h1>
-        <p className="mt-1.5 text-[13px] text-slate-500">{guardNote}</p>
+        <h1 className="mt-3 text-[19px] font-bold text-slate-900">Не удалось проверить вход</h1>
+        <p className="mt-1.5 text-[15px] text-slate-500">{guardNote}</p>
         <button type="button" onClick={() => window.location.reload()} className="btn-primary mx-auto mt-4 px-5">
           Повторить
         </button>
@@ -305,10 +305,10 @@ export function AdminPage() {
           <ArrowLeft size={18} />
         </button>
         <div className="min-w-0">
-          <h1 className="text-[18px] font-extrabold leading-tight tracking-tight text-slate-900">Админ-панель</h1>
-          <p className="text-[11.5px] text-slate-500">Avizo BY · управление сервисом</p>
+          <h1 className="text-[20px] font-extrabold leading-tight tracking-tight text-slate-900">Админ-панель</h1>
+          <p className="text-[13.5px] text-slate-500">Avizo BY · управление сервисом</p>
         </div>
-        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-[10.5px] font-semibold text-white">
+        <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-[12.5px] font-semibold text-white">
           <ShieldCheck size={12} />
           admin
         </span>
@@ -330,7 +330,7 @@ export function AdminPage() {
                   aria-current={index === activeGroup ? 'true' : undefined}
                   title={group.title}
                   className={cn(
-                    'flex-1 rounded-xl px-2 py-2 text-[12px] font-semibold transition',
+                    'flex-1 rounded-xl px-2 py-2 text-[14px] font-semibold transition',
                     index === activeGroup
                       ? 'bg-white text-slate-900 shadow-sm'
                       : 'text-slate-500 hover:text-slate-800',
@@ -349,7 +349,7 @@ export function AdminPage() {
                   onClick={() => setTab(key)}
                   aria-current={tab === key ? 'page' : undefined}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition',
+                    'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] font-semibold transition',
                     tab === key
                       ? 'bg-brand-600 text-white shadow-sm'
                       : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:text-slate-900',

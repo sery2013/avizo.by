@@ -46,7 +46,7 @@ function PriceChart({ drop }: { drop: PriceDrop }) {
         <path d={`${line} L${CHART_WIDTH} ${CHART_HEIGHT} L0 ${CHART_HEIGHT} Z`} fill="url(#price-fill)" />
         <path d={line} fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <div className="flex justify-between text-[10.5px] text-slate-400">
+      <div className="flex justify-between text-[12.5px] text-slate-400">
         <span>{shortDate(drop.points[0].at)}</span>
         <span>сегодня</span>
       </div>
@@ -92,11 +92,11 @@ export function PriceHistoryBlock({ entry }: { entry: FeedEntry }) {
     <div className="mt-3 space-y-2.5">
       {drop && (
         <div className="rounded-xl bg-emerald-50 px-3 py-2.5 ring-1 ring-emerald-100">
-          <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-emerald-800">
+          <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-emerald-800">
             <TrendingDown size={14} />
             Цена снижена на {formatNumber(drop.diff)} BYN
           </p>
-          <p className="mt-0.5 text-[11.5px] text-emerald-700">
+          <p className="mt-0.5 text-[13.5px] text-emerald-700">
             Было {formatNumber(drop.from)} BYN, сейчас {formatNumber(drop.to)} BYN
           </p>
           <div className="mt-2">
@@ -107,12 +107,12 @@ export function PriceHistoryBlock({ entry }: { entry: FeedEntry }) {
 
       {district && cheaperPercent !== null && Math.abs(cheaperPercent) >= 3 && Math.abs(cheaperPercent) <= 60 && (
         <div className="rounded-xl bg-slate-50 px-3 py-2.5 ring-1 ring-slate-900/5">
-          <p className="text-[12.5px] font-semibold text-slate-800">
+          <p className="text-[14.5px] font-semibold text-slate-800">
             {cheaperPercent > 0
               ? `На ${cheaperPercent}% дешевле типичной цены`
               : `На ${Math.abs(cheaperPercent)}% дороже типичной цены`}
           </p>
-          <p className="mt-0.5 text-[11.5px] text-slate-500">
+          <p className="mt-0.5 text-[13.5px] text-slate-500">
             Медианная цена похожих объявлений в городе - {formatNumber(district.average)} BYN (по{' '}
             {district.count} {plural(district.count, 'объявлению', 'объявлениям', 'объявлениям')})
           </p>

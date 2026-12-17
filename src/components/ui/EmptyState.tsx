@@ -19,8 +19,8 @@ export function EmptyState({ icon, title, description, actionLabel, onAction, se
         <div className="absolute -bottom-1 -left-2 h-4 w-4 rounded-full bg-emerald-200/80 blur-[1px]" />
         <div className="relative text-brand-600">{icon ?? <span className="text-3xl">🔍</span>}</div>
       </div>
-      <h3 className="text-[17px] font-bold tracking-tight text-slate-900">{title}</h3>
-      {description && <p className="mx-auto mt-1.5 max-w-[280px] text-[13.5px] leading-relaxed text-slate-500">{description}</p>}
+      <h3 className="text-[19px] font-bold tracking-tight text-slate-900">{title}</h3>
+      {description && <p className="mx-auto mt-1.5 max-w-[280px] text-[15.5px] leading-relaxed text-slate-500">{description}</p>}
       {actionLabel && onAction && (
         <button type="button" onClick={onAction} className="btn-primary mx-auto mt-5 px-5">
           <Plus size={17} />

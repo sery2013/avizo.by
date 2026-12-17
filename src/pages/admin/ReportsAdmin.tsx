@@ -54,12 +54,12 @@ export function ReportsAdmin() {
     <div className="space-y-3">
       <div className="card flex items-center justify-between gap-3 p-4">
         <div>
-          <p className="text-[14px] font-bold text-slate-900">Жалобы пользователей</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+          <p className="text-[16px] font-bold text-slate-900">Жалобы пользователей</p>
+          <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
             Жалобы не видны другим пользователям. Скрытие объявления убирает его из ленты, автор его не удаляет.
           </p>
         </div>
-        <button type="button" onClick={() => setOnlyNew((value) => !value)} className="btn-soft shrink-0 px-3 py-2 text-[12px]">
+        <button type="button" onClick={() => setOnlyNew((value) => !value)} className="btn-soft shrink-0 px-3 py-2 text-[14px]">
           {onlyNew ? 'Только новые' : 'Все'}
         </button>
       </div>
@@ -71,8 +71,8 @@ export function ReportsAdmin() {
           <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-emerald-500">
             <ShieldCheck size={22} />
           </div>
-          <p className="mt-3 text-[14px] font-semibold text-slate-800">Жалоб нет</p>
-          <p className="mt-1 text-[12.5px] text-slate-500">Здесь появятся обращения пользователей.</p>
+          <p className="mt-3 text-[16px] font-semibold text-slate-800">Жалоб нет</p>
+          <p className="mt-1 text-[14.5px] text-slate-500">Здесь появятся обращения пользователей.</p>
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -80,10 +80,10 @@ export function ReportsAdmin() {
             <div key={report.id} className="card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[13.5px] font-bold text-slate-900">
+                  <p className="text-[15.5px] font-bold text-slate-900">
                     {REPORT_REASONS[report.reason] ?? report.reason}
                   </p>
-                  <p className="mt-0.5 truncate text-[12.5px] text-slate-500">
+                  <p className="mt-0.5 truncate text-[14.5px] text-slate-500">
                     {report.item_title ?? 'Объявление удалено'} · {report.item_type === 'apartment' ? 'квартира' : report.item_type === 'service' ? 'услуга' : 'акция'}
                   </p>
                 </div>
@@ -91,12 +91,12 @@ export function ReportsAdmin() {
               </div>
 
               {report.comment && (
-                <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-[12.5px] leading-relaxed text-slate-600">
+                <p className="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-[14.5px] leading-relaxed text-slate-600">
                   {report.comment}
                 </p>
               )}
 
-              <p className="mt-2 text-[11.5px] text-slate-400">
+              <p className="mt-2 text-[13.5px] text-slate-400">
                 Отправил: {report.reporter_name ?? 'пользователь'}
                 {report.status !== 'new' && ` · ${report.status === 'resolved' ? 'решено' : 'отклонено'}`}
               </p>
@@ -107,7 +107,7 @@ export function ReportsAdmin() {
                     type="button"
                     onClick={() => void decide(report, 'hide')}
                     disabled={busyId === report.id}
-                    className="btn-primary flex-1 py-2 text-[12.5px]"
+                    className="btn-primary flex-1 py-2 text-[14.5px]"
                   >
                     {busyId === report.id ? <Loader2 size={14} className="animate-spin" /> : 'Скрыть объявление'}
                   </button>
@@ -115,7 +115,7 @@ export function ReportsAdmin() {
                     type="button"
                     onClick={() => void decide(report, 'reject')}
                     disabled={busyId === report.id}
-                    className="btn-soft px-3 py-2 text-[12.5px]"
+                    className="btn-soft px-3 py-2 text-[14.5px]"
                   >
                     Отклонить
                   </button>

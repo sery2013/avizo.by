@@ -44,7 +44,7 @@ function RowPhoto({ entry, onOpen }: { entry: FeedEntry; onOpen: (entry: FeedEnt
         <span className="block h-full w-full bg-gradient-to-br from-slate-100 to-brand-50" />
       )}
       {photos.length > 1 && (
-        <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-full bg-slate-950/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
+        <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-full bg-slate-950/70 px-1.5 py-0.5 text-[12px] font-bold text-white">
           <ImageIcon size={10} />
           {photos.length}
         </span>
@@ -61,7 +61,7 @@ function Chips({ values }: { values: (string | null | undefined)[] }) {
       {list.map((value) => (
         <span
           key={value}
-          className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600"
+          className="rounded-full bg-slate-100 px-2 py-1 text-[13px] font-semibold text-slate-600"
         >
           {value}
         </span>
@@ -131,7 +131,7 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
       )}
     >
       {typeof index === 'number' && (
-        <span className="hidden text-center text-[12px] font-bold text-slate-300 lg:block">
+        <span className="hidden text-center text-[14px] font-bold text-slate-300 lg:block">
           {String(index + 1).padStart(2, '0')}
         </span>
       )}
@@ -139,35 +139,35 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
       <RowPhoto entry={entry} onOpen={onOpen} />
 
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.06em] text-slate-500">
+        <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.06em] text-slate-500">
           <span>{section ?? serviceLabel ?? 'Акции'}</span>
           <span className="text-slate-300">·</span>
           <span>{item.city}</span>
           {vip && (
-            <span className="rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.06em] text-white">
+            <span className="rounded-full bg-slate-900 px-1.5 py-0.5 text-[12px] font-bold tracking-[0.06em] text-white">
               VIP
             </span>
           )}
           {apt?.is_owner && (
-            <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10.5px] font-semibold normal-case tracking-normal text-emerald-700">
+            <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[12.5px] font-semibold normal-case tracking-normal text-emerald-700">
               Собственник
             </span>
           )}
           {checked && (
-            <span className="rounded-full bg-brand-50 px-1.5 py-0.5 text-[10.5px] font-semibold normal-case tracking-normal text-brand-700">
+            <span className="rounded-full bg-brand-50 px-1.5 py-0.5 text-[12.5px] font-semibold normal-case tracking-normal text-brand-700">
               Проверен
             </span>
           )}
         </div>
 
-        <h3 className="mt-1.5 line-clamp-2 text-[15px] font-extrabold leading-snug tracking-tight text-slate-900 lg:text-[17px]">
+        <h3 className="mt-1.5 line-clamp-2 text-[17px] font-extrabold leading-snug tracking-tight text-slate-900 lg:text-[19px]">
           {item.title}
         </h3>
 
         <Chips values={chips} />
 
-        <div className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-slate-500">
-          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-violet-600 text-[10px] font-bold text-white">
+        <div className="mt-2 flex items-center gap-1.5 text-[14px] font-semibold text-slate-500">
+          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-violet-600 text-[12px] font-bold text-white">
             {author.trim().charAt(0).toUpperCase()}
           </span>
           <span className="truncate">{author}</span>
@@ -183,20 +183,20 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
 
       <div className="col-span-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 lg:col-span-1 lg:flex-col lg:items-end lg:gap-1.5 lg:border-0 lg:pt-0">
         <div className="min-w-0">
-          <span className="block text-[19px] font-extrabold leading-none tracking-tight text-slate-900 lg:text-[22px]">
+          <span className="block text-[21px] font-extrabold leading-none tracking-tight text-slate-900 lg:text-[24px]">
             {price}
           </span>
           {drop && (
             <span className="mt-1 flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-slate-400 line-through">
+              <span className="text-[13px] font-semibold text-slate-400 line-through">
                 {formatNumber(drop.from)}
               </span>
-              <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+              <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[12px] font-bold leading-none text-white">
                 −{formatNumber(drop.diff)}
               </span>
             </span>
           )}
-          {priceNote && <span className="mt-0.5 block truncate text-[11px] text-slate-400">{priceNote}</span>}
+          {priceNote && <span className="mt-0.5 block truncate text-[13px] text-slate-400">{priceNote}</span>}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
@@ -227,7 +227,7 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
           </button>
         </div>
 
-        <span className="shrink-0 text-[11px] text-slate-400 lg:mt-0.5">
+        <span className="shrink-0 text-[13px] text-slate-400 lg:mt-0.5">
           {dist ? dist : timeAgo(item.created_at)}
         </span>
       </div>

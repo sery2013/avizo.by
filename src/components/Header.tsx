@@ -44,8 +44,8 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
           </svg>
           <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-50" />
         </div>
-        <div className="max-[419px]:hidden">
-          <div className="truncate text-[18px] font-extrabold leading-none tracking-tight text-slate-900">
+        <div className="max-[479px]:hidden">
+          <div className="truncate text-[20px] font-extrabold leading-none tracking-tight text-slate-900">
             <span className="logo-word">{brand.lead}</span>
             {brand.accent ? <span className="text-brand-600"> {brand.accent}</span> : null}
           </div>
@@ -62,7 +62,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Квартира, мастер, услуга…"
           aria-label="Поиск по объявлениям"
-          className="min-w-0 flex-1 bg-transparent text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none"
+          className="min-w-0 flex-1 bg-transparent text-[15px] text-slate-800 placeholder:text-slate-400 focus:outline-none"
         />
       </form>
 
@@ -87,7 +87,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
           aria-label={`Избранное: ${saved}`}
           className={({ isActive }) =>
             cn(
-              'inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-2 text-[12px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 max-[419px]:hidden',
+              'inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-2 text-[14px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 max-[419px]:hidden',
               isActive && 'text-brand-700 ring-brand-200',
             )
           }
@@ -104,7 +104,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
           aria-label={unread > 0 ? `Сообщения: ${unread} новых` : 'Сообщения'}
           className={({ isActive }) =>
             cn(
-              'inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-2 text-[12px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 max-[419px]:hidden',
+              'inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-2 text-[14px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95 max-[419px]:hidden',
               isActive && 'text-brand-700 ring-brand-200',
             )
           }
@@ -125,7 +125,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         type="button"
         onClick={onOpenCity}
         className={cn(
-          'flex max-w-[150px] shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-white py-2 pl-2.5 pr-2 text-[12px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98] min-[400px]:max-w-[190px] min-[400px]:text-[12.5px] max-[419px]:max-w-[110px] max-[399px]:max-w-[96px]',
+          'flex max-w-[120px] shrink-0 items-center gap-1.5 overflow-hidden rounded-full bg-white py-2 pl-2.5 pr-2 text-[14px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-900/5 transition active:scale-[.98] min-[480px]:max-w-[150px] max-[419px]:max-w-[110px] max-[399px]:max-w-[96px] lg:max-w-[190px]',
           'lg:ml-2',
         )}
       >
@@ -140,10 +140,10 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
       <Link
         to="/new"
         aria-label="Подать объявление"
-        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-2.5 text-[12.5px] font-bold text-white shadow-sm transition hover:bg-brand-700 active:scale-[.98] lg:h-10 lg:gap-2 lg:px-4 lg:text-[13.5px]"
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-2.5 text-[14.5px] font-bold text-white shadow-sm transition hover:bg-brand-700 active:scale-[.98] lg:h-10 lg:gap-2 lg:px-4 lg:text-[15.5px]"
       >
         <Plus size={16} strokeWidth={2.8} className="shrink-0" />
-        <span className="max-[379px]:hidden lg:hidden">Подать</span>
+        <span className="max-[639px]:hidden lg:hidden">Подать</span>
         <span className="hidden lg:inline">Подать объявление</span>
       </Link>
     </div>

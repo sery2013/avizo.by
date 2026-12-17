@@ -89,9 +89,9 @@ export function MessageListPane({ embedded = false, active = null }: Props) {
     <div className={cn('flex min-h-0 flex-col', embedded && 'h-full')}>
       {embedded && (
         <div className="flex items-center gap-2 px-4 pb-1 pt-4">
-          <h2 className="text-[17px] font-extrabold tracking-tight text-slate-900">Сообщения</h2>
+          <h2 className="text-[19px] font-extrabold tracking-tight text-slate-900">Сообщения</h2>
           {unread > 0 && (
-            <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10.5px] font-bold text-white">{unread}</span>
+            <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[12.5px] font-bold text-white">{unread}</span>
           )}
         </div>
       )}
@@ -104,8 +104,8 @@ export function MessageListPane({ embedded = false, active = null }: Props) {
             onClick={() => setTab(key)}
             className={
               tab === key
-                ? 'rounded-full bg-slate-900 px-4 py-1.5 text-[12.5px] font-semibold text-white'
-                : 'rounded-full bg-white px-4 py-1.5 text-[12.5px] font-semibold text-slate-500 ring-1 ring-slate-900/5'
+                ? 'rounded-full bg-slate-900 px-4 py-1.5 text-[14.5px] font-semibold text-white'
+                : 'rounded-full bg-white px-4 py-1.5 text-[14.5px] font-semibold text-slate-500 ring-1 ring-slate-900/5'
             }
           >
             {key === 'inbox' ? 'Полученные' : 'Отправленные'}
@@ -118,10 +118,10 @@ export function MessageListPane({ embedded = false, active = null }: Props) {
         {items !== null && !visible.length && (
           <div className="rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-900/5">
             <MessageSquare size={22} className="mx-auto text-slate-300" />
-            <p className="mt-2 text-[13.5px] font-semibold text-slate-700">
+            <p className="mt-2 text-[15.5px] font-semibold text-slate-700">
               {tab === 'inbox' ? 'Пока никто не написал' : 'Вы ещё не писали'}
             </p>
-            <p className="mt-1 text-[12px] text-slate-500">
+            <p className="mt-1 text-[14px] text-slate-500">
               Переписка по объявлениям появится здесь - отвечать можно прямо в чате.
             </p>
           </div>
@@ -153,7 +153,7 @@ export function MessageListPane({ embedded = false, active = null }: Props) {
               )}
             >
               <div className="flex items-center gap-2.5">
-                <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-50 text-[11px] font-bold text-brand-700">
+                <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-50 text-[13px] font-bold text-brand-700">
                   {info?.avatarUrl ? (
                     <img src={info.avatarUrl} alt={peerName || ''} className="h-9 w-9 object-cover" />
                   ) : (
@@ -161,10 +161,10 @@ export function MessageListPane({ embedded = false, active = null }: Props) {
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 truncate text-[13.5px] font-semibold text-slate-800">
+                  <p className="flex items-center gap-1.5 truncate text-[15.5px] font-semibold text-slate-800">
                     {peerName || (mine ? 'Получатель' : 'Пользователь')}
                     {!mine && (
-                      <span className="flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                      <span className="flex items-center gap-1 text-[13px] font-medium text-slate-400">
                         <span
                           className={cn(
                             'inline-block h-1.5 w-1.5 rounded-full',
@@ -175,25 +175,25 @@ export function MessageListPane({ embedded = false, active = null }: Props) {
                       </span>
                     )}
                   </p>
-                  <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug text-slate-600">
+                  <p className="mt-0.5 line-clamp-2 text-[14.5px] leading-snug text-slate-600">
                     {mine ? 'Вы: ' : ''}
                     {thread.last.body}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className="text-[10.5px] text-slate-400">{formatDate(thread.last.created_at)}</span>
+                  <span className="text-[12.5px] text-slate-400">{formatDate(thread.last.created_at)}</span>
                   {thread.unread > 0 && (
-                    <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    <span className="rounded-full bg-rose-500 px-1.5 py-0.5 text-[12px] font-bold text-white">
                       {thread.unread}
                     </span>
                   )}
                   <ChevronRight size={14} className="text-slate-300" />
                 </div>
               </div>
-              <p className="mt-1.5 flex items-center gap-1.5 truncate text-[11.5px] text-slate-400">
+              <p className="mt-1.5 flex items-center gap-1.5 truncate text-[13.5px] text-slate-400">
                 <span className="truncate">{thread.listingTitle || 'Объявление'}</span>
                 {mine && thread.last.read_at && (
-                  <span className="shrink-0 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600">
+                  <span className="shrink-0 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[12px] font-semibold text-emerald-600">
                     прочитано
                   </span>
                 )}

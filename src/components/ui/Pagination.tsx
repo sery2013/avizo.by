@@ -45,7 +45,7 @@ export function Pagination({ page, pageSize, total, onChange }: PaginationProps)
 
       {pageWindow(page, pages).map((item, index) =>
         item === 'gap' ? (
-          <span key={`gap-${index}`} className="px-1 text-[13px] text-slate-400">
+          <span key={`gap-${index}`} className="px-1 text-[15px] text-slate-400">
             …
           </span>
         ) : (
@@ -55,7 +55,7 @@ export function Pagination({ page, pageSize, total, onChange }: PaginationProps)
             onClick={() => go(item)}
             aria-current={item === page ? 'page' : undefined}
             className={cn(
-              'h-9 min-w-9 rounded-xl px-2.5 text-[13px] font-semibold transition',
+              'h-9 min-w-9 rounded-xl px-2.5 text-[15px] font-semibold transition',
               item === page
                 ? 'bg-brand-600 text-white shadow-sm'
                 : 'bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5 hover:text-slate-900',

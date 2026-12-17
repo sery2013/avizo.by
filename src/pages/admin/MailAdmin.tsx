@@ -108,8 +108,8 @@ function CopyRow({ label, value }: { label: string; value: string }) {
   }
   return (
     <div className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5">
-      <span className="w-[150px] shrink-0 font-mono text-[11px] font-semibold text-slate-600">{label}</span>
-      <span className="flex-1 text-[11px] leading-relaxed text-slate-500">{value}</span>
+      <span className="w-[150px] shrink-0 font-mono text-[13px] font-semibold text-slate-600">{label}</span>
+      <span className="flex-1 text-[13px] leading-relaxed text-slate-500">{value}</span>
       <button
         type="button"
         onClick={() => void copy()}
@@ -266,16 +266,16 @@ export function MailAdmin() {
   return (
     <div className="space-y-3">
       <section className="card p-4">
-        <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+        <h2 className="flex items-center gap-2 text-[16px] font-bold text-slate-900">
           <Mail size={16} className="text-brand-600" />
           Письма сайта
         </h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Сайт отправляет ровно два письма: подтверждение почты при регистрации и ссылку для сброса пароля. Рассылок
           и уведомлений нет. Письма собирает и отправляет функция auth-mail через REST API Brevo, ключ хранится в
           секретах Supabase и на сайт не попадает.
         </p>
-        <ul className="mt-2 space-y-1 text-[11.5px] leading-relaxed text-slate-600">
+        <ul className="mt-2 space-y-1 text-[13.5px] leading-relaxed text-slate-600">
           <li>Ссылка и код действуют 30 минут и подходят один раз.</li>
           <li>Повторная отправка: не чаще раза в 60 секунд, до 5 писем в час на адрес.</li>
           <li>Одноразовые почты вроде mailinator отклоняются.</li>
@@ -285,36 +285,36 @@ export function MailAdmin() {
 
       <section className="card p-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[14px] font-bold text-slate-900">За сутки</h2>
+          <h2 className="text-[16px] font-bold text-slate-900">За сутки</h2>
           <button
             type="button"
             onClick={() => void load()}
-            className="text-[11.5px] font-semibold text-brand-600 transition hover:text-brand-700"
+            className="text-[13.5px] font-semibold text-brand-600 transition hover:text-brand-700"
           >
             Обновить
           </button>
         </div>
         {loading ? (
-          <p className="mt-2 flex items-center gap-2 text-[12px] text-slate-500">
+          <p className="mt-2 flex items-center gap-2 text-[14px] text-slate-500">
             <Loader2 size={14} className="animate-spin" /> Считаем…
           </p>
         ) : stats ? (
           <div className="mt-2 grid grid-cols-3 gap-2">
             <div className="rounded-xl bg-emerald-50 px-3 py-2">
-              <p className="text-[18px] font-extrabold text-emerald-700">{stats.sent}</p>
-              <p className="text-[11px] font-semibold text-emerald-700">отправлено</p>
+              <p className="text-[20px] font-extrabold text-emerald-700">{stats.sent}</p>
+              <p className="text-[13px] font-semibold text-emerald-700">отправлено</p>
             </div>
             <div className="rounded-xl bg-amber-50 px-3 py-2">
-              <p className="text-[18px] font-extrabold text-amber-700">{stats.blocked}</p>
-              <p className="text-[11px] font-semibold text-amber-700">по лимиту</p>
+              <p className="text-[20px] font-extrabold text-amber-700">{stats.blocked}</p>
+              <p className="text-[13px] font-semibold text-amber-700">по лимиту</p>
             </div>
             <div className="rounded-xl bg-rose-50 px-3 py-2">
-              <p className="text-[18px] font-extrabold text-rose-700">{stats.errors}</p>
-              <p className="text-[11px] font-semibold text-rose-700">ошибок</p>
+              <p className="text-[20px] font-extrabold text-rose-700">{stats.errors}</p>
+              <p className="text-[13px] font-semibold text-rose-700">ошибок</p>
             </div>
           </div>
         ) : (
-          <p className="mt-2 text-[11.5px] leading-relaxed text-slate-500">
+          <p className="mt-2 text-[13.5px] leading-relaxed text-slate-500">
             Данных нет. Скорее всего функция ещё не задеплоена или миграция не применена.
           </p>
         )}
@@ -324,7 +324,7 @@ export function MailAdmin() {
             {stats.last.map((row, index) => (
               <div
                 key={`${row.created_at}-${index}`}
-                className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px]"
+                className="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[13px]"
               >
                 <span className="w-[84px] shrink-0 text-slate-400">{formatDate(row.created_at)}</span>
                 <span className="min-w-0 flex-1 truncate text-slate-700">{row.email}</span>
@@ -354,21 +354,21 @@ export function MailAdmin() {
           {testing ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
           Отправить проверочное письмо мне
         </button>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+        <p className="mt-1.5 text-[13px] leading-relaxed text-slate-400">
           Письмо идёт по шаблону сброса пароля на почту администратора. Так видно, что ключ Brevo и адрес отправителя
           верные.
         </p>
       </section>
 
       <section className="card p-4">
-        <h2 className="text-[14px] font-bold text-slate-900">Способ отправки</h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <h2 className="text-[16px] font-bold text-slate-900">Способ отправки</h2>
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Письма можно отправлять через API Brevo или через обычный SMTP. Если выбранный способ не сработает, сайт
           попробует второй, чтобы письмо не потерялось.
         </p>
 
         <label className="mt-2.5 block">
-          <span className="text-[11px] font-semibold text-slate-600">Способ</span>
+          <span className="text-[13px] font-semibold text-slate-600">Способ</span>
           <select
             className="field mt-1"
             value={settings.transport}
@@ -382,9 +382,9 @@ export function MailAdmin() {
           </select>
         </label>
 
-        <h3 className="mt-3 text-[12px] font-bold text-slate-800">API Brevo</h3>
+        <h3 className="mt-3 text-[14px] font-bold text-slate-800">API Brevo</h3>
         <label className="mt-1 block">
-          <span className="text-[11px] font-semibold text-slate-600">Ключ API v3</span>
+          <span className="text-[13px] font-semibold text-slate-600">Ключ API v3</span>
           <input
             className="field mt-1"
             type="password"
@@ -395,7 +395,7 @@ export function MailAdmin() {
             spellCheck={false}
           />
         </label>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+        <p className="mt-1 text-[13px] leading-relaxed text-slate-500">
           {settings.apiKeySource === 'admin'
             ? `Ключ сохранён в админке, заканчивается на ${settings.apiKeyHint}. Поле выше оставьте пустым, чтобы не менять.`
             : settings.apiKeySource === 'secret'
@@ -403,10 +403,10 @@ export function MailAdmin() {
               : 'Ключ не задан. Вставьте ключ из Brevo, раздел SMTP и API, вкладка API Keys.'}
         </p>
 
-        <h3 className="mt-3 text-[12px] font-bold text-slate-800">SMTP</h3>
+        <h3 className="mt-3 text-[14px] font-bold text-slate-800">SMTP</h3>
         <div className="mt-1 grid grid-cols-2 gap-2">
           <label className="col-span-2 block">
-            <span className="text-[11px] font-semibold text-slate-600">Сервер</span>
+            <span className="text-[13px] font-semibold text-slate-600">Сервер</span>
             <input
               className="field mt-1"
               value={settings.smtpHost}
@@ -417,7 +417,7 @@ export function MailAdmin() {
             />
           </label>
           <label className="block">
-            <span className="text-[11px] font-semibold text-slate-600">Порт</span>
+            <span className="text-[13px] font-semibold text-slate-600">Порт</span>
             <input
               className="field mt-1"
               inputMode="numeric"
@@ -429,7 +429,7 @@ export function MailAdmin() {
             />
           </label>
           <label className="block">
-            <span className="text-[11px] font-semibold text-slate-600">Логин</span>
+            <span className="text-[13px] font-semibold text-slate-600">Логин</span>
             <input
               className="field mt-1"
               value={settings.smtpLogin}
@@ -440,7 +440,7 @@ export function MailAdmin() {
             />
           </label>
           <label className="col-span-2 block">
-            <span className="text-[11px] font-semibold text-slate-600">Пароль или SMTP-ключ</span>
+            <span className="text-[13px] font-semibold text-slate-600">Пароль или SMTP-ключ</span>
             <input
               className="field mt-1"
               type="password"
@@ -452,7 +452,7 @@ export function MailAdmin() {
             />
           </label>
         </div>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+        <p className="mt-1 text-[13px] leading-relaxed text-slate-500">
           {settings.smtpReady
             ? 'SMTP заполнен полностью, письма могут идти через него.'
             : 'Чтобы SMTP заработал, нужны сервер, логин и пароль.'}{' '}
@@ -461,14 +461,14 @@ export function MailAdmin() {
       </section>
 
       <section className="card p-4">
-        <h2 className="text-[14px] font-bold text-slate-900">Отправитель</h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <h2 className="text-[16px] font-bold text-slate-900">Отправитель</h2>
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Что человек видит в поле «от кого» и куда уходят ответы. Адрес должен быть подтверждён в Brevo, иначе
           письма отклоняются.
         </p>
         <div className="mt-2.5 space-y-2">
           <label className="block">
-            <span className="text-[11px] font-semibold text-slate-600">Адрес отправителя</span>
+            <span className="text-[13px] font-semibold text-slate-600">Адрес отправителя</span>
             <input
               className="field mt-1"
               value={settings.senderEmail}
@@ -479,7 +479,7 @@ export function MailAdmin() {
             />
           </label>
           <label className="block">
-            <span className="text-[11px] font-semibold text-slate-600">Имя отправителя</span>
+            <span className="text-[13px] font-semibold text-slate-600">Имя отправителя</span>
             <input
               className="field mt-1"
               value={settings.senderName}
@@ -489,7 +489,7 @@ export function MailAdmin() {
             />
           </label>
           <label className="block">
-            <span className="text-[11px] font-semibold text-slate-600">Куда приходят ответы</span>
+            <span className="text-[13px] font-semibold text-slate-600">Куда приходят ответы</span>
             <input
               className="field mt-1"
               value={settings.replyTo}
@@ -517,24 +517,24 @@ export function MailAdmin() {
             type="button"
             onClick={() => void save('')}
             disabled={savingSender}
-            className="mt-2 block text-[11.5px] font-semibold text-rose-600 transition hover:text-rose-700 disabled:opacity-60"
+            className="mt-2 block text-[13.5px] font-semibold text-rose-600 transition hover:text-rose-700 disabled:opacity-60"
           >
             Убрать ключ Brevo из админки
           </button>
         )}
-        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+        <p className="mt-1.5 text-[13px] leading-relaxed text-slate-400">
           Кнопка сохраняет все поля сразу: способ, ключи и отправителя. После сохранения нажмите «Отправить
           проверочное письмо мне» выше, чтобы убедиться, что письма уходят.
         </p>
-        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+        <p className="mt-1.5 text-[13px] leading-relaxed text-slate-400">
           Введённое сохраняется в черновик этого браузера, поэтому можно переключиться на Brevo, скопировать данные и
           вернуться: поля останутся заполненными. После сохранения черновик очищается.
         </p>
       </section>
 
       <section className="card p-4">
-        <h2 className="text-[14px] font-bold text-slate-900">Секреты функции</h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <h2 className="text-[16px] font-bold text-slate-900">Секреты функции</h2>
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Запасной вариант. Ключи и отправителя удобнее задавать в админке выше: там они главнее. Секреты в Supabase
           нужны, только если админка недоступна или при первом запуске.
         </p>
@@ -554,15 +554,15 @@ export function MailAdmin() {
       </section>
 
       <section className="card p-4">
-        <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+        <h2 className="flex items-center gap-2 text-[16px] font-bold text-slate-900">
           <Database size={16} className="text-brand-600" />
           Схема базы
         </h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Всё уже применено: таблицы писем, проверка лимитов, сводка и настройки отправителя. Код ниже нужен, только
           если проект поднимают с нуля или переносят на другой Supabase. Повторно запускать не нужно.
         </p>
-        <pre className="mt-2.5 max-h-[220px] overflow-auto rounded-lg bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100">
+        <pre className="mt-2.5 max-h-[220px] overflow-auto rounded-lg bg-slate-900 p-3 font-mono text-[13px] leading-relaxed text-slate-100">
           {SETUP_SQL}
         </pre>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -585,8 +585,8 @@ export function MailAdmin() {
       </section>
 
       <section className="card p-4">
-        <h2 className="text-[14px] font-bold text-slate-900">Чтобы письма не попадали в спам</h2>
-        <ol className="mt-2 space-y-1.5 text-[11.5px] leading-relaxed text-slate-600">
+        <h2 className="text-[16px] font-bold text-slate-900">Чтобы письма не попадали в спам</h2>
+        <ol className="mt-2 space-y-1.5 text-[13.5px] leading-relaxed text-slate-600">
           <li>1. В Brevo добавьте домен avizo.by в разделе «Отправители и домены» и пройдите проверку.</li>
           <li>2. Пропишите у регистратора DNS-записи, которые покажет Brevo: SPF, DKIM и DMARC.</li>
           <li>3. Отправляйте только с адреса на avizo.by, а не с почты на gmail или mail.ru.</li>
@@ -598,8 +598,8 @@ export function MailAdmin() {
       </section>
 
       <section className="card p-4">
-        <h2 className="text-[14px] font-bold text-slate-900">Если позже появится свой сервер</h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <h2 className="text-[16px] font-bold text-slate-900">Если позже появится свой сервер</h2>
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Функция ходит в Brevo по адресу api.brevo.com. Когда появится свой почтовый сервер, достаточно поменять
           адрес и ключ в секретах и одну строку в функции. Код сайта и тексты писем останутся прежними.
         </p>

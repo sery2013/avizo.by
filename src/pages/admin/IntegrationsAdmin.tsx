@@ -100,18 +100,18 @@ export function IntegrationsAdmin() {
   return (
     <div className="space-y-3">
       <section className="card p-4">
-        <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+        <h2 className="flex items-center gap-2 text-[16px] font-bold text-slate-900">
           <Send size={16} className="text-brand-600" />
           Telegram-канал
         </h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Парсер сам публикует новые объявления в ваш канал. Нужен бот: напишите @BotFather в Telegram,
           команда /newbot, затем добавьте бота администратором канала.
         </p>
 
         <div className="mt-3 space-y-2.5">
           <label className="block">
-            <span className="text-[11.5px] font-semibold text-slate-600">Токен бота</span>
+            <span className="text-[13.5px] font-semibold text-slate-600">Токен бота</span>
             <div className="mt-1 flex items-center gap-2">
               <input
                 type={tokenVisible ? 'text' : 'password'}
@@ -119,7 +119,7 @@ export function IntegrationsAdmin() {
                 onChange={(event) => setTelegram({ ...telegram, telegram_bot_token: event.target.value })}
                 placeholder="123456789:AAH..."
                 autoComplete="off"
-                className="field flex-1 font-mono text-[12px]"
+                className="field flex-1 font-mono text-[14px]"
               />
               <button
                 type="button"
@@ -133,30 +133,30 @@ export function IntegrationsAdmin() {
           </label>
 
           <label className="block">
-            <span className="text-[11.5px] font-semibold text-slate-600">Ключ бота для публикаций</span>
+            <span className="text-[13.5px] font-semibold text-slate-600">Ключ бота для публикаций</span>
             <input
               type="password"
               value={telegram.telegram_post_token ?? ''}
               onChange={(event) => setTelegram({ ...telegram, telegram_post_token: event.target.value })}
               placeholder="Оставьте пустым, если публикует тот же бот"
               autoComplete="off"
-              className="field mt-1 w-full font-mono text-[12px]"
+              className="field mt-1 w-full font-mono text-[14px]"
             />
-            <span className="mt-1 block text-[11px] text-slate-400">
+            <span className="mt-1 block text-[13px] text-slate-400">
               Нужен, когда для входа через Telegram используется один бот, а в канал пишет другой.
               Этот бот должен быть администратором канала.
             </span>
           </label>
 
           <label className="block">
-            <span className="text-[11.5px] font-semibold text-slate-600">Канал</span>
+            <span className="text-[13.5px] font-semibold text-slate-600">Канал</span>
             <input
               value={telegram.telegram_channel ?? ''}
               onChange={(event) => setTelegram({ ...telegram, telegram_channel: event.target.value })}
               placeholder="@avizo_by"
               className="field mt-1 w-full"
             />
-            <span className="mt-1 block text-[11px] text-slate-400">
+            <span className="mt-1 block text-[13px] text-slate-400">
               Имя канала с собакой (@name) или числовой id вида -1001234567890.
             </span>
           </label>
@@ -184,7 +184,7 @@ export function IntegrationsAdmin() {
             </button>
           </div>
 
-          <p className={cn('text-[11.5px] font-semibold', telegramReady ? 'text-emerald-600' : 'text-amber-600')}>
+          <p className={cn('text-[13.5px] font-semibold', telegramReady ? 'text-emerald-600' : 'text-amber-600')}>
             {telegramReady
               ? telegram.telegram_posting
                 ? 'Готово: автопостинг включён'
@@ -195,17 +195,17 @@ export function IntegrationsAdmin() {
       </section>
 
       <section className="card p-4">
-        <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+        <h2 className="flex items-center gap-2 text-[16px] font-bold text-slate-900">
           <BarChart3 size={16} className="text-brand-600" />
           Яндекс.Метрика
         </h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Номер счётчика из адреса metrika.yandex.ru/counter/<b>XXXXXXXX</b>. Счётчик начнёт работать сразу
           после сохранения, пересобирать сайт не нужно.
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label className="min-w-[160px] flex-1">
-            <span className="text-[11.5px] font-semibold text-slate-600">Номер счётчика</span>
+            <span className="text-[13.5px] font-semibold text-slate-600">Номер счётчика</span>
             <input
               value={metrika}
               onChange={(event) => setMetrika(event.target.value)}
@@ -220,7 +220,7 @@ export function IntegrationsAdmin() {
           </button>
         </div>
         {metrika && (
-          <p className="mt-2 text-[11.5px] font-semibold text-emerald-600">
+          <p className="mt-2 text-[13.5px] font-semibold text-emerald-600">
             Счётчик {metrika} подключён
           </p>
         )}

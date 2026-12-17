@@ -31,8 +31,8 @@ export function CitiesPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-4">
-      <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-slate-900">Города Беларуси</h1>
-      <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600">
+      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-slate-900">Города Беларуси</h1>
+      <p className="mt-2 text-[15.5px] leading-relaxed text-slate-600">
         Квартиры от собственников, мастера, бытовые услуги и вакансии. Выберите город, чтобы увидеть актуальные
         объявления с ценами и контактами.
       </p>
@@ -46,17 +46,17 @@ export function CitiesPage() {
           if (!cities.length) return null
           return (
             <section key={region.id}>
-              <h2 className="text-[13px] font-semibold uppercase tracking-wide text-slate-400">{region.label}</h2>
+              <h2 className="text-[15px] font-semibold uppercase tracking-wide text-slate-400">{region.label}</h2>
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {cities.map(({ city, stats, slug }) => (
                   <li key={city}>
                     <Link
                       to={`/city/${slug}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[14.5px] font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700"
                     >
                       <MapPin size={12} className="text-slate-400" />
                       {cityLabel(city)}
-                      <span className="text-[11px] font-extrabold text-brand-600">{total(stats!)}</span>
+                      <span className="text-[13px] font-extrabold text-brand-600">{total(stats!)}</span>
                     </Link>
                   </li>
                 ))}

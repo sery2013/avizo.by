@@ -110,7 +110,7 @@ export function HomeHero() {
 
         <div className="relative grid gap-7 lg:grid-cols-[1.08fr_0.92fr] lg:items-center lg:gap-10">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.13em] text-white/85 ring-1 ring-white/20">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1.5 text-[12.5px] font-bold uppercase tracking-[0.13em] text-white/85 ring-1 ring-white/20">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-75" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-300" />
@@ -118,12 +118,12 @@ export function HomeHero() {
               LIVE · поток объявлений всей Беларуси
             </span>
 
-            <h1 className="mt-3 text-[30px] font-extrabold leading-[1.05] tracking-tight sm:text-[36px] lg:text-[46px]">
+            <h1 className="mt-3 text-[32px] font-extrabold leading-[1.05] tracking-tight sm:text-[38px] lg:text-[48px]">
               <span className="hero-shimmer-light">Всё нужное</span>{' '}
               <span className="hero-shimmer">в одном потоке</span>
             </h1>
 
-            <p className="mt-3 max-w-[46ch] text-[13px] leading-relaxed text-white/80 lg:text-[15px]">
+            <p className="mt-3 max-w-[46ch] text-[15px] leading-relaxed text-white/80 lg:text-[17px]">
               Квартиры от собственников, проверенные мастера, услуги и акции города. Живая лента, которая знает,
               что происходит рядом с вами.
             </p>
@@ -135,11 +135,11 @@ export function HomeHero() {
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Квартира, мастер, услуга…"
-                  className="min-w-0 flex-1 bg-transparent py-2.5 text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                  className="w-0 min-w-0 flex-1 bg-transparent py-2.5 text-[16px] text-slate-900 placeholder:text-slate-400 focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2.5 text-[13.5px] font-semibold text-white transition hover:bg-brand-700 active:scale-[0.98] sm:px-4"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2.5 text-[15.5px] font-semibold text-white transition hover:bg-brand-700 active:scale-[0.98] sm:px-4"
                 >
                   <ArrowRight size={16} />
                   <span className="max-[359px]:hidden">Найти</span>
@@ -148,7 +148,7 @@ export function HomeHero() {
             </form>
 
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="mr-0.5 text-[11.5px] font-medium text-white/60">Популярное:</span>
+              <span className="mr-0.5 text-[13.5px] font-medium text-white/60">Популярное:</span>
               {POPULAR_CITIES.slice(0, 6).map((item) => (
                 <button
                   key={item}
@@ -156,8 +156,8 @@ export function HomeHero() {
                   onClick={() => setCity(item)}
                   className={
                     item === city
-                      ? 'rounded-full bg-white px-3 py-1.5 text-[12px] font-semibold text-brand-700'
-                      : 'rounded-full bg-white/15 px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-white/25'
+                      ? 'rounded-full bg-white px-3 py-1.5 text-[14px] font-semibold text-brand-700'
+                      : 'rounded-full bg-white/15 px-3 py-1.5 text-[14px] font-medium text-white transition hover:bg-white/25'
                   }
                 >
                   {item}
@@ -165,7 +165,7 @@ export function HomeHero() {
               ))}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] font-medium text-white/75">
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13.5px] font-medium text-white/75">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck size={14} className="text-emerald-300" /> Только проверенные продавцы
               </span>
@@ -179,12 +179,12 @@ export function HomeHero() {
             <div className="hero-float-wrap relative mx-auto w-full max-w-[320px]">
               <div className="absolute -inset-5 rounded-[36px] bg-white/10 blur-2xl" aria-hidden />
               <div className="relative rounded-[26px] bg-white/15 p-2.5 ring-1 ring-white/25 backdrop-blur-md">
-                <div className="flex items-center justify-between px-1.5 pb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/70">
+                <div className="flex items-center justify-between px-1.5 pb-2 text-[12px] font-semibold uppercase tracking-[0.12em] text-white/70">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-white/50" />
                     avizo flow · лента города
                   </span>
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/15 text-[11px]">
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/15 text-[13px]">
                     ♥
                   </span>
                 </div>
@@ -202,36 +202,36 @@ export function HomeHero() {
                       />
                     </div>
                     <div className="p-3">
-                      <div className="text-[17px] font-extrabold leading-none text-slate-900">
+                      <div className="text-[19px] font-extrabold leading-none text-slate-900">
                         {formatPrice(heroFlat.item.price, unitLabel(heroFlat.item.price_unit))}
                       </div>
-                      <div className="mt-1 line-clamp-2 text-[12.5px] font-semibold leading-snug text-slate-700">
+                      <div className="mt-1 line-clamp-2 text-[14.5px] font-semibold leading-snug text-slate-700">
                         {heroFlat.item.title}
                       </div>
                       <div className="mt-2 flex flex-wrap gap-1">
                         {heroFlat.item.is_owner && (
-                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[12px] font-bold text-emerald-700">
                             Собственник
                           </span>
                         )}
                         {heroFlat.item.rooms ? (
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[12px] font-semibold text-slate-600">
                             {heroFlat.item.rooms} комн.
                           </span>
                         ) : null}
                         {heroFlat.item.area ? (
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[12px] font-semibold text-slate-600">
                             {Math.round(heroFlat.item.area)} м²
                           </span>
                         ) : null}
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[12px] font-semibold text-slate-600">
                           {heroFlat.item.city}
                         </span>
                       </div>
                     </div>
                   </Link>
                 ) : (
-                  <div className="rounded-[20px] bg-white/90 px-4 py-10 text-center text-[12px] font-semibold text-slate-500">
+                  <div className="rounded-[20px] bg-white/90 px-4 py-10 text-center text-[14px] font-semibold text-slate-500">
                     Загружаем объявления…
                   </div>
                 )}
@@ -243,8 +243,8 @@ export function HomeHero() {
                     <Check size={15} />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[11.5px] font-bold leading-tight text-slate-900">Проверенный мастер</span>
-                    <span className="block max-w-[148px] truncate text-[10.5px] leading-tight text-slate-500">
+                    <span className="block text-[13.5px] font-bold leading-tight text-slate-900">Проверенный мастер</span>
+                    <span className="block max-w-[148px] truncate text-[12.5px] leading-tight text-slate-500">
                       {heroMaster.item.title}
                     </span>
                   </span>
@@ -256,8 +256,8 @@ export function HomeHero() {
                   <Percent size={14} />
                 </span>
                 <span>
-                  <span className="block text-[11.5px] font-bold leading-tight text-slate-900">Без комиссии</span>
-                  <span className="block text-[10.5px] leading-tight text-slate-500">напрямую от собственников</span>
+                  <span className="block text-[13.5px] font-bold leading-tight text-slate-900">Без комиссии</span>
+                  <span className="block text-[12.5px] leading-tight text-slate-500">напрямую от собственников</span>
                 </span>
               </div>
             </div>
@@ -280,10 +280,10 @@ export function HomeHero() {
               <Icon size={17} />
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[15px] font-extrabold leading-none text-slate-900 lg:text-[18px]">
+              <span className="block truncate text-[17px] font-extrabold leading-none text-slate-900 lg:text-[20px]">
                 {value}
               </span>
-              <span className="mt-1 block text-[10.5px] font-medium leading-tight text-slate-500 lg:text-[11.5px]">
+              <span className="mt-1 block text-[12.5px] font-medium leading-tight text-slate-500 lg:text-[13.5px]">
                 {label}
               </span>
             </span>
@@ -293,7 +293,7 @@ export function HomeHero() {
 
       {ticker.length > 0 && (
         <div className="ticker mt-6 rounded-[22px] bg-white/90 p-2 shadow-card ring-1 ring-slate-900/5 lg:flex lg:items-center lg:gap-2 lg:rounded-full lg:py-2 lg:pl-2 lg:pr-3">
-          <span className="inline-flex shrink-0 items-center rounded-full bg-[linear-gradient(100deg,#4f46e5_0%,#7c3aed_55%,#a855f7_100%)] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
+          <span className="inline-flex shrink-0 items-center rounded-full bg-[linear-gradient(100deg,#4f46e5_0%,#7c3aed_55%,#a855f7_100%)] px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
             Сейчас в городе
           </span>
           <div className="ticker-fade relative mt-2 min-w-0 overflow-hidden lg:mt-0 lg:flex-1">
@@ -302,7 +302,7 @@ export function HomeHero() {
                 <Link
                   key={`${entry.item.id}-${index}`}
                   to={entryHref(entry)}
-                  className="flex shrink-0 items-center whitespace-nowrap text-[12px] font-medium text-slate-600 transition hover:text-brand-700"
+                  className="flex shrink-0 items-center whitespace-nowrap text-[14px] font-medium text-slate-600 transition hover:text-brand-700"
                 >
                   <span>{tickerText(entry)}</span>
                   <span className="mx-4 h-1 w-1 shrink-0 rounded-full bg-slate-300" />

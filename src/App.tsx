@@ -113,7 +113,7 @@ function AppShell() {
       {maintenance && isAdmin && (
         <Link
           to="/admin"
-          className="block bg-amber-400 px-4 py-2 text-center text-[13px] font-semibold text-amber-950"
+          className="block bg-amber-400 px-4 py-2 text-center text-[15px] font-semibold text-amber-950"
         >
           Включён режим технических работ - посетители видят заглушку. Отключить в админке
         </Link>
@@ -214,8 +214,8 @@ function NotFound() {
       <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-brand-50 text-brand-600">
         <SearchX size={28} />
       </div>
-      <h1 className="mt-4 text-[19px] font-extrabold text-slate-900">Страница не найдена</h1>
-      <p className="mt-1.5 text-[13px] text-slate-500">Возможно, объявление уже снято с публикации.</p>
+      <h1 className="mt-4 text-[21px] font-extrabold text-slate-900">Страница не найдена</h1>
+      <p className="mt-1.5 text-[15px] text-slate-500">Возможно, объявление уже снято с публикации.</p>
       <Link to="/" className="btn-primary mx-auto mt-5 px-5">
         На главную
       </Link>

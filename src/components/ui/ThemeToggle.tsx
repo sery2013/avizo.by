@@ -38,7 +38,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
             onClick={() => setMode(option.mode)}
             aria-pressed={active}
             className={cn(
-              'flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[11px] font-semibold transition',
+              'flex flex-col items-center gap-1 rounded-lg px-1 py-2 text-[13px] font-semibold transition',
               active
                 ? 'bg-white text-slate-900 shadow-sm'
                 : 'text-slate-500 hover:text-slate-700',

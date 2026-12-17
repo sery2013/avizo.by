@@ -36,7 +36,7 @@ export function MaintenancePage({ text }: { text?: string | null }) {
 
       <div className="relative mx-auto flex min-h-screen max-w-4xl items-center justify-center px-4 py-10">
         <div className="w-full rounded-3xl bg-white/95 p-6 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.28)] backdrop-blur sm:p-10">
-          <div className="flex items-center gap-2 text-[19px] font-extrabold tracking-tight text-slate-900">
+          <div className="flex items-center gap-2 text-[21px] font-extrabold tracking-tight text-slate-900">
             <span className="h-2.5 w-2.5 rounded-full bg-brand-600" />
             Avizo <span className="text-brand-600">BY</span>
           </div>
@@ -53,12 +53,12 @@ export function MaintenancePage({ text }: { text?: string | null }) {
               <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
                 Идут технические работы
               </h1>
-              <p className="mt-3 text-[15px] leading-relaxed text-slate-500">
+              <p className="mt-3 text-[17px] leading-relaxed text-slate-500">
                 Мы обновляем Avizo BY - добавляем новые разделы и чиним то, что просили.
                 Объявления, закладки и сообщения никуда не денутся, всё сохранится.
               </p>
 
-              <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-blue-50 px-4 py-2 text-[13px] font-semibold text-brand-700">
+              <div className="mt-5 inline-flex items-center gap-2 rounded-full bg-blue-50 px-4 py-2 text-[15px] font-semibold text-brand-700">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 7v5l3 2" />
@@ -73,12 +73,12 @@ export function MaintenancePage({ text }: { text?: string | null }) {
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="mt-5 w-full rounded-xl bg-brand-600 px-6 py-3.5 text-[15px] font-bold text-white transition-colors hover:bg-brand-700 sm:w-auto sm:px-8"
+                className="mt-5 w-full rounded-xl bg-brand-600 px-6 py-3.5 text-[17px] font-bold text-white transition-colors hover:bg-brand-700 sm:w-auto sm:px-8"
               >
                 Проверить снова
               </button>
 
-              <p className="mt-5 border-t border-slate-100 pt-4 text-[13px] text-slate-500">
+              <p className="mt-5 border-t border-slate-100 pt-4 text-[15px] text-slate-500">
                 Заждались? Напишите нам -{' '}
                 <a href="https://t.me/avizo_by" className="font-semibold text-brand-600">
                   @avizo_by

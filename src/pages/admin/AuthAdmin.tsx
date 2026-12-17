@@ -129,8 +129,8 @@ export function AuthAdmin() {
   return (
     <div className="space-y-3">
       <div className="card p-4">
-        <p className="text-[14px] font-bold text-slate-900">Способы входа</p>
-        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+        <p className="text-[16px] font-bold text-slate-900">Способы входа</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
           Здесь видно, какие кнопки сейчас показываются на сайте. Сами ключи хранятся в Supabase, секреты на сайте
           не сохраняются.
         </p>
@@ -141,12 +141,12 @@ export function AuthAdmin() {
               className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2.5"
             >
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-slate-800">{method.label}</p>
-                <p className="truncate text-[11.5px] text-slate-500">{method.note}</p>
+                <p className="text-[15px] font-semibold text-slate-800">{method.label}</p>
+                <p className="truncate text-[13.5px] text-slate-500">{method.note}</p>
               </div>
               <span
                 className={cn(
-                  'shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold',
+                  'shrink-0 rounded-full px-2 py-0.5 text-[12.5px] font-semibold',
                   method.on ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-200 text-slate-500',
                 )}
               >
@@ -158,14 +158,14 @@ export function AuthAdmin() {
       </div>
 
       <div className="card p-4">
-        <p className="text-[14px] font-bold text-slate-900">Google</p>
-        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+        <p className="text-[16px] font-bold text-slate-900">Google</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
           Client ID хранится здесь для справки: его можно скопировать и вставить в Google Cloud или Supabase. Секрет
           (Client Secret) в целях безопасности не сохраняется на сайте.
         </p>
 
         <label className="mt-3 block">
-          <span className="text-[12.5px] font-semibold text-slate-800">Client ID</span>
+          <span className="text-[14.5px] font-semibold text-slate-800">Client ID</span>
           <input
             value={settings.google_client_id ?? ''}
             onChange={(event) => setSettings((prev) => ({ ...prev, google_client_id: event.target.value }))}
@@ -175,8 +175,8 @@ export function AuthAdmin() {
         </label>
 
         <label className="mt-3 block">
-          <span className="text-[12.5px] font-semibold text-slate-800">Client Secret</span>
-          <span className="mt-0.5 block text-[11px] text-slate-400">
+          <span className="text-[14.5px] font-semibold text-slate-800">Client Secret</span>
+          <span className="mt-0.5 block text-[13px] text-slate-400">
             Виден только администратору. Применяется к Supabase кнопкой ниже.
           </span>
           <div className="relative mt-1">
@@ -199,14 +199,14 @@ export function AuthAdmin() {
         </label>
 
         <div className="mt-3">
-          <span className="text-[12.5px] font-semibold text-slate-800">Адрес возврата (redirect URI)</span>
-          <p className="mt-0.5 text-[11px] text-slate-400">Этот адрес вставляется в Google Cloud без изменений.</p>
+          <span className="text-[14.5px] font-semibold text-slate-800">Адрес возврата (redirect URI)</span>
+          <p className="mt-0.5 text-[13px] text-slate-400">Этот адрес вставляется в Google Cloud без изменений.</p>
           <div className="mt-1 flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
-            <code className="min-w-0 flex-1 truncate text-[11.5px] text-slate-700">{REDIRECT_URI || 'не настроен'}</code>
+            <code className="min-w-0 flex-1 truncate text-[13.5px] text-slate-700">{REDIRECT_URI || 'не настроен'}</code>
             <button
               type="button"
               onClick={() => void copyValue('google', REDIRECT_URI)}
-              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
+              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[13.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
             >
               {copied === 'google' ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
               {copied === 'google' ? 'Скопирован' : 'Копировать'}
@@ -215,7 +215,7 @@ export function AuthAdmin() {
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => void save()} disabled={saving} className="btn-primary px-4 py-2 text-[12.5px]">
+          <button type="button" onClick={() => void save()} disabled={saving} className="btn-primary px-4 py-2 text-[14.5px]">
             {saving ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
             Сохранить
           </button>
@@ -223,7 +223,7 @@ export function AuthAdmin() {
             type="button"
             onClick={() => void applyGoogle()}
             disabled={applying}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[14.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200 disabled:opacity-60"
           >
             {applying ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
             Применить в Supabase
@@ -232,7 +232,7 @@ export function AuthAdmin() {
             href="https://console.cloud.google.com/auth/clients?project=blackbiz-406610"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[14.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
           >
             Google Cloud
             <ExternalLink size={12} className="text-slate-400" />
@@ -241,7 +241,7 @@ export function AuthAdmin() {
             href="https://console.cloud.google.com/auth/audience?project=blackbiz-406610"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[14.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
           >
             Публикация приложения
             <ExternalLink size={12} className="text-slate-400" />
@@ -250,7 +250,7 @@ export function AuthAdmin() {
             href={SUPABASE_PROVIDERS}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[14.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
           >
             Supabase: провайдеры
             <ExternalLink size={12} className="text-slate-400" />
@@ -258,10 +258,10 @@ export function AuthAdmin() {
         </div>
 
         <details className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5">
-          <summary className="cursor-pointer text-[12.5px] font-semibold text-slate-700">
+          <summary className="cursor-pointer text-[14.5px] font-semibold text-slate-700">
             Как подключить Google с нуля
           </summary>
-          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] leading-relaxed text-slate-600">
+          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[14px] leading-relaxed text-slate-600">
             <li>В Google Cloud создайте проект и экран согласия: название Avizo BY, тип External, ссылка на политику.</li>
             <li>Создайте OAuth client ID типа Web application.</li>
             <li>В Authorized JavaScript origins добавьте https://avizo.by.</li>
@@ -274,14 +274,14 @@ export function AuthAdmin() {
       </div>
 
       <div className="card p-4">
-        <p className="text-[14px] font-bold text-slate-900">Яндекс</p>
-        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+        <p className="text-[16px] font-bold text-slate-900">Яндекс</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
           Вход работает через отдельную функцию Supabase. Client ID хранится здесь для справки, секрет - только
           в секретах функции и на сайте не сохраняется.
         </p>
 
         <label className="mt-3 block">
-          <span className="text-[12.5px] font-semibold text-slate-800">Client ID</span>
+          <span className="text-[14.5px] font-semibold text-slate-800">Client ID</span>
           <input
             value={settings.yandex_client_id ?? ''}
             onChange={(event) => setSettings((prev) => ({ ...prev, yandex_client_id: event.target.value }))}
@@ -291,8 +291,8 @@ export function AuthAdmin() {
         </label>
 
         <label className="mt-3 block">
-          <span className="text-[12.5px] font-semibold text-slate-800">Client Secret</span>
-          <span className="mt-0.5 block text-[11px] text-slate-400">
+          <span className="text-[14.5px] font-semibold text-slate-800">Client Secret</span>
+          <span className="mt-0.5 block text-[13px] text-slate-400">
             Виден только администратору. Вход через Яндекс подхватит новый секрет сразу.
           </span>
           <div className="relative mt-1">
@@ -315,16 +315,16 @@ export function AuthAdmin() {
         </label>
 
         <div className="mt-3">
-          <span className="text-[12.5px] font-semibold text-slate-800">Redirect URI для приложения Яндекса</span>
-          <p className="mt-0.5 text-[11px] text-slate-400">Вставляется в oauth.yandex.ru без изменений.</p>
+          <span className="text-[14.5px] font-semibold text-slate-800">Redirect URI для приложения Яндекса</span>
+          <p className="mt-0.5 text-[13px] text-slate-400">Вставляется в oauth.yandex.ru без изменений.</p>
           <div className="mt-1 flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
-            <code className="min-w-0 flex-1 truncate text-[11.5px] text-slate-700">
+            <code className="min-w-0 flex-1 truncate text-[13.5px] text-slate-700">
               {YANDEX_REDIRECT_URI || 'не настроен'}
             </code>
             <button
               type="button"
               onClick={() => void copyValue('yandex', YANDEX_REDIRECT_URI)}
-              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
+              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-[13.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
             >
               {copied === 'yandex' ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
               {copied === 'yandex' ? 'Скопирован' : 'Копировать'}
@@ -333,7 +333,7 @@ export function AuthAdmin() {
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => void save()} disabled={saving} className="btn-primary px-4 py-2 text-[12.5px]">
+          <button type="button" onClick={() => void save()} disabled={saving} className="btn-primary px-4 py-2 text-[14.5px]">
             {saving ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
             Сохранить
           </button>
@@ -341,7 +341,7 @@ export function AuthAdmin() {
             href="https://oauth.yandex.ru/client/new"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[14.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200"
           >
             Создать приложение
             <ExternalLink size={12} className="text-slate-400" />
@@ -349,10 +349,10 @@ export function AuthAdmin() {
         </div>
 
         <details className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5">
-          <summary className="cursor-pointer text-[12.5px] font-semibold text-slate-700">
+          <summary className="cursor-pointer text-[14.5px] font-semibold text-slate-700">
             Как подключить Яндекс
           </summary>
-          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] leading-relaxed text-slate-600">
+          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[14px] leading-relaxed text-slate-600">
             <li>В oauth.yandex.ru создайте приложение Avizo BY, платформа «Веб-сервисы».</li>
             <li>В Redirect URI вставьте адрес из блока выше.</li>
             <li>В доступах отметьте почту и логин (login:email, login:info).</li>

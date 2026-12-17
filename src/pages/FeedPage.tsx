@@ -333,11 +333,11 @@ export function FeedPage({
       {user && topNewSearch && (
         <div className="mx-4 mt-3 flex items-center gap-2.5 rounded-2xl bg-brand-50 px-3.5 py-3 ring-1 ring-brand-100 lg:mx-6">
           <BellRing size={16} className="shrink-0 text-brand-600" />
-          <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-brand-900">
+          <p className="min-w-0 flex-1 text-[14.5px] leading-snug text-brand-900">
             Новое по подборке «{topNewSearch.search.title}»: {topNewSearch.count}{' '}
             {plural(topNewSearch.count, 'объявление', 'объявления', 'объявлений')}
           </p>
-          <Link to="/profile/searches" className="shrink-0 text-[12px] font-semibold text-brand-700">
+          <Link to="/profile/searches" className="shrink-0 text-[14px] font-semibold text-brand-700">
             Показать
           </Link>
         </div>
@@ -351,10 +351,10 @@ export function FeedPage({
           <div className="flex min-w-0 items-center gap-2.5">
             <BackButton />
             <div className="min-w-0">
-              <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-slate-900 lg:truncate">
+              <h1 className="text-[24px] font-extrabold leading-tight tracking-tight text-slate-900 lg:truncate">
                 {presetTitle || meta.title}
               </h1>
-              <p className="mt-0.5 truncate text-[12.5px] text-slate-500">{meta.subtitle}</p>
+              <p className="mt-0.5 truncate text-[14.5px] text-slate-500">{meta.subtitle}</p>
             </div>
           </div>
           <span className="mb-0.5 chip shrink-0 bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5">
@@ -363,7 +363,7 @@ export function FeedPage({
         </div>
 
         {cityStats && cityTotal(cityStats) > 0 && (
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-slate-500">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[14px] text-slate-500">
             <span className="font-semibold text-slate-700">
               {cityTotal(cityStats)} {plural(cityTotal(cityStats), 'объявление', 'объявления', 'объявлений')}
             </span>
@@ -524,12 +524,12 @@ export function FeedPage({
               }
               setSaveSearchOpen(true)
             }}
-            className="flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-2 text-[12.5px] font-semibold text-brand-700 ring-1 ring-brand-100 transition active:scale-[.98]"
+            className="flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-2 text-[14.5px] font-semibold text-brand-700 ring-1 ring-brand-100 transition active:scale-[.98]"
           >
             <Bell size={14} />
             Следить за поиском
           </button>
-          <Link to="/profile/searches" className="text-[12px] font-semibold text-slate-500">
+          <Link to="/profile/searches" className="text-[14px] font-semibold text-slate-500">
             Мои подборки
           </Link>
         </div>
@@ -542,7 +542,7 @@ export function FeedPage({
                 type="button"
                 onClick={() => nearby.setRadius(option.meters)}
                 className={cn(
-                  'shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold transition',
+                  'shrink-0 rounded-full px-3 py-1.5 text-[14px] font-semibold transition',
                   nearby.radius === option.meters
                     ? 'bg-slate-900 text-white'
                     : 'bg-white text-slate-600 ring-1 ring-slate-200',
@@ -554,16 +554,16 @@ export function FeedPage({
             <button
               type="button"
               onClick={nearby.clear}
-              className="shrink-0 rounded-full px-3 py-1.5 text-[12px] font-semibold text-slate-500"
+              className="shrink-0 rounded-full px-3 py-1.5 text-[14px] font-semibold text-slate-500"
             >
               Сбросить
             </button>
           </div>
         )}
-        {nearby.error && <p className="mt-2 text-[12px] text-rose-600">{nearby.error}</p>}
+        {nearby.error && <p className="mt-2 text-[14px] text-rose-600">{nearby.error}</p>}
 
         <div className="mb-3 mt-4 flex items-center justify-between gap-2">
-          <p className="text-[12.5px] text-slate-500">
+          <p className="text-[14.5px] text-slate-500">
             {loading
               ? 'Загружаем объявления…'
               : nearby.filterRadius
@@ -572,7 +572,7 @@ export function FeedPage({
                     debouncedQ ? ` по запросу «${debouncedQ}»` : ''
                   }`}
           </p>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={() => {
@@ -582,7 +582,7 @@ export function FeedPage({
               }}
               aria-pressed={nearby.filterRadius}
               className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition',
+                'flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[14px] font-semibold transition',
                 nearby.filterRadius
                   ? 'bg-brand-600 text-white'
                   : nearby.near
@@ -598,7 +598,7 @@ export function FeedPage({
               onClick={() => setMapView((value) => !value)}
               aria-pressed={mapView}
               className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[12px] font-semibold transition active:scale-[.98]',
+                'flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[14px] font-semibold transition active:scale-[.98]',
                 mapView
                   ? 'bg-brand-600 text-white'
                   : 'bg-white text-slate-700 ring-1 ring-slate-200',
@@ -610,19 +610,21 @@ export function FeedPage({
             <button
               type="button"
               onClick={() => setFiltersOpen(true)}
-              className="flex shrink-0 items-center gap-1 text-[12px] font-semibold text-slate-600"
+              className="flex min-w-0 items-center gap-1 text-[14px] font-semibold text-slate-600"
             >
-            <SlidersHorizontal size={13} />
-              {sort === 'new'
-                ? 'Сначала новые'
-                : sort === 'near'
-                  ? 'Ближайшие'
-                  : sort === 'price_asc'
-                    ? 'Сначала дешёвые'
-                    : sort === 'price_desc'
-                      ? 'Сначала дорогие'
-                      : 'По рейтингу'}
-              <ChevronDown size={13} />
+              <SlidersHorizontal size={13} className="shrink-0" />
+              <span className="truncate">
+                {sort === 'new'
+                  ? 'Сначала новые'
+                  : sort === 'near'
+                    ? 'Ближайшие'
+                    : sort === 'price_asc'
+                      ? 'Сначала дешёвые'
+                      : sort === 'price_desc'
+                        ? 'Сначала дорогие'
+                        : 'По рейтингу'}
+              </span>
+              <ChevronDown size={13} className="shrink-0" />
             </button>
           </div>
         </div>
@@ -634,12 +636,12 @@ export function FeedPage({
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-rose-50 text-rose-500">
               <AlertCircle size={22} />
             </div>
-            <p className="mt-3 text-[14px] font-semibold text-slate-800">Не удалось загрузить ленту</p>
-            <p className="mt-1 text-[12.5px] leading-relaxed text-slate-500">{error}</p>
+            <p className="mt-3 text-[16px] font-semibold text-slate-800">Не удалось загрузить ленту</p>
+            <p className="mt-1 text-[14.5px] leading-relaxed text-slate-500">{error}</p>
             <button
               type="button"
               onClick={() => setReloadKey((value) => value + 1)}
-              className="btn-soft mx-auto mt-4 px-4 py-2 text-[13px]"
+              className="btn-soft mx-auto mt-4 px-4 py-2 text-[15px]"
             >
               Повторить
             </button>
@@ -652,7 +654,7 @@ export function FeedPage({
             actionLabel="Увеличить радиус"
             onAction={() => nearby.setRadius(Math.min(5000, nearby.radius * 3))}
             secondary={
-              <button type="button" onClick={nearby.clear} className="text-[12.5px] font-semibold text-brand-600">
+              <button type="button" onClick={nearby.clear} className="text-[14.5px] font-semibold text-brand-600">
                 Сбросить радиус
               </button>
             }
@@ -670,7 +672,7 @@ export function FeedPage({
             onAction={() => navigate(`/new?kind=${meta.kind}`)}
             secondary={
               activeFilters > 0 ? (
-                <button type="button" onClick={resetFilters} className="text-[12.5px] font-semibold text-brand-600">
+                <button type="button" onClick={resetFilters} className="text-[14.5px] font-semibold text-brand-600">
                   Сбросить фильтры
                 </button>
               ) : undefined
@@ -728,13 +730,13 @@ export function FeedPage({
             )}
             {nearby.filterRadius ? (
               <div className="pb-2 text-center">
-                <p className="text-[11.5px] text-slate-400">
+                <p className="text-[13.5px] text-slate-400">
                   Показаны объявления в радиусе {nearby.label} из всех актуальных в городе
                 </p>
               </div>
             ) : total <= FEED_PAGE_SIZE && (
               <div className="pb-2 text-center">
-                <p className="text-[11.5px] text-slate-400">
+                <p className="text-[13.5px] text-slate-400">
                   {categories.length > 0 && activeFilters === 0
                     ? 'Показаны все актуальные объявления города'
                     : 'Это все объявления по вашему запросу'}

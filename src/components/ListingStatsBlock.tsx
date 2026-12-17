@@ -88,7 +88,7 @@ export function ListingStatsBlock({
       <Metric icon={<Heart size={12} />} value={stats.saved} label="в избранном" />
       <Metric icon={<MessageSquare size={12} />} value={stats.messages} label="сообщений" />
       {active && daysLeft !== null && (
-        <span className="ml-auto flex items-center gap-2 text-[11.5px] text-slate-500">
+        <span className="ml-auto flex items-center gap-2 text-[13.5px] text-slate-500">
           {daysLeft === 0 ? 'срок истёк' : `${daysLeft} ${plural(daysLeft, 'день', 'дня', 'дней')}`}
           {isAdmin ? (
             <button
@@ -96,7 +96,7 @@ export function ListingStatsBlock({
               onClick={() => void bump()}
               disabled={busy || !canBump}
               title={canBump ? 'Поднять в ленте' : 'Поднимать можно раз в 12 часов'}
-              className="flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11.5px] font-semibold text-brand-700 ring-1 ring-brand-100 disabled:opacity-50"
+              className="flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[13.5px] font-semibold text-brand-700 ring-1 ring-brand-100 disabled:opacity-50"
             >
               {busy ? <Loader2 size={11} className="animate-spin" /> : <ArrowUp size={11} />}
               Поднять
@@ -107,7 +107,7 @@ export function ListingStatsBlock({
               onClick={() => void renew()}
               disabled={busy}
               title="Продлить публикацию на 30 дней"
-              className="flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11.5px] font-semibold text-brand-700 ring-1 ring-brand-100 disabled:opacity-50"
+              className="flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[13.5px] font-semibold text-brand-700 ring-1 ring-brand-100 disabled:opacity-50"
             >
               {busy ? <Loader2 size={11} className="animate-spin" /> : <CalendarPlus size={11} />}
               Продлить на 30 дней
@@ -121,7 +121,7 @@ export function ListingStatsBlock({
 
 function Metric({ icon, value, label }: { icon: React.ReactNode; value: number; label: string }) {
   return (
-    <span className="flex items-center gap-1 text-[11.5px] text-slate-600" title={label}>
+    <span className="flex items-center gap-1 text-[13.5px] text-slate-600" title={label}>
       <span className="text-slate-400">{icon}</span>
       <b className="font-semibold text-slate-800">{value}</b>
     </span>

@@ -171,7 +171,7 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
               <div key={label} className="flex flex-1 items-center gap-2">
                 <span
                   className={cn(
-                    'grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold',
+                    'grid h-6 w-6 shrink-0 place-items-center rounded-full text-[13px] font-bold',
                     done && 'bg-emerald-500 text-white',
                     active && 'bg-brand-600 text-white',
                     !done && !active && 'bg-slate-100 text-slate-400',
@@ -179,7 +179,7 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
                 >
                   {done ? <Check size={13} strokeWidth={3} /> : number}
                 </span>
-                <span className={cn('text-[11.5px] font-medium', active ? 'text-slate-800' : 'text-slate-400')}>
+                <span className={cn('text-[13.5px] font-medium', active ? 'text-slate-800' : 'text-slate-400')}>
                   {label}
                 </span>
                 {index < STEPS.length - 1 && <span className="h-px flex-1 bg-slate-200" />}
@@ -193,13 +193,13 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
             <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-50 text-brand-600 ring-1 ring-brand-100">
               <Send size={24} />
             </div>
-            <h3 className="mt-3 text-[16px] font-bold text-slate-900">Откройте Telegram</h3>
-            <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-500">
+            <h3 className="mt-3 text-[18px] font-bold text-slate-900">Откройте Telegram</h3>
+            <p className="mt-1.5 text-[14.5px] leading-relaxed text-slate-500">
               Нажмите «Старт» в боте, чтобы мы могли прислать код. Это нужно один раз.
             </p>
             <a
               href={telegramTarget?.app ?? deepLink}
-              className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-[14px] font-semibold text-white"
+              className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-[16px] font-semibold text-white"
             >
               <Send size={16} />
               Открыть Telegram
@@ -208,26 +208,26 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
               href={deepLink}
               target="_blank"
               rel="noreferrer"
-              className="mt-2 block text-center text-[12px] font-medium text-brand-600"
+              className="mt-2 block text-center text-[14px] font-medium text-brand-600"
             >
               Не открылось? Открыть ссылку в браузере
             </a>
             {telegramTarget && (
-              <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500 ring-1 ring-slate-200">
+              <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-[13px] leading-relaxed text-slate-500 ring-1 ring-slate-200">
                 Если Telegram не открывается, найдите в нём бота{' '}
                 <span className="font-semibold text-slate-700">@{telegramTarget.bot}</span> и отправьте сообщение{' '}
                 <span className="font-mono text-slate-700">/start {telegramTarget.token}</span>
               </p>
             )}
-            <p className="mt-3 flex items-center justify-center gap-2 text-[11.5px] text-slate-400">
+            <p className="mt-3 flex items-center justify-center gap-2 text-[13.5px] text-slate-400">
               <Loader2 size={13} className="animate-spin" />
               Ждём подтверждения, код придёт автоматически
             </p>
-            {waitNote && <p className="mt-2 text-[11.5px] font-medium text-rose-600">{waitNote}</p>}
+            {waitNote && <p className="mt-2 text-[13.5px] font-medium text-rose-600">{waitNote}</p>}
             <button
               type="button"
               onClick={() => setDeepLink('')}
-              className="mt-3 text-[12px] font-medium text-slate-500"
+              className="mt-3 text-[14px] font-medium text-slate-500"
             >
               Назад
             </button>
@@ -236,11 +236,11 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
 
         {step === 1 && !deepLink && (
           <div className="mt-5">
-            <p className="rounded-xl bg-brand-50 px-3 py-2 text-[11.5px] leading-relaxed text-brand-900 ring-1 ring-brand-100">
+            <p className="rounded-xl bg-brand-50 px-3 py-2 text-[13.5px] leading-relaxed text-brand-900 ring-1 ring-brand-100">
               Введите номер → код придёт в Telegram → введите 4 цифры. Без SMS и звонков.
             </p>
 
-            <label className="mt-4 block text-[12.5px] font-semibold text-slate-700" htmlFor="verify-phone">
+            <label className="mt-4 block text-[14.5px] font-semibold text-slate-700" htmlFor="verify-phone">
               Номер телефона
             </label>
             <input
@@ -249,7 +249,7 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
               onChange={(event) => setPhone(formatPhone(event.target.value))}
               inputMode="tel"
               placeholder="+375 (29) 123-45-67"
-              className="mt-1.5 w-full rounded-xl bg-slate-50 px-3.5 py-3 text-[15px] font-medium text-slate-900 ring-1 ring-slate-200 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-brand-400"
+              className="mt-1.5 w-full rounded-xl bg-slate-50 px-3.5 py-3 text-[17px] font-medium text-slate-900 ring-1 ring-slate-200 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-brand-400"
             />
 
             <label className="mt-4 flex items-start gap-2.5 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
@@ -259,18 +259,18 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
                 onChange={(event) => setConsent(event.target.checked)}
                 className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-brand-600"
               />
-              <span className="text-[11.5px] leading-relaxed text-slate-600">
+              <span className="text-[13.5px] leading-relaxed text-slate-600">
                 Согласен на обработку номера для подтверждения и защиты от спама
               </span>
             </label>
 
-            {error && <p className="mt-3 text-[12px] font-medium text-rose-600">{error}</p>}
+            {error && <p className="mt-3 text-[14px] font-medium text-rose-600">{error}</p>}
 
             <button
               type="button"
               onClick={() => void submitPhone()}
               disabled={!phoneReady || !consent || busy}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-[14px] font-semibold text-white shadow-sm transition active:scale-[.99] disabled:opacity-50"
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-[16px] font-semibold text-white shadow-sm transition active:scale-[.99] disabled:opacity-50"
             >
               {busy ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
               Получить код в Telegram
@@ -280,7 +280,7 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
 
         {step === 2 && (
           <div className="mt-5">
-            <div className="rounded-xl bg-brand-50 p-3 text-[12px] leading-relaxed text-brand-900 ring-1 ring-brand-100">
+            <div className="rounded-xl bg-brand-50 p-3 text-[14px] leading-relaxed text-brand-900 ring-1 ring-brand-100">
               Откройте Telegram. Бот <b>@avizo_by_login_bot</b> прислал код для номера {formatPhone(digits)}.
             </div>
             <div className="mt-4 flex justify-center gap-2.5">
@@ -299,11 +299,11 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
                   }}
                   inputMode="numeric"
                   maxLength={1}
-                  className="h-14 w-12 rounded-xl bg-slate-50 text-center text-[22px] font-bold text-slate-900 ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-brand-400"
+                  className="h-14 w-12 rounded-xl bg-slate-50 text-center text-[24px] font-bold text-slate-900 ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-brand-400"
                 />
               ))}
             </div>
-            {error && <p className="mt-3 text-center text-[12px] font-medium text-rose-600">{error}</p>}
+            {error && <p className="mt-3 text-center text-[14px] font-medium text-rose-600">{error}</p>}
             <button
               type="button"
               onClick={() => {
@@ -311,7 +311,7 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
                 void submitPhone()
               }}
               disabled={left > 0 || busy}
-              className="mt-4 w-full text-center text-[12px] font-medium text-brand-700 disabled:text-slate-400"
+              className="mt-4 w-full text-center text-[14px] font-medium text-brand-700 disabled:text-slate-400"
             >
               {left > 0 ? `Отправить ещё раз через 0:${String(left).padStart(2, '0')}` : 'Отправить код ещё раз'}
             </button>
@@ -323,16 +323,16 @@ export function PhoneVerifySheet({ open, onClose, onVerified }: Props) {
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-50 text-emerald-500 ring-1 ring-emerald-200">
               <ShieldCheck size={30} />
             </div>
-            <h3 className="mt-3 text-[17px] font-bold text-slate-900">Номер подтверждён</h3>
-            <p className="mt-1 text-[12.5px] text-slate-500">{verifiedPhone || formatPhone(digits)}</p>
-            <div className="mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-slate-50 py-2.5 text-[13px] font-semibold text-emerald-700 ring-1 ring-slate-200">
+            <h3 className="mt-3 text-[19px] font-bold text-slate-900">Номер подтверждён</h3>
+            <p className="mt-1 text-[14.5px] text-slate-500">{verifiedPhone || formatPhone(digits)}</p>
+            <div className="mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-slate-50 py-2.5 text-[15px] font-semibold text-emerald-700 ring-1 ring-slate-200">
               <BadgeCheck size={16} className="text-emerald-500" />
               Значок виден в профиле и объявлениях
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-3 text-[14px] font-semibold text-white"
+              className="mt-4 w-full rounded-xl bg-slate-900 px-4 py-3 text-[16px] font-semibold text-white"
             >
               Готово
             </button>

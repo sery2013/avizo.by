@@ -92,29 +92,29 @@ export function AiSettingsAdmin() {
   return (
     <div className="space-y-3">
       <div className="card p-4">
-        <p className="text-[14px] font-bold text-slate-900">Автопарсер объявлений</p>
-        <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+        <p className="text-[16px] font-bold text-slate-900">Автопарсер объявлений</p>
+        <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
           Скрипт каждые 2 часа собирает свежие объявления из Onliner, Realt, Domovita, Telegram, VK и досок, а
           нейросеть разбирает посты и отбрасывает риелторов и посуточную аренду. Ключи хранятся в базе: их
           читает только скрипт и админ.
         </p>
-        <p className="mt-2 text-[11.5px] leading-relaxed text-slate-400">
+        <p className="mt-2 text-[13.5px] leading-relaxed text-slate-400">
           Без ключа OpenRouter текстовые источники пропускаются: посты из Telegram и VK без модели не разобрать.
           Объявления с площадок разбираются правилами и без ключа.
         </p>
       </div>
 
       <section className="card p-4">
-        <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+        <h2 className="flex items-center gap-2 text-[16px] font-bold text-slate-900">
           <Sparkles size={16} className="text-brand-600" />
           Нейросеть
         </h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Ключ и модель OpenRouter. Модель нужна для постов из соцсетей и переписывания описаний.
         </p>
         <div className="mt-3 space-y-2.5">
           <label className="block">
-            <span className="text-[11.5px] font-semibold text-slate-600">Ключ OpenRouter</span>
+            <span className="text-[13.5px] font-semibold text-slate-600">Ключ OpenRouter</span>
             <div className="mt-1 flex items-center gap-2">
               <input
                 type={showKey ? 'text' : 'password'}
@@ -122,7 +122,7 @@ export function AiSettingsAdmin() {
                 onChange={(event) => update('openrouter_api_key', event.target.value)}
                 placeholder="sk-or-v1-…"
                 autoComplete="off"
-                className="field flex-1 font-mono text-[12px]"
+                className="field flex-1 font-mono text-[14px]"
               />
               <button
                 type="button"
@@ -133,11 +133,11 @@ export function AiSettingsAdmin() {
                 {showKey ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
-            <span className="mt-1 block text-[11px] text-slate-400">Начинается с sk-or-v1-…</span>
+            <span className="mt-1 block text-[13px] text-slate-400">Начинается с sk-or-v1-…</span>
           </label>
 
           <label className="block">
-            <span className="text-[11.5px] font-semibold text-slate-600">Модель</span>
+            <span className="text-[13.5px] font-semibold text-slate-600">Модель</span>
             <select
               value={form.openrouter_model}
               onChange={(event) => update('openrouter_model', event.target.value)}
@@ -149,7 +149,7 @@ export function AiSettingsAdmin() {
                 </option>
               ))}
             </select>
-            <span className="mt-1 block text-[11px] text-slate-400">
+            <span className="mt-1 block text-[13px] text-slate-400">
               Чем дешевле модель, тем меньше расход за прогон
             </span>
           </label>
@@ -157,16 +157,16 @@ export function AiSettingsAdmin() {
       </section>
 
       <section className="card p-4">
-        <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+        <h2 className="flex items-center gap-2 text-[16px] font-bold text-slate-900">
           <Search size={16} className="text-brand-600" />
           ВКонтакте: сбор объявлений
         </h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Сервисный ключ приложения ВК. По нему парсер ищет свежие посты в открытых группах. Без ключа источник
           ВКонтакте пропускается.
         </p>
         <label className="mt-3 block">
-          <span className="text-[11.5px] font-semibold text-slate-600">Сервисный ключ</span>
+          <span className="text-[13.5px] font-semibold text-slate-600">Сервисный ключ</span>
           <div className="mt-1 flex items-center gap-2">
             <input
               type={showVk ? 'text' : 'password'}
@@ -174,7 +174,7 @@ export function AiSettingsAdmin() {
               onChange={(event) => update('vk_service_token', event.target.value)}
               placeholder="vk1.a…"
               autoComplete="off"
-              className="field flex-1 font-mono text-[12px]"
+              className="field flex-1 font-mono text-[14px]"
             />
             <button
               type="button"
@@ -185,25 +185,25 @@ export function AiSettingsAdmin() {
               {showVk ? <EyeOff size={15} /> : <Eye size={15} />}
             </button>
           </div>
-          <span className="mt-1 block text-[11px] text-slate-400">
+          <span className="mt-1 block text-[13px] text-slate-400">
             Этот ключ только для чтения. Публиковать с ним нельзя, для постов нужен ключ сообщества ниже.
           </span>
         </label>
       </section>
 
       <section className="card p-4">
-        <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+        <h2 className="flex items-center gap-2 text-[16px] font-bold text-slate-900">
           <Share2 size={16} className="text-brand-600" />
           ВКонтакте: публикация в группу
         </h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Парсер сам выкладывает новые объявления на стену вашей группы: до 3 постов за прогон, с паузой между
           постами. Это около 36 постов в сутки, лимит ВК в 50 не превышается. Пост выглядит так: заголовок,
           город, комнаты, метраж, цена и кликабельная ссылка на карточку объявления.
         </p>
         <div className="mt-3 space-y-2.5">
           <label className="block">
-            <span className="text-[11.5px] font-semibold text-slate-600">Ключ сообщества</span>
+            <span className="text-[13.5px] font-semibold text-slate-600">Ключ сообщества</span>
             <div className="mt-1 flex items-center gap-2">
               <input
                 type={showVkGroup ? 'text' : 'password'}
@@ -211,7 +211,7 @@ export function AiSettingsAdmin() {
                 onChange={(event) => update('vk_group_token', event.target.value)}
                 placeholder="vk1.a…"
                 autoComplete="off"
-                className="field flex-1 font-mono text-[12px]"
+                className="field flex-1 font-mono text-[14px]"
               />
               <button
                 type="button"
@@ -222,14 +222,14 @@ export function AiSettingsAdmin() {
                 {showVkGroup ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>
-            <span className="mt-1 block text-[11px] text-slate-400">
+            <span className="mt-1 block text-[13px] text-slate-400">
               Создается в настройках сообщества, раздел «Работа с API». Нужны права на управление сообществом и
               на фотографии.
             </span>
           </label>
 
           <label className="block">
-            <span className="text-[11.5px] font-semibold text-slate-600">ID группы</span>
+            <span className="text-[13.5px] font-semibold text-slate-600">ID группы</span>
             <input
               value={form.vk_group_id}
               onChange={(event) => update('vk_group_id', event.target.value.replace(/\D/g, ''))}
@@ -237,12 +237,12 @@ export function AiSettingsAdmin() {
               inputMode="numeric"
               className="field mt-1 w-full"
             />
-            <span className="mt-1 block text-[11px] text-slate-400">
+            <span className="mt-1 block text-[13px] text-slate-400">
               Только цифры, без минуса. Взять можно в настройках сообщества или из адреса стены группы.
             </span>
           </label>
 
-          <p className="text-[11px] leading-relaxed text-slate-400">
+          <p className="text-[13px] leading-relaxed text-slate-400">
             Фото в постах ВК недоступны: ВК разрешает загрузку только личным ключом и принимает его лишь с того
             адреса, где он получен. Парсер работает на сервере, поэтому посты идут текстом со ссылкой на карточку.
           </p>
@@ -254,31 +254,31 @@ export function AiSettingsAdmin() {
             hint="До 3 постов за один прогон парсера, только новые карточки."
           />
 
-          <p className={cn('text-[11.5px] font-semibold', vkGroupReady ? 'text-emerald-600' : 'text-amber-600')}>
+          <p className={cn('text-[13.5px] font-semibold', vkGroupReady ? 'text-emerald-600' : 'text-amber-600')}>
             {vkGroupState}
           </p>
         </div>
       </section>
 
       <section className="card p-4">
-        <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+        <h2 className="flex items-center gap-2 text-[16px] font-bold text-slate-900">
           <Send size={16} className="text-brand-600" />
           Telegram: каналы для сбора
         </h2>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+        <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
           Из этих каналов парсер забирает посты с объявлениями. Публикация в свой канал настраивается отдельно,
           на вкладке «Уведомления».
         </p>
         <label className="mt-3 block">
-          <span className="text-[11.5px] font-semibold text-slate-600">Ники каналов</span>
+          <span className="text-[13.5px] font-semibold text-slate-600">Ники каналов</span>
           <textarea
             value={form.telegram_channels}
             onChange={(event) => update('telegram_channels', event.target.value)}
             rows={3}
             placeholder="podslushano_mogilev, arenda_brest"
-            className="field mt-1 resize-y font-mono text-[12px]"
+            className="field mt-1 resize-y font-mono text-[14px]"
           />
-          <span className="mt-1 block text-[11px] text-slate-400">
+          <span className="mt-1 block text-[13px] text-slate-400">
             Через запятую, без собаки. Например: podslushano_mogilev, arenda_brest
           </span>
         </label>
@@ -290,7 +290,7 @@ export function AiSettingsAdmin() {
       </button>
 
       {form.updated_at && (
-        <p className="text-center text-[11.5px] text-slate-400">
+        <p className="text-center text-[13.5px] text-slate-400">
           Обновлено {formatDateShort(form.updated_at)}
         </p>
       )}

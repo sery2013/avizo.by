@@ -29,8 +29,8 @@ export function MasterWorks({ serviceId }: { serviceId: string }) {
   return (
     <section className="mt-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-[15px] font-bold text-slate-900">Примеры работ</h2>
-        <span className="text-[12px] text-slate-400">{works.length}</span>
+        <h2 className="text-[17px] font-bold text-slate-900">Примеры работ</h2>
+        <span className="text-[14px] text-slate-400">{works.length}</span>
       </div>
       <div className="no-scrollbar -mx-5 mt-2.5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
         {works.map((work) => (
@@ -45,7 +45,7 @@ export function MasterWorks({ serviceId }: { serviceId: string }) {
               className="h-[110px] w-full object-cover sm:h-[130px]"
             />
             {work.caption && (
-              <figcaption className="line-clamp-2 px-2 py-1.5 text-[11.5px] leading-snug text-slate-500">
+              <figcaption className="line-clamp-2 px-2 py-1.5 text-[13.5px] leading-snug text-slate-500">
                 {work.caption}
               </figcaption>
             )}
