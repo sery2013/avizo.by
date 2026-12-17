@@ -537,3 +537,54 @@ html.mirror .ticker::after {
     background-clip: border-box;
   }
 }
+
+/* Заголовок на главной: мягкое переливание по кругу. */
+@keyframes hero-shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.hero-shimmer-light {
+  background-image: linear-gradient(
+    95deg,
+    #ffffff 0%,
+    #e9fbf3 16%,
+    #d7f2ff 28%,
+    #ffffff 44%,
+    #e6f4ff 60%,
+    #ffffff 76%,
+    #e9fbf3 88%,
+    #ffffff 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hero-shimmer 11s linear infinite;
+}
+
+.hero-shimmer {
+  background-image: linear-gradient(
+    95deg,
+    #a7f3d0 0%,
+    #7dd3fc 16%,
+    #e8f7ff 28%,
+    #c4b5fd 40%,
+    #7dd3fc 56%,
+    #a7f3d0 72%,
+    #e8f7ff 86%,
+    #a7f3d0 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hero-shimmer 11s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-shimmer,
+  .hero-shimmer-light {
+    animation: none;
+  }
+}

@@ -119,10 +119,8 @@ export function HomeHero() {
             </span>
 
             <h1 className="mt-3 text-[30px] font-extrabold leading-[1.05] tracking-tight sm:text-[36px] lg:text-[46px]">
-              Всё нужное{' '}
-              <span className="bg-[linear-gradient(95deg,#a7f3d0_0%,#7dd3fc_45%,#c4b5fd_100%)] bg-clip-text text-transparent">
-                в одном потоке
-              </span>
+              <span className="hero-shimmer-light">Всё нужное</span>{' '}
+              <span className="hero-shimmer">в одном потоке</span>
             </h1>
 
             <p className="mt-3 max-w-[46ch] text-[13px] leading-relaxed text-white/80 lg:text-[15px]">
