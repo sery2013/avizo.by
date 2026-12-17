@@ -165,10 +165,10 @@
   background-color: var(--dk-s100, #1b222d);
 }
 
-.dark .bg-white\/95 { background-color: rgba(23, 28, 38, 0.95); }
-.dark .bg-white\/90 { background-color: rgba(23, 28, 38, 0.9); }
-.dark .bg-white\/80 { background-color: rgba(23, 28, 38, 0.82); }
-.dark .bg-white\/70 { background-color: rgba(23, 28, 38, 0.7); }
+.dark .bg-white\/95 { background-color: rgba(var(--dk-surface-rgb, 23, 28, 38), 0.95); }
+.dark .bg-white\/90 { background-color: rgba(var(--dk-surface-rgb, 23, 28, 38), 0.9); }
+.dark .bg-white\/80 { background-color: rgba(var(--dk-surface-rgb, 23, 28, 38), 0.82); }
+.dark .bg-white\/70 { background-color: rgba(var(--dk-surface-rgb, 23, 28, 38), 0.7); }
 
 .dark .bg-slate-50 { background-color: #0e1729; }
 .dark .bg-slate-100 { background-color: #16203a; }
@@ -232,7 +232,7 @@
   color: #dbe4f3;
   --tw-ring-color: rgba(148, 163, 184, 0.22);
 }
-.dark .btn-ghost:hover { background-color: #232a36; }
+.dark .btn-ghost:hover { background-color: var(--dk-s200, #232a36); }
 
 .dark .btn-soft {
   background-color: rgba(var(--dk-accent-rgb, 37, 99, 235), 0.22);
@@ -256,17 +256,17 @@
 .dark .leaflet-popup-content-wrapper,
 .dark .leaflet-popup-tip { background-color: #111a2e; color: #e8eefc; }
 
-.dark .bg-slate-50\/90 { background-color: rgba(13, 17, 24, 0.9); }
-.dark .bg-slate-50\/70 { background-color: rgba(18, 24, 33, 0.72); }
+.dark .bg-slate-50\/90 { background-color: rgba(var(--dk-bg-rgb, 13, 17, 24), 0.9); }
+.dark .bg-slate-50\/70 { background-color: rgba(var(--dk-surface-rgb, 18, 24, 33), 0.72); }
 .dark .border-slate-50 { border-color: rgba(148, 163, 184, 0.1); }
 .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(148, 163, 184, 0.14); }
 .dark .divide-slate-50 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(148, 163, 184, 0.1); }
 
 /* Наведение и фокус. Без этого слоя светлый фон срабатывал при наведении, а текст
    оставался светлым: строка пропадала. */
-.dark .hover\:bg-slate-50:hover { background-color: #1a202a; }
-.dark .hover\:bg-slate-100:hover { background-color: #1f2733; }
-.dark .hover\:bg-slate-200:hover { background-color: #262f3d; }
+.dark .hover\:bg-slate-50:hover { background-color: var(--dk-s50, #1a202a); }
+.dark .hover\:bg-slate-100:hover { background-color: var(--dk-s100, #1f2733); }
+.dark .hover\:bg-slate-200:hover { background-color: var(--dk-s200, #262f3d); }
 .dark .hover\:bg-brand-50:hover { background-color: rgba(var(--dk-accent-rgb, 37, 99, 235), 0.28); }
 .dark .hover\:text-slate-600:hover,
 .dark .hover\:text-slate-700:hover { color: #dbe4f3; }
@@ -329,19 +329,19 @@
 
 /* Выпадающий список браузера остаётся белым, если не задать фон вариантам. */
 .dark select option {
-  background-color: #171c26;
+  background-color: var(--dk-s100, #171c26);
   color: #e8eefc;
 }
 
 /* Градиентные заглушки фото и рекламных карточек. */
-.dark .from-slate-100 { --tw-gradient-from: #1f2733 var(--tw-gradient-from-position); }
-.dark .via-slate-50 { --tw-gradient-via: #141922 var(--tw-gradient-via-position); }
+.dark .from-slate-100 { --tw-gradient-from: var(--dk-s100, #1f2733) var(--tw-gradient-from-position); }
+.dark .via-slate-50 { --tw-gradient-via: var(--dk-s50, #141922) var(--tw-gradient-via-position); }
 .dark .from-amber-100 { --tw-gradient-from: rgba(245, 158, 11, 0.2) var(--tw-gradient-from-position); }
-.dark .via-white { --tw-gradient-via: #171c26 var(--tw-gradient-via-position); }
+.dark .via-white { --tw-gradient-via: var(--dk-s100, #171c26) var(--tw-gradient-via-position); }
 .dark .to-brand-50 { --tw-gradient-to: rgba(var(--dk-accent-rgb, 37, 99, 235), 0.18) var(--tw-gradient-to-position); }
 
 /* Плашка поверх фото: светлая подложка со светлым текстом не читалась. */
-.dark .bg-white\/85 { background-color: rgba(23, 28, 38, 0.88); }
+.dark .bg-white\/85 { background-color: rgba(var(--dk-surface-rgb, 23, 28, 38), 0.88); }
 
 /* Кнопка входа лежит на синей карточке: в тёмной теме она остаётся светлой,
    иначе превращается в чёрную полосу поперёк градиента. */
