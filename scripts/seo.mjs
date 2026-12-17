@@ -800,7 +800,7 @@ function cardsHtml(items, kindPath, limit = 24) {
       const price = item.price ?? item.price_from
       const priceLabel = price ? `${Math.round(price)} BYN` : ''
       return `<li class="pr-card"><a href="${SITE_URL}${listingPath(kindPath, item)}">${escapeHtml(item.title)}</a>${
-        priceLabel ? `<span class="pr-price">${priceLabel}</span>` : ''
+        priceLabel ? ` <div class="pr-price">${priceLabel}</div>` : ''
       }</li>`
     })
     .join('')
