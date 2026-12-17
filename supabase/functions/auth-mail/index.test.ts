@@ -552,3 +552,13 @@ test('если SMTP недоступен, письмо всё равно ухо�
   assert.equal(response.status, 200)
   assert.equal(state.captured.brevo.length, 1, 'письмо ушло через API Brevo')
 })
+
+test('проверочное письмо говорит, каким путём оно ушло', async () => {
+  const response = await call({ action: 'test' }, { authorization: 'Bearer jwt' })
+  const body = (await response.json()) as { ok: boolean; notice: string }
+  assert.equal(response.status, 200)
+  assert.match(body.notice, /через API Brevo/)
+  const log = state.captured.logs.at(-1) as { status: string; detail: string }
+  assert.equal(log.status, 'sent')
+  assert.equal(log.detail, 'via api')
+})
