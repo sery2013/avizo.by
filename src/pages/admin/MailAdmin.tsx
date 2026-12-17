@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Copy, Loader2, Mail, Save, Send, ShieldAlert } from 'lucide-react'
+import { Check, Copy, Database, Loader2, Mail, Save, Send } from 'lucide-react'
 import { useToast } from '../../hooks/useToast'
 import { SUPABASE_URL } from '../../lib/supabase'
 import {
@@ -293,12 +293,12 @@ export function MailAdmin() {
 
       <section className="card p-4">
         <h2 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
-          <ShieldAlert size={16} className="text-amber-500" />
-          Сначала обновите базу
+          <Database size={16} className="text-brand-600" />
+          Схема базы
         </h2>
         <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
-          Нужны две таблицы, проверка лимитов и сводка для этой вкладки. Откройте Supabase, раздел SQL Editor,
-          вставьте код ниже и нажмите Run. Один раз, целиком.
+          Всё уже применено: таблицы писем, проверка лимитов, сводка и настройки отправителя. Код ниже нужен, только
+          если проект поднимают с нуля или переносят на другой Supabase. Повторно запускать не нужно.
         </p>
         <pre className="mt-2.5 max-h-[220px] overflow-auto rounded-lg bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100">
           {SETUP_SQL}
