@@ -242,62 +242,62 @@ html.mirror .shadow-sheet {
 }
 
 html.mirror.dark .bg-white\/95 {
-  background-color: rgba(17, 26, 46, 0.85);
-  border-color: rgba(148, 163, 184, 0.16);
+  background-color: rgba(28, 38, 62, 0.86);
+  border-color: rgba(148, 163, 184, 0.18);
 }
 
 html.mirror.dark .shadow-sheet {
   background:
-    linear-gradient(160deg, rgba(24, 34, 58, 0.98), rgba(19, 28, 50, 0.98)) padding-box,
+    linear-gradient(160deg, rgba(46, 60, 94, 0.98), rgba(40, 52, 84, 0.98)) padding-box,
     linear-gradient(
         135deg,
-        rgba(148, 163, 184, 0.3),
-        rgba(99, 102, 241, 0.45) 45%,
-        rgba(14, 165, 233, 0.35) 75%,
-        rgba(148, 163, 184, 0.25)
+        rgba(148, 163, 184, 0.35),
+        rgba(129, 140, 248, 0.5) 45%,
+        rgba(56, 189, 248, 0.38) 75%,
+        rgba(148, 163, 184, 0.3)
       )
       border-box;
-  box-shadow: 0 -12px 44px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: 0 -12px 44px -18px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 /* Тёмная тема: тот же приём, только зеркало уходит в глубокий синий. */
 html.mirror.dark body {
-  background-color: #080f1c;
+  background-color: #1b2439;
   background-image:
-    radial-gradient(58rem 42rem at 6% -14%, rgba(99, 102, 241, 0.3), transparent 62%),
-    radial-gradient(52rem 38rem at 106% 2%, rgba(14, 165, 233, 0.24), transparent 58%),
-    radial-gradient(48rem 34rem at 50% 116%, rgba(139, 92, 246, 0.22), transparent 62%),
-    linear-gradient(168deg, #0a1322 0%, #0b1220 55%, #0d1026 100%);
+    radial-gradient(58rem 42rem at 6% -14%, rgba(99, 102, 241, 0.26), transparent 62%),
+    radial-gradient(52rem 38rem at 106% 2%, rgba(14, 165, 233, 0.18), transparent 58%),
+    radial-gradient(48rem 34rem at 50% 116%, rgba(139, 92, 246, 0.18), transparent 62%),
+    linear-gradient(168deg, #1e2942 0%, #1a2338 55%, #212445 100%);
 }
 
 html.mirror.dark .app-frame {
-  background-color: rgba(11, 18, 32, 0.72);
-  border-color: rgba(148, 163, 184, 0.16);
+  background-color: rgba(28, 38, 62, 0.72);
+  border-color: rgba(148, 163, 184, 0.2);
 }
 
 html.mirror.dark .bg-slate-50\/90 {
-  background-color: rgba(11, 18, 32, 0.78);
-  border-bottom-color: rgba(148, 163, 184, 0.14);
+  background-color: rgba(28, 38, 62, 0.82);
+  border-bottom-color: rgba(148, 163, 184, 0.18);
 }
 
 html.mirror.dark .card,
 html.mirror.dark .shadow-card,
 html.mirror.dark .gloss {
   background:
-    radial-gradient(120% 90% at 100% 0%, rgba(129, 140, 248, 0.18), transparent 48%),
-    linear-gradient(155deg, rgba(26, 36, 62, 0.95) 0%, rgba(20, 29, 52, 0.93) 45%, rgba(28, 30, 66, 0.95) 100%)
+    radial-gradient(120% 90% at 100% 0%, rgba(129, 140, 248, 0.2), transparent 48%),
+    linear-gradient(155deg, rgba(48, 62, 96, 0.94) 0%, rgba(41, 54, 86, 0.92) 45%, rgba(52, 56, 102, 0.94) 100%)
       padding-box,
     linear-gradient(
         135deg,
-        rgba(148, 163, 184, 0.35),
-        rgba(99, 102, 241, 0.5) 38%,
-        rgba(14, 165, 233, 0.4) 64%,
-        rgba(148, 163, 184, 0.25)
+        rgba(148, 163, 184, 0.42),
+        rgba(129, 140, 248, 0.55) 38%,
+        rgba(56, 189, 248, 0.4) 64%,
+        rgba(148, 163, 184, 0.3)
       )
       border-box;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 20px 44px -26px rgba(0, 0, 0, 0.85);
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 20px 44px -26px rgba(0, 0, 0, 0.55);
 }
 
 html.mirror.dark .card::after,
@@ -315,13 +315,13 @@ html.mirror.dark .gloss::after {
 }
 
 html.mirror.dark .field {
-  background-color: rgba(14, 23, 41, 0.9);
-  border-color: rgba(148, 163, 184, 0.24);
+  background-color: rgba(34, 46, 74, 0.9);
+  border-color: rgba(148, 163, 184, 0.28);
 }
 
 html.mirror.dark .btn-ghost {
-  background-color: rgba(22, 32, 58, 0.85);
-  --tw-ring-color: rgba(148, 163, 184, 0.24);
+  background-color: rgba(44, 58, 90, 0.85);
+  --tw-ring-color: rgba(148, 163, 184, 0.28);
 }
 
 html.mirror.dark .card::before,
@@ -335,6 +335,30 @@ html.mirror.dark .gloss::before {
     transparent 63%
   );
   background-size: 300% 100%;
+}
+
+/* Светлее заливки второстепенных поверхностей. */
+html.mirror.dark .bg-slate-50 { background-color: #1c2740; }
+html.mirror.dark .bg-slate-50\/70 { background-color: rgba(28, 38, 62, 0.72); }
+html.mirror.dark .bg-slate-100 { background-color: #243152; }
+html.mirror.dark .bg-slate-100\/70 { background-color: rgba(36, 49, 82, 0.7); }
+html.mirror.dark .bg-slate-100\/80 { background-color: rgba(36, 49, 82, 0.8); }
+html.mirror.dark .bg-slate-200 { background-color: #2e3d63; }
+html.mirror.dark .bg-slate-200\/70 { background-color: rgba(46, 61, 99, 0.7); }
+
+html.mirror.dark .text-slate-500 { color: #a3b1c7; }
+html.mirror.dark .text-slate-400 { color: #8d9cb3; }
+
+html.mirror.dark .hover\:bg-slate-50:hover { background-color: #223052; }
+html.mirror.dark .hover\:bg-slate-100:hover { background-color: #2a3a60; }
+html.mirror.dark .hover\:bg-slate-200:hover { background-color: #35486f; }
+
+html.mirror.dark .border-slate-100,
+html.mirror.dark .border-slate-200,
+html.mirror.dark .border-slate-200\/70,
+html.mirror.dark .border-slate-200\/80,
+html.mirror.dark .border-slate-200\/60 {
+  border-color: rgba(148, 163, 184, 0.22);
 }
 
 @media (prefers-reduced-motion: reduce) {
