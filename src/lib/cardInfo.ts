@@ -1,6 +1,6 @@
 import type { FeedEntry } from './types'
 import { categoryLabel } from './constants'
-import { formatPrice, timeAgo, unitLabel } from './utils'
+import { formatPrice, realPhotos, timeAgo, unitLabel } from './utils'
 
 export interface CardInfo {
   kind: 'apartment' | 'service' | 'deal'
@@ -22,7 +22,7 @@ export function cardInfo(entry: FeedEntry): CardInfo {
   const base = {
     id: entry.item.id,
     title: entry.item.title,
-    photo: entry.item.photos?.[0] ?? null,
+    photo: realPhotos(entry.item.photos)[0] ?? null,
     city: entry.item.city,
     created: timeAgo(entry.item.created_at),
   }

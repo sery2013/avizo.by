@@ -30,6 +30,13 @@ const TRANSLIT = {
 const WATERMARK_HOSTS = ['posutki.by', 'anika.by', 'domovita.by']
 
 /** Превью ссылки: jpg 1200px, а для сайтов с логотипом в кадре - без нижней полосы. */
+const JUNK_PHOTO = /\/w:32\/h:32\/|directus\.onliner\.by\/assets/
+
+function firstPhoto(item) {
+  if (!Array.isArray(item.photos)) return null
+  return item.photos.find((url) => typeof url === 'string' && !JUNK_PHOTO.test(url)) ?? null
+}
+
 function socialImageUrl(url) {
   if (!/^https?:\/\//i.test(url)) return url
   let host = ''
@@ -1022,10 +1029,8 @@ export async function prerenderArchivedListings(readFile, writeFile, mkdir) {
     for (const item of items) {
       const title = `Снято с публикации: ${item.title} - ${item.city} | ${SITE_NAME}`
       const description = `Объявление «${item.title}» в ${item.city} снято с публикации: контакты скрыты, страница остаётся доступной по прямой ссылке.`
-      const image =
-        Array.isArray(item.photos) && item.photos.length
-          ? socialImageUrl(item.photos[0])
-          : `${SITE_URL}/icons/og-image.png`
+      const cover = firstPhoto(item)
+      const image = cover ? socialImageUrl(cover) : `${SITE_URL}/icons/og-image.png`
       const body = `<div style="max-width:880px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><p style="display:inline-block;background:#fef3c7;color:#78350f;padding:8px 12px;border-radius:10px;font-size:13px">Объявление снято с публикации</p><h1 style="font-size:22px;margin:12px 0 4px">${escapeHtml(item.title)}</h1><p style="color:#475569;margin:0 0 12px">${escapeHtml(item.city)} · ${escapeHtml(kind.label)}</p><p style="line-height:1.6;color:#334155">Контакты этого объявления больше не показываются. Посмотрите похожие предложения в разделе «${escapeHtml(kind.label)}».</p></div>`
       const html = shell
         .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
@@ -1175,10 +1180,8 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
         .replace(/\s+/g, ' ')
         .slice(0, 300)
       const url = `${SITE_URL}${listingPath(kind.path, item)}`
-      const image =
-        Array.isArray(item.photos) && item.photos.length
-          ? socialImageUrl(item.photos[0])
-          : `${SITE_URL}/icons/og-image.png`
+      const cover = firstPhoto(item)
+      const image = cover ? socialImageUrl(cover) : `${SITE_URL}/icons/og-image.png`
 
       const ratingValue = Number(item.rating)
       const reviewsCount = Number(item.reviews_count)

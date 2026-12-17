@@ -15,7 +15,7 @@ import {
 import type { Ad, FeedEntry, ItemType } from '../lib/types'
 import { categoryLabel } from '../lib/constants'
 import { useBookmarks } from '../hooks/useBookmarks'
-import { checkedRecently, cn, formatNumber, formatPrice, isPromoted, safeExternalUrl, timeAgo, formatDateShort, unitLabel } from '../lib/utils'
+import { checkedRecently, cn, formatNumber, formatPrice, isPromoted, realPhotos, safeExternalUrl, timeAgo, formatDateShort, unitLabel } from '../lib/utils'
 import { usePriceDrop } from '../lib/priceHistory'
 import { registerAdClick } from '../lib/queries'
 import { SafeImage } from './SafeImage'
@@ -81,7 +81,7 @@ export function ApartmentCard({ entry, onOpen, near }: CardProps) {
   const item = entry.item
   const dist = distanceLabel(near, item)
   const vip = isPromoted(item)
-  const cover = item.photos?.[0]
+  const cover = realPhotos(item.photos)[0]
   const roomsLabel =
     item.rooms === null || item.rooms === undefined
       ? null
@@ -183,7 +183,7 @@ export function ServiceCard({ entry, onOpen, near }: CardProps) {
   const item = entry.item
   const dist = distanceLabel(near, item)
   const vip = isPromoted(item)
-  const cover = item.photos?.[0]
+  const cover = realPhotos(item.photos)[0]
   const tab = item.section === 'repair' ? 'masters' : 'services'
 
   return (
@@ -270,7 +270,7 @@ export function DealCard({ entry, onOpen, near }: CardProps) {
   const item = entry.item
   const dist = distanceLabel(near, item)
   const vip = isPromoted(item)
-  const cover = item.photos?.[0]
+  const cover = realPhotos(item.photos)[0]
   const flyer = isFlyerSource(item.source)
 
   return (
@@ -409,7 +409,7 @@ export function MyEntryRow({
   badge?: ReactNode
 }) {
   const title = entry.item.title
-  const cover = entry.item.photos?.[0]
+  const cover = realPhotos(entry.item.photos)[0]
   const active = entry.item.is_active
   const vip = isPromoted(entry.item)
   const kindLabel =

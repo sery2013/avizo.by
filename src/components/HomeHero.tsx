@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Check, Home as HomeIcon, MapPin, Percent, Search, ShieldCheck, TrendingUp, Wrench } from 'lucide-react'
 import { emptyFilters, type FeedEntry } from '../lib/types'
 import { POPULAR_CITIES } from '../lib/constants'
-import { formatNumber, formatPrice, unitLabel } from '../lib/utils'
+import { formatNumber, formatPrice, realPhotos, unitLabel } from '../lib/utils'
 import {
   fetchApartments,
   fetchLatestEntries,
@@ -195,7 +195,7 @@ export function HomeHero() {
                   <Link to={`/listing/apartment/${heroFlat.item.id}`} className="hero-preview block overflow-hidden rounded-[20px] bg-white shadow-xl">
                     <div className="relative aspect-[4/3] bg-slate-100">
                       <SafeImage
-                        src={heroFlat.item.photos?.[0] ?? null}
+                        src={realPhotos(heroFlat.item.photos)[0] ?? null}
                         source={heroFlat.item.source}
                         alt={heroFlat.item.title}
                         variant="thumb"

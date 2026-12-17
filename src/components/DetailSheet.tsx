@@ -56,6 +56,7 @@ import {
   instagramHref,
   maskPhone,
   isPromoted,
+  realPhotos,
   telegramHref,
   telHref,
   timeAgo,
@@ -100,7 +101,7 @@ export function DetailContent({
   const item = entry.item
   const type = entry.kind === 'apartment' ? 'apartment' : entry.kind === 'service' ? 'service' : 'deal'
   const vip = isPromoted(item)
-  const photos = item.photos?.length ? item.photos : []
+  const photos = realPhotos(item.photos)
   const saved = isSaved(type, item.id)
   const { user, isAdmin } = useAuth()
   const [messageOpen, setMessageOpen] = useState(false)

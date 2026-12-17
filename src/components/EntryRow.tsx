@@ -8,6 +8,7 @@ import {
   formatNumber,
   formatPrice,
   isPromoted,
+  realPhotos,
   timeAgo,
   unitLabel,
 } from '../lib/utils'
@@ -24,7 +25,7 @@ interface RowProps {
 
 function RowPhoto({ entry, onOpen }: { entry: FeedEntry; onOpen: (entry: FeedEntry) => void }) {
   const item = entry.item
-  const photos = item.photos ?? []
+  const photos = realPhotos(item.photos)
   return (
     <button
       type="button"

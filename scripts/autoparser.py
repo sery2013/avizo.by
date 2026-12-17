@@ -54,7 +54,18 @@ CITY_SOFT_SHARE = 0.3
 CITY_HARD_SHARE = 0.4
 TEXT_HEAD_CAP = 15
 # логотипы и заглушки площадок попадают в галерею как обычные фото
-JUNK_PHOTO_MARKERS = ("/logo/", "logo_", "/avatar/", "watermark", "no-photo", "no_photo", "placeholder", "stub-")
+JUNK_PHOTO_MARKERS = (
+    "/logo/",
+    "logo_",
+    "/avatar/",
+    "watermark",
+    "no-photo",
+    "no_photo",
+    "placeholder",
+    "stub-",
+    "/w:32/h:32/",
+    "directus.onliner.by/assets",
+)
 
 
 def is_junk_photo(url: str) -> bool:
@@ -1082,7 +1093,7 @@ def enrich_onliner(session: requests.Session, flat: dict[str, Any]) -> dict[str,
     photos: list[str] = []
     for match in re.finditer(r"background-image:\s*url\((https://imgproxy\.onliner\.by/[^)\"']+)\)", page):
         candidate = match.group(1)
-        if candidate not in photos:
+        if candidate not in photos and not is_junk_photo(candidate):
             photos.append(candidate)
     if not photos and flat.get("photo"):
         photos = [flat["photo"]]

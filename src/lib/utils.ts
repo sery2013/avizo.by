@@ -230,3 +230,16 @@ export function initials(name: string | null | undefined, email?: string | null)
   return source.slice(0, 2).toUpperCase()
 }
 
+
+/**
+ * Логотипы площадок попадают в список фото при парсинге (Onliner отдаёт свою
+ * картинку 32×32 первым элементом). Такие кадры не показываем.
+ */
+export function isJunkPhoto(url?: string | null): boolean {
+  if (!url) return false
+  return /\/w:32\/h:32\//.test(url) || /directus\.onliner\.by\/assets\//.test(url)
+}
+
+export function realPhotos(photos?: string[] | null): string[] {
+  return (photos ?? []).filter((url) => !isJunkPhoto(url))
+}
