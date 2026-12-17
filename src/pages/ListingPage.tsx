@@ -164,8 +164,10 @@ export function ListingPage() {
 
   const similarItems = similar.length > 2 && similar.length % 2 === 1 ? similar.slice(0, -1) : similar
 
+  const wide = import.meta.env.VITE_FEED_LAYOUT === 'rows'
+
   return (
-    <div className="mx-auto w-full max-w-[880px] pb-6 lg:px-4 lg:pt-4">
+    <div className={wide ? 'mx-auto w-full max-w-[1120px] pb-6 lg:px-4 lg:pt-4' : 'mx-auto w-full max-w-[880px] pb-6 lg:px-4 lg:pt-4'}>
       <div className="overflow-hidden bg-white lg:rounded-3xl lg:shadow-card lg:ring-1 lg:ring-slate-900/5">
         <DetailContent
           entry={entry}
@@ -181,11 +183,13 @@ export function ListingPage() {
           toggle={toggle}
         />
       </div>
-      <div className="px-4 lg:px-0">
-        <ShareRow title={entry.item.title} />
-      </div>
+      {!wide && (
+        <div className="px-4 lg:px-0">
+          <ShareRow title={entry.item.title} />
+        </div>
+      )}
 
-      {similarItems.length > 0 && (
+      {!wide && similarItems.length > 0 && (
         <section className="mt-7 px-4 lg:px-0">
           <h2 className="text-[15px] font-bold text-slate-900">Похожие объявления в {cityIn(entry.item.city)}</h2>
           <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">

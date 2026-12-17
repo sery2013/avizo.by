@@ -97,14 +97,14 @@ export function FeedSections() {
           </div>
         </div>
 
-        <div className="rounded-[20px] bg-gradient-to-br from-brand-700 via-brand-600 to-violet-600 p-4 text-white shadow-[0_24px_48px_-28px_rgba(79,70,229,0.8)]">
+        <div className="group rounded-[20px] bg-gradient-to-br from-brand-700 via-brand-600 to-violet-600 p-4 text-white shadow-[0_24px_48px_-28px_rgba(79,70,229,0.8)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_30px_60px_-24px_rgba(79,70,229,0.85)]">
           <p className="text-[16px] font-extrabold leading-tight">Есть что предложить городу?</p>
           <p className="mt-1.5 text-[12px] leading-relaxed text-white/80">
             Разместите объявление за пару минут — его увидят соседи по городу.
           </p>
           <Link
             to="/new"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-bold text-brand-700 transition active:scale-[.98]"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-bold text-brand-700 transition hover:bg-white/90 group-hover:shadow-md active:scale-[.98]"
           >
             <Plus size={14} strokeWidth={2.8} />
             Подать объявление

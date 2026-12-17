@@ -7,10 +7,10 @@ const TELEGRAM = (text: string, url: string) =>
   `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`
 const WHATSAPP = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`
 
-export function ShareRow({ title }: { title: string }) {
+export function ShareRow({ title, url: urlProp }: { title: string; url?: string }) {
   const { show } = useToast()
   const [copied, setCopied] = useState(false)
-  const url = typeof window === 'undefined' ? '' : window.location.href.split('?')[0]
+  const url = urlProp || (typeof window === 'undefined' ? '' : window.location.href.split('?')[0])
   const text = `${title} - Avizo BY`
 
   const copy = async () => {

@@ -41,6 +41,7 @@ import { MasterWorks } from './MasterWorks'
 import { isFlyerSource } from './ListingCards'
 import { PriceHistoryBlock } from './PriceHistoryBlock'
 import { ReportPanel } from './ReportPanel'
+import { DetailWide } from './DetailWide'
 import type { FeedEntry } from '../lib/types'
 import { categoryLabel } from '../lib/constants'
 import { useBookmarks } from '../hooks/useBookmarks'
@@ -83,21 +84,21 @@ export function DetailSheet({ entry, onClose, onAuthRequired }: DetailSheetProps
   )
 }
 
-export function DetailContent({
-  entry,
-  onClose,
-  onAuthRequired,
-  onDeleted,
-  isSaved,
-  toggle,
-}: {
+export interface DetailContentProps {
   entry: FeedEntry
   onClose: () => void
   onAuthRequired: () => void
   onDeleted?: () => void
   isSaved: (type: 'apartment' | 'service' | 'deal', id: string) => boolean
   toggle: (type: 'apartment' | 'service' | 'deal', id: string) => Promise<void>
-}) {
+}
+
+/** В режиме строк объявление открывается в новом широком виде. */
+export function DetailContent(props: DetailContentProps) {
+  return import.meta.env.VITE_FEED_LAYOUT === 'rows' ? <DetailWide {...props} /> : <DetailClassic {...props} />
+}
+
+function DetailClassic({ entry, onClose, onAuthRequired, onDeleted, isSaved, toggle }: DetailContentProps) {
   const item = entry.item
   const type = entry.kind === 'apartment' ? 'apartment' : entry.kind === 'service' ? 'service' : 'deal'
   const vip = isPromoted(item)
