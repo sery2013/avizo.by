@@ -9,6 +9,7 @@ import {
   prerenderFilterPages,
   prerenderListings,
   prerenderPrivacy,
+  prerenderTerms,
   prerenderSections,
   pruneSitemap,
 } from './seo.mjs'
@@ -30,6 +31,7 @@ const urls = await generateSitemap(writeFile)
 const prerendered = await prerenderListings(readFile, writeFile, mkdir)
 const archived = await prerenderArchivedListings(readFile, writeFile, mkdir)
 await prerenderPrivacy(readFile, writeFile, mkdir)
+await prerenderTerms(readFile, writeFile, mkdir)
 const cityPages = await prerenderCities(readFile, writeFile, mkdir)
 const hubCities = await prerenderCitiesHub(readFile, writeFile, mkdir)
 const sections = await prerenderSections(readFile, writeFile, mkdir)
@@ -43,5 +45,5 @@ if (process.env.CI) await submitIndexNow().catch(() => undefined)
 
 console.log(`postbuild: 404.html, .nojekyll, sw cache avizo-${buildId}, site "${siteName}"`)
 console.log(
-  `postbuild: sitemap ${sitemap.kept} urls (собрано ${urls}), prerendered ${prerendered} listings + ${archived} archived + ${cityPages} city pages + ${filterPages} filter pages + ${sections} sections + /privacy, cities hub ${hubCities}`,
+  `postbuild: sitemap ${sitemap.kept} urls (собрано ${urls}), prerendered ${prerendered} listings + ${archived} archived + ${cityPages} city pages + ${filterPages} filter pages + ${sections} sections + /privacy, /terms, cities hub ${hubCities}`,
 )

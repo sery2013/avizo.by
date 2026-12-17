@@ -17,6 +17,7 @@ const TABS = [
   { path: '/services', priority: '0.8' },
   { path: '/deals', priority: '0.7' },
   { path: '/privacy', priority: '0.3' },
+  { path: '/terms', priority: '0.3' },
 ]
 
 const TRANSLIT = {
@@ -1054,23 +1055,23 @@ export async function prerenderArchivedListings(readFile, writeFile, mkdir) {
   return total
 }
 
-export async function prerenderPrivacy(readFile, writeFile, mkdir) {
+async function prerenderLegal(readFile, writeFile, mkdir, page) {
   const shell = await readFile('dist/index.html', 'utf8')
-  const fallback = await readFile('src/lib/privacy-policy.md', 'utf8')
+  const fallback = await readFile(page.fallback, 'utf8')
 
   let text = fallback
   if (SUPABASE_URL && SUPABASE_KEY) {
     try {
       const response = await fetch(
-        `${SUPABASE_URL}/rest/v1/site_settings?select=privacy_body&id=eq.main`,
+        `${SUPABASE_URL}/rest/v1/site_settings?select=${page.column}&id=eq.main`,
         { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } },
       )
       if (response.ok) {
         const [row] = await response.json()
-        if (row?.privacy_body?.trim()) text = row.privacy_body
+        if (row?.[page.column]?.trim()) text = row[page.column]
       }
     } catch (error) {
-      console.warn(`seo: privacy settings -> ${error.message}`)
+      console.warn(`seo: ${page.path} settings -> ${error.message}`)
     }
   }
 
@@ -1114,10 +1115,8 @@ export async function prerenderPrivacy(readFile, writeFile, mkdir) {
   flushParagraph()
   flushList()
 
-  const title = `Политика конфиденциальности | ${SITE_NAME}`
-  const description =
-    `Какие данные собирает ${SITE_NAME}, зачем они нужны, кому передаются, сколько хранятся и как отозвать согласие на обработку.`
-  const url = `${SITE_URL}/privacy`
+  const { title, description } = page
+  const url = `${SITE_URL}${page.path}`
 
   const html = shell
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
@@ -1135,11 +1134,33 @@ export async function prerenderPrivacy(readFile, writeFile, mkdir) {
     )
     .replace(
       '<div id="root"></div>',
-      `<div id="root"><div style="max-width:820px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><h1 style="font-size:22px">Политика конфиденциальности</h1>${blocks.join('')}</div></div>`,
+      `<div id="root"><div style="max-width:820px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><h1 style="font-size:22px">${escapeHtml(page.h1)}</h1>${blocks.join('')}</div></div>`,
     )
-  await mkdir('dist/privacy', { recursive: true })
-  await writeFile('dist/privacy/index.html', setCanonical(html, url))
+  await mkdir(`dist${page.path}`, { recursive: true })
+  await writeFile(`dist${page.path}/index.html`, setCanonical(html, url))
   return true
+}
+
+export async function prerenderPrivacy(readFile, writeFile, mkdir) {
+  return prerenderLegal(readFile, writeFile, mkdir, {
+    path: '/privacy',
+    column: 'privacy_body',
+    fallback: 'src/lib/privacy-policy.md',
+    title: `Политика конфиденциальности | ${SITE_NAME}`,
+    h1: 'Политика конфиденциальности',
+    description: `Какие данные собирает ${SITE_NAME}, зачем они нужны, кому передаются, сколько хранятся и как отозвать согласие на обработку.`,
+  })
+}
+
+export async function prerenderTerms(readFile, writeFile, mkdir) {
+  return prerenderLegal(readFile, writeFile, mkdir, {
+    path: '/terms',
+    column: 'terms_body',
+    fallback: 'src/lib/terms.md',
+    title: `Пользовательское соглашение | ${SITE_NAME}`,
+    h1: 'Пользовательское соглашение',
+    description: `Правила использования ${SITE_NAME}: что можно размещать, что запрещено, как удаляются объявления и как связаться с администрацией.`,
+  })
 }
 
 export async function prerenderListings(readFile, writeFile, mkdir) {
