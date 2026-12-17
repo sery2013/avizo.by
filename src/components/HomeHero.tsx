@@ -104,7 +104,7 @@ export function HomeHero() {
 
   return (
     <>
-      <section className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(125deg,#08183f_0%,#152a86_24%,#2f5cff_52%,#6d3bf0_78%,#3a1c86_100%)] px-4 pb-16 pt-5 text-white shadow-xl shadow-brand-900/30 ring-1 ring-white/10 sm:px-6 lg:px-9 lg:pb-24 lg:pt-8">
+      <section className="relative overflow-hidden rounded-[26px] hero-cover px-4 pb-16 pt-5 text-white shadow-xl shadow-brand-900/30 ring-1 ring-white/10 sm:px-6 lg:px-9 lg:pb-24 lg:pt-8">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div className="absolute inset-0 bg-[radial-gradient(110%_90%_at_6%_-12%,rgba(255,255,255,0.26),transparent_58%)]" />
           <div className="absolute -right-24 top-1/4 h-72 w-72 rounded-full bg-violet-400/25 blur-3xl" />

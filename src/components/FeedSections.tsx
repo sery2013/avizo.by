@@ -97,7 +97,7 @@ export function FeedSections() {
           </div>
         </div>
 
-        <div className="group rounded-[20px] bg-gradient-to-br from-brand-700 via-brand-600 to-violet-600 p-4 text-white shadow-[0_24px_48px_-28px_rgba(79,70,229,0.8)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_30px_60px_-24px_rgba(79,70,229,0.85)]">
+        <div className="promo-card group rounded-[20px] p-4 text-white shadow-[0_24px_48px_-28px_rgba(79,70,229,0.8)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_30px_60px_-24px_rgba(79,70,229,0.85)]">
           <p className="text-[18px] font-extrabold leading-tight">Есть что предложить городу?</p>
           <p className="mt-1.5 text-[14px] leading-relaxed text-white/80">
             Разместите объявление за пару минут — его увидят соседи по городу.
