@@ -311,10 +311,10 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
 
   return (
     <div className="bg-white lg:grid lg:grid-cols-[minmax(0,46%)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:p-4">
-      <div className="flex flex-col lg:sticky lg:top-4 lg:self-start">
+      <div className="flex flex-col lg:sticky lg:top-[84px] lg:self-start">
         <div
           className={cn(
-            'relative h-[300px] overflow-hidden sm:h-[420px] lg:h-[calc(100vh-170px)] lg:max-h-[720px] lg:rounded-2xl',
+            'relative h-[300px] overflow-hidden sm:h-[420px] lg:h-[calc(100vh-200px)] lg:max-h-[720px] lg:rounded-2xl',
             flyer ? 'bg-white ring-1 ring-slate-100' : 'bg-slate-100',
           )}
         >

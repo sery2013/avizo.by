@@ -459,3 +459,21 @@ html.mirror.dark .section-chip {
     animation: none;
   }
 }
+
+/* Бегущая строка: блик на наведении мешает читать текст, поэтому только здесь его нет. */
+html.mirror .ticker::before,
+html.mirror .ticker::after {
+  animation: none;
+  opacity: 0;
+}
+
+@media (hover: hover) {
+  html.mirror .ticker:hover::before,
+  html.mirror .ticker:hover::after {
+    opacity: 0;
+  }
+
+  html.mirror .ticker:hover {
+    transform: none;
+  }
+}

@@ -168,7 +168,13 @@ export function ListingPage() {
 
   return (
     <div className={wide ? 'mx-auto w-full max-w-[1120px] pb-6 lg:px-4 lg:pt-4' : 'mx-auto w-full max-w-[880px] pb-6 lg:px-4 lg:pt-4'}>
-      <div className="overflow-hidden bg-white lg:rounded-3xl lg:shadow-card lg:ring-1 lg:ring-slate-900/5">
+      <div
+        className={
+          wide
+            ? 'bg-white lg:rounded-3xl lg:shadow-card lg:ring-1 lg:ring-slate-900/5'
+            : 'overflow-hidden bg-white lg:rounded-3xl lg:shadow-card lg:ring-1 lg:ring-slate-900/5'
+        }
+      >
         <DetailContent
           entry={entry}
           onClose={back}
