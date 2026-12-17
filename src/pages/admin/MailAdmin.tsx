@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy, Database, Loader2, Mail, Save, Send } from 'lucide-react'
 import { useToast } from '../../hooks/useToast'
 import { SUPABASE_URL } from '../../lib/supabase'
@@ -36,6 +36,55 @@ const SQL_PAGE = PROJECT_REF
   ? `https://supabase.com/dashboard/project/${PROJECT_REF}/sql/new`
   : 'https://supabase.com/dashboard'
 const BREVO_DOMAIN_PAGE = 'https://app.brevo.com/senders/domain/list'
+
+// Черновик формы: на телефоне браузер выгружает вкладку, когда уходишь
+// копировать данные, и без черновика всё введённое пропадает.
+const DRAFT_KEY = 'avizo.mailDraft.v1'
+
+type MailDraft = {
+  senderEmail: string
+  senderName: string
+  replyTo: string
+  transport: MailSettings['transport']
+  smtpHost: string
+  smtpPort: number
+  smtpLogin: string
+  apiKey: string
+  smtpPassword: string
+  scrollY: number
+}
+
+function readDraft(): MailDraft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY)
+    if (!raw) return null
+    const value = JSON.parse(raw) as Partial<MailDraft>
+    const transport = value.transport === 'api' || value.transport === 'smtp' ? value.transport : 'auto'
+    return {
+      senderEmail: String(value.senderEmail ?? ''),
+      senderName: String(value.senderName ?? ''),
+      replyTo: String(value.replyTo ?? ''),
+      transport,
+      smtpHost: String(value.smtpHost ?? ''),
+      smtpPort: Number(value.smtpPort ?? 587) || 587,
+      smtpLogin: String(value.smtpLogin ?? ''),
+      apiKey: String(value.apiKey ?? ''),
+      smtpPassword: String(value.smtpPassword ?? ''),
+      scrollY: Number(value.scrollY ?? 0) || 0,
+    }
+  } catch {
+    return null
+  }
+}
+
+function writeDraft(draft: MailDraft | null) {
+  try {
+    if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+    else localStorage.removeItem(DRAFT_KEY)
+  } catch {
+    // приватный режим: черновик просто не сохранится
+  }
+}
 
 const SECRETS = [
   { name: 'BREVO_API_KEY', hint: 'ключ v3 из Brevo, раздел SMTP и API, вкладка API Keys' },
@@ -82,22 +131,25 @@ function formatDate(value: string): string {
 export function MailAdmin() {
   const { show } = useToast()
   const [stats, setStats] = useState<MailStats | null>(null)
+  const [draft] = useState(() => readDraft())
   const [settings, setSettings] = useState<MailSettings>({
-    senderEmail: '',
-    senderName: '',
-    replyTo: '',
+    senderEmail: draft?.senderEmail ?? '',
+    senderName: draft?.senderName ?? '',
+    replyTo: draft?.replyTo ?? '',
     apiKeySet: false,
     apiKeyHint: '',
     apiKeySource: 'none',
-    transport: 'auto',
-    smtpHost: '',
-    smtpPort: 587,
-    smtpLogin: '',
+    transport: draft?.transport ?? 'auto',
+    smtpHost: draft?.smtpHost ?? '',
+    smtpPort: draft?.smtpPort ?? 587,
+    smtpLogin: draft?.smtpLogin ?? '',
     smtpPasswordSet: false,
     smtpReady: false,
   })
-  const [apiKeyInput, setApiKeyInput] = useState('')
-  const [smtpPasswordInput, setSmtpPasswordInput] = useState('')
+  const draftRef = useRef<MailDraft | null>(draft)
+  const scrollRef = useRef(draft?.scrollY ?? 0)
+  const [apiKeyInput, setApiKeyInput] = useState(draft?.apiKey ?? '')
+  const [smtpPasswordInput, setSmtpPasswordInput] = useState(draft?.smtpPassword ?? '')
   const [loading, setLoading] = useState(true)
   const [testing, setTesting] = useState(false)
   const [savingSender, setSavingSender] = useState(false)
@@ -107,7 +159,23 @@ export function MailAdmin() {
     try {
       const [nextStats, nextSender] = await Promise.all([fetchMailStats(), fetchMailSettings().catch(() => null)])
       setStats(nextStats)
-      if (nextSender) setSettings(nextSender)
+      const pending = draftRef.current
+      if (nextSender) {
+        setSettings(
+          pending
+            ? {
+                ...nextSender,
+                senderEmail: pending.senderEmail || nextSender.senderEmail,
+                senderName: pending.senderName || nextSender.senderName,
+                replyTo: pending.replyTo || nextSender.replyTo,
+                transport: pending.transport,
+                smtpHost: pending.smtpHost,
+                smtpPort: pending.smtpPort,
+                smtpLogin: pending.smtpLogin,
+              }
+            : nextSender,
+        )
+      }
     } catch (error) {
       setStats(null)
       show(mailErrorMessage(error), 'error')
@@ -119,6 +187,40 @@ export function MailAdmin() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    const onScroll = () => {
+      scrollRef.current = window.scrollY
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => {
+    const next: MailDraft = {
+      senderEmail: settings.senderEmail,
+      senderName: settings.senderName,
+      replyTo: settings.replyTo,
+      transport: settings.transport,
+      smtpHost: settings.smtpHost,
+      smtpPort: settings.smtpPort,
+      smtpLogin: settings.smtpLogin,
+      apiKey: apiKeyInput,
+      smtpPassword: smtpPasswordInput,
+      scrollY: scrollRef.current,
+    }
+    draftRef.current = next
+    writeDraft(next)
+  }, [settings, apiKeyInput, smtpPasswordInput])
+
+  const restored = useRef(false)
+  useEffect(() => {
+    if (loading || restored.current) return
+    restored.current = true
+    const top = draftRef.current?.scrollY ?? 0
+    if (top > 40) window.scrollTo({ top })
+  }, [loading])
 
   const test = async () => {
     setTesting(true)
@@ -151,6 +253,8 @@ export function MailAdmin() {
       )
       setApiKeyInput('')
       setSmtpPasswordInput('')
+      draftRef.current = null
+      writeDraft(null)
       await load()
     } catch (error) {
       show(mailErrorMessage(error), 'error')
@@ -421,6 +525,10 @@ export function MailAdmin() {
         <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
           Кнопка сохраняет все поля сразу: способ, ключи и отправителя. После сохранения нажмите «Отправить
           проверочное письмо мне» выше, чтобы убедиться, что письма уходят.
+        </p>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+          Введённое сохраняется в черновик этого браузера, поэтому можно переключиться на Brevo, скопировать данные и
+          вернуться: поля останутся заполненными. После сохранения черновик очищается.
         </p>
       </section>
 
