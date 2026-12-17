@@ -766,6 +766,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Одноразовые домены и кривой формат отсекаются до вызова Brevo (`isDisposableEmail`, `isValidEmail`). Ошибки Brevo переводятся в коды (`brevo_rate`, `brevo_auth`, ...), тексты для людей лежат в `src/lib/authMail.ts`.
 - Фронтенд: `src/lib/authMail.ts` (вызовы функции), `src/components/EmailLinkSheet.tsx` (`?confirm=`, `?reset=`, а также старый хеш `type=recovery`), `src/hooks/useCooldown.ts` (обратный отсчёт 60 секунд на кнопках).
 - Пока функция не задеплоена или недоступна, `useAuth` откатывается на письма Supabase (`isMailFunctionMissing`). Это страховка на время переезда: когда функция отвечает, ветка не используется.
+- Состояние на 17.12.2026: функция `auth-mail` задеплоена (verify_jwt включён), секреты `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `MAIL_REPLY_TO`, `SITE_URL`, `TURNSTILE_SECRET` записаны, миграция `20261223_auth_mail.sql` применена. Письма уходят, лимит 60 секунд проверен живым запросом. Осталось подтвердить домен в Brevo: у ключа нет прав на `senders/domains`, нужен ключ с полным доступом или запись `brevo-code`.
 - Проверки: `npm run test:mail` (21 тест, включая сквозные вызовы функции с подменой Supabase и Brevo) и `npm run typecheck:functions` (функции не входят в основной tsconfig).
 
 ## Домен и DNS
