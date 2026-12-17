@@ -27,7 +27,7 @@ import {
 import { Stories } from '../components/Stories'
 import { SearchBar } from '../components/SearchBar'
 import { FiltersSheet, countActiveFilters } from '../components/FiltersSheet'
-import { AdFeedCard } from '../components/ListingCards'
+import { AdFeedCard, EntryCard } from '../components/ListingCards'
 import { EntryRow } from '../components/EntryRow'
 import { FeedSections } from '../components/FeedSections'
 import { CitySummary } from '../components/CitySummary'
@@ -96,6 +96,7 @@ export function FeedPage({
   jobs?: boolean
 }) {
   const navigate = useNavigate()
+  const rowsView = import.meta.env.VITE_FEED_LAYOUT === 'rows'
   const { city } = useCity()
   const [cityStats, setCityStats] = useState<CityStats | null>(null)
   const { user } = useAuth()
@@ -336,8 +337,8 @@ export function FeedPage({
       )}
 
       <div className="px-4 pt-3 lg:px-6">
-        <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-6">
-          <FeedSections />
+        <div className={rowsView ? 'lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-6' : undefined}>
+          {rowsView && <FeedSections />}
           <div className="min-w-0">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -681,18 +682,35 @@ export function FeedPage({
           </Suspense>
         ) : (
           <div>
-            <div className="flex flex-col gap-2.5">
+            <div
+              className={
+                rowsView
+                  ? 'flex flex-col gap-2.5'
+                  : 'grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4'
+              }
+            >
               {rows.map((row, index) =>
                 row.kind === 'ad' ? (
-                  <div key={`ad-${row.item.id}-${index}`} className="mx-auto w-full max-w-[520px]">
-                    <AdFeedCard ad={row.item} />
-                  </div>
-                ) : (
+                  rowsView ? (
+                    <div key={`ad-${row.item.id}-${index}`} className="mx-auto w-full max-w-[520px]">
+                      <AdFeedCard ad={row.item} />
+                    </div>
+                  ) : (
+                    <AdFeedCard key={`ad-${row.item.id}-${index}`} ad={row.item} />
+                  )
+                ) : rowsView ? (
                   <EntryRow
                     key={`${row.kind}-${row.item.id}`}
                     entry={row}
                     near={nearby.near}
                     index={index}
+                    onOpen={() => navigate(listingPath(row.kind, row.item.id, row.item.title))}
+                  />
+                ) : (
+                  <EntryCard
+                    key={`${row.kind}-${row.item.id}`}
+                    entry={row}
+                    near={nearby.near}
                     onOpen={() => navigate(listingPath(row.kind, row.item.id, row.item.title))}
                   />
                 ),
