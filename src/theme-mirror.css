@@ -429,6 +429,11 @@ html.mirror.dark .border-slate-200\/60 {
   will-change: transform;
 }
 
+/* В демо строка идёт медленнее, чтобы успеть прочитать. */
+.ticker-track--slow {
+  animation-duration: 120s;
+}
+
 .ticker:hover .ticker-track,
 .ticker-track:focus-within {
   animation-play-state: paused;

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Check, Home as HomeIcon, MapPin, Percent, Search, ShieldCheck, TrendingUp, Wrench } from 'lucide-react'
 import { emptyFilters, type FeedEntry } from '../lib/types'
 import { POPULAR_CITIES } from '../lib/constants'
-import { formatNumber, formatPrice, realPhotos, unitLabel } from '../lib/utils'
+import { cn, formatNumber, formatPrice, realPhotos, unitLabel } from '../lib/utils'
 import {
   fetchApartments,
   fetchLatestEntries,
@@ -43,6 +43,7 @@ function tickerText(entry: FeedEntry): string {
 /** Верхний блок: обложка с превью объявления, счётчики и бегущая строка. */
 export function HomeHero() {
   const navigate = useNavigate()
+  const slowTicker = import.meta.env.VITE_FEED_LAYOUT === 'rows'
   const { city, setCity } = useCity()
   const [query, setQuery] = useState('')
   const [heroFlat, setHeroFlat] = useState<FlatEntry | null>(null)
@@ -299,7 +300,7 @@ export function HomeHero() {
             Сейчас в городе
           </span>
           <div className="ticker-fade relative mt-2 min-w-0 overflow-hidden lg:mt-0 lg:flex-1">
-            <div className="ticker-track flex w-max items-center">
+            <div className={cn('ticker-track flex w-max items-center', slowTicker && 'ticker-track--slow')}>
               {[...ticker, ...ticker].map((entry, index) => (
                 <Link
                   key={`${entry.item.id}-${index}`}
