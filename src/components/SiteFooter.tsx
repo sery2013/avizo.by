@@ -196,8 +196,8 @@ export function SiteFooter() {
       <div
         className={
           contacts.length
-            ? 'mx-auto grid w-full max-w-[1120px] gap-7 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr]'
-            : 'mx-auto grid w-full max-w-[1120px] gap-7 sm:grid-cols-2'
+            ? 'mx-auto grid w-full max-w-[1250px] gap-7 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr]'
+            : 'mx-auto grid w-full max-w-[1250px] gap-7 sm:grid-cols-2'
         }
       >
         <div>
@@ -259,13 +259,13 @@ export function SiteFooter() {
         )}
       </div>
 
-      <div className="mx-auto mt-7 w-full max-w-[1120px] border-t border-slate-100 pt-4">
+      <div className="mx-auto mt-7 w-full max-w-[1250px] border-t border-slate-100 pt-4">
         <p className="text-[13px] font-semibold uppercase tracking-wide text-slate-400">Города</p>
         <CityLinks />
       </div>
 
       <div
-        className={`mx-auto mt-5 grid w-full max-w-[1120px] gap-1.5 border-t border-slate-100 pt-4 text-[13.5px] text-slate-400 sm:gap-7 ${
+        className={`mx-auto mt-5 grid w-full max-w-[1250px] gap-1.5 border-t border-slate-100 pt-4 text-[13.5px] text-slate-400 sm:gap-7 ${
           contacts.length ? 'sm:grid-cols-[1.4fr_1fr_1.2fr]' : 'sm:grid-cols-2'
         }`}
       >

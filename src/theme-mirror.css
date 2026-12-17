@@ -249,101 +249,55 @@ html.mirror.dark .bg-white\/95 {
 
 html.mirror.dark .shadow-sheet {
   background:
-    linear-gradient(160deg, rgba(46, 60, 94, 0.98), rgba(40, 52, 84, 0.98)) padding-box,
-    linear-gradient(
-        135deg,
-        rgba(148, 163, 184, 0.35),
-        rgba(129, 140, 248, 0.5) 45%,
-        rgba(56, 189, 248, 0.38) 75%,
-        rgba(148, 163, 184, 0.3)
-      )
+    linear-gradient(160deg, var(--dk-card-1), var(--dk-card-2)) padding-box,
+    linear-gradient(135deg, var(--dk-line-4), var(--dk-line-2) 45%, var(--dk-line-3) 75%, var(--dk-line-4))
       border-box;
   box-shadow: 0 -12px 44px -18px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 /* ── Тёмная тема ───────────────────────────────────────────────────────────
-   Вся палитра собрана на переменных. Ниже три готовых варианта, они меняют
-   только значения переменных, поэтому раскладка и логика не дублируются. */
+   Палитра «Графит»: нейтральный угольный фон, синяя обложка с переходом в
+   бирюзу, электрик-синие акценты. Все цвета собраны в переменные --dk-*,
+   поэтому палитру можно поменять в одном месте. */
 html.mirror.dark {
-  --dk-bg: #070c18;
-  --dk-bg-1: #080e1c;
-  --dk-bg-2: #0a1224;
-  --dk-bg-3: #100f28;
-  --dk-glow-1: rgba(79, 70, 229, 0.42);
-  --dk-glow-2: rgba(14, 165, 233, 0.28);
-  --dk-glow-3: rgba(168, 85, 247, 0.3);
-  --dk-aurora-1: rgba(99, 102, 241, 0.3);
-  --dk-aurora-2: rgba(14, 165, 233, 0.24);
-  --dk-aurora-3: rgba(217, 70, 239, 0.18);
-  --dk-frame: rgba(9, 15, 30, 0.7);
-  --dk-nav: rgba(28, 38, 62, 0.86);
-  --dk-header: rgba(13, 20, 38, 0.88);
-  --dk-header-line: rgba(129, 140, 248, 0.24);
-  --dk-card-1: rgba(45, 59, 94, 0.94);
-  --dk-card-2: rgba(32, 44, 73, 0.95);
-  --dk-card-3: rgba(45, 43, 85, 0.94);
-  --dk-card-tint: rgba(129, 140, 248, 0.26);
-  --dk-line-1: rgba(199, 210, 254, 0.6);
-  --dk-line-2: rgba(129, 140, 248, 0.62);
-  --dk-line-3: rgba(56, 189, 248, 0.5);
-  --dk-line-4: rgba(192, 132, 252, 0.5);
-  --dk-field: rgba(19, 28, 49, 0.92);
-  --dk-ghost: rgba(30, 41, 68, 0.9);
-  --dk-s50: #131d33;
-  --dk-s100: #1b2742;
-  --dk-s200: #24324f;
-  --dk-t1: #f1f5ff;
-  --dk-t2: #ccd8ec;
-  --dk-t3: #aab8ce;
-  --dk-t4: #93a2ba;
-  --dk-link: #93c5fd;
-  --dk-accent-1: #3b82f6;
-  --dk-accent-2: #6366f1;
-  --dk-accent-3: #2563eb;
-  --dk-hero-1: #08183f;
-  --dk-hero-2: #152a86;
-  --dk-hero-3: #2f5cff;
-  --dk-hero-4: #6d3bf0;
-  --dk-hero-5: #3a1c86;
-  --dk-promo-1: #1d4ed8;
-  --dk-promo-2: #2563eb;
-  --dk-promo-3: #7c3aed;
-}
-
-/* Вариант «Графит»: нейтральный уголь, электрический синий и бирюза. */
-html.mirror.dark.t-graphite {
-  --dk-bg: #0c1017;
-  --dk-bg-1: #0d1118;
-  --dk-bg-2: #101520;
-  --dk-bg-3: #14131d;
-  --dk-glow-1: rgba(37, 99, 235, 0.36);
-  --dk-glow-2: rgba(6, 182, 212, 0.26);
+  --dk-bg: #0f131b;
+  --dk-bg-1: #10151e;
+  --dk-bg-2: #131924;
+  --dk-bg-3: #171620;
+  --dk-glow-1: rgba(37, 99, 235, 0.4);
+  --dk-glow-2: rgba(6, 182, 212, 0.28);
   --dk-glow-3: rgba(168, 85, 247, 0.16);
   --dk-aurora-1: rgba(59, 130, 246, 0.28);
   --dk-aurora-2: rgba(6, 182, 212, 0.22);
   --dk-aurora-3: rgba(148, 163, 184, 0.14);
-  --dk-frame: rgba(12, 16, 23, 0.72);
-  --dk-nav: rgba(28, 34, 45, 0.9);
-  --dk-header: rgba(14, 18, 26, 0.9);
+  --dk-frame: rgba(15, 19, 27, 0.72);
+  --dk-nav: rgba(32, 38, 50, 0.9);
+  --dk-header: rgba(17, 22, 30, 0.9);
   --dk-header-line: rgba(96, 165, 250, 0.26);
-  --dk-card-1: rgba(31, 38, 50, 0.96);
-  --dk-card-2: rgba(22, 27, 37, 0.96);
-  --dk-card-3: rgba(30, 33, 46, 0.96);
+  --dk-card-1: rgba(35, 42, 55, 0.96);
+  --dk-card-2: rgba(25, 31, 42, 0.96);
+  --dk-card-3: rgba(34, 37, 50, 0.96);
   --dk-card-tint: rgba(96, 165, 250, 0.2);
   --dk-line-1: rgba(203, 213, 225, 0.55);
   --dk-line-2: rgba(96, 165, 250, 0.6);
   --dk-line-3: rgba(34, 211, 238, 0.5);
   --dk-line-4: rgba(148, 163, 184, 0.42);
-  --dk-field: rgba(18, 22, 30, 0.92);
-  --dk-ghost: rgba(28, 34, 45, 0.9);
-  --dk-s50: #141922;
-  --dk-s100: #1b222d;
-  --dk-s200: #252d3b;
+  --dk-field: rgba(21, 26, 35, 0.92);
+  --dk-ghost: rgba(32, 38, 50, 0.9);
+  --dk-s50: #171d27;
+  --dk-s100: #1e2531;
+  --dk-s200: #28313f;
   --dk-t1: #f4f7fc;
   --dk-t2: #cbd5e3;
   --dk-t3: #a8b4c5;
   --dk-t4: #8d99aa;
   --dk-link: #60a5fa;
+  --dk-link-soft: #93c5fd;
+  --dk-link-strong: #bfdbfe;
+  --dk-accent-rgb: 37, 99, 235;
+  --dk-accent-strong: #3b82f6;
+  --dk-chip-bg: #dbeafe;
+  --dk-chip-text: #1e40af;
   --dk-accent-1: #3b82f6;
   --dk-accent-2: #2563eb;
   --dk-accent-3: #1d4ed8;
@@ -355,100 +309,6 @@ html.mirror.dark.t-graphite {
   --dk-promo-1: #1e3a8a;
   --dk-promo-2: #1d4ed8;
   --dk-promo-3: #0e7490;
-}
-
-/* Вариант «Бирюза»: глубокая бирюза с мятой и цианом. */
-html.mirror.dark.t-teal {
-  --dk-bg: #04161a;
-  --dk-bg-1: #05181d;
-  --dk-bg-2: #061b21;
-  --dk-bg-3: #08202a;
-  --dk-glow-1: rgba(16, 185, 129, 0.34);
-  --dk-glow-2: rgba(6, 182, 212, 0.32);
-  --dk-glow-3: rgba(99, 102, 241, 0.22);
-  --dk-aurora-1: rgba(16, 185, 129, 0.28);
-  --dk-aurora-2: rgba(34, 211, 238, 0.24);
-  --dk-aurora-3: rgba(99, 102, 241, 0.16);
-  --dk-frame: rgba(4, 20, 25, 0.72);
-  --dk-nav: rgba(10, 36, 42, 0.9);
-  --dk-header: rgba(6, 24, 29, 0.9);
-  --dk-header-line: rgba(45, 212, 191, 0.26);
-  --dk-card-1: rgba(16, 45, 52, 0.95);
-  --dk-card-2: rgba(11, 34, 40, 0.96);
-  --dk-card-3: rgba(14, 40, 50, 0.95);
-  --dk-card-tint: rgba(45, 212, 191, 0.2);
-  --dk-line-1: rgba(153, 246, 228, 0.55);
-  --dk-line-2: rgba(45, 212, 191, 0.6);
-  --dk-line-3: rgba(56, 189, 248, 0.5);
-  --dk-line-4: rgba(129, 140, 248, 0.42);
-  --dk-field: rgba(9, 32, 38, 0.92);
-  --dk-ghost: rgba(14, 42, 50, 0.9);
-  --dk-s50: #0b2027;
-  --dk-s100: #102b33;
-  --dk-s200: #173a42;
-  --dk-t1: #eafffb;
-  --dk-t2: #c3e9e4;
-  --dk-t3: #a2c8c4;
-  --dk-t4: #87aeab;
-  --dk-link: #5eead4;
-  --dk-accent-1: #14b8a6;
-  --dk-accent-2: #0891b2;
-  --dk-accent-3: #0d9488;
-  --dk-hero-1: #041a1d;
-  --dk-hero-2: #065f5b;
-  --dk-hero-3: #0d9488;
-  --dk-hero-4: #0891b2;
-  --dk-hero-5: #0c4a6e;
-  --dk-promo-1: #0f766e;
-  --dk-promo-2: #0891b2;
-  --dk-promo-3: #0e7490;
-}
-
-/* Вариант «Слива»: фиолетовая ночь с розовым свечением. */
-html.mirror.dark.t-plum {
-  --dk-bg: #120b1c;
-  --dk-bg-1: #140d1f;
-  --dk-bg-2: #180f26;
-  --dk-bg-3: #1f1030;
-  --dk-glow-1: rgba(139, 92, 246, 0.42);
-  --dk-glow-2: rgba(236, 72, 153, 0.28);
-  --dk-glow-3: rgba(99, 102, 241, 0.26);
-  --dk-aurora-1: rgba(168, 85, 247, 0.3);
-  --dk-aurora-2: rgba(236, 72, 153, 0.22);
-  --dk-aurora-3: rgba(99, 102, 241, 0.2);
-  --dk-frame: rgba(18, 11, 28, 0.72);
-  --dk-nav: rgba(40, 26, 56, 0.9);
-  --dk-header: rgba(22, 13, 34, 0.9);
-  --dk-header-line: rgba(192, 132, 252, 0.28);
-  --dk-card-1: rgba(46, 30, 66, 0.95);
-  --dk-card-2: rgba(36, 22, 53, 0.96);
-  --dk-card-3: rgba(48, 27, 64, 0.95);
-  --dk-card-tint: rgba(192, 132, 252, 0.24);
-  --dk-line-1: rgba(233, 213, 255, 0.55);
-  --dk-line-2: rgba(192, 132, 252, 0.6);
-  --dk-line-3: rgba(244, 114, 182, 0.5);
-  --dk-line-4: rgba(129, 140, 248, 0.45);
-  --dk-field: rgba(32, 20, 46, 0.92);
-  --dk-ghost: rgba(44, 28, 62, 0.9);
-  --dk-s50: #241534;
-  --dk-s100: #2c1a3f;
-  --dk-s200: #3a2350;
-  --dk-t1: #fbf5ff;
-  --dk-t2: #e3d2f2;
-  --dk-t3: #c6b0da;
-  --dk-t4: #ab94c1;
-  --dk-link: #f0abfc;
-  --dk-accent-1: #a855f7;
-  --dk-accent-2: #d946ef;
-  --dk-accent-3: #8b5cf6;
-  --dk-hero-1: #180a24;
-  --dk-hero-2: #3b0764;
-  --dk-hero-3: #6d28d9;
-  --dk-hero-4: #a21caf;
-  --dk-hero-5: #312e81;
-  --dk-promo-1: #6d28d9;
-  --dk-promo-2: #9333ea;
-  --dk-promo-3: #be185d;
 }
 
 html.mirror.dark body {
@@ -562,6 +422,45 @@ html.mirror.dark .gloss::before {
     transparent 63%
   );
   background-size: 300% 100%;
+}
+
+html.mirror.dark .bg-slate-50,
+html.mirror.dark .bg-slate-50\/70,
+html.mirror.dark .bg-slate-50\/80 {
+  background-color: var(--dk-s50);
+}
+
+html.mirror.dark .bg-slate-100,
+html.mirror.dark .bg-slate-100\/70,
+html.mirror.dark .bg-slate-100\/80 {
+  background-color: var(--dk-s100);
+}
+
+html.mirror.dark .bg-slate-200,
+html.mirror.dark .bg-slate-200\/70 {
+  background-color: var(--dk-s200);
+}
+
+html.mirror.dark .text-slate-900,
+html.mirror.dark .text-slate-800 {
+  color: var(--dk-t1);
+}
+
+html.mirror.dark .text-slate-700,
+html.mirror.dark .text-slate-600 {
+  color: var(--dk-t2);
+}
+
+html.mirror.dark .text-slate-500 {
+  color: var(--dk-t3);
+}
+
+html.mirror.dark .text-slate-400 {
+  color: var(--dk-t4);
+}
+
+html.mirror.dark .text-brand-700 {
+  color: var(--dk-link);
 }
 
 /* Поиск и карточка-превью в шапке остаются светлыми: они лежат на цветном фоне. */

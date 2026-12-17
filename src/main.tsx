@@ -7,12 +7,7 @@ import { registerServiceWorker } from './lib/swUpdate'
 import './index.css'
 import './theme-mirror.css'
 
-const DARK_VARIANTS = ['graphite', 'teal', 'plum']
 const params = new URLSearchParams(window.location.search)
-const variant = params.get('theme')
-if (variant && DARK_VARIANTS.includes(variant)) {
-  document.documentElement.classList.add(`t-${variant}`)
-}
 applyTheme(params.get('dark') === '1' ? 'dark' : undefined)
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(

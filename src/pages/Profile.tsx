@@ -334,7 +334,7 @@ export function ProfilePage() {
   if (isAdmin) navItems.push({ label: 'Админ-панель', icon: ShieldCheck, to: '/admin' })
 
   return (
-    <div className="mx-auto w-full max-w-[1120px] px-4 pt-4 pb-8 lg:px-6">
+    <div className="mx-auto w-full max-w-[1250px] px-4 pt-4 pb-8 lg:px-6">
       <section className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-900/5 lg:p-5">
         <div className="flex items-center gap-3.5">
           <div className="relative shrink-0">
