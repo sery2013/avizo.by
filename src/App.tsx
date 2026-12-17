@@ -25,6 +25,7 @@ import { PrivacyPage, TermsPage } from './pages/PrivacyPage'
 import { isSupabaseConfigured } from './lib/supabase'
 import { trackEvent } from './lib/analytics'
 import { useMetrika } from './hooks/useMetrika'
+import { useRouteScroll } from './hooks/useRouteScroll'
 import { ALL_CITIES, cityFromSlug, citySlug } from './lib/constants'
 import { parsePreset } from './lib/presets'
 import { MessageNotifications } from './hooks/MessageNotifications'
@@ -97,9 +98,7 @@ function AppShell() {
   const maintenance = Boolean(settings?.maintenance_on)
   useMetrika()
 
-  useEffect(() => {
-    window.scrollTo({ top: 0 })
-  }, [location.pathname])
+  useRouteScroll()
 
   useEffect(() => {
     trackEvent('page_view', { path: location.pathname })

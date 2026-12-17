@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -25,6 +25,7 @@ import { PhotoUploader } from '../components/PhotoUploader'
 import { PortfolioUploader } from '../components/PortfolioUploader'
 import { AuthSheet } from '../components/AuthSheet'
 import { cn, safeExternalUrl } from '../lib/utils'
+import { readDraft, writeDraft, type StoredDraft } from '../lib/listingDraft'
 
 const MapPicker = lazy(() => import('../components/MapPicker'))
 
@@ -142,6 +143,28 @@ const EMPTY_FORM: FormState = {
   lng: null,
 }
 
+// Черновик объявления: браузер выгружает вкладку, когда человек уходит за фото или в другой раздел.
+const DRAFT_KEY = 'avizo.listingDraft.v1'
+
+type ListingDraft = StoredDraft<FormState>
+
+function readListingDraft(): ListingDraft | null {
+  return readDraft<FormState>(DRAFT_KEY, {
+    allowedKinds: VALID_KINDS,
+    empty: EMPTY_FORM,
+    normalize: (form) => ({
+      ...form,
+      photos: Array.isArray(form.photos) ? form.photos.filter((photo) => typeof photo === 'string') : [],
+      lat: typeof form.lat === 'number' ? form.lat : null,
+      lng: typeof form.lng === 'number' ? form.lng : null,
+    }),
+  })
+}
+
+function writeListingDraft(draft: ListingDraft | null) {
+  writeDraft(DRAFT_KEY, draft)
+}
+
 function num(value: string): number | null {
   if (!value.trim()) return null
   const parsed = Number(value.replace(',', '.'))
@@ -224,6 +247,76 @@ export function ListingEditor() {
   const [loadingItem, setLoadingItem] = useState(Boolean(editId))
   const [authOpen, setAuthOpen] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [draft] = useState(() => readListingDraft())
+  const draftRef = useRef<ListingDraft | null>(draft)
+  const [draftRestored, setDraftRestored] = useState(false)
+
+  // Черновик подходит только тому же разделу: чужие поля в форму не подставляем.
+  useEffect(() => {
+    if (editId || !kind || draftRestored) return
+    const saved = draftRef.current
+    if (!saved || saved.kind !== kind || saved.variant !== variant) return
+    setForm(saved.form)
+    setDraftRestored(true)
+    show('Черновик восстановлен', 'success')
+  }, [editId, kind, variant, draftRestored, show])
+
+  const latestRef = useRef<ListingDraft | null>(null)
+
+  useEffect(() => {
+    if (editId || !kind) return
+    const filled = Boolean(
+      form.title.trim() ||
+        form.description.trim() ||
+        form.photos.length ||
+        form.phone.trim() ||
+        form.telegram.trim() ||
+        form.email.trim() ||
+        form.whatsapp.trim() ||
+        form.viber.trim() ||
+        form.instagram.trim(),
+    )
+    if (!filled) {
+      latestRef.current = null
+      return
+    }
+    const next: ListingDraft = { kind, variant, form, savedAt: Date.now() }
+    latestRef.current = next
+    const timer = setTimeout(() => {
+      draftRef.current = next
+      writeListingDraft(next)
+    }, 600)
+    return () => clearTimeout(timer)
+  }, [editId, kind, variant, form])
+
+  // Браузер может убрать вкладку из памяти в любой момент: дописываем черновик сразу.
+  useEffect(() => {
+    const flush = () => {
+      const pending = latestRef.current
+      if (!pending) return
+      draftRef.current = pending
+      writeListingDraft(pending)
+    }
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onHide)
+      flush()
+    }
+  }, [])
+
+  const clearDraft = () => {
+    latestRef.current = null
+    draftRef.current = null
+    writeListingDraft(null)
+    setDraftRestored(false)
+    setForm({ ...EMPTY_FORM, contactName: form.contactName, city: form.city })
+    show('Черновик очищен', 'success')
+  }
 
   useEffect(() => {
     if (!kind || kind === 'apartment' || kind === 'deal') return
@@ -374,6 +467,10 @@ export function ListingEditor() {
         show('Объявление обновлено', 'success')
       } else {
         await createListing(payload, user.id)
+        latestRef.current = null
+        draftRef.current = null
+        writeListingDraft(null)
+        setDraftRestored(false)
         show('Объявление опубликовано', 'success')
       }
       navigate('/profile/listings')
@@ -496,6 +593,17 @@ export function ListingEditor() {
           <p className="text-[11.5px] text-slate-500">{meta.title}</p>
         </div>
       </div>
+
+      {draftRestored && !editId && (
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200">
+          <span className="text-[11.5px] leading-snug text-slate-600">
+            Восстановили черновик. Дальше он сохраняется сам.
+          </span>
+          <button type="button" onClick={clearDraft} className="shrink-0 text-[11.5px] font-semibold text-brand-600">
+            Очистить
+          </button>
+        </div>
+      )}
 
       <div className="mt-4 space-y-3.5">
         <FormSection title="Основное">
