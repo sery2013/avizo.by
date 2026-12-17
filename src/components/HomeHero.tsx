@@ -54,14 +54,18 @@ export function HomeHero() {
   useEffect(() => {
     let active = true
     void (async () => {
-      for (const deal of ['sale', 'rent_long', 'rent_daily'] as const) {
-        const page = await fetchApartments(city, { ...emptyFilters, deal }, 1, 1).catch(() => null)
-        const item = page?.items[0]
-        if (item) {
-          if (active) setHeroFlat({ kind: 'apartment', item })
-          return
-        }
-      }
+      const head = await fetchApartments(city, emptyFilters, 1, 1).catch(() => null)
+      const total = head?.total ?? 0
+      if (!total) return
+      const pageSize = 6
+      const offset = Math.floor(Math.random() * total)
+      const window = await fetchApartments(city, emptyFilters, Math.floor(offset / pageSize) + 1, pageSize).catch(() => null)
+      const items = window?.items ?? []
+      if (!items.length) return
+      const withPhoto = items.filter((item) => realPhotos(item.photos).length > 0)
+      const pool = withPhoto.length ? withPhoto : items
+      const item = pool[Math.floor(Math.random() * pool.length)]
+      if (active) setHeroFlat({ kind: 'apartment', item })
     })()
     void fetchServices('repair', city, emptyFilters, 1, 1)
       .then((data) => {
