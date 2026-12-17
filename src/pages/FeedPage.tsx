@@ -97,7 +97,7 @@ export function FeedPage({
   jobs?: boolean
 }) {
   const navigate = useNavigate()
-  const rowsView = import.meta.env.VITE_FEED_LAYOUT === 'rows'
+  const rowsView = import.meta.env.VITE_FEED_LAYOUT !== 'cards'
   const { city } = useCity()
   const [cityStats, setCityStats] = useState<CityStats | null>(null)
   const { user } = useAuth()

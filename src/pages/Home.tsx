@@ -172,7 +172,7 @@ const HOME_FEEDS: HomeFeed[] = [
 ]
 
 export function HomePage() {
-  const rowsView = import.meta.env.VITE_FEED_LAYOUT === 'rows'
+  const rowsView = import.meta.env.VITE_FEED_LAYOUT !== 'cards'
   const navigate = useNavigate()
   const { city, setCity } = useCity()
   const [feeds, setFeeds] = useState<Record<string, { entries: FeedEntry[]; fallback: boolean }>>({})
