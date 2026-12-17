@@ -6,6 +6,7 @@ import { ALL_CITIES, POPULAR_CITIES } from '../lib/constants'
 import { formatPrice, unitLabel } from '../lib/utils'
 import {
   fetchApartments,
+  fetchLatestEntries,
   fetchListingCounts,
   fetchServices,
   fetchSiteStats,
@@ -23,7 +24,7 @@ const SECTIONS: Array<{
   title: string
   text: string
   icon: typeof Building2
-  tone: string
+  soft: string
   countKey: keyof ListingCounts | null
 }> = [
   {
@@ -31,7 +32,7 @@ const SECTIONS: Array<{
     title: 'Продажа квартир',
     text: 'Вторичка и новостройки',
     icon: Building2,
-    tone: 'from-brand-600 to-indigo-600',
+    soft: 'bg-indigo-50 text-indigo-600',
     countKey: 'sale',
   },
   {
@@ -39,23 +40,23 @@ const SECTIONS: Array<{
     title: 'Квартиры на сутки',
     text: 'Посуточная аренда',
     icon: CalendarDays,
-    tone: 'from-sky-500 to-blue-600',
+    soft: 'bg-sky-50 text-sky-600',
     countKey: 'daily',
   },
   {
     to: '/long-term',
-    title: 'Долгосрочная аренда',
+    title: 'Аренда на срок',
     text: 'Квартиры на срок',
     icon: KeyRound,
-    tone: 'from-violet-500 to-purple-600',
+    soft: 'bg-violet-50 text-violet-600',
     countKey: 'long',
   },
   {
     to: '/houses',
-    title: 'Дома на сутки',
+    title: 'Дома и коттеджи',
     text: 'Коттеджи и усадьбы',
     icon: HomeIcon,
-    tone: 'from-emerald-500 to-teal-600',
+    soft: 'bg-emerald-50 text-emerald-600',
     countKey: 'houses',
   },
   {
@@ -63,7 +64,7 @@ const SECTIONS: Array<{
     title: 'Мастера',
     text: 'Ремонт, сантехника',
     icon: Wrench,
-    tone: 'from-teal-500 to-emerald-600',
+    soft: 'bg-orange-50 text-orange-500',
     countKey: 'masters',
   },
   {
@@ -71,7 +72,7 @@ const SECTIONS: Array<{
     title: 'Услуги',
     text: 'Авто, красота, груз',
     icon: Briefcase,
-    tone: 'from-amber-500 to-orange-600',
+    soft: 'bg-amber-50 text-amber-600',
     countKey: 'services',
   },
   {
@@ -79,7 +80,7 @@ const SECTIONS: Array<{
     title: 'Акции',
     text: 'Скидки города',
     icon: Percent,
-    tone: 'from-rose-500 to-pink-600',
+    soft: 'bg-rose-50 text-rose-500',
     countKey: 'deals',
   },
   {
@@ -87,7 +88,7 @@ const SECTIONS: Array<{
     title: 'Вакансии',
     text: 'Работа в городах',
     icon: Briefcase,
-    tone: 'from-indigo-500 to-blue-700',
+    soft: 'bg-blue-50 text-blue-600',
     countKey: 'jobs',
   },
 ]
@@ -173,11 +174,33 @@ const HOME_FEEDS: HomeFeed[] = [
   },
 ]
 
+function entryHref(entry: FeedEntry): string {
+  if (entry.kind === 'apartment') return `/listing/apartment/${entry.item.id}`
+  if (entry.kind === 'service') return `/listing/service/${entry.item.id}`
+  return '/deals'
+}
+
+function tickerText(entry: FeedEntry): string {
+  if (entry.kind === 'apartment') {
+    const item = entry.item
+    const what = item.rooms ? `${item.rooms}-к квартира` : item.property_type === 'house' ? 'Дом' : 'Квартира'
+    const where = item.district ? `, ${item.district}` : `, ${item.city}`
+    const size = item.area ? `, ${Math.round(item.area)} м²` : ''
+    return `${what}${where}${size} · ${formatNumber(item.price)} BYN`
+  }
+  if (entry.kind === 'service') {
+    const item = entry.item
+    return `${item.title} · ${item.price_from ? `от ${formatNumber(item.price_from)} BYN` : item.city}`
+  }
+  return entry.item.title
+}
+
 export function HomePage() {
   const navigate = useNavigate()
   const { city, setCity } = useCity()
   const [query, setQuery] = useState('')
   const [feeds, setFeeds] = useState<Record<string, { entries: FeedEntry[]; fallback: boolean }>>({})
+  const [ticker, setTicker] = useState<FeedEntry[]>([])
   const [counts, setCounts] = useState<ListingCounts | null>(null)
   const [siteStats, setSiteStats] = useState<SiteStats | null>(null)
   const [loading, setLoading] = useState(true)
@@ -220,6 +243,18 @@ export function HomePage() {
       active = false
     }
   }, [city, homeLimit])
+
+  useEffect(() => {
+    let active = true
+    void fetchLatestEntries(city, 18)
+      .then((items) => {
+        if (active) setTicker(items)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [city])
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
@@ -323,7 +358,7 @@ export function HomePage() {
           </div>
 
           <div className="relative hidden lg:block">
-            <div className="relative mx-auto w-full max-w-[320px]">
+            <div className="hero-float-wrap relative mx-auto w-full max-w-[320px]">
               <div className="absolute -inset-5 rounded-[36px] bg-white/10 blur-2xl" aria-hidden />
               <div className="relative rounded-[26px] bg-white/15 p-2.5 ring-1 ring-white/25 backdrop-blur-md">
                 <div className="flex items-center justify-between px-1.5 pb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/70">
@@ -438,30 +473,49 @@ export function HomePage() {
         ))}
       </div>
 
-      <div className="mt-6">
-        <div className="flex items-end justify-between gap-3">
-          <h2 className="text-[19px] font-extrabold tracking-tight text-slate-900">Что ищете?</h2>
-          <span className="text-[12px] text-slate-500">Разделы сайта</span>
+      {ticker.length > 0 && (
+        <div className="ticker mt-6 rounded-[22px] bg-white/90 p-2 shadow-card ring-1 ring-slate-900/5 lg:flex lg:items-center lg:gap-2 lg:rounded-full lg:py-2 lg:pl-2 lg:pr-3">
+          <span className="inline-flex shrink-0 items-center rounded-full bg-[linear-gradient(100deg,#4f46e5_0%,#7c3aed_55%,#a855f7_100%)] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
+            Сейчас в городе
+          </span>
+          <div className="ticker-fade relative mt-2 min-w-0 overflow-hidden lg:mt-0 lg:flex-1">
+            <div className="ticker-track flex w-max items-center">
+              {[...ticker, ...ticker].map((entry, index) => (
+                <Link
+                  key={`${entry.item.id}-${index}`}
+                  to={entryHref(entry)}
+                  className="flex shrink-0 items-center whitespace-nowrap text-[12px] font-medium text-slate-600 transition hover:text-brand-700"
+                >
+                  <span>{tickerText(entry)}</span>
+                  <span className="mx-4 h-1 w-1 shrink-0 rounded-full bg-slate-300" />
+                </Link>
+              ))}
+            </div>
+          </div>
         </div>
-        <div className="mt-2.5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-          {SECTIONS.map(({ to, title, text, icon: Icon, tone, countKey }) => (
+      )}
+
+      <div className="mt-6">
+        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+          <h2 className="text-[19px] font-extrabold tracking-tight text-slate-900 lg:text-[22px]">Выберите раздел</h2>
+          <span className="text-[11.5px] text-slate-500 lg:text-[12.5px]">8 направлений · обновляется каждый час</span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-x-1 gap-y-3 rounded-[26px] bg-white/90 p-3 shadow-card ring-1 ring-slate-900/5 sm:grid-cols-4 lg:grid-cols-8 lg:gap-y-2 lg:p-4">
+          {SECTIONS.map(({ to, title, icon: Icon, soft, countKey }) => (
             <Link
               key={to}
               to={to}
-              className="group flex flex-col gap-2 rounded-2xl bg-white p-3.5 shadow-card ring-1 ring-slate-900/5 transition hover:-translate-y-0.5 hover:shadow-lg lg:gap-2.5 lg:p-[18px]"
+              className="group flex flex-col items-center gap-2 rounded-2xl px-1 py-2 text-center transition hover:bg-brand-50/70"
             >
-              <span className="flex items-center justify-between">
-                <span className={`grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br ${tone} text-white lg:h-12 lg:w-12`}>
-                  <Icon size={17} className="lg:h-5 lg:w-5" />
-                </span>
-                {countKey && counts && (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600 lg:text-[12.5px]">
-                    {counts[countKey]}
-                  </span>
-                )}
+              <span
+                className={`section-chip grid h-11 w-11 place-items-center rounded-2xl ${soft} transition group-hover:-translate-y-0.5`}
+              >
+                <Icon size={19} strokeWidth={2.1} />
               </span>
-              <span className="text-[13.5px] font-bold leading-tight text-slate-900 lg:text-[16.5px]">{title}</span>
-              <span className="text-[11px] leading-snug text-slate-500 lg:text-[13px]">{text}</span>
+              <span className="text-[12px] font-bold leading-tight text-slate-800">{title}</span>
+              {countKey && counts ? (
+                <span className="text-[10.5px] font-medium text-slate-500">{counts[countKey]} объявл.</span>
+              ) : null}
             </Link>
           ))}
         </div>

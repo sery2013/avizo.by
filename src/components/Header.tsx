@@ -1,5 +1,6 @@
-import { ChevronDown, Heart, LogIn, MapPin, MessageCircle, Plus, User } from 'lucide-react'
-import { Link, NavLink } from 'react-router-dom'
+import { ChevronDown, Heart, LogIn, MapPin, MessageCircle, Plus, Search, User } from 'lucide-react'
+import { useState } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useBookmarks } from '../hooks/useBookmarks'
 import { useCity } from '../hooks/useCity'
@@ -15,6 +16,14 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
   const unread = useUnreadMessages()
   const saved = useBookmarks().count
   const brand = splitBrand(useSiteMeta().name)
+  const navigate = useNavigate()
+  const [query, setQuery] = useState('')
+
+  const submitSearch = (event: React.FormEvent) => {
+    event.preventDefault()
+    const q = query.trim()
+    navigate(q ? `/apartments?q=${encodeURIComponent(q)}` : '/apartments')
+  }
 
   return (
     <div className="flex items-center gap-2 px-4 pb-2 pt-3 lg:gap-3 lg:px-6">
@@ -43,6 +52,19 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         </div>
       </NavLink>
 
+      <form
+        onSubmit={submitSearch}
+        className="ml-3 hidden min-w-0 flex-1 items-center gap-2 rounded-full bg-white py-2 pl-3.5 pr-2 shadow-sm ring-1 ring-slate-900/5 transition focus-within:ring-2 focus-within:ring-brand-200 lg:flex lg:max-w-[360px]"
+      >
+        <Search size={16} className="shrink-0 text-slate-400" />
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Квартира, мастер, услуга…"
+          aria-label="Поиск по объявлениям"
+          className="min-w-0 flex-1 bg-transparent text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none"
+        />
+      </form>
 
       <NavLink
         to="/profile"
