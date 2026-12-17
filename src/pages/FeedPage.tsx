@@ -30,6 +30,7 @@ import { FiltersSheet, countActiveFilters } from '../components/FiltersSheet'
 import { AdFeedCard, EntryCard } from '../components/ListingCards'
 import { EntryRow } from '../components/EntryRow'
 import { FeedSections } from '../components/FeedSections'
+import { HomeHero } from '../components/HomeHero'
 import { CitySummary } from '../components/CitySummary'
 import { FeedSkeleton } from '../components/ui/Skeleton'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -321,6 +322,12 @@ export function FeedPage({
 
   return (
     <div>
+      {rowsView && (
+        <div className="px-4 pt-4 lg:px-6">
+          <HomeHero />
+        </div>
+      )}
+
       <Stories stories={stories} loading={storiesLoading} />
 
       {user && topNewSearch && (
