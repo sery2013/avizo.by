@@ -14,8 +14,16 @@ import {
 import MIGRATION_SQL from '../../../db/migrations/20261223_auth_mail.sql?raw'
 import MIGRATION_SENDER_SQL from '../../../db/migrations/20261224_auth_mail_sender.sql?raw'
 import MIGRATION_KEY_SQL from '../../../db/migrations/20261225_auth_mail_brevo_key.sql?raw'
+import MIGRATION_SMTP_SQL from '../../../db/migrations/20261226_auth_mail_smtp.sql?raw'
 
-const SETUP_SQL = `${MIGRATION_SQL.trimEnd()}\n\n${MIGRATION_SENDER_SQL.trimEnd()}\n\n${MIGRATION_KEY_SQL.trimEnd()}\n`
+const SETUP_SQL = [
+  MIGRATION_SQL,
+  MIGRATION_SENDER_SQL,
+  MIGRATION_KEY_SQL,
+  MIGRATION_SMTP_SQL,
+]
+  .map((part) => part.trimEnd())
+  .join('\n\n')
 
 const PROJECT_REF = SUPABASE_URL.match(/https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1] ?? ''
 const FUNCTIONS_PAGE = PROJECT_REF
@@ -74,15 +82,22 @@ function formatDate(value: string): string {
 export function MailAdmin() {
   const { show } = useToast()
   const [stats, setStats] = useState<MailStats | null>(null)
-  const [sender, setSender] = useState<MailSettings>({
+  const [settings, setSettings] = useState<MailSettings>({
     senderEmail: '',
     senderName: '',
     replyTo: '',
     apiKeySet: false,
     apiKeyHint: '',
     apiKeySource: 'none',
+    transport: 'auto',
+    smtpHost: '',
+    smtpPort: 587,
+    smtpLogin: '',
+    smtpPasswordSet: false,
+    smtpReady: false,
   })
   const [apiKeyInput, setApiKeyInput] = useState('')
+  const [smtpPasswordInput, setSmtpPasswordInput] = useState('')
   const [loading, setLoading] = useState(true)
   const [testing, setTesting] = useState(false)
   const [savingSender, setSavingSender] = useState(false)
@@ -92,7 +107,7 @@ export function MailAdmin() {
     try {
       const [nextStats, nextSender] = await Promise.all([fetchMailStats(), fetchMailSettings().catch(() => null)])
       setStats(nextStats)
-      if (nextSender) setSender(nextSender)
+      if (nextSender) setSettings(nextSender)
     } catch (error) {
       setStats(null)
       show(mailErrorMessage(error), 'error')
@@ -117,19 +132,25 @@ export function MailAdmin() {
     }
   }
 
-  const saveSender = async (apiKey?: string) => {
+  const save = async (apiKey?: string) => {
     setSavingSender(true)
     try {
       show(
         await saveMailSettings({
-          senderEmail: sender.senderEmail,
-          senderName: sender.senderName,
-          replyTo: sender.replyTo,
+          senderEmail: settings.senderEmail,
+          senderName: settings.senderName,
+          replyTo: settings.replyTo,
+          transport: settings.transport,
+          smtpHost: settings.smtpHost,
+          smtpPort: settings.smtpPort,
+          smtpLogin: settings.smtpLogin,
           ...(apiKey === undefined ? (apiKeyInput.trim() ? { apiKey: apiKeyInput } : {}) : { apiKey }),
+          ...(smtpPasswordInput.trim() ? { smtpPassword: smtpPasswordInput } : {}),
         }),
         'success',
       )
       setApiKeyInput('')
+      setSmtpPasswordInput('')
       await load()
     } catch (error) {
       show(mailErrorMessage(error), 'error')
@@ -236,18 +257,118 @@ export function MailAdmin() {
       </section>
 
       <section className="card p-4">
-        <h2 className="text-[14px] font-bold text-slate-900">Отправитель и ключ Brevo</h2>
+        <h2 className="text-[14px] font-bold text-slate-900">Способ отправки</h2>
         <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
-          Всё для отправки писем в одном месте. Меняется здесь и работает сразу, без передеплоя. Адрес отправителя
-          должен быть подтверждён в Brevo, иначе письма отклоняются.
+          Письма можно отправлять через API Brevo или через обычный SMTP. Если выбранный способ не сработает, сайт
+          попробует второй, чтобы письмо не потерялось.
+        </p>
+
+        <label className="mt-2.5 block">
+          <span className="text-[11px] font-semibold text-slate-600">Способ</span>
+          <select
+            className="field mt-1"
+            value={settings.transport}
+            onChange={(event) =>
+              setSettings({ ...settings, transport: event.target.value as MailSettings['transport'] })
+            }
+          >
+            <option value="auto">Авто: сначала API, потом SMTP</option>
+            <option value="api">Только API Brevo</option>
+            <option value="smtp">SMTP, с запасным API</option>
+          </select>
+        </label>
+
+        <h3 className="mt-3 text-[12px] font-bold text-slate-800">API Brevo</h3>
+        <label className="mt-1 block">
+          <span className="text-[11px] font-semibold text-slate-600">Ключ API v3</span>
+          <input
+            className="field mt-1"
+            type="password"
+            value={apiKeyInput}
+            onChange={(event) => setApiKeyInput(event.target.value)}
+            placeholder={settings.apiKeySet ? 'Ключ сохранён, оставьте пустым' : 'xkeysib-…'}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </label>
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+          {settings.apiKeySource === 'admin'
+            ? `Ключ сохранён в админке, заканчивается на ${settings.apiKeyHint}. Поле выше оставьте пустым, чтобы не менять.`
+            : settings.apiKeySource === 'secret'
+              ? `Ключ берётся из секретов Supabase, заканчивается на ${settings.apiKeyHint}. Ключ, вписанный здесь, главнее.`
+              : 'Ключ не задан. Вставьте ключ из Brevo, раздел SMTP и API, вкладка API Keys.'}
+        </p>
+
+        <h3 className="mt-3 text-[12px] font-bold text-slate-800">SMTP</h3>
+        <div className="mt-1 grid grid-cols-2 gap-2">
+          <label className="col-span-2 block">
+            <span className="text-[11px] font-semibold text-slate-600">Сервер</span>
+            <input
+              className="field mt-1"
+              value={settings.smtpHost}
+              onChange={(event) => setSettings({ ...settings, smtpHost: event.target.value })}
+              placeholder="smtp-relay.brevo.com"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </label>
+          <label className="block">
+            <span className="text-[11px] font-semibold text-slate-600">Порт</span>
+            <input
+              className="field mt-1"
+              inputMode="numeric"
+              value={settings.smtpPort || ''}
+              onChange={(event) =>
+                setSettings({ ...settings, smtpPort: Number(event.target.value.replace(/\D/g, '')) || 0 })
+              }
+              placeholder="587"
+            />
+          </label>
+          <label className="block">
+            <span className="text-[11px] font-semibold text-slate-600">Логин</span>
+            <input
+              className="field mt-1"
+              value={settings.smtpLogin}
+              onChange={(event) => setSettings({ ...settings, smtpLogin: event.target.value })}
+              placeholder="логин из Brevo"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </label>
+          <label className="col-span-2 block">
+            <span className="text-[11px] font-semibold text-slate-600">Пароль или SMTP-ключ</span>
+            <input
+              className="field mt-1"
+              type="password"
+              value={smtpPasswordInput}
+              onChange={(event) => setSmtpPasswordInput(event.target.value)}
+              placeholder={settings.smtpPasswordSet ? 'Пароль сохранён, оставьте пустым' : 'xsmtpsib-…'}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </label>
+        </div>
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+          {settings.smtpReady
+            ? 'SMTP заполнен полностью, письма могут идти через него.'
+            : 'Чтобы SMTP заработал, нужны сервер, логин и пароль.'}{' '}
+          Порт 465 это шифрование с первого байта, 587 это шифрование после приветствия. Подходят оба.
+        </p>
+      </section>
+
+      <section className="card p-4">
+        <h2 className="text-[14px] font-bold text-slate-900">Отправитель</h2>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+          Что человек видит в поле «от кого» и куда уходят ответы. Адрес должен быть подтверждён в Brevo, иначе
+          письма отклоняются.
         </p>
         <div className="mt-2.5 space-y-2">
           <label className="block">
             <span className="text-[11px] font-semibold text-slate-600">Адрес отправителя</span>
             <input
               className="field mt-1"
-              value={sender.senderEmail}
-              onChange={(event) => setSender({ ...sender, senderEmail: event.target.value })}
+              value={settings.senderEmail}
+              onChange={(event) => setSettings({ ...settings, senderEmail: event.target.value })}
               placeholder="noreply@avizo.by"
               inputMode="email"
               autoComplete="off"
@@ -257,8 +378,8 @@ export function MailAdmin() {
             <span className="text-[11px] font-semibold text-slate-600">Имя отправителя</span>
             <input
               className="field mt-1"
-              value={sender.senderName}
-              onChange={(event) => setSender({ ...sender, senderName: event.target.value.slice(0, 60) })}
+              value={settings.senderName}
+              onChange={(event) => setSettings({ ...settings, senderName: event.target.value.slice(0, 60) })}
               placeholder="Avizo BY"
               autoComplete="off"
             />
@@ -267,61 +388,47 @@ export function MailAdmin() {
             <span className="text-[11px] font-semibold text-slate-600">Куда приходят ответы</span>
             <input
               className="field mt-1"
-              value={sender.replyTo}
-              onChange={(event) => setSender({ ...sender, replyTo: event.target.value })}
+              value={settings.replyTo}
+              onChange={(event) => setSettings({ ...settings, replyTo: event.target.value })}
               placeholder="sergeishuleiko@gmail.com"
               inputMode="email"
               autoComplete="off"
             />
           </label>
-          <label className="block">
-            <span className="text-[11px] font-semibold text-slate-600">Ключ Brevo (API v3)</span>
-            <input
-              className="field mt-1"
-              type="password"
-              value={apiKeyInput}
-              onChange={(event) => setApiKeyInput(event.target.value)}
-              placeholder={sender.apiKeySet ? 'Ключ сохранён, оставьте пустым' : 'xkeysib-…'}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </label>
         </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-          {sender.apiKeySource === 'admin'
-            ? `Ключ сохранён в админке, заканчивается на ${sender.apiKeyHint}. Поле выше оставьте пустым, чтобы не менять.`
-            : sender.apiKeySource === 'secret'
-              ? `Ключ берётся из секретов Supabase, заканчивается на ${sender.apiKeyHint}. Ключ, вписанный здесь, главнее.`
-              : 'Ключ не задан, письма не отправляются. Вставьте ключ из Brevo, раздел SMTP и API, вкладка API Keys.'}
-        </p>
+      </section>
+
+      <section className="card p-4">
         <button
           type="button"
-          onClick={() => void saveSender()}
+          onClick={() => void save()}
           disabled={savingSender}
-          className="btn-primary mt-3 px-4 disabled:opacity-60"
+          className="btn-primary w-full px-4 disabled:opacity-60"
         >
           {savingSender ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-          Сохранить
+          Сохранить настройки почты
         </button>
-        {sender.apiKeySource === 'admin' && (
+        {settings.apiKeySource === 'admin' && (
           <button
             type="button"
-            onClick={() => void saveSender('')}
+            onClick={() => void save('')}
             disabled={savingSender}
             className="mt-2 block text-[11.5px] font-semibold text-rose-600 transition hover:text-rose-700 disabled:opacity-60"
           >
-            Убрать ключ из админки
+            Убрать ключ Brevo из админки
           </button>
         )}
         <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-          После сохранения отправьте проверочное письмо: сразу видно, принимает ли Brevo новый адрес и ключ.
+          Кнопка сохраняет все поля сразу: способ, ключи и отправителя. После сохранения нажмите «Отправить
+          проверочное письмо мне» выше, чтобы убедиться, что письма уходят.
         </p>
       </section>
 
       <section className="card p-4">
         <h2 className="text-[14px] font-bold text-slate-900">Секреты функции</h2>
         <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
-          Supabase, раздел Edge Functions, вкладка Secrets. Значения вводятся только там.
+          Запасной вариант. Ключи и отправителя удобнее задавать в админке выше: там они главнее. Секреты в Supabase
+          нужны, только если админка недоступна или при первом запуске.
         </p>
         <div className="mt-2 space-y-1.5">
           {SECRETS.map((secret) => (

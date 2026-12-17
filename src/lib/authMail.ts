@@ -4,6 +4,8 @@ import { getSupabase } from './supabase'
 const MESSAGES: Record<string, string> = {
   invalid_email: 'Проверьте адрес почты: похоже, в нём опечатка.',
   invalid_api_key: 'Ключ Brevo выглядит не так. Он начинается на xkeysib- и длинный, около 80 символов.',
+  invalid_smtp_host: 'Адрес SMTP-сервера выглядит не так. Пример: smtp-relay.brevo.com',
+  invalid_smtp_port: 'Порт SMTP должен быть числом от 1 до 65535. Обычно 465 или 587.',
   settings_failed: 'Не удалось сохранить настройки. Попробуйте ещё раз.',
   disposable_email: 'Одноразовые почтовые ящики не подходят. Укажите обычную почту, например на mail.ru или gmail.com.',
   weak_password: 'Пароль должен быть не короче 6 символов.',
@@ -159,9 +161,30 @@ export interface MailSettings {
   apiKeySet: boolean
   apiKeyHint: string
   apiKeySource: 'admin' | 'secret' | 'none'
+  transport: 'auto' | 'api' | 'smtp'
+  smtpHost: string
+  smtpPort: number
+  smtpLogin: string
+  smtpPasswordSet: boolean
+  smtpReady: boolean
+}
+
+export interface MailSettingsInput {
+  senderEmail: string
+  senderName: string
+  replyTo: string
+  transport: 'auto' | 'api' | 'smtp'
+  smtpHost: string
+  smtpPort: number
+  smtpLogin: string
+  /** Не передан - ключ остаётся прежним. Пустая строка стирает его. */
+  apiKey?: string
+  /** Не передан - пароль остаётся прежним. Пустая строка стирает его. */
+  smtpPassword?: string
 }
 
 function readSettings(raw?: Partial<MailSettings>): MailSettings {
+  const transport = raw?.transport === 'api' || raw?.transport === 'smtp' ? raw.transport : 'auto'
   return {
     senderEmail: String(raw?.senderEmail ?? ''),
     senderName: String(raw?.senderName ?? ''),
@@ -169,10 +192,16 @@ function readSettings(raw?: Partial<MailSettings>): MailSettings {
     apiKeySet: Boolean(raw?.apiKeySet),
     apiKeyHint: String(raw?.apiKeyHint ?? ''),
     apiKeySource: raw?.apiKeySource === 'admin' || raw?.apiKeySource === 'secret' ? raw.apiKeySource : 'none',
+    transport,
+    smtpHost: String(raw?.smtpHost ?? ''),
+    smtpPort: Number(raw?.smtpPort ?? 587) || 587,
+    smtpLogin: String(raw?.smtpLogin ?? ''),
+    smtpPasswordSet: Boolean(raw?.smtpPasswordSet),
+    smtpReady: Boolean(raw?.smtpReady),
   }
 }
 
-/** Отправитель и состояние ключа Brevo. Сам ключ сервер наружу не отдаёт. */
+/** Настройки почты: отправитель, способ отправки, ключи. Сами ключи сервер не отдаёт. */
 export async function fetchMailSettings(): Promise<MailSettings> {
   const data = await invoke<{ settings?: Partial<MailSettings> }>(
     { action: 'mail-settings' },
@@ -181,20 +210,19 @@ export async function fetchMailSettings(): Promise<MailSettings> {
   return readSettings(data.settings)
 }
 
-/** Ключ не передан - остаётся прежний. Пустая строка стирает ключ из админки. */
-export async function saveMailSettings(input: {
-  senderEmail: string
-  senderName: string
-  replyTo: string
-  apiKey?: string
-}): Promise<string> {
+export async function saveMailSettings(input: MailSettingsInput): Promise<string> {
   const data = await invoke<{ settings?: Partial<MailSettings> }>(
     {
       action: 'save-mail-settings',
       senderEmail: input.senderEmail.trim(),
       senderName: input.senderName.trim(),
       replyTo: input.replyTo.trim(),
+      transport: input.transport,
+      smtpHost: input.smtpHost.trim(),
+      smtpPort: input.smtpPort,
+      smtpLogin: input.smtpLogin.trim(),
       ...(input.apiKey === undefined ? {} : { apiKey: input.apiKey.trim() }),
+      ...(input.smtpPassword === undefined ? {} : { smtpPassword: input.smtpPassword.trim() }),
     },
     { authorized: true },
   )

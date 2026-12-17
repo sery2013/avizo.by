@@ -465,3 +465,90 @@ test('ключ из админки уходит в Brevo вместо секре
   await call({ action: 'reset', email: 'user@avizo.by' })
   assert.equal(state.captured.brevoKeys[1], 'brevo-key', 'после стирания берётся секрет')
 })
+
+test('SMTP сохраняется, но пароль наружу не уходит', async () => {
+  const response = await call(
+    {
+      action: 'save-mail-settings',
+      senderEmail: 'no-reply@avizo.by',
+      senderName: 'Avizo BY',
+      replyTo: '',
+      transport: 'smtp',
+      smtpHost: 'smtp-relay.brevo.com',
+      smtpPort: 587,
+      smtpLogin: 'user@smtp-brevo.com',
+      smtpPassword: 'xsmtpsib-secret',
+    },
+    { authorization: 'Bearer jwt' },
+  )
+  assert.equal(response.status, 200)
+  const body = (await response.json()) as {
+    settings: {
+      transport: string
+      smtpHost: string
+      smtpPort: number
+      smtpLogin: string
+      smtpPasswordSet: boolean
+      smtpReady: boolean
+    }
+  }
+  assert.equal(body.settings.transport, 'smtp')
+  assert.equal(body.settings.smtpHost, 'smtp-relay.brevo.com')
+  assert.equal(body.settings.smtpPort, 587)
+  assert.equal(body.settings.smtpPasswordSet, true)
+  assert.equal(body.settings.smtpReady, true)
+  assert.ok(!JSON.stringify(body).includes('xsmtpsib'), 'пароль не должен уходить на сайт')
+
+  const stored = state.captured.settings[0]
+  assert.equal(stored.smtp_host, 'smtp-relay.brevo.com')
+  assert.equal(stored.smtp_password, 'xsmtpsib-secret')
+})
+
+test('кривой адрес SMTP-сервера и порт не сохраняются', async () => {
+  const host = await call(
+    {
+      action: 'save-mail-settings',
+      senderEmail: 'no-reply@avizo.by',
+      senderName: 'Avizo BY',
+      replyTo: '',
+      smtpHost: 'не сервер',
+      smtpPort: 587,
+    },
+    { authorization: 'Bearer jwt' },
+  )
+  assert.equal(host.status, 400)
+  assert.equal(((await host.json()) as { error: string }).error, 'invalid_smtp_host')
+
+  const port = await call(
+    {
+      action: 'save-mail-settings',
+      senderEmail: 'no-reply@avizo.by',
+      senderName: 'Avizo BY',
+      replyTo: '',
+      smtpHost: 'smtp-relay.brevo.com',
+      smtpPort: 70000,
+    },
+    { authorization: 'Bearer jwt' },
+  )
+  assert.equal(port.status, 400)
+  assert.equal(((await port.json()) as { error: string }).error, 'invalid_smtp_port')
+})
+
+test('если SMTP недоступен, письмо всё равно уходит через API', async () => {
+  state.senderRows = [
+    {
+      sender_email: 'no-reply@avizo.by',
+      sender_name: 'Avizo BY',
+      reply_to: null,
+      transport: 'smtp',
+      smtp_host: 'smtp-relay.brevo.com',
+      smtp_port: 587,
+      smtp_login: 'user@smtp-brevo.com',
+      smtp_password: 'xsmtpsib-secret',
+    },
+  ]
+  state.userId = 'user-1'
+  const response = await call({ action: 'reset', email: 'user@avizo.by' })
+  assert.equal(response.status, 200)
+  assert.equal(state.captured.brevo.length, 1, 'письмо ушло через API Brevo')
+})

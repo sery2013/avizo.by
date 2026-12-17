@@ -10,10 +10,14 @@
 // Действия (поле action): signup, resend, confirm, reset, reset-password, test, stats,
 //          mail-settings, save-mail-settings.
 //
+// Письмо можно отправить двумя способами: через API Brevo или по SMTP. Способ
+// выбирается в админке. Если SMTP не ответил, письмо всё равно уходит через API.
+//
 // Отправитель и ключ Brevo можно менять из админки: они лежат в таблице
 // auth_mail_settings, а секреты остаются запасным значением. Ключ наружу
 // не отдаётся: админка видит только, задан он или нет.
 
+import { isSmtpReady, sendSmtp, type SmtpConfig } from './smtp.ts'
 import {
   brevoErrorMessage,
   hashCode,
@@ -132,10 +136,15 @@ interface Sender {
   replyTo: string
 }
 
+type Transport = 'auto' | 'api' | 'smtp'
+
 interface MailConfig {
   sender: Sender
   apiKey: string
   apiKeySource: 'admin' | 'secret' | 'none'
+  transport: Transport
+  smtp: SmtpConfig | null
+  smtpForm: { host: string; port: number; login: string; passwordSet: boolean }
 }
 
 const ENV_SENDER: Sender = { email: SENDER_EMAIL, name: SENDER_NAME, replyTo: REPLY_TO }
@@ -143,13 +152,16 @@ const ENV_CONFIG: MailConfig = {
   sender: ENV_SENDER,
   apiKey: BREVO_KEY,
   apiKeySource: BREVO_KEY ? 'secret' : 'none',
+  transport: 'auto',
+  smtp: null,
+  smtpForm: { host: '', port: 587, login: '', passwordSet: false },
 }
 
 // Настройки из админки важнее секретов: так их можно поменять без передеплоя.
 async function loadMailConfig(): Promise<MailConfig> {
   try {
     const response = await rest(
-      '/auth_mail_settings?id=eq.1&select=sender_email,sender_name,reply_to,brevo_api_key&limit=1',
+      '/auth_mail_settings?id=eq.1&select=sender_email,sender_name,reply_to,brevo_api_key,transport,smtp_host,smtp_port,smtp_login,smtp_password&limit=1',
     )
     if (!response.ok) return ENV_CONFIG
     const rows = (await response.json()) as Array<{
@@ -157,11 +169,23 @@ async function loadMailConfig(): Promise<MailConfig> {
       sender_name?: string | null
       reply_to?: string | null
       brevo_api_key?: string | null
+      transport?: string | null
+      smtp_host?: string | null
+      smtp_port?: number | null
+      smtp_login?: string | null
+      smtp_password?: string | null
     }>
     const row = rows[0]
     if (!row) return ENV_CONFIG
     const email = (row.sender_email ?? '').trim() || ENV_SENDER.email
     const storedKey = (row.brevo_api_key ?? '').trim()
+    const host = (row.smtp_host ?? '').trim()
+    const login = (row.smtp_login ?? '').trim()
+    const password = (row.smtp_password ?? '').trim()
+    const port = Number(row.smtp_port ?? 0) || 587
+    const smtp: SmtpConfig | null = host && login && password ? { host, port, login, password } : null
+    const transport: Transport =
+      row.transport === 'api' || row.transport === 'smtp' ? row.transport : 'auto'
     return {
       sender: {
         email,
@@ -170,6 +194,9 @@ async function loadMailConfig(): Promise<MailConfig> {
       },
       apiKey: storedKey || BREVO_KEY,
       apiKeySource: storedKey ? 'admin' : BREVO_KEY ? 'secret' : 'none',
+      transport,
+      smtp,
+      smtpForm: { host, port, login, passwordSet: Boolean(password) },
     }
   } catch {
     return ENV_CONFIG
@@ -246,6 +273,47 @@ async function sendBrevo(email: string, mail: MailParts, config: MailConfig): Pr
   return brevoErrorMessage(response.status, text)
 }
 
+function smtpMessage(to: string, mail: MailParts, config: MailConfig) {
+  return {
+    from: { email: config.sender.email, name: config.sender.name },
+    to,
+    replyTo: config.sender.replyTo,
+    subject: mail.subject,
+    text: mail.text,
+    html: mail.html,
+  }
+}
+
+// Способ отправки из админки. Если выбранный не сработал, пробуем второй:
+// так письмо не теряется из-за одного недоступного канала.
+async function sendLetter(to: string, mail: MailParts, config: MailConfig): Promise<string | null> {
+  const apiReady = Boolean(config.apiKey)
+  const smtpReady = isSmtpReady(config.smtp)
+  const order: Array<'api' | 'smtp'> =
+    config.transport === 'api'
+      ? ['api']
+      : config.transport === 'smtp'
+        ? ['smtp', 'api']
+        : apiReady
+          ? ['api', 'smtp']
+          : ['smtp', 'api']
+
+  let last: string | null = 'mail_not_configured'
+  for (const step of order) {
+    if (step === 'api' && apiReady) {
+      const error = await sendBrevo(to, mail, config)
+      if (!error) return null
+      last = error
+    }
+    if (step === 'smtp' && smtpReady) {
+      const error = await sendSmtp(config.smtp as SmtpConfig, smtpMessage(to, mail, config))
+      if (!error) return null
+      last = error
+    }
+  }
+  return last
+}
+
 async function verifyTurnstile(token: unknown, ip: string | null): Promise<boolean> {
   if (!TURNSTILE_SECRET) return true
   if (typeof token !== 'string' || !token) return false
@@ -284,7 +352,7 @@ async function deliver(
   config: MailConfig,
 ): Promise<{ error: string | null }> {
   const { token, code } = await saveToken(email, userId, kind, ip)
-  const error = await sendBrevo(email, mailFor(kind, token, code, site, config.sender.name), config)
+  const error = await sendLetter(email, mailFor(kind, token, code, site, config.sender.name), config)
   await logSend(email, kind, ip, error ? 'error' : 'sent', error)
   return { error }
 }
@@ -519,22 +587,28 @@ function keyHint(key: string): string {
   return key ? `…${key.slice(-6)}` : ''
 }
 
+function settingsPayload(config: MailConfig) {
+  return {
+    senderEmail: config.sender.email,
+    senderName: config.sender.name,
+    replyTo: config.sender.replyTo,
+    apiKeySet: Boolean(config.apiKey),
+    apiKeyHint: keyHint(config.apiKey),
+    apiKeySource: config.apiKeySource,
+    transport: config.transport,
+    smtpHost: config.smtpForm.host,
+    smtpPort: config.smtpForm.port,
+    smtpLogin: config.smtpForm.login,
+    smtpPasswordSet: config.smtpForm.passwordSet,
+    smtpReady: Boolean(config.smtp),
+  }
+}
+
 async function handleMailSettings(req: Request) {
   const id = await callerId(req)
   if (!id) return fail('unauthorized', 401)
   if (!(await isAdmin(id))) return fail('forbidden', 403)
-  const config = await loadMailConfig()
-  return json({
-    ok: true,
-    settings: {
-      senderEmail: config.sender.email,
-      senderName: config.sender.name,
-      replyTo: config.sender.replyTo,
-      apiKeySet: Boolean(config.apiKey),
-      apiKeyHint: keyHint(config.apiKey),
-      apiKeySource: config.apiKeySource,
-    },
-  })
+  return json({ ok: true, settings: settingsPayload(await loadMailConfig()) })
 }
 
 async function handleSaveMailSettings(req: Request, body: Record<string, unknown>) {
@@ -548,11 +622,24 @@ async function handleSaveMailSettings(req: Request, body: Record<string, unknown
   const replyTo = String(body.replyTo ?? '').trim()
   if (replyTo && !isValidEmail(replyTo)) return fail('invalid_email', 400)
 
+  const transportRaw = String(body.transport ?? 'auto')
+  const transport: Transport = transportRaw === 'api' || transportRaw === 'smtp' ? transportRaw : 'auto'
+
+  const smtpHost = String(body.smtpHost ?? '').trim().replace(/\s+/g, '')
+  if (smtpHost && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(smtpHost)) return fail('invalid_smtp_host', 400)
+  const smtpPort = Number(body.smtpPort ?? 587) || 587
+  if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) return fail('invalid_smtp_port', 400)
+  const smtpLogin = String(body.smtpLogin ?? '').trim().slice(0, 200)
+
   const row: Record<string, unknown> = {
     id: 1,
     sender_email: senderEmail,
     sender_name: senderName,
     reply_to: replyTo || null,
+    transport,
+    smtp_host: smtpHost || null,
+    smtp_port: smtpPort,
+    smtp_login: smtpLogin || null,
     updated_at: new Date().toISOString(),
     updated_by: id,
   }
@@ -563,6 +650,9 @@ async function handleSaveMailSettings(req: Request, body: Record<string, unknown
     if (key && (key.length < 40 || !key.startsWith('xkeysib-'))) return fail('invalid_api_key', 400)
     row.brevo_api_key = key || null
   }
+  if (body.smtpPassword !== undefined) {
+    row.smtp_password = String(body.smtpPassword).trim() || null
+  }
 
   const response = await rest('/auth_mail_settings?on_conflict=id', {
     method: 'POST',
@@ -571,18 +661,7 @@ async function handleSaveMailSettings(req: Request, body: Record<string, unknown
   })
   if (!response.ok) return fail('server_error', 500)
 
-  const config = await loadMailConfig()
-  return json({
-    ok: true,
-    settings: {
-      senderEmail: config.sender.email,
-      senderName: config.sender.name,
-      replyTo: config.sender.replyTo,
-      apiKeySet: Boolean(config.apiKey),
-      apiKeyHint: keyHint(config.apiKey),
-      apiKeySource: config.apiKeySource,
-    },
-  })
+  return json({ ok: true, settings: settingsPayload(await loadMailConfig()) })
 }
 
 Deno.serve(async (req) => {
