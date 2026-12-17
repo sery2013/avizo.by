@@ -66,7 +66,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle()
     if (!mounted.current) return
     if (error) {
+      // Не подменяем профиль заглушкой при сбое сети: иначе админка на секунду
+      // теряет доступ и панель пропадает, а потом появляется снова.
       console.warn('profile load failed:', error.message)
+      return
     }
     if (data) {
       setProfile(data as Profile)

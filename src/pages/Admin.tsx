@@ -1,6 +1,6 @@
-import { Component, useEffect, useState } from 'react'
+import { Component, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, KeyRound, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { adminGuardStatus, checkAdminCode, sendAdminCode } from '../lib/adminGuard'
@@ -44,6 +44,37 @@ class TabBoundary extends Component<{ children: ReactNode }, { failed: boolean }
   }
 }
 
+
+const GUARD_CACHE_PREFIX = 'avizo.adminGuard.'
+const GUARD_CACHE_TTL = 60 * 60 * 1000
+
+function readGuardCache(userId: string): 'telegram' | 'none' | null {
+  try {
+    const raw = sessionStorage.getItem(GUARD_CACHE_PREFIX + userId)
+    if (!raw) return null
+    const value = JSON.parse(raw) as { at?: number; channel?: string }
+    if (!value || typeof value.at !== 'number' || Date.now() - value.at > GUARD_CACHE_TTL) return null
+    return value.channel === 'none' ? 'none' : 'telegram'
+  } catch {
+    return null
+  }
+}
+
+function writeGuardCache(userId: string, channel: 'telegram' | 'none') {
+  try {
+    sessionStorage.setItem(GUARD_CACHE_PREFIX + userId, JSON.stringify({ at: Date.now(), channel }))
+  } catch {
+    // приватный режим: обойдёмся без кэша
+  }
+}
+
+function clearGuardCache(userId: string) {
+  try {
+    sessionStorage.removeItem(GUARD_CACHE_PREFIX + userId)
+  } catch {
+    // ничего страшного
+  }
+}
 
 /** Код подтверждения при входе с нового IP. Проверка дублируется в базе. */
 function AdminGate({ channel, onVerified }: { channel: 'telegram' | 'none'; onVerified: () => void }) {
@@ -130,10 +161,28 @@ function AdminGate({ channel, onVerified }: { channel: 'telegram' | 'none'; onVe
 export function AdminPage() {
   const navigate = useNavigate()
   const { user, isAdmin, loading } = useAuth()
-  const [tab, setTab] = useState<AdminTab>('ads')
-  const [guard, setGuard] = useState<'checking' | 'ok' | 'code' | 'error'>('checking')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const userId = user?.id ?? ''
+  const [tab, setTabState] = useState<AdminTab>(() => {
+    const fromUrl = searchParams.get('tab')
+    const known = ADMIN_TAB_GROUPS.some((group) => group.items.some((item) => item.key === fromUrl))
+    return known ? (fromUrl as AdminTab) : 'ads'
+  })
+  const [guard, setGuard] = useState<'checking' | 'ok' | 'code' | 'error'>(() =>
+    userId && readGuardCache(userId) ? 'ok' : 'checking',
+  )
   const [guardNote, setGuardNote] = useState('')
-  const [channel, setChannel] = useState<'telegram' | 'none'>('telegram')
+  const [channel, setChannel] = useState<'telegram' | 'none'>(() =>
+    (userId ? readGuardCache(userId) : null) ?? 'telegram',
+  )
+  const guardCheckedFor = useRef<string | null>(null)
+
+  const setTab = (next: AdminTab) => {
+    setTabState(next)
+    const params = new URLSearchParams(searchParams)
+    params.set('tab', next)
+    setSearchParams(params, { replace: true })
+  }
 
   // Админка подгружается частями, поэтому браузер не должен восстанавливать
   // прокрутку сам: иначе он прыгает на старое место уже после загрузки данных.
@@ -148,24 +197,40 @@ export function AdminPage() {
   }, [])
 
   useEffect(() => {
-    if (!user || !isAdmin) return
+    if (!userId || !isAdmin) return
+    // Повторная проверка при обновлении токена не нужна: она подменяла панель заглушкой.
+    if (guardCheckedFor.current === userId) return
+    guardCheckedFor.current = userId
+    // Недавно проверялись в этой вкладке: показываем панель сразу, проверку делаем в фоне.
+    const cached = readGuardCache(userId)
+    if (cached) {
+      setChannel(cached)
+      setGuard((prev) => (prev === 'checking' ? 'ok' : prev))
+    }
     let alive = true
-    setGuard('checking')
     adminGuardStatus()
       .then((status) => {
         if (!alive) return
-        setChannel(status.channel ?? 'telegram')
-        setGuard(status.needs_code ? 'code' : 'ok')
+        const nextChannel = status.channel ?? 'telegram'
+        setChannel(nextChannel)
+        if (status.needs_code) {
+          clearGuardCache(userId)
+          setGuard('code')
+          return
+        }
+        writeGuardCache(userId, nextChannel)
+        setGuard('ok')
       })
       .catch((error) => {
         if (!alive) return
+        guardCheckedFor.current = null
         setGuardNote(error instanceof Error ? error.message : 'Не удалось проверить вход')
-        setGuard('error')
+        setGuard((prev) => (prev === 'ok' ? prev : 'error'))
       })
     return () => {
       alive = false
     }
-  }, [user, isAdmin])
+  }, [userId, isAdmin])
 
   if (loading) {
     return (
@@ -202,7 +267,15 @@ export function AdminPage() {
   }
 
   if (guard === 'code') {
-    return <AdminGate channel={channel} onVerified={() => setGuard('ok')} />
+    return (
+      <AdminGate
+        channel={channel}
+        onVerified={() => {
+          if (userId) writeGuardCache(userId, channel)
+          setGuard('ok')
+        }}
+      />
+    )
   }
 
   if (guard === 'error') {
