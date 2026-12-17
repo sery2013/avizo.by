@@ -27,7 +27,9 @@ import {
 import { Stories } from '../components/Stories'
 import { SearchBar } from '../components/SearchBar'
 import { FiltersSheet, countActiveFilters } from '../components/FiltersSheet'
-import { AdFeedCard, EntryCard } from '../components/ListingCards'
+import { AdFeedCard } from '../components/ListingCards'
+import { EntryRow } from '../components/EntryRow'
+import { FeedSections } from '../components/FeedSections'
 import { CitySummary } from '../components/CitySummary'
 import { FeedSkeleton } from '../components/ui/Skeleton'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -334,11 +336,14 @@ export function FeedPage({
       )}
 
       <div className="px-4 pt-3 lg:px-6">
+        <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-6">
+          <FeedSections />
+          <div className="min-w-0">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <BackButton />
             <div className="min-w-0">
-              <h1 className="truncate text-[22px] font-extrabold tracking-tight text-slate-900">
+              <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-slate-900 lg:truncate">
                 {presetTitle || meta.title}
               </h1>
               <p className="mt-0.5 truncate text-[12.5px] text-slate-500">{meta.subtitle}</p>
@@ -676,15 +681,18 @@ export function FeedPage({
           </Suspense>
         ) : (
           <div>
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 2xl:grid-cols-4">
+            <div className="flex flex-col gap-2.5">
               {rows.map((row, index) =>
                 row.kind === 'ad' ? (
-                  <AdFeedCard key={`ad-${row.item.id}-${index}`} ad={row.item} />
+                  <div key={`ad-${row.item.id}-${index}`} className="mx-auto w-full max-w-[520px]">
+                    <AdFeedCard ad={row.item} />
+                  </div>
                 ) : (
-                  <EntryCard
+                  <EntryRow
                     key={`${row.kind}-${row.item.id}`}
                     entry={row}
                     near={nearby.near}
+                    index={index}
                     onOpen={() => navigate(listingPath(row.kind, row.item.id, row.item.title))}
                   />
                 ),
@@ -710,6 +718,8 @@ export function FeedPage({
             )}
           </div>
         )}
+          </div>
+        </div>
       </div>
 
       {citySlug && tab === 'home' && <CitySummary city={city} />}

@@ -1,0 +1,115 @@
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { Briefcase, Building2, House, LayoutGrid, Percent, Plus, Wrench } from 'lucide-react'
+import { fetchListingCounts, type ListingCounts } from '../lib/queries'
+import { cn, formatNumber } from '../lib/utils'
+
+const ITEMS = [
+  { to: '/apartments', label: 'Все', icon: LayoutGrid, key: 'total' as const },
+  { to: '/sale', label: 'Квартиры', icon: Building2, key: 'apartments' as const },
+  { to: '/houses', label: 'Дома', icon: House, key: 'houses' as const },
+  { to: '/masters', label: 'Мастера', icon: Wrench, key: 'masters' as const },
+  { to: '/services', label: 'Услуги', icon: Briefcase, key: 'services' as const },
+  { to: '/deals', label: 'Акции', icon: Percent, key: 'deals' as const },
+]
+
+/** Разделы сайта слева от ленты: те же счётчики, что на главной. */
+export function FeedSections() {
+  const { pathname } = useLocation()
+  const [counts, setCounts] = useState<ListingCounts | null>(null)
+
+  useEffect(() => {
+    let active = true
+    fetchListingCounts()
+      .then((value) => {
+        if (active) setCounts(value)
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const isActive = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
+
+  return (
+    <>
+      <div className="no-scrollbar -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 lg:hidden">
+        {ITEMS.map(({ to, label, icon: Icon, key }) => {
+          const active = isActive(to)
+          return (
+            <Link
+              key={to}
+              to={to}
+              className={cn(
+                'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-semibold transition',
+                active
+                  ? 'bg-brand-600 text-white'
+                  : 'bg-white text-slate-600 ring-1 ring-slate-900/5 active:scale-[.98]',
+              )}
+            >
+              <Icon size={14} />
+              {label}
+              {counts && <span className={cn('tabular-nums', active ? 'text-white/70' : 'text-slate-400')}>{formatNumber(counts[key])}</span>}
+            </Link>
+          )
+        })}
+      </div>
+
+      <div className="hidden lg:sticky lg:top-4 lg:flex lg:flex-col lg:gap-4">
+        <div className="card p-3">
+          <p className="px-2 pb-2 pt-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Разделы</p>
+          <div className="flex flex-col">
+            {ITEMS.map(({ to, label, icon: Icon, key }) => {
+              const active = isActive(to)
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  className={cn(
+                    'flex items-center gap-2.5 rounded-xl px-2 py-2 text-[13.5px] font-semibold transition',
+                    active ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-50',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'grid h-7 w-7 shrink-0 place-items-center rounded-[9px]',
+                      active ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-500',
+                    )}
+                  >
+                    <Icon size={15} />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{label}</span>
+                  {counts && (
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums',
+                        active ? 'bg-white text-brand-700' : 'bg-slate-100 text-slate-500',
+                      )}
+                    >
+                      {formatNumber(counts[key])}
+                    </span>
+                  )}
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="rounded-[20px] bg-gradient-to-br from-brand-700 via-brand-600 to-violet-600 p-4 text-white shadow-[0_24px_48px_-28px_rgba(79,70,229,0.8)]">
+          <p className="text-[16px] font-extrabold leading-tight">Есть что предложить городу?</p>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-white/80">
+            Разместите объявление за пару минут — его увидят соседи по городу.
+          </p>
+          <Link
+            to="/new"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-[12.5px] font-bold text-brand-700 transition active:scale-[.98]"
+          >
+            <Plus size={14} strokeWidth={2.8} />
+            Подать объявление
+          </Link>
+        </div>
+      </div>
+    </>
+  )
+}
