@@ -1,9 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Copy, Loader2, Mail, Send, ShieldAlert } from 'lucide-react'
+import { Check, Copy, Loader2, Mail, Save, Send, ShieldAlert } from 'lucide-react'
 import { useToast } from '../../hooks/useToast'
 import { SUPABASE_URL } from '../../lib/supabase'
-import { fetchMailStats, mailErrorMessage, sendTestLetter, type MailStats } from '../../lib/authMail'
+import {
+  fetchMailSender,
+  fetchMailStats,
+  mailErrorMessage,
+  saveMailSender,
+  sendTestLetter,
+  type MailSenderSettings,
+  type MailStats,
+} from '../../lib/authMail'
 import MIGRATION_SQL from '../../../db/migrations/20261223_auth_mail.sql?raw'
+import MIGRATION_SENDER_SQL from '../../../db/migrations/20261224_auth_mail_sender.sql?raw'
+
+const SETUP_SQL = `${MIGRATION_SQL.trimEnd()}\n\n${MIGRATION_SENDER_SQL.trimEnd()}\n`
 
 const PROJECT_REF = SUPABASE_URL.match(/https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1] ?? ''
 const FUNCTIONS_PAGE = PROJECT_REF
@@ -19,9 +30,9 @@ const BREVO_DOMAIN_PAGE = 'https://app.brevo.com/senders/domain/list'
 
 const SECRETS = [
   { name: 'BREVO_API_KEY', hint: 'ключ v3 из Brevo, раздел SMTP и API, вкладка API Keys' },
-  { name: 'BREVO_SENDER_EMAIL', hint: 'адрес на avizo.by, подтверждённый в Brevo' },
-  { name: 'BREVO_SENDER_NAME', hint: 'подпись в письме, например Avizo BY' },
-  { name: 'MAIL_REPLY_TO', hint: 'куда приходят ответы, обычно тот же адрес' },
+  { name: 'BREVO_SENDER_EMAIL', hint: 'запасной адрес: работает, пока в админке поле пустое' },
+  { name: 'BREVO_SENDER_NAME', hint: 'запасная подпись в письме' },
+  { name: 'MAIL_REPLY_TO', hint: 'запасной адрес для ответов' },
   { name: 'SITE_URL', hint: 'https://avizo.by, чтобы ссылки в письмах вели на сайт' },
   { name: 'TURNSTILE_SECRET', hint: 'необязательно: секретный ключ Turnstile для формы' },
 ]
@@ -62,13 +73,17 @@ function formatDate(value: string): string {
 export function MailAdmin() {
   const { show } = useToast()
   const [stats, setStats] = useState<MailStats | null>(null)
+  const [sender, setSender] = useState<MailSenderSettings>({ senderEmail: '', senderName: '', replyTo: '' })
   const [loading, setLoading] = useState(true)
   const [testing, setTesting] = useState(false)
+  const [savingSender, setSavingSender] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      setStats(await fetchMailStats())
+      const [nextStats, nextSender] = await Promise.all([fetchMailStats(), fetchMailSender().catch(() => null)])
+      setStats(nextStats)
+      if (nextSender) setSender(nextSender)
     } catch (error) {
       setStats(null)
       show(mailErrorMessage(error), 'error')
@@ -90,6 +105,18 @@ export function MailAdmin() {
       show(mailErrorMessage(error), 'error')
     } finally {
       setTesting(false)
+    }
+  }
+
+  const saveSender = async () => {
+    setSavingSender(true)
+    try {
+      show(await saveMailSender(sender), 'success')
+      await load()
+    } catch (error) {
+      show(mailErrorMessage(error), 'error')
+    } finally {
+      setSavingSender(false)
     }
   }
 
@@ -191,6 +218,60 @@ export function MailAdmin() {
       </section>
 
       <section className="card p-4">
+        <h2 className="text-[14px] font-bold text-slate-900">Отправитель</h2>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+          Адрес и имя, которые человек видит в поле «от кого». Меняются здесь и работают сразу, без передеплоя. Адрес
+          должен быть подтверждён в Brevo, иначе письма отклоняются.
+        </p>
+        <div className="mt-2.5 space-y-2">
+          <label className="block">
+            <span className="text-[11px] font-semibold text-slate-600">Адрес отправителя</span>
+            <input
+              className="field mt-1"
+              value={sender.senderEmail}
+              onChange={(event) => setSender({ ...sender, senderEmail: event.target.value })}
+              placeholder="noreply@avizo.by"
+              inputMode="email"
+              autoComplete="off"
+            />
+          </label>
+          <label className="block">
+            <span className="text-[11px] font-semibold text-slate-600">Имя отправителя</span>
+            <input
+              className="field mt-1"
+              value={sender.senderName}
+              onChange={(event) => setSender({ ...sender, senderName: event.target.value.slice(0, 60) })}
+              placeholder="Avizo BY"
+              autoComplete="off"
+            />
+          </label>
+          <label className="block">
+            <span className="text-[11px] font-semibold text-slate-600">Куда приходят ответы</span>
+            <input
+              className="field mt-1"
+              value={sender.replyTo}
+              onChange={(event) => setSender({ ...sender, replyTo: event.target.value })}
+              placeholder="sergeishuleiko@gmail.com"
+              inputMode="email"
+              autoComplete="off"
+            />
+          </label>
+        </div>
+        <button
+          type="button"
+          onClick={() => void saveSender()}
+          disabled={savingSender}
+          className="btn-primary mt-3 px-4 disabled:opacity-60"
+        >
+          {savingSender ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+          Сохранить отправителя
+        </button>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+          После сохранения отправьте проверочное письмо: сразу видно, принимает ли Brevo новый адрес.
+        </p>
+      </section>
+
+      <section className="card p-4">
         <h2 className="text-[14px] font-bold text-slate-900">Секреты функции</h2>
         <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
           Supabase, раздел Edge Functions, вкладка Secrets. Значения вводятся только там.
@@ -220,14 +301,14 @@ export function MailAdmin() {
           вставьте код ниже и нажмите Run. Один раз, целиком.
         </p>
         <pre className="mt-2.5 max-h-[220px] overflow-auto rounded-lg bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100">
-          {MIGRATION_SQL}
+          {SETUP_SQL}
         </pre>
         <div className="mt-2 flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() =>
               void navigator.clipboard
-                .writeText(MIGRATION_SQL)
+                .writeText(SETUP_SQL)
                 .then(() => show('Код скопирован', 'success'))
                 .catch(() => show('Скопируйте вручную', 'error'))
             }

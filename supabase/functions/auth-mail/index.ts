@@ -7,7 +7,11 @@
 //          TURNSTILE_SECRET (необязательно).
 // SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY Supabase подставляет сам.
 //
-// Действия (поле action): signup, resend, confirm, reset, reset-password, test, stats.
+// Действия (поле action): signup, resend, confirm, reset, reset-password, test, stats,
+//          mail-settings, save-mail-settings.
+//
+// Отправителя можно менять из админки: адрес, имя и Reply-To лежат в таблице
+// auth_mail_settings, а секреты остаются запасным значением.
 
 import {
   brevoErrorMessage,
@@ -121,6 +125,37 @@ async function userIsConfirmed(userId: string): Promise<boolean> {
   return Boolean(result.body?.email_confirmed_at)
 }
 
+interface Sender {
+  email: string
+  name: string
+  replyTo: string
+}
+
+const ENV_SENDER: Sender = { email: SENDER_EMAIL, name: SENDER_NAME, replyTo: REPLY_TO }
+
+// Отправитель из админки важнее секретов: так его можно поменять без передеплоя.
+async function loadSender(): Promise<Sender> {
+  try {
+    const response = await rest('/auth_mail_settings?id=eq.1&select=sender_email,sender_name,reply_to&limit=1')
+    if (!response.ok) return ENV_SENDER
+    const rows = (await response.json()) as Array<{
+      sender_email?: string | null
+      sender_name?: string | null
+      reply_to?: string | null
+    }>
+    const row = rows[0]
+    if (!row) return ENV_SENDER
+    const email = (row.sender_email ?? '').trim() || ENV_SENDER.email
+    return {
+      email,
+      name: (row.sender_name ?? '').trim() || ENV_SENDER.name,
+      replyTo: (row.reply_to ?? '').trim() || email,
+    }
+  } catch {
+    return ENV_SENDER
+  }
+}
+
 async function allowSend(email: string, kind: MailKind, ip: string | null): Promise<string> {
   const verdict = await rpc<string>('auth_mail_allow', { p_email: email, p_kind: kind, p_ip: ip })
   // Без ответа базы лимиты проверить нельзя, а молча слать письма нельзя тем более.
@@ -162,16 +197,16 @@ async function saveToken(email: string, userId: string, kind: MailKind, ip: stri
   return { token, code }
 }
 
-async function sendBrevo(email: string, mail: MailParts): Promise<string | null> {
-  if (!BREVO_KEY || !SENDER_EMAIL) return 'mail_not_configured'
+async function sendBrevo(email: string, mail: MailParts, sender: Sender): Promise<string | null> {
+  if (!BREVO_KEY || !sender.email) return 'mail_not_configured'
   const payload = {
-    sender: { email: SENDER_EMAIL, name: SENDER_NAME },
+    sender: { email: sender.email, name: sender.name },
     to: [{ email }],
-    replyTo: REPLY_TO ? { email: REPLY_TO, name: SENDER_NAME } : undefined,
+    replyTo: sender.replyTo ? { email: sender.replyTo, name: sender.name } : undefined,
     subject: mail.subject,
     htmlContent: mail.html,
     textContent: mail.text,
-    headers: { 'List-Unsubscribe': `<mailto:${REPLY_TO || SENDER_EMAIL}?subject=unsubscribe>` },
+    headers: { 'List-Unsubscribe': `<mailto:${sender.replyTo || sender.email}?subject=unsubscribe>` },
     tags: ['auth'],
   }
   let response: Response
@@ -214,8 +249,8 @@ function checkAddress(email: string) {
   return null
 }
 
-function mailFor(kind: MailKind, token: string, code: string, site: string): MailParts {
-  const options = { senderName: SENDER_NAME, siteUrl: site, token, code, minutes: TOKEN_MINUTES }
+function mailFor(kind: MailKind, token: string, code: string, site: string, senderName: string): MailParts {
+  const options = { senderName, siteUrl: site, token, code, minutes: TOKEN_MINUTES }
   return kind === 'signup' ? signupMail(options) : resetMail(options)
 }
 
@@ -225,9 +260,10 @@ async function deliver(
   kind: MailKind,
   ip: string | null,
   site: string,
+  sender: Sender,
 ): Promise<{ error: string | null }> {
   const { token, code } = await saveToken(email, userId, kind, ip)
-  const error = await sendBrevo(email, mailFor(kind, token, code, site))
+  const error = await sendBrevo(email, mailFor(kind, token, code, site, sender.name), sender)
   await logSend(email, kind, ip, error ? 'error' : 'sent', error)
   return { error }
 }
@@ -266,7 +302,7 @@ async function handleSignup(body: Record<string, unknown>, ip: string | null, si
   }
   if (!userId) return fail('signup_failed', 500)
 
-  const sent = await deliver(email, userId, 'signup', ip, site)
+  const sent = await deliver(email, userId, 'signup', ip, site, await loadSender())
   if (sent.error) return fail(sent.error, 502)
   return json({ ok: true, notice: `Письмо с кодом отправлено на ${email}. Код действует ${TOKEN_MINUTES} минут.` })
 }
@@ -293,7 +329,7 @@ async function handleResend(body: Record<string, unknown>, ip: string | null, si
     return fail('already_confirmed', 409)
   }
 
-  const sent = await deliver(email, userId, 'signup', ip, site)
+  const sent = await deliver(email, userId, 'signup', ip, site, await loadSender())
   if (sent.error) return fail(sent.error, 502)
   return json({ ok: true, notice: `Письмо отправлено повторно. Код действует ${TOKEN_MINUTES} минут.` })
 }
@@ -385,7 +421,7 @@ async function handleReset(body: Record<string, unknown>, ip: string | null, sit
     return json({ ok: true, notice: 'Если почта зарегистрирована, письмо уже отправлено.' })
   }
 
-  const sent = await deliver(email, userId, 'reset', ip, site)
+  const sent = await deliver(email, userId, 'reset', ip, site, await loadSender())
   if (sent.error) return fail(sent.error, 502)
   return json({ ok: true, notice: `Письмо со ссылкой отправлено на ${email}. Ссылка действует ${TOKEN_MINUTES} минут.` })
 }
@@ -445,7 +481,7 @@ async function handleTest(req: Request, ip: string | null, site: string) {
     await logSend(email, 'reset', ip, 'blocked', verdict)
     return fail(verdict, verdict === 'mail_unavailable' ? 503 : 429)
   }
-  const sent = await deliver(email, id, 'reset', ip, site)
+  const sent = await deliver(email, id, 'reset', ip, site, await loadSender())
   if (sent.error) return fail(sent.error, 502)
   return json({ ok: true, notice: `Проверочное письмо отправлено на ${email}.` })
 }
@@ -456,6 +492,48 @@ async function handleStats(req: Request) {
   if (!(await isAdmin(id))) return fail('forbidden', 403)
   const stats = await rpc<Record<string, unknown>>('auth_mail_stats', {})
   return json({ ok: true, stats: stats ?? {} })
+}
+
+async function handleMailSettings(req: Request) {
+  const id = await callerId(req)
+  if (!id) return fail('unauthorized', 401)
+  if (!(await isAdmin(id))) return fail('forbidden', 403)
+  const sender = await loadSender()
+  return json({
+    ok: true,
+    settings: { senderEmail: sender.email, senderName: sender.name, replyTo: sender.replyTo },
+    fallback: { senderEmail: ENV_SENDER.email, senderName: ENV_SENDER.name, replyTo: ENV_SENDER.replyTo },
+  })
+}
+
+async function handleSaveMailSettings(req: Request, body: Record<string, unknown>) {
+  const id = await callerId(req)
+  if (!id) return fail('unauthorized', 401)
+  if (!(await isAdmin(id))) return fail('forbidden', 403)
+
+  const senderEmail = normalizeEmail(body.senderEmail)
+  if (!isValidEmail(senderEmail)) return fail('invalid_email', 400)
+  const senderName = String(body.senderName ?? '').trim().slice(0, 60) || ENV_SENDER.name
+  const replyTo = String(body.replyTo ?? '').trim()
+  if (replyTo && !isValidEmail(replyTo)) return fail('invalid_email', 400)
+
+  const response = await rest('/auth_mail_settings?on_conflict=id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({
+      id: 1,
+      sender_email: senderEmail,
+      sender_name: senderName,
+      reply_to: replyTo || null,
+      updated_at: new Date().toISOString(),
+      updated_by: id,
+    }),
+  })
+  if (!response.ok) return fail('server_error', 500)
+  return json({
+    ok: true,
+    settings: { senderEmail, senderName, replyTo: replyTo || senderEmail },
+  })
 }
 
 Deno.serve(async (req) => {
@@ -489,6 +567,10 @@ Deno.serve(async (req) => {
         return await handleTest(req, ip, site)
       case 'stats':
         return await handleStats(req)
+      case 'mail-settings':
+        return await handleMailSettings(req)
+      case 'save-mail-settings':
+        return await handleSaveMailSettings(req, body)
       default:
         return fail('bad_action', 400)
     }

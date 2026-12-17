@@ -12,6 +12,7 @@ interface Captured {
   tokens: Array<Record<string, unknown>>
   logs: Array<Record<string, unknown>>
   patches: Array<{ path: string; body: Record<string, unknown> }>
+  settings: Array<Record<string, unknown>>
 }
 
 interface MockState {
@@ -20,6 +21,7 @@ interface MockState {
   userId: string | null
   confirmed: boolean
   tokenRows: Array<Record<string, unknown>>
+  senderRows: Array<Record<string, unknown>>
   brevoStatus: number
   captured: Captured
 }
@@ -53,8 +55,9 @@ function freshState(): MockState {
     userId: null,
     confirmed: false,
     tokenRows: [],
+    senderRows: [],
     brevoStatus: 201,
-    captured: { brevo: [], admin: [], tokens: [], logs: [], patches: [] },
+    captured: { brevo: [], admin: [], tokens: [], logs: [], patches: [], settings: [] },
   }
 }
 
@@ -96,6 +99,13 @@ beforeEach(() => {
     if (url.includes('/rest/v1/auth_mail_log')) {
       state.captured.logs.push(body)
       return new Response(null, { status: 201 })
+    }
+    if (url.includes('/rest/v1/auth_mail_settings')) {
+      if (method === 'POST') {
+        state.captured.settings.push(body)
+        return new Response(null, { status: 201 })
+      }
+      return jsonResponse(state.senderRows)
     }
     if (url.includes('/rest/v1/profiles')) return jsonResponse([{ is_admin: true }])
     if (url.includes('/auth/v1/admin/users')) {
@@ -326,4 +336,67 @@ test('неизвестное действие и GET дают предсказу
   const health = await handler(new Request('https://fn.test/auth-mail'))
   assert.equal(health.status, 200)
   assert.equal(((await health.json()) as { service: string }).service, 'auth-mail')
+})
+
+test('админка видит отправителя из базы, а не из секретов', async () => {
+  state.senderRows = [{ sender_email: 'news@avizo.by', sender_name: 'Авизо', reply_to: null }]
+  const response = await call({ action: 'mail-settings' }, { authorization: 'Bearer jwt' })
+  const body = (await response.json()) as {
+    ok: boolean
+    settings: { senderEmail: string; senderName: string; replyTo: string }
+  }
+
+  assert.equal(response.status, 200)
+  assert.equal(body.settings.senderEmail, 'news@avizo.by')
+  assert.equal(body.settings.senderName, 'Авизо')
+  assert.equal(body.settings.replyTo, 'news@avizo.by')
+})
+
+test('если в админке пусто, отправитель берётся из секретов', async () => {
+  state.senderRows = []
+  const response = await call({ action: 'mail-settings' }, { authorization: 'Bearer jwt' })
+  const body = (await response.json()) as { settings: { senderEmail: string; replyTo: string } }
+  assert.equal(body.settings.senderEmail, 'no-reply@avizo.by')
+  assert.equal(body.settings.replyTo, 'hello@avizo.by')
+})
+
+test('админка не сохранит отправителя с кривым адресом', async () => {
+  const response = await call(
+    { action: 'save-mail-settings', senderEmail: 'не-почта', senderName: 'Avizo', replyTo: '' },
+    { authorization: 'Bearer jwt' },
+  )
+  assert.equal(response.status, 400)
+  assert.equal(((await response.json()) as { error: string }).error, 'invalid_email')
+  assert.equal(state.captured.settings.length, 0)
+})
+
+test('сохранённый отправитель сразу уходит в Brevo и в текст письма', async () => {
+  const saved = await call(
+    {
+      action: 'save-mail-settings',
+      senderEmail: 'News@Avizo.by',
+      senderName: 'Авизо',
+      replyTo: 'help@avizo.by',
+    },
+    { authorization: 'Bearer jwt' },
+  )
+  assert.equal(saved.status, 200)
+  const stored = state.captured.settings[0]
+  assert.equal(stored.id, 1)
+  assert.equal(stored.sender_email, 'news@avizo.by')
+  assert.equal(stored.reply_to, 'help@avizo.by')
+
+  state.senderRows = [{ sender_email: stored.sender_email, sender_name: stored.sender_name, reply_to: stored.reply_to }]
+  state.userId = 'user-1'
+  const letter = await call({ action: 'reset', email: 'user@avizo.by' })
+  assert.equal(letter.status, 200)
+  const sent = state.captured.brevo[0] as {
+    sender: { email: string; name: string }
+    replyTo: { email: string }
+    textContent: string
+  }
+  assert.equal(sent.sender.email, 'news@avizo.by')
+  assert.equal(sent.sender.name, 'Авизо')
+  assert.equal(sent.replyTo.email, 'help@avizo.by')
+  assert.match(sent.textContent, /Авизо/)
 })

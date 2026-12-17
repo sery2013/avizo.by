@@ -3,6 +3,7 @@ import { getSupabase } from './supabase'
 /** Понятные тексты для кодов, которые возвращает функция auth-mail. */
 const MESSAGES: Record<string, string> = {
   invalid_email: 'Проверьте адрес почты: похоже, в нём опечатка.',
+  settings_failed: 'Не удалось сохранить настройки. Попробуйте ещё раз.',
   disposable_email: 'Одноразовые почтовые ящики не подходят. Укажите обычную почту, например на mail.ru или gmail.com.',
   weak_password: 'Пароль должен быть не короче 6 символов.',
   captcha_failed: 'Не удалось проверить, что вы не робот. Обновите страницу и попробуйте снова.',
@@ -148,6 +149,39 @@ export interface MailStats {
 export async function sendTestLetter() {
   const data = await invoke<{ notice?: string }>({ action: 'test' }, { authorized: true })
   return data.notice ?? 'Проверочное письмо отправлено.'
+}
+
+export interface MailSenderSettings {
+  senderEmail: string
+  senderName: string
+  replyTo: string
+}
+
+/** Отправитель, которым сайт шлёт письма: из админки, иначе из секретов. */
+export async function fetchMailSender(): Promise<MailSenderSettings> {
+  const data = await invoke<{ settings?: Partial<MailSenderSettings> }>(
+    { action: 'mail-settings' },
+    { authorized: true },
+  )
+  const settings = data.settings ?? {}
+  return {
+    senderEmail: String(settings.senderEmail ?? ''),
+    senderName: String(settings.senderName ?? ''),
+    replyTo: String(settings.replyTo ?? ''),
+  }
+}
+
+export async function saveMailSender(input: MailSenderSettings): Promise<string> {
+  const data = await invoke<{ settings?: Partial<MailSenderSettings> }>(
+    {
+      action: 'save-mail-settings',
+      senderEmail: input.senderEmail.trim(),
+      senderName: input.senderName.trim(),
+      replyTo: input.replyTo.trim(),
+    },
+    { authorized: true },
+  )
+  return data.settings?.senderEmail ? `Отправитель сохранён: ${data.settings.senderEmail}` : 'Отправитель сохранён.'
 }
 
 export async function fetchMailStats(): Promise<MailStats> {
