@@ -169,9 +169,9 @@ export function MailAdmin() {
                 senderName: pending.senderName || nextSender.senderName,
                 replyTo: pending.replyTo || nextSender.replyTo,
                 transport: pending.transport,
-                smtpHost: pending.smtpHost,
-                smtpPort: pending.smtpPort,
-                smtpLogin: pending.smtpLogin,
+                smtpHost: pending.smtpHost || nextSender.smtpHost,
+                smtpPort: pending.smtpPort || nextSender.smtpPort,
+                smtpLogin: pending.smtpLogin || nextSender.smtpLogin,
               }
             : nextSender,
         )
