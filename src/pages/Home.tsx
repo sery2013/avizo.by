@@ -371,7 +371,15 @@ export function HomePage() {
                 <ArrowRight size={14} />
               </Link>
             </div>
-            {entries.length > 0 ? (
+            {loading && entries.length === 0 ? (
+              // Пока данные едут, показываем заглушки, а не «объявлений нет»: иначе
+              // после перезагрузки на секунду кажется, что сайт пустой.
+              <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+                {[0, 1, 2].map((key) => (
+                  <div key={key} className="h-[104px] animate-pulse rounded-2xl bg-slate-100/80 lg:h-[166px]" />
+                ))}
+              </div>
+            ) : entries.length > 0 ? (
               <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
                 {entries.map((entry) => (
                   <CompactEntryCard key={`${entry.kind}-${entry.item.id}`} entry={entry} />
