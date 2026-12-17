@@ -202,7 +202,7 @@ export function SiteFooter() {
       >
         <div>
           <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-500 text-white shadow-sm">
+            <span className="logo-mark relative grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-500 text-white shadow-sm">
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4">
                 <path d="M3 17.5 8.5 10l4 4.5L16 10l5 7.5" strokeLinecap="round" strokeLinejoin="round" />
                 <circle cx="12" cy="5.5" r="2.2" fill="currentColor" stroke="none" />
@@ -210,7 +210,7 @@ export function SiteFooter() {
             </span>
             <div>
               <p className="text-[15px] font-extrabold leading-none tracking-tight text-slate-900">
-                {brand.lead}
+                <span className="logo-word">{brand.lead}</span>
                 {brand.accent ? <span className="text-brand-600"> {brand.accent}</span> : null}
               </p>
               <p className="mt-1 text-[10.5px] font-medium uppercase tracking-[0.14em] text-slate-400">{tagline}</p>

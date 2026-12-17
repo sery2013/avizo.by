@@ -37,7 +37,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         }}
         className="flex shrink-0 items-center gap-2.5"
       >
-        <div className="relative grid h-10 w-10 place-items-center rounded-[14px] bg-gradient-to-br from-brand-600 to-brand-500 text-white shadow-sm">
+        <div className="logo-mark relative grid h-10 w-10 place-items-center rounded-[14px] bg-gradient-to-br from-brand-600 to-brand-500 text-white shadow-sm">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2">
             <path d="M3 17.5 8.5 10l4 4.5L16 10l5 7.5" strokeLinecap="round" strokeLinejoin="round" />
             <circle cx="12" cy="5.5" r="2.2" fill="currentColor" stroke="none" />
@@ -46,7 +46,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         </div>
         <div className="max-[419px]:hidden">
           <div className="truncate text-[16px] font-extrabold leading-none tracking-tight text-slate-900">
-            {brand.lead}
+            <span className="logo-word">{brand.lead}</span>
             {brand.accent ? <span className="text-brand-600"> {brand.accent}</span> : null}
           </div>
         </div>
