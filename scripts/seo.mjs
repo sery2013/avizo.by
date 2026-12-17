@@ -826,6 +826,45 @@ function renderCityPage(
   return setCanonical(withStaticCss(htmlIndexed), url, jsonBlocks)
 }
 
+/**
+ * Выкидывает из карты сайта адреса, которых нет на диске или которые закрыты
+ * от индексации. Карта собирается до пререндера, поэтому без этой проверки в
+ * неё попадали архивные объявления с noindex и страницы, которые не создались.
+ */
+export async function pruneSitemap(readFile, writeFile) {
+  const xml = await readFile('dist/sitemap.xml', 'utf8')
+  const blocks = xml.match(/ {2}<url>[\s\S]*?<\/url>/g) ?? []
+  const kept = []
+  let noindex = 0
+  let missing = 0
+
+  for (const block of blocks) {
+    const loc = block.match(/<loc>([^<]+)<\/loc>/)?.[1]
+    if (!loc) continue
+    const rel = loc.replace(SITE_URL, '').replace(/^\/|\/$/g, '')
+    let html
+    try {
+      html = await readFile(rel ? `dist/${rel}/index.html` : 'dist/index.html', 'utf8')
+    } catch {
+      missing += 1
+      continue
+    }
+    const robots = html.match(/<meta\s+name="robots"\s+content="([^"]*)"/i)?.[1] ?? ''
+    if (/noindex/i.test(robots)) {
+      noindex += 1
+      continue
+    }
+    kept.push(block)
+  }
+
+  await writeFile(
+    'dist/sitemap.xml',
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${kept.join('\n')}\n</urlset>\n`,
+  )
+  console.log(`seo: sitemap pruned, kept ${kept.length}, noindex ${noindex}, missing ${missing}`)
+  return { kept: kept.length, noindex, missing }
+}
+
 /** Городские страницы: /city/grodno, /city/grodno/masters и т. д. */
 export async function prerenderCities(readFile, writeFile, mkdir) {
   const shell = await readFile('dist/index.html', 'utf8')
@@ -959,7 +998,7 @@ export async function prerenderFilterPages(readFile, writeFile, mkdir) {
 
     const dir = `dist${target.path}`
     await mkdir(dir, { recursive: true })
-    await writeFile(`${dir}index.html`, html)
+    await writeFile(`${dir}/index.html`, html)
     pages += 1
   }
 
