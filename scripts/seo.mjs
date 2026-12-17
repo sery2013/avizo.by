@@ -292,6 +292,64 @@ export async function applyHomeMeta(readFile, writeFile) {
   return SITE_META.name
 }
 
+/** Главная: готовый заголовок, разделы, свежие объявления и города для поиска. */
+export async function prerenderHome(readFile, writeFile) {
+  const shell = await readFile('dist/index.html', 'utf8')
+  const [apartments, services, deals] = await Promise.all([
+    fetchListings('apartments', 'price'),
+    fetchListings('services', 'price_from'),
+    fetchListings('local_deals', null),
+  ])
+  const masters = services.filter((item) => item.section === 'repair')
+  const servicesOnly = services.filter((item) => item.section !== 'repair')
+  const total = apartments.length + services.length + deals.length
+
+  const slugs = await loadCitySlugs()
+  const stats = await fetchCityStats()
+  const regions = await loadRegions()
+  const cities = regions
+    .flatMap((region) => region.cities)
+    .map((city) => ({ city, slug: slugs.get(city), total: stats.get(city) ? cityTotalOf(stats.get(city)) : 0 }))
+    .filter((row) => row.slug && row.total >= CITY_MIN_LISTINGS)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 16)
+
+  const sectionLinks = `<h2 class="pr-h2">Разделы</h2><ul class="pr-links">${SECTIONS.map(
+    (section) =>
+      `<li><a href="${SITE_URL}/${section.dir}">${escapeHtml(section.heading.replace(' в Беларуси', ''))}</a></li>`,
+  ).join('')}<li><a href="${SITE_URL}/cities">Все города</a></li></ul>`
+
+  const cityLinks = cities.length
+    ? `<h2 class="pr-h2">Города Беларуси</h2><ul class="pr-links">${cities
+        .map(
+          (row) =>
+            `<li><a href="${SITE_URL}/city/${row.slug}">${escapeHtml(row.city)} <span>${row.total}</span></a></li>`,
+        )
+        .join('')}</ul>`
+    : ''
+
+  const body = staticBody({
+    heading: 'Квартиры, мастера и услуги в Беларуси',
+    intro: `Avizo BY - бесплатные объявления Беларуси: ${total} актуальных предложений. Квартиры от собственников, проверенные мастера, бытовые услуги и скидки магазинов в Минске, Гомеле, Гродно, Бресте и других городах.`,
+    groups: [
+      { title: 'Квартиры', kindPath: 'apartment', items: apartments },
+      { title: 'Мастера и услуги', kindPath: 'service', items: [...masters, ...servicesOnly] },
+      { title: 'Скидки и акции', kindPath: 'deal', items: deals },
+    ],
+    faq: [
+      ['Как разместить объявление?', 'Нажмите «Подать объявление», заполните описание и добавьте фото. Публикация бесплатная.'],
+      ['Нужна ли регистрация?', 'Для подачи объявления нужен вход по номеру телефона или через Яндекс, иначе объявление некуда привязать.'],
+      ['Берёте ли вы комиссию?', 'Нет, звонки и переписка с продавцом бесплатны, комиссию за просмотр мы не берём.'],
+    ],
+    extra: `${sectionLinks}${cityLinks}`,
+  })
+
+  const html = shell.replace('<div id="root"></div>', `<div id="root">${body}</div>`)
+  const json = breadcrumbJsonLd([{ name: 'Главная', path: '/' }])
+  await writeFile('dist/index.html', withStaticCss(setCanonical(html, SITE_URL, `<script type="application/ld+json">${json}</script>`)))
+  return total
+}
+
 /** Город попадает в поиск, только если в нём есть живое содержимое. */
 const CITY_MIN_LISTINGS = 5
 
@@ -735,9 +793,9 @@ const STATIC_CSS = `
 `
 
 /** Статичная разметка для пререндера: тот же вид, что у приложения, чтобы не было вспышки голого текста. */
-function staticBody({ heading, lead = '', intro, items = [], kindPath = 'apartment', crumbs = [], faq = [], city, extra = '' }) {
-  const cards = items
-    .slice(0, 24)
+function cardsHtml(items, kindPath, limit = 24) {
+  return items
+    .slice(0, limit)
     .map((item) => {
       const price = item.price ?? item.price_from
       const priceLabel = price ? `${Math.round(price)} BYN` : ''
@@ -745,6 +803,32 @@ function staticBody({ heading, lead = '', intro, items = [], kindPath = 'apartme
         priceLabel ? `<span class="pr-price">${priceLabel}</span>` : ''
       }</li>`
     })
+    .join('')
+}
+
+function staticBody({
+  heading,
+  lead = '',
+  intro,
+  items = [],
+  kindPath = 'apartment',
+  groups = [],
+  crumbs = [],
+  faq = [],
+  city,
+  extra = '',
+}) {
+  const cards = cardsHtml(items, kindPath)
+  const groupsHtml = groups
+    .filter((group) => group.items.length)
+    .map(
+      (group) =>
+        `<h2 class="pr-h2">${escapeHtml(group.title)}</h2><ul class="pr-grid">${cardsHtml(
+          group.items,
+          group.kindPath,
+          group.limit ?? 12,
+        )}</ul>`,
+    )
     .join('')
 
   const crumbHtml = crumbs.length
@@ -774,6 +858,7 @@ ${crumbHtml}
 ${lead}
 ${intro ? `<p class="pr-lead">${escapeHtml(intro)}</p>` : ''}
 ${cards ? `<ul class="pr-grid">${cards}</ul>` : ''}
+${groupsHtml}
 ${faqHtmlBlock}
 ${extra}
 </main>

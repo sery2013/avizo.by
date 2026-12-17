@@ -7,6 +7,7 @@ import {
   prerenderCitiesHub,
   prerenderArchivedListings,
   prerenderFilterPages,
+  prerenderHome,
   prerenderListings,
   prerenderPrivacy,
   prerenderTerms,
@@ -36,6 +37,8 @@ const cityPages = await prerenderCities(readFile, writeFile, mkdir)
 const hubCities = await prerenderCitiesHub(readFile, writeFile, mkdir)
 const sections = await prerenderSections(readFile, writeFile, mkdir)
 const filterPages = await prerenderFilterPages(readFile, writeFile, mkdir)
+// Главная пререндерится последней: остальные страницы берут из index.html пустой каркас.
+const homeItems = await prerenderHome(readFile, writeFile)
 
 // Карта сайта собирается раньше пререндера: выкидываем то, что закрыто или не создалось.
 const sitemap = await pruneSitemap(readFile, writeFile)
@@ -45,5 +48,5 @@ if (process.env.CI) await submitIndexNow().catch(() => undefined)
 
 console.log(`postbuild: 404.html, .nojekyll, sw cache avizo-${buildId}, site "${siteName}"`)
 console.log(
-  `postbuild: sitemap ${sitemap.kept} urls (собрано ${urls}), prerendered ${prerendered} listings + ${archived} archived + ${cityPages} city pages + ${filterPages} filter pages + ${sections} sections + /privacy, /terms, cities hub ${hubCities}`,
+  `postbuild: sitemap ${sitemap.kept} urls (собрано ${urls}), prerendered ${prerendered} listings + ${archived} archived + ${cityPages} city pages + ${filterPages} filter pages + ${sections} sections + home ${homeItems} items + /privacy, /terms, cities hub ${hubCities}`,
 )
