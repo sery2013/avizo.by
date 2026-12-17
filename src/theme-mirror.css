@@ -524,6 +524,18 @@ html.mirror .ticker::after {
   animation: logo-word-sheen 9s ease-in-out infinite;
 }
 
+html.dark .logo-word {
+  background-image: linear-gradient(
+    100deg,
+    #f8fafc 0%,
+    #c7d2fe 28%,
+    #a5b4fc 44%,
+    #7dd3fc 52%,
+    #c7d2fe 66%,
+    #f8fafc 100%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .logo-mark::after,
   .logo-word {
@@ -531,10 +543,14 @@ html.mirror .ticker::after {
   }
 
   .logo-word {
-    color: inherit;
+    color: #0f172a;
     background-image: none;
     -webkit-background-clip: border-box;
     background-clip: border-box;
+  }
+
+  html.dark .logo-word {
+    color: #f1f5f9;
   }
 }
 

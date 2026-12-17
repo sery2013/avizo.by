@@ -45,7 +45,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
           <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-slate-50" />
         </div>
         <div className="max-[419px]:hidden">
-          <div className="truncate text-[16px] font-extrabold leading-none tracking-tight text-slate-900">
+          <div className="truncate text-[18px] font-extrabold leading-none tracking-tight text-slate-900">
             <span className="logo-word">{brand.lead}</span>
             {brand.accent ? <span className="text-brand-600"> {brand.accent}</span> : null}
           </div>

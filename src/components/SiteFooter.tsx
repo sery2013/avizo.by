@@ -209,7 +209,7 @@ export function SiteFooter() {
               </svg>
             </span>
             <div>
-              <p className="text-[15px] font-extrabold leading-none tracking-tight text-slate-900">
+              <p className="text-[17px] font-extrabold leading-none tracking-tight text-slate-900">
                 <span className="logo-word">{brand.lead}</span>
                 {brand.accent ? <span className="text-brand-600"> {brand.accent}</span> : null}
               </p>
