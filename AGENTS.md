@@ -759,7 +759,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 ## Почта: только два письма, отправка через функцию auth-mail
 
 - Сайт отправляет ровно два письма: подтверждение почты при регистрации и ссылку для сброса пароля. Рассылок и уведомлений нет, магические ссылки для входа убраны намеренно.
-- Оба письма собирает и отправляет `supabase/functions/auth-mail` через REST API Brevo (`POST https://api.brevo.com/v3/smtp/email`). Ключ живёт в секретах функции (`BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `MAIL_REPLY_TO`, `SITE_URL`, необязательный `TURNSTILE_SECRET`) и на фронтенд не попадает. Пароли SMTP в базе больше не хранятся, поля `brevo_*` из `app_settings` удалены миграцией `20261223_auth_mail.sql`.
+- Оба письма собирает и отправляет `supabase/functions/auth-mail` через REST API Brevo (`POST https://api.brevo.com/v3/smtp/email`). Ключ живёт в секретах функции (`BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `MAIL_REPLY_TO`, `SITE_URL`, необязательный `TURNSTILE_SECRET`) и на фронтенд не попадает. Пароли SMTP в базе не хранятся: настройки почты в `app_settings` больше не нужны.
 - Аккаунт при регистрации создаёт сама функция (`POST /auth/v1/admin/users`, `email_confirm: false`), поэтому письма Supabase в этом сценарии не участвуют. Подтверждение включает `email_confirm: true`.
 - Токены свои: 32 случайных байта в ссылке (`?confirm=` / `?reset=`) плюс шестизначный код, в базе только SHA-256 хеши (`auth_mail_tokens`), срок 30 минут (`TOKEN_MINUTES` в `lib.ts`), одноразовые через `used_at`, у кода 5 попыток.
 - Лимиты считает `auth_mail_allow()`: пауза 60 секунд, 5 писем в час на адрес, 20 в час с IP, 250 в сутки всего. Журнал `auth_mail_log` (sent / blocked / error) кормит вкладку «Почта» в админке.
@@ -767,6 +767,14 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Фронтенд: `src/lib/authMail.ts` (вызовы функции), `src/components/EmailLinkSheet.tsx` (`?confirm=`, `?reset=`, а также старый хеш `type=recovery`), `src/hooks/useCooldown.ts` (обратный отсчёт 60 секунд на кнопках).
 - Пока функция не задеплоена или недоступна, `useAuth` откатывается на письма Supabase (`isMailFunctionMissing`). Это страховка на время переезда: когда функция отвечает, ветка не используется.
 - Проверки: `npm run test:mail` (21 тест, включая сквозные вызовы функции с подменой Supabase и Brevo) и `npm run typecheck:functions` (функции не входят в основной tsconfig).
+
+## Домен и DNS
+
+- Регистратор avizo.by - hostfly.by, DNS ведёт Cloudflare, зона `avizo.by`, ID `78dffc59dcf9e280656c060143448272`, аккаунт `3b9b4ace3f95e0ffe04c512ed2484cf9`. Пары NS: `cody.ns.cloudflare.com` и `gina.ns.cloudflare.com`.
+- Записи сайта: четыре A на `185.199.108-111.153` и CNAME `www` на `sery2013.github.io`. Они специально DNS only, без оранжевого облака: так GitHub Pages сам выпускает сертификат на avizo.by. Режим SSL/TLS в зоне стоит Full, он включится в работу, если записи когда-нибудь переведут в прокси.
+- Почта: TXT `v=spf1 include:spf.sendinblue.com include:spf.brevo.com ~all`, TXT `_dmarc` с `p=none`, CNAME `brevo1._domainkey` на `b1.avizo-by.dkim.brevo.com`, `brevo2._domainkey` на `b2.avizo-by.dkim.brevo.com`. DKIM только DNS only, иначе Brevo не увидит ключ.
+- MX `0 avizo.by` - домен ничего не принимает, ответы на письма идут на `MAIL_REPLY_TO`.
+- Turnstile: виджет `avizo.by`, sitekey `0x4AAAAAAGzAm21hUORG1zjJ`, секрет лежит в секретах функции как `TURNSTILE_SECRET` и в репозиторий не попадает.
 
 ## SEO: адреса всегда со слэшем
 
