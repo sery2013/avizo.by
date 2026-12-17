@@ -54,3 +54,16 @@ test('SMTP считается настроенным только целиком
   assert.equal(isSmtpReady({ host: 'smtp-relay.brevo.com', port: 587, login: '', password: '' }), false)
   assert.equal(isSmtpReady({ host: 'smtp-relay.brevo.com', port: 587, login: 'a@b.by', password: 'x' }), true)
 })
+
+test('кириллическое имя отправителя кодируется без кавычек внутри', () => {
+  const mime = buildMime({ ...message, from: { email: 'noreply@avizo.by', name: 'Авизо Бай' } })
+  const from = mime.split('\r\n').find((line) => line.startsWith('From:')) ?? ''
+  const encoded = from.match(/=\?UTF-8\?B\?([^?]+)\?=/)?.[1] ?? ''
+  assert.equal(Buffer.from(encoded, 'base64').toString('utf8'), 'Авизо Бай')
+  assert.match(from, /<noreply@avizo\.by>/)
+})
+
+test('латинское имя отправителя остаётся в кавычках', () => {
+  const mime = buildMime(message)
+  assert.match(mime, /^From: "Avizo BY" <noreply@avizo\.by>/)
+})

@@ -40,6 +40,7 @@ const MESSAGES: Record<string, string> = {
   smtp_auth: 'SMTP-сервер не принял логин или пароль. Скопируйте SMTP-ключ из Brevo ещё раз.',
   smtp_rejected: 'SMTP-сервер отклонил отправку.',
   smtp_failed: 'SMTP-сервер не ответил вовремя. Попробуйте ещё раз.',
+  smtp_no_tls: 'SMTP-сервер не поддерживает шифрование. Пароль отправлять нельзя, используйте порт 465 или 587.',
 }
 
 export class MailRequestError extends Error {

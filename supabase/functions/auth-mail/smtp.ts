@@ -57,7 +57,9 @@ export function encodeHeader(value: string): string {
 function addressHeader(name: string, email: string): string {
   const safe = name.replace(/["\\\r\n]/g, '').trim()
   if (!safe) return `<${email}>`
-  return `${encodeHeader(`"${safe}"`)} <${email}>`
+  // Кавычки вокруг имени нужны только для обычного текста: внутрь кодировки они попадать не должны.
+  if (/^[\x20-\x7E]*$/.test(safe)) return `"${safe}" <${email}>`
+  return `${encodeHeader(safe)} <${email}>`
 }
 
 /** Точка в начале строки удваивается, иначе сервер примет её за конец письма. */
@@ -212,7 +214,11 @@ export async function sendSmtp(config: SmtpConfig, message: SmtpMessage): Promis
     await session.readResponse()
     let capabilities = await session.command('EHLO avizo.by', [250])
 
-    if (config.port !== 465 && /\bSTARTTLS\b/i.test(capabilities)) {
+    if (config.port !== 465) {
+      // Без шифрования пароль ушёл бы открытым текстом: лучше отказаться, чем светить его.
+      if (!/\bSTARTTLS\b/i.test(capabilities)) {
+        return { error: 'smtp_no_tls', detail: 'сервер не предложил STARTTLS' }
+      }
       await session.command('STARTTLS', [220])
       conn = await Deno.startTls(conn, { hostname: config.host })
       session.swap(conn)
