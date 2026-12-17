@@ -16,8 +16,7 @@ self.addEventListener('install', (event) => {
     caches
       .open(CACHE)
       .then((cache) => cache.addAll(SHELL))
-      .catch(() => undefined)
-      .then(() => self.skipWaiting()),
+      .catch(() => undefined),
   )
 })
 
@@ -29,9 +28,13 @@ self.addEventListener('activate', (event) => {
         // keep the newest previous cache: the tab that is still open loads chunks by old hashed names
         const stale = keys.filter((key) => key !== CACHE).sort().slice(0, -1)
         return Promise.all(stale.map((key) => caches.delete(key)))
-      })
-      .then(() => self.clients.claim()),
+      }),
   )
+})
+
+// Обновление ставится только по кнопке в интерфейсе: открытые вкладки не перезагружаются сами.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting()
 })
 
 self.addEventListener('fetch', (event) => {

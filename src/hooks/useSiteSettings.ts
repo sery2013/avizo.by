@@ -2,12 +2,37 @@ import { useEffect, useState } from 'react'
 import { fetchSiteSettings } from '../lib/queries'
 import type { SiteSettings } from '../lib/types'
 
-let cache: SiteSettings | null = null
+const STORAGE_KEY = 'avizo.siteSettings.v1'
+
+// Настройки кэшируем в браузере: после перезагрузки страница рисуется сразу,
+// без полноэкранной заглушки, поэтому место, где стоял человек, не съезжает.
+function readCache(): SiteSettings | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return null
+    const value = JSON.parse(raw) as SiteSettings | null
+    return value && typeof value === 'object' ? value : null
+  } catch {
+    return null
+  }
+}
+
+function writeCache(value: SiteSettings | null) {
+  try {
+    if (value) localStorage.setItem(STORAGE_KEY, JSON.stringify(value))
+    else localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // приватный режим: обойдёмся без кэша
+  }
+}
+
+let cache: SiteSettings | null = readCache()
 let pending: Promise<SiteSettings | null> | null = null
 
 export function clearSiteSettingsCache() {
   cache = null
   pending = null
+  writeCache(null)
 }
 
 export function useSiteSettings() {
@@ -24,6 +49,7 @@ export function useSiteSettings() {
     pending ??= fetchSiteSettings().catch(() => null)
     void pending.then((value) => {
       cache = value
+      writeCache(value)
       if (!active) return
       setSettings(value)
       setLoading(false)
