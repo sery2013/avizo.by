@@ -87,7 +87,11 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
   const deal = entry.kind === 'deal' ? entry.item : null
 
   const section = apt ? (apt.property_type === 'house' ? 'Дома' : 'Квартиры') : null
-  const serviceLabel = svc ? categoryLabel(svc.section === 'repair' ? 'masters' : 'services', svc.category) : null
+  const serviceLabel = svc
+    ? svc.is_job
+      ? 'Вакансии'
+      : categoryLabel(svc.section === 'repair' ? 'masters' : 'services', svc.category)
+    : null
 
   const chips: (string | null)[] = []
   let price = ''

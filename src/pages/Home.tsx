@@ -13,6 +13,7 @@ import { useCity } from '../hooks/useCity'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { CompactEntryCard } from '../components/CompactEntryCard'
 import { HomeHero } from '../components/HomeHero'
+import { LatestFeed } from '../components/LatestFeed'
 import { AuthSheet } from '../components/AuthSheet'
 
 const SECTIONS: Array<{
@@ -171,6 +172,7 @@ const HOME_FEEDS: HomeFeed[] = [
 ]
 
 export function HomePage() {
+  const rowsView = import.meta.env.VITE_FEED_LAYOUT === 'rows'
   const navigate = useNavigate()
   const { city, setCity } = useCity()
   const [feeds, setFeeds] = useState<Record<string, { entries: FeedEntry[]; fallback: boolean }>>({})
@@ -212,6 +214,15 @@ export function HomePage() {
   }, [city, homeLimit])
 
   const hasAny = HOME_FEEDS.some((feed) => (feeds[feed.key]?.entries ?? []).length > 0)
+
+  if (rowsView) {
+    return (
+      <div className="px-4 pb-8 pt-4 lg:px-6">
+        <HomeHero />
+        <LatestFeed />
+      </div>
+    )
+  }
 
   return (
     <div className="px-4 pt-4 lg:px-6">

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Briefcase, Building2, House, LayoutGrid, Percent, Plus, Wrench } from 'lucide-react'
+import { Briefcase, BriefcaseBusiness, Building2, House, LayoutGrid, Percent, Plus, Wrench } from 'lucide-react'
 import { fetchListingCounts, type ListingCounts } from '../lib/queries'
 import { cn, formatNumber } from '../lib/utils'
 
 const ITEMS = [
-  { to: '/apartments', label: 'Все', icon: LayoutGrid, key: 'total' as const },
+  { to: '/', label: 'Все', icon: LayoutGrid, key: 'total' as const },
   { to: '/sale', label: 'Квартиры', icon: Building2, key: 'apartments' as const },
   { to: '/houses', label: 'Дома', icon: House, key: 'houses' as const },
   { to: '/masters', label: 'Мастера', icon: Wrench, key: 'masters' as const },
   { to: '/services', label: 'Услуги', icon: Briefcase, key: 'services' as const },
+  { to: '/services/vacancies', label: 'Вакансии', icon: BriefcaseBusiness, key: 'jobs' as const },
   { to: '/deals', label: 'Акции', icon: Percent, key: 'deals' as const },
 ]
 

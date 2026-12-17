@@ -333,7 +333,7 @@ export async function fetchListingCounts(): Promise<ListingCounts> {
     deals: pick(deals),
     total: 0,
   }
-  value.total = value.apartments + value.masters + value.services + value.deals
+  value.total = value.apartments + value.masters + value.services + value.jobs + value.deals
   countsCache = { at: Date.now(), value }
   return value
 }
