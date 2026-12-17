@@ -5,6 +5,7 @@ import { AppErrorBoundary } from './components/AppErrorBoundary'
 import { applyTheme } from './lib/theme'
 import { registerServiceWorker } from './lib/swUpdate'
 import './index.css'
+import './theme-mirror.css'
 
 applyTheme()
 
