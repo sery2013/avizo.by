@@ -447,7 +447,7 @@ export async function generateSitemap(writeFile) {
 ${entries
   .map(
     (entry) => `  <url>
-    <loc>${escapeXml(entry.loc)}</loc>
+    <loc>${escapeXml(pageUrl(entry.loc))}</loc>
     <lastmod>${entry.lastmod}</lastmod>
     <priority>${entry.priority}</priority>
   </url>`,
@@ -674,9 +674,17 @@ function filterPageCopy(target, where) {
 }
 
 /** Заменяет canonical и og:url шаблона, чтобы в странице остался ровно один адрес. */
+/** GitHub Pages отдаёт страницы только со слэшем на конце, без него отвечает 301. */
+function pageUrl(url) {
+  const clean = String(url).replace(/[?#].*$/, '')
+  if (!clean || clean === SITE_URL) return `${SITE_URL}/`
+  return clean.endsWith('/') ? clean : `${clean}/`
+}
+
 function setCanonical(html, url, extra = '') {
-  const head = `  <link rel="canonical" href="${escapeHtml(url)}" />
-  <meta property="og:url" content="${escapeHtml(url)}" />${extra ? `\n  ${extra}` : ''}
+  const canonical = pageUrl(url)
+  const head = `  <link rel="canonical" href="${escapeHtml(canonical)}" />
+  <meta property="og:url" content="${escapeHtml(canonical)}" />${extra ? `\n  ${extra}` : ''}
   </head>`
   return html
     .replace(/\s*<link rel="canonical"[^>]*>/g, '')

@@ -48,6 +48,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
     sendMagicLink,
     resendConfirmation,
     verifyEmailCode,
+    sendPasswordReset,
     user,
   } = useAuth()
   const { show } = useToast()
@@ -56,7 +57,8 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const telegramBot = (settings?.telegram_bot || TELEGRAM_BOT).trim()
   const turnstileKey = (settings?.turnstile_site_key || turnstileEnvKey).trim()
   const captchaOn = Boolean(turnstileKey)
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin')
+  const [resetSent, setResetSent] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState<'google' | 'yandex' | 'password' | 'magic' | null>(null)
@@ -95,6 +97,8 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
       setBusy(null)
       setPendingEmail(null)
       setCode('')
+      setMode('signin')
+      setResetSent(false)
     }
   }, [open])
 
@@ -142,6 +146,21 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
           onClose()
         }
       }
+    })
+  }
+
+  const handleReset = async () => {
+    if (!email.trim() || !email.includes('@')) {
+      setError('Укажите корректный email')
+      return
+    }
+    if (captchaOn && !captcha.token) {
+      setError('Подтвердите, что вы не робот')
+      return
+    }
+    await run('password', async () => {
+      await sendPasswordReset(email, captcha.token)
+      setResetSent(true)
     })
   }
 
@@ -249,7 +268,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
           </div>
         ) : (
           <>
-        {hasOAuth && (
+        {mode !== 'reset' && hasOAuth && (
           <div className="space-y-2.5">
             {googleEnabled && (
               <button
@@ -276,13 +295,13 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
           </div>
         )}
 
-        {telegramBot && (
+        {mode !== 'reset' && telegramBot && (
           <div className="mt-2.5">
             <TelegramLoginButton bot={telegramBot} onError={(message) => show(message, 'error')} />
           </div>
         )}
 
-        {(hasOAuth || telegramBot) && (
+        {mode !== 'reset' && (hasOAuth || telegramBot) && (
           <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-slate-100" />
             <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">или по email</span>
@@ -302,17 +321,27 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
               className="field pl-10"
             />
           </label>
-          <label className="relative block">
-            <Lock size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="password"
-              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Пароль"
-              className="field pl-10"
-            />
-          </label>
+          {mode !== 'reset' && (
+            <label className="relative block">
+              <Lock size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="password"
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Пароль"
+                className="field pl-10"
+              />
+            </label>
+          )}
+
+          {mode === 'reset' && (
+            <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-slate-600">
+              {resetSent
+                ? 'Письмо со ссылкой отправлено. Откройте его и задайте новый пароль. Проверьте папку «Спам», письмо иногда идёт до 2 минут.'
+                : 'Пришлём на эту почту ссылку для сброса пароля. Ссылка действует ограниченное время.'}
+            </p>
+          )}
 
           {error && (
             <p className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-[12.5px] font-medium text-rose-600">{error}</p>
@@ -322,34 +351,67 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
 
           <button
             type="button"
-            disabled={Boolean(busy)}
-            onClick={() => void handlePassword()}
+            disabled={Boolean(busy) || (mode === 'reset' && resetSent)}
+            onClick={() => void (mode === 'reset' ? handleReset() : handlePassword())}
             className="btn-primary w-full"
           >
             {busy === 'password' && <Loader2 size={17} className="animate-spin" />}
-            {mode === 'signin' ? 'Войти' : 'Зарегистрироваться'}
+            {mode === 'reset' ? 'Отправить ссылку для сброса' : mode === 'signin' ? 'Войти' : 'Зарегистрироваться'}
           </button>
 
-          <button
-            type="button"
-            disabled={Boolean(busy)}
-            onClick={() => void handleMagic()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-semibold text-brand-600 transition hover:bg-brand-50 disabled:opacity-60"
-          >
-            {busy === 'magic' ? <Loader2 size={16} className="animate-spin" /> : <AtSign size={16} />}
-            Отправить ссылку для входа на почту
-          </button>
+          {mode === 'signin' && (
+            <button
+              type="button"
+              disabled={Boolean(busy)}
+              onClick={() => void handleMagic()}
+              className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-semibold text-brand-600 transition hover:bg-brand-50 disabled:opacity-60"
+            >
+              {busy === 'magic' ? <Loader2 size={16} className="animate-spin" /> : <AtSign size={16} />}
+              Отправить ссылку для входа на почту
+            </button>
+          )}
+
+          {mode === 'signin' && (
+            <button
+              type="button"
+              disabled={Boolean(busy)}
+              onClick={() => {
+                setMode('reset')
+                setError(null)
+                setResetSent(false)
+              }}
+              className="w-full rounded-xl py-1.5 text-[12.5px] font-semibold text-slate-500 transition hover:text-slate-800"
+            >
+              Забыли пароль?
+            </button>
+          )}
         </div>
 
         <p className="mt-4 text-center text-[12.5px] text-slate-500">
-          {mode === 'signin' ? 'Нет аккаунта?' : 'Уже есть аккаунт?'}{' '}
-          <button
-            type="button"
-            onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
-            className="font-semibold text-brand-600"
-          >
-            {mode === 'signin' ? 'Зарегистрироваться' : 'Войти'}
-          </button>
+          {mode === 'reset' ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signin')
+                setResetSent(false)
+                setError(null)
+              }}
+              className="font-semibold text-brand-600"
+            >
+              Вернуться ко входу
+            </button>
+          ) : (
+            <>
+              {mode === 'signin' ? 'Нет аккаунта?' : 'Уже есть аккаунт?'}{' '}
+              <button
+                type="button"
+                onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
+                className="font-semibold text-brand-600"
+              >
+                {mode === 'signin' ? 'Зарегистрироваться' : 'Войти'}
+              </button>
+            </>
+          )}
         </p>
 
         <p className="mt-5 text-center text-[11px] leading-relaxed text-slate-400">

@@ -5,7 +5,6 @@ import { RowSkeleton } from '../../components/ui/Skeleton'
 import type { MailSettings } from '../../lib/types'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../../lib/supabase'
 import { errorMessage, fetchMailSettings, saveMailSettings, sendBrevoTest } from '../../lib/queries'
-import { Toggle } from './shared'
 
 const EMPTY: MailSettings = {
   brevo_smtp_login: '',
@@ -201,9 +200,10 @@ export function MailAdmin() {
           Почта через Brevo
         </h2>
         <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
-          Письма подтверждения при регистрации отправляет Supabase со своего общего сервера. У него
-          маленький лимит, и письма часто попадают в спам. Свой SMTP-сервер Brevo снимает лимит и
-          даёт нормальную доставку.
+          Сайт отправляет всего два письма: подтверждение почты при регистрации и ссылку для сброса
+          пароля. Рассылок, уведомлений и напоминаний нет. Оба письма шлёт Supabase со своего общего
+          сервера: у него маленький лимит, и письма часто попадают в спам. Свой SMTP-сервер Brevo
+          снимает лимит и даёт нормальную доставку.
         </p>
         <p className="mt-1.5 text-[11.5px] font-semibold text-slate-600">
           Подтверждение почты в Supabase сейчас:{' '}
@@ -285,13 +285,6 @@ export function MailAdmin() {
             </span>
           </label>
 
-          <Toggle
-            checked={mail.mail_enabled}
-            onChange={(value) => setMail({ ...mail, mail_enabled: value })}
-            label="Почта через Brevo включена"
-            hint="Отметка для себя: показывает, что перенос на Brevo сделан."
-          />
-
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => void save()} disabled={saving} className="btn-primary px-4">
               {saving ? <Loader2 size={15} className="animate-spin" /> : null}
@@ -319,6 +312,12 @@ export function MailAdmin() {
           <CopyRow label="Sender email" value={mail.mail_sender_email.trim()} />
           <CopyRow label="Sender name" value={mail.mail_sender_name.trim()} />
         </div>
+        <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[11.5px] leading-relaxed text-amber-800">
+          Рядом, в разделе Authentication, вкладка URL Configuration, проверьте: Site URL должен быть
+          <span className="font-semibold"> https://avizo.by</span>, а в Redirect URLs добавлен
+          <span className="font-semibold"> https://avizo.by/</span>. Без этого ссылка из письма
+          приведёт не туда.
+        </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <a href={SMTP_PAGE} target="_blank" rel="noreferrer" className="btn-primary px-4">
             Открыть настройки SMTP
@@ -363,12 +362,11 @@ export function MailAdmin() {
       </section>
 
       <section className="card p-4">
-        <h2 className="text-[14px] font-bold text-slate-900">Если письма не нужны совсем</h2>
+        <h2 className="text-[14px] font-bold text-slate-900">Позже свой сервер</h2>
         <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
-          В Supabase, раздел Authentication, вкладка Providers, откройте Email и выключите
-          «Confirm email». Тогда человек регистрируется и сразу входит, письмо не отправляется и
-          лимит не расходуется. Минус: почту никто не проверяет, аккаунты с опечаткой в адресе
-          восстановить нельзя.
+          Когда появится свой сервер с почтой, ничего в коде менять не нужно. В Supabase в том же
+          блоке SMTP Settings замените четыре значения: Host, Port, Username, Password. Всё
+          остальное останется как есть, письма пойдут уже через ваш сервер и без чужих лимитов.
         </p>
       </section>
     </div>

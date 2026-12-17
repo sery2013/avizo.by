@@ -21,6 +21,11 @@ interface AuthContextValue {
   sendMagicLink: (email: string, captchaToken?: string | null) => Promise<void>
   resendConfirmation: (email: string, captchaToken?: string | null) => Promise<void>
   verifyEmailCode: (email: string, token: string) => Promise<void>
+  sendPasswordReset: (email: string, captchaToken?: string | null) => Promise<void>
+  updatePassword: (password: string) => Promise<void>
+  passwordRecovery: boolean
+  recoveryLinkBroken: boolean
+  clearPasswordRecovery: () => void
   emailConfirmed: boolean
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
@@ -28,6 +33,17 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
+
+/** Ссылка из письма о сбросе пароля: Supabase добавляет type=recovery во фрагмент адреса. */
+function recoveryLinkInUrl(): boolean {
+  const { hash, search } = window.location
+  return /(?:^|[#&?])type=recovery/.test(hash) || /(?:^|[#&?])type=recovery/.test(search)
+}
+
+/** Ссылка устарела или уже использована: Supabase пишет error_code во фрагмент. */
+function recoveryLinkBroken(): boolean {
+  return /error_code=otp_expired|error=access_denied/.test(window.location.hash)
+}
 
 function cleanAuthParams() {
   const url = new URL(window.location.href)
@@ -45,6 +61,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
+  const [passwordRecovery, setPasswordRecovery] = useState(() =>
+    typeof window === 'undefined' ? false : recoveryLinkInUrl(),
+  )
+  const [recoveryBroken, setRecoveryBroken] = useState(() =>
+    typeof window === 'undefined' ? false : recoveryLinkBroken(),
+  )
   const mounted = useRef(true)
 
   const loadProfile = useCallback(async (user: User | null) => {
@@ -110,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
         cleanAuthParams()
       }
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       setSession(nextSession)
       setLoading(false)
       setTimeout(() => {
@@ -188,6 +211,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }, [])
 
+  const sendPasswordReset = useCallback(async (email: string, captchaToken?: string | null) => {
+    const sb = getSupabase()
+    const { error } = await sb.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: appRedirectUrl(),
+      ...(captchaToken ? { captchaToken } : {}),
+    })
+    if (error) throw error
+  }, [])
+
+  const updatePassword = useCallback(async (password: string) => {
+    const sb = getSupabase()
+    const { error } = await sb.auth.updateUser({ password })
+    if (error) throw error
+    setPasswordRecovery(false)
+    setRecoveryBroken(false)
+  }, [])
+
+  const clearPasswordRecovery = useCallback(() => {
+    setPasswordRecovery(false)
+    setRecoveryBroken(false)
+  }, [])
+
   const signOut = useCallback(async () => {
     const sb = getSupabase()
     const { error } = await sb.auth.signOut()
@@ -253,6 +298,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sendMagicLink,
     resendConfirmation,
     verifyEmailCode,
+    sendPasswordReset,
+    updatePassword,
+    passwordRecovery,
+    recoveryLinkBroken: recoveryBroken,
+    clearPasswordRecovery,
     emailConfirmed: Boolean(session?.user?.email_confirmed_at),
     signOut,
     refreshProfile,

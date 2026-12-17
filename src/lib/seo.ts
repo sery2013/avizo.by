@@ -27,6 +27,13 @@ export function splitBrand(name: string) {
   return { lead: parts.slice(0, -1).join(' '), accent: parts[parts.length - 1] }
 }
 
+/** Канонический адрес всегда со слэшем на конце: GitHub Pages иначе отвечает 301. */
+export function canonicalUrl(path: string): string {
+  const clean = path.split(/[?#]/)[0]
+  const tail = !clean || clean === '/' ? '/' : `${clean.replace(/\/+$/, '')}/`
+  return `${SITE_URL}${tail}`
+}
+
 /** Путь страницы без префикса площадки: «/avizo.by/city/minsk» → «/city/minsk». */
 function pagePath(): string {
   const base = import.meta.env.BASE_URL.replace(/\/+$/, '')
@@ -63,7 +70,7 @@ export function useSeo({ title, description, path, image, noindex, jsonLd }: Seo
     upsertMeta('property', 'og:title', title)
     upsertMeta('name', 'robots', noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large')
 
-    const url = `${SITE_URL}${path || pagePath()}`
+    const url = canonicalUrl(path || pagePath())
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
     if (!canonical) {
       canonical = document.createElement('link')

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './hooks/useAuth'
+import { PasswordRecoverySheet } from './components/PasswordRecoverySheet'
 import { useSiteSettings } from './hooks/useSiteSettings'
 import { MaintenancePage } from './pages/MaintenancePage'
 import { BookmarksProvider } from './hooks/useBookmarks'
@@ -248,6 +249,7 @@ export function App() {
           <BookmarksProvider>
             <BrowserRouter basename={basename}>
               <AppShell />
+              <PasswordRecoverySheet />
             </BrowserRouter>
           </BookmarksProvider>
         </AuthProvider>
