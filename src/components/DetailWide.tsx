@@ -42,6 +42,7 @@ import { categoryLabel, cityIn } from '../lib/constants'
 import { listingPath } from '../lib/slug'
 import {
   cn,
+  emailHref,
   formatDate,
   formatNumber,
   formatPhone,
@@ -105,7 +106,7 @@ function statTiles(entry: FeedEntry): StatTile[] {
     const item = entry.item
     return [
       { value: item.rooms === 0 ? 'Студия' : item.rooms ? String(item.rooms) : '—', label: 'Комнаты' },
-      { value: item.area ? `${formatNumber(item.area)} м²` : '—', label: 'Площадь' },
+      { value: item.area ? `${item.area} м²` : '—', label: 'Площадь' },
       { value: item.floor ? `${item.floor}${item.total_floors ? ` / ${item.total_floors}` : ''}` : '—', label: 'Этаж' },
       { value: item.property_type === 'house' ? 'Дом' : 'Квартира', label: 'Тип' },
     ]
@@ -175,7 +176,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
   const telegramLink = telegramHref(item.contact_telegram)
   const viberLink = viberHref(item.contact_viber || item.contact_phone)
   const instagramLink = instagramHref(item.contact_instagram)
-  const emailLink = item.contact_email ? `mailto:${item.contact_email}` : null
+  const emailLink = emailHref(item.contact_email)
   const whatsappLink = whatsappHref(item.contact_whatsapp || item.contact_phone)
   const hasContacts = !archived && Boolean(phoneTel || telegramLink || viberLink || instagramLink || emailLink || whatsappLink)
 
@@ -308,6 +309,27 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
   const sellerReviews = seller?.reviews_count ?? (entry.kind === 'service' || entry.kind === 'deal' ? entry.item.reviews_count : 0)
 
   const photo = photos[index] ?? photos[0]
+  const sellerInner = (
+    <>
+      <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-[14px] font-bold text-white">
+        {seller?.avatar_url ? (
+          <img src={seller.avatar_url} alt={sellerName} className="h-11 w-11 object-cover" />
+        ) : (
+          initials(sellerName, '')
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1 text-[13.5px] font-bold text-slate-900">
+          {sellerName}
+          {seller?.phone_verified && <BadgeCheck size={14} className="text-emerald-500" />}
+        </span>
+        <span className="block truncate text-[11.5px] text-slate-500">
+          {sellerSince ? `на Avizo с ${sellerSince}` : seller ? 'Проверенный продавец' : 'Частное лицо'}
+        </span>
+      </span>
+    </>
+  )
+
 
   return (
     <div className="bg-white lg:grid lg:grid-cols-[minmax(0,46%)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:p-4">
@@ -532,28 +554,17 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
         {entry.kind === 'service' && entry.item.section === 'repair' && <MasterWorks serviceId={item.id} />}
 
         <div className="mt-5 flex items-center gap-3 rounded-2xl bg-emerald-50/80 p-3 ring-1 ring-emerald-100">
-          <button
-            type="button"
-            onClick={() => seller && navigate(`/seller/${seller.id}`)}
-            className="flex min-w-0 flex-1 items-center gap-3 text-left"
-          >
-            <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-[14px] font-bold text-white">
-              {seller?.avatar_url ? (
-                <img src={seller.avatar_url} alt={sellerName} className="h-11 w-11 object-cover" />
-              ) : (
-                initials(sellerName, '')
-              )}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1 text-[13.5px] font-bold text-slate-900">
-                {sellerName}
-                {seller?.phone_verified && <BadgeCheck size={14} className="text-emerald-500" />}
-              </span>
-              <span className="block truncate text-[11.5px] text-slate-500">
-                {sellerSince ? `на Avizo с ${sellerSince}` : seller ? 'Проверенный продавец' : 'Частное лицо'}
-              </span>
-            </span>
-          </button>
+          {seller ? (
+            <button
+              type="button"
+              onClick={() => navigate(`/seller/${seller.id}`)}
+              className="flex min-w-0 flex-1 items-center gap-3 text-left"
+            >
+              {sellerInner}
+            </button>
+          ) : (
+            <div className="flex min-w-0 flex-1 items-center gap-3">{sellerInner}</div>
+          )}
           {sellerReviews > 0 && (
             <span className="flex shrink-0 items-center gap-1 text-[12px] font-bold text-slate-700">
               <Star size={13} className="text-amber-400" fill="currentColor" />

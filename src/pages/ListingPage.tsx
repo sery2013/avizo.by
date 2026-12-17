@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { DetailContent } from '../components/DetailSheet'
+import { DetailWide } from '../components/DetailWide'
 import { AuthSheet } from '../components/AuthSheet'
 import { useBookmarks } from '../hooks/useBookmarks'
-import { fetchListing, fetchSimilarListings, type ListingKind } from '../lib/queries'
-import { CompactEntryCard } from '../components/CompactEntryCard'
-import { ShareRow } from '../components/ShareRow'
+import { fetchListing, type ListingKind } from '../lib/queries'
 import type { FeedEntry } from '../lib/types'
 import { SITE_URL, useSeo, useSiteMeta } from '../lib/seo'
-import { cityIn } from '../lib/constants'
 import { socialImageUrl } from '../lib/imageProxy'
 import { listingPath } from '../lib/slug'
 
@@ -51,7 +48,6 @@ export function ListingPage() {
   const [entry, setEntry] = useState<FeedEntry | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading')
   const [authOpen, setAuthOpen] = useState(false)
-  const [similar, setSimilar] = useState<FeedEntry[]>([])
   const site = useSiteMeta()
 
   const kind = KIND_MAP[rawKind]
@@ -92,24 +88,6 @@ export function ListingPage() {
     const trim = (value: string) => value.replace(/\/+$/, '')
     if (trim(window.location.pathname) !== trim(target)) navigate(target, { replace: true })
   }, [entry, kind, navigate])
-
-  useEffect(() => {
-    if (!entry) {
-      setSimilar([])
-      return
-    }
-    let active = true
-    fetchSimilarListings(entry.kind, entry.item.city, entry.item.id, 6)
-      .then((items) => {
-        if (active) setSimilar(items)
-      })
-      .catch(() => {
-        if (active) setSimilar([])
-      })
-    return () => {
-      active = false
-    }
-  }, [entry])
 
   const back = () => {
     if (window.history.length > 1) navigate(-1)
@@ -162,20 +140,10 @@ export function ListingPage() {
     )
   }
 
-  const similarItems = similar.length > 2 && similar.length % 2 === 1 ? similar.slice(0, -1) : similar
-
-  const wide = import.meta.env.VITE_FEED_LAYOUT === 'rows'
-
   return (
-    <div className={wide ? 'mx-auto w-full max-w-[1120px] pb-6 lg:px-4 lg:pt-4' : 'mx-auto w-full max-w-[880px] pb-6 lg:px-4 lg:pt-4'}>
-      <div
-        className={
-          wide
-            ? 'bg-white lg:rounded-3xl lg:shadow-card lg:ring-1 lg:ring-slate-900/5'
-            : 'overflow-hidden bg-white lg:rounded-3xl lg:shadow-card lg:ring-1 lg:ring-slate-900/5'
-        }
-      >
-        <DetailContent
+    <div className="mx-auto w-full max-w-[1120px] pb-6 lg:px-4 lg:pt-4">
+      <div className="bg-white lg:rounded-3xl lg:shadow-card lg:ring-1 lg:ring-slate-900/5">
+        <DetailWide
           entry={entry}
           onClose={back}
           onAuthRequired={() => setAuthOpen(true)}
@@ -189,22 +157,6 @@ export function ListingPage() {
           toggle={toggle}
         />
       </div>
-      {!wide && (
-        <div className="px-4 lg:px-0">
-          <ShareRow title={entry.item.title} />
-        </div>
-      )}
-
-      {!wide && similarItems.length > 0 && (
-        <section className="mt-7 px-4 lg:px-0">
-          <h2 className="text-[15px] font-bold text-slate-900">Похожие объявления в {cityIn(entry.item.city)}</h2>
-          <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
-            {similarItems.map((item) => (
-              <CompactEntryCard key={`${item.kind}-${item.item.id}`} entry={item} />
-            ))}
-          </div>
-        </section>
-      )}
 
       <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
