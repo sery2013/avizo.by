@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AtSign, Loader2, Lock, Mail, MailCheck } from 'lucide-react'
+import { Loader2, Lock, Mail, MailCheck } from 'lucide-react'
 import { Sheet } from './ui/Sheet'
 import { authErrorMessage, useAuth, YANDEX_PROVIDER } from '../hooks/useAuth'
+import { useCooldown } from '../hooks/useCooldown'
+import { MailRequestError, mailErrorMessage } from '../lib/authMail'
 import { TELEGRAM_BOT } from '../lib/supabase'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { TelegramLoginButton } from './TelegramLoginButton'
@@ -45,7 +47,6 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
     signInWithYandex,
     signInWithPassword,
     signUpWithPassword,
-    sendMagicLink,
     resendConfirmation,
     verifyEmailCode,
     sendPasswordReset,
@@ -68,6 +69,9 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [resending, setResending] = useState(false)
   const [code, setCode] = useState('')
   const [verifying, setVerifying] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const resendCooldown = useCooldown(60)
+  const resetCooldown = useCooldown(60)
 
   useEffect(() => {
     if (!open) return
@@ -99,16 +103,20 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
       setCode('')
       setMode('signin')
       setResetSent(false)
+      setNotice(null)
     }
   }, [open])
 
-  const run = async (kind: 'google' | 'yandex' | 'password' | 'magic', action: () => Promise<void>) => {
+  const describe = (actionError: unknown) =>
+    actionError instanceof MailRequestError ? mailErrorMessage(actionError) : authErrorMessage(actionError)
+
+  const run = async (kind: 'google' | 'yandex' | 'password', action: () => Promise<void>) => {
     setBusy(kind)
     setError(null)
     try {
       await action()
     } catch (actionError) {
-      const message = authErrorMessage(actionError)
+      const message = describe(actionError)
       setError(message)
       captcha.reset()
       if (message.includes('не подтверждён')) setPendingEmail(email.trim())
@@ -118,6 +126,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   }
 
   const handlePassword = async () => {
+    setNotice(null)
     if (!email.trim() || !email.includes('@')) {
       setError('Укажите корректный email')
       return
@@ -150,6 +159,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   }
 
   const handleReset = async () => {
+    setNotice(null)
     if (!email.trim() || !email.includes('@')) {
       setError('Укажите корректный email')
       return
@@ -159,23 +169,10 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
       return
     }
     await run('password', async () => {
-      await sendPasswordReset(email, captcha.token)
+      const sent = await sendPasswordReset(email, captcha.token)
       setResetSent(true)
-    })
-  }
-
-  const handleMagic = async () => {
-    if (!email.trim() || !email.includes('@')) {
-      setError('Укажите корректный email')
-      return
-    }
-    if (captchaOn && !captcha.token) {
-      setError('Подтвердите, что вы не робот')
-      return
-    }
-    await run('magic', async () => {
-      await sendMagicLink(email, captcha.token)
-      show('Ссылка для входа отправлена на почту', 'success')
+      resetCooldown.start()
+      show(sent, 'success')
     })
   }
 
@@ -190,11 +187,14 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
             <h3 className="mt-3 text-[16px] font-extrabold tracking-tight text-slate-900">Подтвердите почту</h3>
             <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-600">
               Мы отправили письмо на <span className="font-semibold text-slate-900">{pendingEmail}</span>. Откройте его и
-              нажмите «Подтвердить email» - после этого вход в аккаунт станет доступен.
+              нажмите «Подтвердить почту» либо введите код ниже.
             </p>
+            {notice && (
+              <p className="mt-2 rounded-xl bg-brand-50 px-3 py-2 text-[11.5px] leading-relaxed text-brand-700">{notice}</p>
+            )}
             <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-[11.5px] leading-relaxed text-amber-800">
-              Письма нет? Проверьте папки «Спам» и «Промоакции» - отправитель
-              <span className="font-semibold"> no-reply@mail.app.supabase.io</span>. Письмо иногда идёт до 2 минут.
+              Письма нет? Проверьте папки «Спам» и «Промоакции». Ссылка и код действуют 30 минут, письмо иногда идёт до
+              2 минут.
             </p>
 
             <div className="mt-4 rounded-2xl bg-slate-50 p-3.5">
@@ -219,11 +219,18 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
                     setVerifying(true)
                     try {
                       await verifyEmailCode(pendingEmail, code)
-                      show('Почта подтверждена, вы вошли в аккаунт', 'success')
                       setPendingEmail(null)
-                      onClose()
+                      setCode('')
+                      if (password) {
+                        await signInWithPassword(pendingEmail, password, captcha.token)
+                        show('Почта подтверждена, вы вошли в аккаунт', 'success')
+                        onClose()
+                      } else {
+                        setMode('signin')
+                        show('Почта подтверждена. Войдите в аккаунт', 'success')
+                      }
                     } catch (verifyError) {
-                      show(authErrorMessage(verifyError), 'error')
+                      show(describe(verifyError), 'error')
                     } finally {
                       setVerifying(false)
                     }
@@ -237,23 +244,29 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
             <TurnstileWidget key={captcha.round} siteKey={turnstileKey} onToken={captcha.onToken} />
             <button
               type="button"
-              disabled={resending}
+              disabled={resending || resendCooldown.active}
               onClick={async () => {
                 setResending(true)
                 try {
-                  await resendConfirmation(pendingEmail, captcha.token)
-                  show('Письмо отправлено повторно', 'success')
+                  const sent = await resendConfirmation(pendingEmail, captcha.token)
+                  setNotice(sent)
+                  resendCooldown.start()
+                  show(sent, 'success')
                 } catch (resendError) {
                   captcha.reset()
-                  show(authErrorMessage(resendError), 'error')
+                  show(describe(resendError), 'error')
                 } finally {
                   setResending(false)
                 }
               }}
-              className="btn-primary mt-4 w-full"
+              className="btn-primary mt-4 w-full disabled:opacity-60"
             >
               {resending ? <Loader2 size={16} className="animate-spin" /> : null}
-              {resending ? 'Отправляем…' : 'Отправить письмо снова'}
+              {resending
+                ? 'Отправляем…'
+                : resendCooldown.active
+                  ? `Отправить снова можно через ${resendCooldown.left} с`
+                  : 'Отправить письмо снова'}
             </button>
             <button
               type="button"
@@ -338,8 +351,8 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
           {mode === 'reset' && (
             <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-slate-600">
               {resetSent
-                ? 'Письмо со ссылкой отправлено. Откройте его и задайте новый пароль. Проверьте папку «Спам», письмо иногда идёт до 2 минут.'
-                : 'Пришлём на эту почту ссылку для сброса пароля. Ссылка действует ограниченное время.'}
+                ? 'Письмо со ссылкой отправлено. Откройте его и задайте новый пароль. Ссылка действует 30 минут, проверьте папку «Спам».'
+                : 'Пришлём на эту почту ссылку для сброса пароля. Ссылка действует 30 минут.'}
             </p>
           )}
 
@@ -351,25 +364,21 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
 
           <button
             type="button"
-            disabled={Boolean(busy) || (mode === 'reset' && resetSent)}
+            disabled={Boolean(busy) || (mode === 'reset' && resetCooldown.active)}
             onClick={() => void (mode === 'reset' ? handleReset() : handlePassword())}
-            className="btn-primary w-full"
+            className="btn-primary w-full disabled:opacity-60"
           >
             {busy === 'password' && <Loader2 size={17} className="animate-spin" />}
-            {mode === 'reset' ? 'Отправить ссылку для сброса' : mode === 'signin' ? 'Войти' : 'Зарегистрироваться'}
+            {mode === 'reset'
+              ? resetCooldown.active
+                ? `Повторить можно через ${resetCooldown.left} с`
+                : resetSent
+                  ? 'Отправить ссылку ещё раз'
+                  : 'Отправить ссылку для сброса'
+              : mode === 'signin'
+                ? 'Войти'
+                : 'Зарегистрироваться'}
           </button>
-
-          {mode === 'signin' && (
-            <button
-              type="button"
-              disabled={Boolean(busy)}
-              onClick={() => void handleMagic()}
-              className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-[13px] font-semibold text-brand-600 transition hover:bg-brand-50 disabled:opacity-60"
-            >
-              {busy === 'magic' ? <Loader2 size={16} className="animate-spin" /> : <AtSign size={16} />}
-              Отправить ссылку для входа на почту
-            </button>
-          )}
 
           {mode === 'signin' && (
             <button
@@ -378,6 +387,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
               onClick={() => {
                 setMode('reset')
                 setError(null)
+                setNotice(null)
                 setResetSent(false)
               }}
               className="w-full rounded-xl py-1.5 text-[12.5px] font-semibold text-slate-500 transition hover:text-slate-800"

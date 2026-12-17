@@ -285,15 +285,6 @@ export interface ContactSet {
   contact_whatsapp: string | null
 }
 
-export interface MailSettings {
-  brevo_smtp_login: string
-  brevo_smtp_key: string
-  brevo_api_key: string
-  mail_sender_email: string
-  mail_sender_name: string
-  mail_enabled: boolean
-}
-
 export interface IntegrationSettings {
   id: string
   telegram_bot_token: string | null

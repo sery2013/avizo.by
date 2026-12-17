@@ -756,13 +756,17 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Учёт постов ведётся в `public.vk_post_log` (RLS включён, политик нет: доступ только service_role). Без записи в журнал пост не считается отправленным.
 - Лимит ВК для сообщества около 50 постов в сутки, поэтому держим 20 с запасом.
 
-## Почта: только два письма
+## Почта: только два письма, отправка через функцию auth-mail
 
-- Сайт отправляет ровно два письма: подтверждение почты при регистрации и ссылку для сброса пароля. Рассылок и уведомлений нет, поэтому не добавлять сюда «красивые» шаблоны и триггеры рассылок.
-- Оба письма шлёт Supabase Auth. Свой SMTP задаётся в Supabase → Authentication → Emails → SMTP Settings (Brevo: `smtp-relay.brevo.com`, порт 587). Код сайта от смены SMTP не меняется: переезд на собственный сервер = замена четырёх значений Host/Port/Username/Password.
-- Настройки Brevo для копирования лежат в админке на вкладке «Почта» (`src/pages/admin/MailAdmin.tsx`), таблица `app_settings` + миграция `db/migrations/20261222_mail_brevo.sql`.
-- Сброс пароля: `sendPasswordReset` / `updatePassword` / `passwordRecovery` в `src/hooks/useAuth.tsx`, экран нового пароля `src/components/PasswordRecoverySheet.tsx` (монтируется в `App.tsx`). Ссылка приходит с `type=recovery` во фрагменте адреса, поэтому состояние читается из URL до `cleanAuthParams()`. Устаревшая ссылка (`error_code=otp_expired`) показывает запрос новой.
-- В Supabase → Authentication → URL Configuration должны быть Site URL `https://avizo.by` и Redirect URL `https://avizo.by/`, иначе ссылка из письма уводит не туда.
+- Сайт отправляет ровно два письма: подтверждение почты при регистрации и ссылку для сброса пароля. Рассылок и уведомлений нет, магические ссылки для входа убраны намеренно.
+- Оба письма собирает и отправляет `supabase/functions/auth-mail` через REST API Brevo (`POST https://api.brevo.com/v3/smtp/email`). Ключ живёт в секретах функции (`BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `MAIL_REPLY_TO`, `SITE_URL`, необязательный `TURNSTILE_SECRET`) и на фронтенд не попадает. Пароли SMTP в базе больше не хранятся, поля `brevo_*` из `app_settings` удалены миграцией `20261223_auth_mail.sql`.
+- Аккаунт при регистрации создаёт сама функция (`POST /auth/v1/admin/users`, `email_confirm: false`), поэтому письма Supabase в этом сценарии не участвуют. Подтверждение включает `email_confirm: true`.
+- Токены свои: 32 случайных байта в ссылке (`?confirm=` / `?reset=`) плюс шестизначный код, в базе только SHA-256 хеши (`auth_mail_tokens`), срок 30 минут (`TOKEN_MINUTES` в `lib.ts`), одноразовые через `used_at`, у кода 5 попыток.
+- Лимиты считает `auth_mail_allow()`: пауза 60 секунд, 5 писем в час на адрес, 20 в час с IP, 250 в сутки всего. Журнал `auth_mail_log` (sent / blocked / error) кормит вкладку «Почта» в админке.
+- Одноразовые домены и кривой формат отсекаются до вызова Brevo (`isDisposableEmail`, `isValidEmail`). Ошибки Brevo переводятся в коды (`brevo_rate`, `brevo_auth`, ...), тексты для людей лежат в `src/lib/authMail.ts`.
+- Фронтенд: `src/lib/authMail.ts` (вызовы функции), `src/components/EmailLinkSheet.tsx` (`?confirm=`, `?reset=`, а также старый хеш `type=recovery`), `src/hooks/useCooldown.ts` (обратный отсчёт 60 секунд на кнопках).
+- Пока функция не задеплоена или недоступна, `useAuth` откатывается на письма Supabase (`isMailFunctionMissing`). Это страховка на время переезда: когда функция отвечает, ветка не используется.
+- Проверки: `npm run test:mail` (21 тест, включая сквозные вызовы функции с подменой Supabase и Brevo) и `npm run typecheck:functions` (функции не входят в основной tsconfig).
 
 ## SEO: адреса всегда со слэшем
 

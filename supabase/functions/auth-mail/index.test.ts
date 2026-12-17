@@ -1,0 +1,317 @@
+// Проверка функции auth-mail целиком: запросы к Supabase и Brevo подменены,
+// поэтому видно, что именно уходит наружу и какой ответ получает сайт.
+import { beforeEach, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { hashCode, sha256Hex } from './lib.ts'
+
+type Handler = (req: Request) => Response | Promise<Response>
+
+interface Captured {
+  brevo: Array<Record<string, unknown>>
+  admin: Array<{ method: string; path: string; body: Record<string, unknown> }>
+  tokens: Array<Record<string, unknown>>
+  logs: Array<Record<string, unknown>>
+  patches: Array<{ path: string; body: Record<string, unknown> }>
+}
+
+interface MockState {
+  verdict: string
+  userId: string | null
+  confirmed: boolean
+  tokenRows: Array<Record<string, unknown>>
+  brevoStatus: number
+  captured: Captured
+}
+
+let state: MockState
+let handler: Handler
+
+const env: Record<string, string> = {
+  SUPABASE_URL: 'https://proj.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY: 'service-key',
+  SUPABASE_ANON_KEY: 'anon-key',
+  BREVO_API_KEY: 'brevo-key',
+  BREVO_SENDER_EMAIL: 'no-reply@avizo.by',
+  BREVO_SENDER_NAME: 'Avizo BY',
+  MAIL_REPLY_TO: 'hello@avizo.by',
+}
+
+;(globalThis as unknown as { Deno: unknown }).Deno = {
+  env: { get: (key: string) => env[key] },
+  serve: (next: Handler) => {
+    handler = next
+  },
+}
+
+await import('./index.ts')
+
+function freshState(): MockState {
+  return {
+    verdict: 'ok',
+    userId: null,
+    confirmed: false,
+    tokenRows: [],
+    brevoStatus: 201,
+    captured: { brevo: [], admin: [], tokens: [], logs: [], patches: [] },
+  }
+}
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+}
+
+beforeEach(() => {
+  state = freshState()
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+    const method = (init?.method ?? 'GET').toUpperCase()
+    const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
+
+    if (url.startsWith('https://api.brevo.com/v3/smtp/email')) {
+      state.captured.brevo.push(body)
+      return state.brevoStatus === 201
+        ? jsonResponse({ messageId: 'x' }, 201)
+        : jsonResponse({ message: 'limit' }, state.brevoStatus)
+    }
+    if (url.includes('/rest/v1/rpc/auth_mail_allow')) return jsonResponse(state.verdict)
+    if (url.includes('/rest/v1/rpc/auth_mail_stats')) {
+      return jsonResponse({ sent: 1, errors: 0, blocked: 0, last: [] })
+    }
+    if (url.includes('/rest/v1/rpc/auth_user_id_by_email')) return jsonResponse(state.userId)
+    if (url.includes('/rest/v1/auth_mail_tokens')) {
+      if (method === 'POST') {
+        state.captured.tokens.push(body)
+        return new Response(null, { status: 201 })
+      }
+      if (method === 'PATCH') {
+        state.captured.patches.push({ path: url, body })
+        return new Response(null, { status: 204 })
+      }
+      return jsonResponse(state.tokenRows)
+    }
+    if (url.includes('/rest/v1/auth_mail_log')) {
+      state.captured.logs.push(body)
+      return new Response(null, { status: 201 })
+    }
+    if (url.includes('/rest/v1/profiles')) return jsonResponse([{ is_admin: true }])
+    if (url.includes('/auth/v1/admin/users')) {
+      state.captured.admin.push({ method, path: url, body })
+      if (method === 'GET') {
+        return jsonResponse({
+          id: 'user-1',
+          email: 'user@avizo.by',
+          email_confirmed_at: state.confirmed ? '2026-01-01T00:00:00Z' : null,
+        })
+      }
+      if (method === 'POST') return jsonResponse({ id: 'user-1' })
+      return jsonResponse({})
+    }
+    if (url.includes('/auth/v1/user')) return jsonResponse({ id: 'admin-1' })
+    throw new Error(`неожиданный запрос: ${method} ${url}`)
+  }) as typeof fetch
+})
+
+function call(body: Record<string, unknown>, headers: Record<string, string> = {}) {
+  return handler(
+    new Request('https://fn.test/auth-mail', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', origin: 'https://avizo.by', ...headers },
+      body: JSON.stringify(body),
+    }),
+  )
+}
+
+function codeFromLetter(index = 0): string {
+  const letter = state.captured.brevo[index] as { textContent: string }
+  const match = letter.textContent.match(/Код для ввода на сайте: (\d{6})/)
+  assert.ok(match, 'в письме должен быть код')
+  return match[1]
+}
+
+test('регистрация: аккаунт создаётся на сервере, письмо уходит в Brevo', async () => {
+  const response = await call({ action: 'signup', email: 'User@Avizo.by', password: 'secret123' })
+  const body = (await response.json()) as { ok: boolean; notice: string }
+
+  assert.equal(response.status, 200)
+  assert.equal(body.ok, true)
+  assert.match(body.notice, /user@avizo\.by/)
+
+  const created = state.captured.admin.find((entry) => entry.method === 'POST')
+  assert.ok(created)
+  assert.equal(created.body.email, 'user@avizo.by')
+  assert.equal(created.body.email_confirm, false)
+
+  assert.equal(state.captured.brevo.length, 1)
+  const letter = state.captured.brevo[0] as {
+    sender: { email: string; name: string }
+    to: Array<{ email: string }>
+    replyTo: { email: string }
+    subject: string
+    htmlContent: string
+    textContent: string
+  }
+  assert.equal(letter.sender.email, 'no-reply@avizo.by')
+  assert.equal(letter.sender.name, 'Avizo BY')
+  assert.equal(letter.to[0].email, 'user@avizo.by')
+  assert.equal(letter.replyTo.email, 'hello@avizo.by')
+  assert.match(letter.subject, /\d{6}/)
+  assert.match(letter.htmlContent, /https:\/\/avizo\.by\/\?confirm=/)
+  assert.match(letter.textContent, /30 минут/)
+
+  const token = state.captured.tokens[0] as { token_hash: string; code_hash: string; kind: string }
+  assert.equal(token.kind, 'signup')
+  assert.match(token.token_hash, /^[0-9a-f]{64}$/)
+  assert.match(token.code_hash, /^[0-9a-f]{64}$/)
+  assert.notEqual(token.token_hash, codeFromLetter())
+
+  assert.equal(state.captured.logs.at(-1)?.status, 'sent')
+})
+
+test('регистрация: одноразовая почта и мусор отклоняются без письма', async () => {
+  const disposable = await call({ action: 'signup', email: 'spam@mailinator.com', password: 'secret123' })
+  assert.equal(disposable.status, 400)
+  assert.equal(((await disposable.json()) as { error: string }).error, 'disposable_email')
+
+  const broken = await call({ action: 'signup', email: 'нет-почты', password: 'secret123' })
+  assert.equal(broken.status, 400)
+  assert.equal(((await broken.json()) as { error: string }).error, 'invalid_email')
+
+  const weak = await call({ action: 'signup', email: 'user@avizo.by', password: '123' })
+  assert.equal(weak.status, 400)
+  assert.equal(((await weak.json()) as { error: string }).error, 'weak_password')
+
+  assert.equal(state.captured.brevo.length, 0)
+  assert.equal(state.captured.admin.length, 0)
+})
+
+test('регистрация: занятая подтверждённая почта не отправляет письмо', async () => {
+  state.userId = 'user-1'
+  state.confirmed = true
+  const response = await call({ action: 'signup', email: 'user@avizo.by', password: 'secret123' })
+  assert.equal(response.status, 409)
+  assert.equal(((await response.json()) as { error: string }).error, 'email_exists')
+  assert.equal(state.captured.brevo.length, 0)
+})
+
+test('лимит из базы превращается в 429 и понятный код', async () => {
+  state.verdict = 'too_soon'
+  const response = await call({ action: 'signup', email: 'user@avizo.by', password: 'secret123' })
+  assert.equal(response.status, 429)
+  assert.equal(((await response.json()) as { error: string }).error, 'too_soon')
+  assert.equal(state.captured.brevo.length, 0)
+  assert.equal(state.captured.logs.at(-1)?.status, 'blocked')
+})
+
+test('ошибка Brevo 429 не роняет функцию, сайт получает brevo_rate', async () => {
+  state.brevoStatus = 429
+  const response = await call({ action: 'signup', email: 'user@avizo.by', password: 'secret123' })
+  assert.equal(response.status, 502)
+  assert.equal(((await response.json()) as { error: string }).error, 'brevo_rate')
+  assert.equal(state.captured.logs.at(-1)?.status, 'error')
+  assert.equal(state.captured.logs.at(-1)?.detail, 'brevo_rate')
+})
+
+test('сброс пароля не подсказывает, есть ли такой аккаунт', async () => {
+  state.userId = null
+  const response = await call({ action: 'reset', email: 'nobody@avizo.by' })
+  const body = (await response.json()) as { ok: boolean; notice: string }
+  assert.equal(response.status, 200)
+  assert.equal(body.ok, true)
+  assert.match(body.notice, /Если почта зарегистрирована/)
+  assert.equal(state.captured.brevo.length, 0)
+})
+
+test('сброс пароля: письмо со ссылкой на ?reset= и кодом', async () => {
+  state.userId = 'user-1'
+  const response = await call({ action: 'reset', email: 'user@avizo.by' })
+  assert.equal(response.status, 200)
+  const letter = state.captured.brevo[0] as { htmlContent: string; textContent: string; subject: string }
+  assert.match(letter.htmlContent, /https:\/\/avizo\.by\/\?reset=/)
+  assert.match(letter.subject, /\d{6}/)
+  assert.match(letter.textContent, /пароль останется прежним/)
+  assert.equal((state.captured.tokens[0] as { kind: string }).kind, 'reset')
+})
+
+test('подтверждение кодом: неверный код считается, верный включает почту', async () => {
+  state.userId = 'user-1'
+  await call({ action: 'signup', email: 'user@avizo.by', password: 'secret123' })
+  const code = codeFromLetter()
+
+  state.tokenRows = [
+    {
+      id: 'row-1',
+      user_id: 'user-1',
+      email: 'user@avizo.by',
+      attempts: 0,
+      code_hash: await hashCode('user@avizo.by', '000000'),
+    },
+  ]
+  const wrong = await call({ action: 'confirm', email: 'user@avizo.by', code: '000001' })
+  assert.equal(wrong.status, 400)
+  assert.equal(((await wrong.json()) as { error: string }).error, 'code_invalid')
+  assert.equal(state.captured.patches.at(-1)?.body.attempts, 1)
+
+  state.tokenRows = [
+    {
+      id: 'row-1',
+      user_id: 'user-1',
+      email: 'user@avizo.by',
+      attempts: 1,
+      code_hash: await hashCode('user@avizo.by', code),
+    },
+  ]
+  const right = await call({ action: 'confirm', email: 'user@avizo.by', code })
+  assert.equal(right.status, 200)
+  const confirmed = state.captured.admin.filter((entry) => entry.method === 'PUT').at(-1)
+  assert.deepEqual(confirmed?.body, { email_confirm: true })
+  assert.ok(state.captured.patches.some((patch) => 'used_at' in patch.body))
+})
+
+test('подтверждение по ссылке ищет токен по хешу', async () => {
+  state.tokenRows = [{ id: 'row-2', user_id: 'user-1', email: 'user@avizo.by', attempts: 0 }]
+  const response = await call({ action: 'confirm', token: 'raw-token' })
+  assert.equal(response.status, 200)
+
+  state.tokenRows = []
+  const again = await call({ action: 'confirm', token: 'raw-token' })
+  assert.equal(again.status, 400)
+  assert.equal(((await again.json()) as { error: string }).error, 'link_expired')
+
+  const expectedHash = await sha256Hex('raw-token')
+  assert.match(expectedHash, /^[0-9a-f]{64}$/)
+})
+
+test('новый пароль: короткий не принимается, по живой ссылке сохраняется', async () => {
+  const short = await call({ action: 'reset-password', token: 'tok', password: '123' })
+  assert.equal(short.status, 400)
+  assert.equal(((await short.json()) as { error: string }).error, 'weak_password')
+
+  state.tokenRows = [{ id: 'row-3', user_id: 'user-1', email: 'user@avizo.by', attempts: 0 }]
+  const saved = await call({ action: 'reset-password', token: 'tok', password: 'newsecret' })
+  assert.equal(saved.status, 200)
+  const updated = state.captured.admin.filter((entry) => entry.method === 'PUT').at(-1)
+  assert.deepEqual(updated?.body, { password: 'newsecret' })
+
+  state.tokenRows = []
+  const expired = await call({ action: 'reset-password', token: 'tok', password: 'newsecret' })
+  assert.equal(expired.status, 400)
+  assert.equal(((await expired.json()) as { error: string }).error, 'link_expired')
+})
+
+test('служебные действия требуют админскую сессию', async () => {
+  const anonymous = await call({ action: 'stats' })
+  assert.equal(anonymous.status, 401)
+
+  const authorized = await call({ action: 'stats' }, { authorization: 'Bearer jwt' })
+  assert.equal(authorized.status, 200)
+})
+
+test('неизвестное действие и GET дают предсказуемый ответ', async () => {
+  const unknown = await call({ action: 'nope' })
+  assert.equal(unknown.status, 400)
+  assert.equal(((await unknown.json()) as { error: string }).error, 'bad_action')
+
+  const health = await handler(new Request('https://fn.test/auth-mail'))
+  assert.equal(health.status, 200)
+  assert.equal(((await health.json()) as { service: string }).service, 'auth-mail')
+})

@@ -4,6 +4,14 @@ import type { Session, User } from '@supabase/supabase-js'
 import { ADMIN_EMAIL, appRedirectUrl, getSupabase, isSupabaseConfigured, yandexAuthStartUrl } from '../lib/supabase'
 import type { Profile } from '../lib/types'
 import { errorMessage } from '../lib/queries'
+import {
+  confirmSignup,
+  isMailFunctionMissing,
+  resendSignupLetter,
+  resetPasswordWithToken,
+  sendResetLetter,
+  sendSignupLetter,
+} from '../lib/authMail'
 
 export const YANDEX_PROVIDER = (import.meta.env.VITE_YANDEX_PROVIDER || 'yandex').trim()
 
@@ -17,15 +25,12 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<void>
   signInWithYandex: () => Promise<void>
   signInWithPassword: (email: string, password: string, captchaToken?: string | null) => Promise<void>
-  signUpWithPassword: (email: string, password: string, captchaToken?: string | null) => Promise<string | null>
-  sendMagicLink: (email: string, captchaToken?: string | null) => Promise<void>
-  resendConfirmation: (email: string, captchaToken?: string | null) => Promise<void>
-  verifyEmailCode: (email: string, token: string) => Promise<void>
-  sendPasswordReset: (email: string, captchaToken?: string | null) => Promise<void>
+  signUpWithPassword: (email: string, password: string, captchaToken?: string | null) => Promise<string>
+  resendConfirmation: (email: string, captchaToken?: string | null) => Promise<string>
+  verifyEmailCode: (email: string, code: string) => Promise<void>
+  sendPasswordReset: (email: string, captchaToken?: string | null) => Promise<string>
+  saveNewPassword: (token: string, password: string) => Promise<void>
   updatePassword: (password: string) => Promise<void>
-  passwordRecovery: boolean
-  recoveryLinkBroken: boolean
-  clearPasswordRecovery: () => void
   emailConfirmed: boolean
   signOut: () => Promise<void>
   refreshProfile: () => Promise<void>
@@ -33,17 +38,6 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
-
-/** Ссылка из письма о сбросе пароля: Supabase добавляет type=recovery во фрагмент адреса. */
-function recoveryLinkInUrl(): boolean {
-  const { hash, search } = window.location
-  return /(?:^|[#&?])type=recovery/.test(hash) || /(?:^|[#&?])type=recovery/.test(search)
-}
-
-/** Ссылка устарела или уже использована: Supabase пишет error_code во фрагмент. */
-function recoveryLinkBroken(): boolean {
-  return /error_code=otp_expired|error=access_denied/.test(window.location.hash)
-}
 
 function cleanAuthParams() {
   const url = new URL(window.location.href)
@@ -61,12 +55,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
-  const [passwordRecovery, setPasswordRecovery] = useState(() =>
-    typeof window === 'undefined' ? false : recoveryLinkInUrl(),
-  )
-  const [recoveryBroken, setRecoveryBroken] = useState(() =>
-    typeof window === 'undefined' ? false : recoveryLinkBroken(),
-  )
   const mounted = useRef(true)
 
   const loadProfile = useCallback(async (user: User | null) => {
@@ -132,7 +120,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
         cleanAuthParams()
       }
-      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       setSession(nextSession)
       setLoading(false)
       setTimeout(() => {
@@ -174,63 +161,76 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }, [])
 
+  // Письма шлёт функция auth-mail через Brevo. Пока её нет на сервере (не задеплоена
+  // или лежит), работает прежний путь Supabase, иначе регистрация встала бы совсем.
   const signUpWithPassword = useCallback(async (email: string, password: string, captchaToken?: string | null) => {
-    const sb = getSupabase()
-    const { data, error } = await sb.auth.signUp({
-      email: email.trim(),
-      password,
-      options: { emailRedirectTo: appRedirectUrl(), ...(captchaToken ? { captchaToken } : {}) },
-    })
-    if (error) throw error
-    if (data.session) return null
-    return 'Аккаунт создан. Проверьте почту и подтвердите email, чтобы войти.'
+    try {
+      return await sendSignupLetter({ email, password, captchaToken })
+    } catch (error) {
+      if (!isMailFunctionMissing(error)) throw error
+      const sb = getSupabase()
+      const { data, error: signUpError } = await sb.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { emailRedirectTo: appRedirectUrl(), ...(captchaToken ? { captchaToken } : {}) },
+      })
+      if (signUpError) throw signUpError
+      if (data.session) return 'Аккаунт создан.'
+      return 'Аккаунт создан. Проверьте почту и подтвердите email, чтобы войти.'
+    }
   }, [])
 
   const resendConfirmation = useCallback(async (email: string, captchaToken?: string | null) => {
-    const sb = getSupabase()
-    const { error } = await sb.auth.resend({
-      type: 'signup',
-      email: email.trim(),
-      options: { emailRedirectTo: appRedirectUrl(), ...(captchaToken ? { captchaToken } : {}) },
-    })
-    if (error) throw error
+    try {
+      return await resendSignupLetter({ email, captchaToken })
+    } catch (error) {
+      if (!isMailFunctionMissing(error)) throw error
+      const sb = getSupabase()
+      const { error: resendError } = await sb.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: { emailRedirectTo: appRedirectUrl(), ...(captchaToken ? { captchaToken } : {}) },
+      })
+      if (resendError) throw resendError
+      return 'Письмо отправлено повторно.'
+    }
   }, [])
 
-  const verifyEmailCode = useCallback(async (email: string, token: string) => {
-    const sb = getSupabase()
-    const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: token.trim(), type: 'signup' })
-    if (error) throw error
+  const verifyEmailCode = useCallback(async (email: string, code: string) => {
+    try {
+      await confirmSignup({ email: email.trim(), code: code.trim() })
+    } catch (error) {
+      if (!isMailFunctionMissing(error)) throw error
+      const sb = getSupabase()
+      const { error: otpError } = await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'signup' })
+      if (otpError) throw otpError
+    }
   }, [])
 
-  const sendMagicLink = useCallback(async (email: string, captchaToken?: string | null) => {
-    const sb = getSupabase()
-    const { error } = await sb.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: appRedirectUrl(), ...(captchaToken ? { captchaToken } : {}) },
-    })
-    if (error) throw error
+  const saveNewPassword = useCallback(async (token: string, password: string) => {
+    await resetPasswordWithToken({ token, password })
   }, [])
 
-  const sendPasswordReset = useCallback(async (email: string, captchaToken?: string | null) => {
-    const sb = getSupabase()
-    const { error } = await sb.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: appRedirectUrl(),
-      ...(captchaToken ? { captchaToken } : {}),
-    })
-    if (error) throw error
-  }, [])
-
+  /** Запасной путь: ссылка из письма Supabase открывает сессию во фрагменте адреса. */
   const updatePassword = useCallback(async (password: string) => {
     const sb = getSupabase()
     const { error } = await sb.auth.updateUser({ password })
     if (error) throw error
-    setPasswordRecovery(false)
-    setRecoveryBroken(false)
   }, [])
 
-  const clearPasswordRecovery = useCallback(() => {
-    setPasswordRecovery(false)
-    setRecoveryBroken(false)
+  const sendPasswordReset = useCallback(async (email: string, captchaToken?: string | null) => {
+    try {
+      return await sendResetLetter({ email, captchaToken })
+    } catch (error) {
+      if (!isMailFunctionMissing(error)) throw error
+      const sb = getSupabase()
+      const { error: resetError } = await sb.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: appRedirectUrl(),
+        ...(captchaToken ? { captchaToken } : {}),
+      })
+      if (resetError) throw resetError
+      return 'Письмо со ссылкой отправлено. Проверьте почту.'
+    }
   }, [])
 
   const signOut = useCallback(async () => {
@@ -295,14 +295,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signInWithYandex,
     signInWithPassword,
     signUpWithPassword,
-    sendMagicLink,
     resendConfirmation,
     verifyEmailCode,
     sendPasswordReset,
+    saveNewPassword,
     updatePassword,
-    passwordRecovery,
-    recoveryLinkBroken: recoveryBroken,
-    clearPasswordRecovery,
     emailConfirmed: Boolean(session?.user?.email_confirmed_at),
     signOut,
     refreshProfile,
