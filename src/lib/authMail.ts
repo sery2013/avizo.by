@@ -22,6 +22,7 @@ const MESSAGES: Record<string, string> = {
   brevo_rate: 'Сервис писем перегружен. Попробуйте запросить письмо через пару минут.',
   mail_unavailable: 'Почта временно недоступна. Попробуйте через пару минут.',
   brevo_auth: 'Отправка писем не настроена: проверьте ключ Brevo в секретах сервера.',
+  brevo_ip: 'Brevo не пускает отправку с адреса сервера. В Brevo откройте Безопасность и отключите ограничение по IP-адресам.',
   brevo_sender: 'Отправка писем не настроена: адрес отправителя не подтверждён в Brevo.',
   brevo_down: 'Сервис писем временно недоступен. Попробуйте позже.',
   brevo_rejected: 'Письмо не отправилось. Попробуйте позже.',
@@ -35,15 +36,22 @@ const MESSAGES: Record<string, string> = {
   server_error: 'Что-то сломалось на сервере. Попробуйте позже.',
   bad_request: 'Не понял запрос. Обновите страницу и попробуйте снова.',
   network: 'Нет связи с сервером. Проверьте интернет и попробуйте снова.',
+  smtp_unreachable: 'Не удалось подключиться к SMTP-серверу. Проверьте адрес сервера и порт.',
+  smtp_auth: 'SMTP-сервер не принял логин или пароль. Скопируйте SMTP-ключ из Brevo ещё раз.',
+  smtp_rejected: 'SMTP-сервер отклонил отправку.',
+  smtp_failed: 'SMTP-сервер не ответил вовремя. Попробуйте ещё раз.',
 }
 
 export class MailRequestError extends Error {
   code: string
+  detail?: string
 
-  constructor(code: string) {
-    super(MESSAGES[code] ?? MESSAGES.network)
+  constructor(code: string, detail?: string) {
+    const base = MESSAGES[code] ?? MESSAGES.network
+    super(detail ? `${base} Ответ сервера: ${detail}` : base)
     this.name = 'MailRequestError'
     this.code = code
+    this.detail = detail
   }
 }
 
@@ -57,25 +65,25 @@ export function isMailFunctionMissing(error: unknown): boolean {
   return error instanceof MailRequestError && ['mail_not_configured', 'network'].includes(error.code)
 }
 
-async function readFailureCode(error: unknown): Promise<string> {
+async function readFailure(error: unknown): Promise<{ code: string; detail?: string }> {
   const context = (error as { context?: Response }).context
   // Статус важнее тела: 404 значит «функция не задеплоена», 429 - «слишком часто».
-  if (context?.status === 404) return 'mail_not_configured'
-  if (context?.status === 429) return 'too_soon'
-  if (context?.status === 401 || context?.status === 403) return 'unauthorized'
+  if (context?.status === 404) return { code: 'mail_not_configured' }
+  if (context?.status === 429) return { code: 'too_soon' }
+  if (context?.status === 401 || context?.status === 403) return { code: 'unauthorized' }
   if (context && typeof context.clone === 'function') {
     try {
-      const body = (await context.clone().json()) as { error?: string }
-      if (body?.error) return String(body.error)
+      const body = (await context.clone().json()) as { error?: string; detail?: string }
+      if (body?.error) return { code: String(body.error), detail: body.detail ? String(body.detail) : undefined }
     } catch {
       // тело не JSON: смотрим текст ошибки ниже
     }
   }
   const message = error instanceof Error ? error.message : ''
-  if (/\b404\b/.test(message)) return 'mail_not_configured'
-  if (/\b429\b/.test(message)) return 'too_soon'
-  if (/\b401\b|\b403\b/.test(message)) return 'unauthorized'
-  return 'network'
+  if (/\b404\b/.test(message)) return { code: 'mail_not_configured' }
+  if (/\b429\b/.test(message)) return { code: 'too_soon' }
+  if (/\b401\b|\b403\b/.test(message)) return { code: 'unauthorized' }
+  return { code: 'network' }
 }
 
 interface InvokeOptions {
@@ -90,7 +98,10 @@ async function invoke<T>(body: Record<string, unknown>, options: InvokeOptions =
     if (!data.session) throw new MailRequestError('unauthorized')
   }
   const { data, error } = await sb.functions.invoke('auth-mail', { body })
-  if (error) throw new MailRequestError(await readFailureCode(error))
+  if (error) {
+    const failure = await readFailure(error)
+    throw new MailRequestError(failure.code, failure.detail)
+  }
   if (data && typeof data === 'object' && (data as { ok?: boolean }).ok === false) {
     throw new MailRequestError(String((data as { error?: string }).error ?? 'server_error'))
   }

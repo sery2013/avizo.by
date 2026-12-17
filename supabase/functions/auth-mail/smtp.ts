@@ -164,15 +164,24 @@ class Session {
 
   async write(payload: string): Promise<void> {
     const bytes = new TextEncoder().encode(payload)
-    await withTimeout(this.conn.write(bytes), () => this.conn.close())
+    let offset = 0
+    while (offset < bytes.length) {
+      const chunk = bytes.subarray(offset)
+      const written = await withTimeout(this.conn.write(chunk), () => this.conn.close())
+      if (!written) throw new Error('smtp write failed')
+      offset += written
+    }
   }
 
   async command(line: string, expected: number[]): Promise<string> {
     await this.write(line + CRLF)
     const response = await this.readResponse()
     if (!expected.includes(response.code)) {
-      const error = new Error(`smtp ${response.code}`) as Error & { code?: number }
+      const line = response.text.trim().split('\n').pop() ?? ''
+      const reply = line.replace(new RegExp(`^${response.code}\\s*`), '')
+      const error = new Error(`smtp ${response.code}: ${reply}`) as Error & { code?: number; reply?: string }
       error.code = response.code
+      error.reply = reply
       throw error
     }
     return response.text
@@ -183,16 +192,19 @@ export function isSmtpReady(config: SmtpConfig | null): config is SmtpConfig {
   return Boolean(config?.host && config.login && config.password && config.port > 0)
 }
 
-/** null значит «письмо ушло», иначе короткий код ошибки для журнала и админки. */
-export async function sendSmtp(config: SmtpConfig, message: SmtpMessage): Promise<string | null> {
+export type SmtpResult = { error: string; detail: string } | null
+
+/** null значит «письмо ушло», иначе код ошибки и ответ сервера для журнала. */
+export async function sendSmtp(config: SmtpConfig, message: SmtpMessage): Promise<SmtpResult> {
   let conn: DenoConn
   try {
     conn =
       config.port === 465
         ? await Deno.connectTls({ hostname: config.host, port: config.port })
         : await Deno.connect({ hostname: config.host, port: config.port })
-  } catch {
-    return 'smtp_unreachable'
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    return { error: 'smtp_unreachable', detail: `connect: ${reason}`.slice(0, 200) }
   }
 
   const session = new Session(conn)
@@ -227,8 +239,10 @@ export async function sendSmtp(config: SmtpConfig, message: SmtpMessage): Promis
     return null
   } catch (error) {
     const code = (error as { code?: number }).code
-    if (code === 535 || code === 534) return 'smtp_auth'
-    return code ? 'smtp_rejected' : 'smtp_failed'
+    const reply = (error as { reply?: string }).reply ?? (error instanceof Error ? error.message : String(error))
+    const detail = `${code ?? '-'}: ${reply}`.slice(0, 200)
+    if (code === 535 || code === 534) return { error: 'smtp_auth', detail }
+    return { error: code ? 'smtp_rejected' : 'smtp_failed', detail }
   } finally {
     try {
       conn.close()

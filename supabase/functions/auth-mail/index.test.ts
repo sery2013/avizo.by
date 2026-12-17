@@ -237,7 +237,7 @@ test('ошибка Brevo 429 не роняет функцию, сайт полу
   assert.equal(response.status, 502)
   assert.equal(((await response.json()) as { error: string }).error, 'brevo_rate')
   assert.equal(state.captured.logs.at(-1)?.status, 'error')
-  assert.equal(state.captured.logs.at(-1)?.detail, 'brevo_rate')
+  assert.match(String(state.captured.logs.at(-1)?.detail), /^api 429/)
 })
 
 test('сброс пароля не подсказывает, есть ли такой аккаунт', async () => {

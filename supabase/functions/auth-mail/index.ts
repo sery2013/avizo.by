@@ -244,9 +244,11 @@ async function saveToken(email: string, userId: string, kind: MailKind, ip: stri
   return { token, code }
 }
 
-async function sendBrevo(email: string, mail: MailParts, config: MailConfig): Promise<string | null> {
+type Failure = { error: string; detail: string }
+
+async function sendBrevo(email: string, mail: MailParts, config: MailConfig): Promise<Failure | null> {
   const { sender } = config
-  if (!config.apiKey || !sender.email) return 'mail_not_configured'
+  if (!config.apiKey || !sender.email) return { error: 'mail_not_configured', detail: 'нет ключа или адреса' }
   const payload = {
     sender: { email: sender.email, name: sender.name },
     to: [{ email }],
@@ -265,12 +267,18 @@ async function sendBrevo(email: string, mail: MailParts, config: MailConfig): Pr
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(10_000),
     })
-  } catch {
-    return 'brevo_unreachable'
+  } catch (error) {
+    return {
+      error: 'brevo_unreachable',
+      detail: error instanceof Error ? error.message : 'нет ответа',
+    }
   }
   if (response.ok) return null
   const text = await response.text().catch(() => '')
-  return brevoErrorMessage(response.status, text)
+  const detail = `${response.status}: ${text.replace(/\s+/g, ' ').slice(0, 160)}`
+  // Brevo умеет пускать отправку только с разрешённых IP: тогда он отвечает 401 и просит добавить адрес.
+  if (/unrecogni[sz]ed IP|authori[sz]ed IP/i.test(text)) return { error: 'brevo_ip', detail }
+  return { error: brevoErrorMessage(response.status, text), detail }
 }
 
 function smtpMessage(to: string, mail: MailParts, config: MailConfig) {
@@ -286,7 +294,7 @@ function smtpMessage(to: string, mail: MailParts, config: MailConfig) {
 
 // Способ отправки из админки. Если выбранный не сработал, пробуем второй:
 // так письмо не теряется из-за одного недоступного канала.
-type SendResult = { error: string | null; channel: 'api' | 'smtp' | null }
+type SendResult = { error: string | null; channel: 'api' | 'smtp' | null; detail?: string }
 
 async function sendLetter(to: string, mail: MailParts, config: MailConfig): Promise<SendResult> {
   const apiReady = Boolean(config.apiKey)
@@ -301,19 +309,22 @@ async function sendLetter(to: string, mail: MailParts, config: MailConfig): Prom
           : ['smtp', 'api']
 
   let last: string | null = 'mail_not_configured'
+  let detail: string | undefined
   for (const step of order) {
     if (step === 'api' && apiReady) {
-      const error = await sendBrevo(to, mail, config)
-      if (!error) return { error: null, channel: 'api' }
-      last = error
+      const failure = await sendBrevo(to, mail, config)
+      if (!failure) return { error: null, channel: 'api', detail }
+      last = failure.error
+      detail = `api ${failure.detail}`
     }
     if (step === 'smtp' && smtpReady) {
-      const error = await sendSmtp(config.smtp as SmtpConfig, smtpMessage(to, mail, config))
-      if (!error) return { error: null, channel: 'smtp' }
-      last = error
+      const failure = await sendSmtp(config.smtp as SmtpConfig, smtpMessage(to, mail, config))
+      if (!failure) return { error: null, channel: 'smtp' }
+      last = failure.error
+      detail = [detail, `smtp ${failure.detail}`].filter(Boolean).join(' | ')
     }
   }
-  return { error: last, channel: null }
+  return { error: last, channel: null, detail }
 }
 
 async function verifyTurnstile(token: unknown, ip: string | null): Promise<boolean> {
@@ -354,12 +365,13 @@ async function deliver(
   config: MailConfig,
 ): Promise<SendResult> {
   const { token, code } = await saveToken(email, userId, kind, ip)
-  const { error, channel } = await sendLetter(
+  const { error, channel, detail } = await sendLetter(
     email,
     mailFor(kind, token, code, site, config.sender.name),
     config,
   )
-  await logSend(email, kind, ip, error ? 'error' : 'sent', error ?? `via ${channel}`)
+  const note = error ? (detail ?? error) : `via ${channel}${detail ? `, ${detail}` : ''}`
+  await logSend(email, kind, ip, error ? 'error' : 'sent', note.slice(0, 300))
   return { error, channel }
 }
 
@@ -577,7 +589,7 @@ async function handleTest(req: Request, ip: string | null, site: string) {
     return fail(verdict, verdict === 'mail_unavailable' ? 503 : 429)
   }
   const sent = await deliver(email, id, 'reset', ip, site, await loadMailConfig())
-  if (sent.error) return fail(sent.error, 502)
+  if (sent.error) return fail(sent.error, 502, sent.detail ? { detail: sent.detail } : {})
   const channel = sent.channel === 'smtp' ? 'SMTP' : 'API Brevo'
   return json({ ok: true, notice: `Проверочное письмо отправлено на ${email} через ${channel}.` })
 }
