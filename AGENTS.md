@@ -792,3 +792,13 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 ## SEO: адреса всегда со слэшем
 
 - GitHub Pages отдаёт страницы только по адресу со слэшем на конце: `/city/minsk` отвечает 301 на `/city/minsk/`. Поэтому и `sitemap.xml`, и `canonical` строятся через `pageUrl()` в `scripts/seo.mjs` и `canonicalUrl()` в `src/lib/seo.ts`. Новые разделы добавлять только через эти помощники, иначе Search Console снова покажет «Страница с переадресацией».
+
+## Серверная часть для переезда на VPS
+
+- Код сервера лежит в папке `server/` и в публичный репозиторий не попадает: папка добавлена в `.gitignore`. Копия хранится в приватном репозитории `sery2013/avizo-backups`.
+- `server/` это отдельный проект со своим `package.json`: Express, `pg`, `sharp`, `jsonwebtoken`. Корневая сборка (`npm run build`) и деплой GitHub Pages от него не зависят, `tsconfig.json` смотрит только `src` и `vite.config.ts`.
+- Внутри: `index.js` (запуск), `src/app.js` (порядок middleware: установщик, редирект на `/install`, API, статика из `dist`, SPA-фолбэк), `src/installer.js` (шаги и API установщика), `src/config.js` (config.json и install.lock), `src/db.js` (схема и первый админ), `src/auth.js` (JWT в HttpOnly куке), `src/images.js` (WebP через sharp), `src/install-ui/` (страницы установщика без сборки).
+- Установка считается завершённой только когда есть и `server/config/config.json`, и `server/config/install.lock`. До этого любой адрес, кроме `/install`, отвечает 302 на `/install`; после этого `/install` отдаёт 404. Перезапуск после установки не нужен: конфиг читается на каждый запрос.
+- `server/supabase_schema.sql` собран из живой базы через Management API и проверен на чистом PostgreSQL 17. В нём 27 таблиц, 73 функции, 47 политик. Особенности: схема `auth` создаётся заглушкой, `auth.uid()` и `auth.role()` читают `request.jwt.claims`; триггер `on_auth_user_created` добавлен отдельно, потому что он висит на `auth.users`, а не на `public`; тела функций создаются с `check_function_bodies = off`, иначе алфавитный порядок ломает ссылки между функциями; ограничения добавляются через `do $$ ... if not exists`, чтобы файл можно было прогнать повторно.
+- Первого админа установщик создаёт сам: пишет строку в `auth.users`, пароль хранится как `scrypt$N$r$p$соль$хэш`, затем upsert в `profiles` с `is_admin = true`. Триггер `protect_profile` не даёт менять `is_admin`, поэтому на время транзакции ставится `request.jwt.claims = {"role":"service_role"}`, как это делает Supabase.
+- Инструкция для сервера: `server/VPS_INSTALL.md` (systemd, nginx, certbot, бэкапы, переустановка).
