@@ -769,6 +769,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Состояние на 17.12.2026: функция `auth-mail` задеплоена (verify_jwt включён), секреты `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `MAIL_REPLY_TO`, `SITE_URL`, `TURNSTILE_SECRET` записаны, миграция `20261223_auth_mail.sql` применена, домен `avizo.by` в Brevo подтверждён и аутентифицирован, отправитель `noreply@avizo.by` создан. Письма доставляются, лимит 60 секунд проверен живым запросом.
 - Важно про Brevo: пока домен не аутентифицирован, API всё равно отвечает `201` и выдаёт `messageId`, а письмо потом отклоняется с ошибкой «sender is not valid». Поэтому факт доставки проверяется по событиям `GET /v3/smtp/statistics/events?email=...`, а не по коду ответа.
 - Запись подтверждения домена в Brevo: TXT `brevo-code:bbe2fa3c7d1fefeeac1a047c9f2db2f0` на apex. Если домен когда-нибудь пересоздадут в Brevo, код будет другой.
+- Отправитель правится в админке, раздел «Почта», карточка «Отправитель»: адрес, имя и Reply-To лежат в таблице `auth_mail_settings` (одна строка `id=1`) и перекрывают секреты `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `MAIL_REPLY_TO`. Пустые поля означают «взять из секретов». Функция читает таблицу при каждой отправке, поэтому передеплой не нужен. Действия функции: `mail-settings` и `save-mail-settings`, оба только для админа.
 - Проверки: `npm run test:mail` (21 тест, включая сквозные вызовы функции с подменой Supabase и Brevo) и `npm run typecheck:functions` (функции не входят в основной tsconfig).
 
 ## Домен и DNS
