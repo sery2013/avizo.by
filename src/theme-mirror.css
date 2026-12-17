@@ -108,6 +108,65 @@ html.mirror .gloss::after {
   transition: opacity 0.35s ease, background-position 0.9s ease;
 }
 
+/* Медленный блик: сам пробегает по блоку раз в 14 секунд, поэтому его видно и на телефоне. */
+html.mirror .card::before,
+html.mirror .shadow-card::before,
+html.mirror .gloss::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 40%,
+    rgba(255, 255, 255, 0.55) 48%,
+    rgba(191, 219, 254, 0.45) 53%,
+    transparent 63%
+  );
+  background-size: 300% 100%;
+  background-position: 130% 0;
+  opacity: 0;
+  animation: mirror-glint 14s ease-in-out infinite;
+}
+
+@keyframes mirror-glint {
+  0% {
+    background-position: 130% 0;
+    opacity: 0;
+  }
+  4% {
+    opacity: 0.9;
+  }
+  26% {
+    background-position: -40% 0;
+    opacity: 0;
+  }
+  100% {
+    background-position: -40% 0;
+    opacity: 0;
+  }
+}
+
+/* Разные задержки, чтобы все блоки не вспыхивали одновременно. */
+html.mirror .card:nth-child(2n)::before,
+html.mirror .shadow-card:nth-child(2n)::before,
+html.mirror .gloss:nth-child(2n)::before {
+  animation-delay: 2.6s;
+}
+
+html.mirror .card:nth-child(3n)::before,
+html.mirror .shadow-card:nth-child(3n)::before,
+html.mirror .gloss:nth-child(3n)::before {
+  animation-delay: 5.2s;
+}
+
+html.mirror .card:nth-child(5n)::before,
+html.mirror .shadow-card:nth-child(5n)::before,
+html.mirror .gloss:nth-child(5n)::before {
+  animation-delay: 8.4s;
+}
+
 @media (hover: hover) {
   html.mirror .card:hover::after,
   html.mirror .shadow-card:hover::after,
@@ -265,8 +324,26 @@ html.mirror.dark .btn-ghost {
   --tw-ring-color: rgba(148, 163, 184, 0.24);
 }
 
+html.mirror.dark .card::before,
+html.mirror.dark .shadow-card::before,
+html.mirror.dark .gloss::before {
+  background: linear-gradient(
+    112deg,
+    transparent 40%,
+    rgba(147, 197, 253, 0.22) 48%,
+    rgba(196, 181, 253, 0.18) 53%,
+    transparent 63%
+  );
+  background-size: 300% 100%;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.mirror body::before {
+    animation: none;
+  }
+  html.mirror .card::before,
+  html.mirror .shadow-card::before,
+  html.mirror .gloss::before {
     animation: none;
   }
   html.mirror .card,
