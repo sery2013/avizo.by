@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy, Database, Loader2, Mail, Save, Send } from 'lucide-react'
 import { useToast } from '../../hooks/useToast'
+import { Select } from '../../components/Select'
 import { SUPABASE_URL } from '../../lib/supabase'
 import {
   fetchMailSettings,
@@ -367,20 +368,21 @@ export function MailAdmin() {
           попробует второй, чтобы письмо не потерялось.
         </p>
 
-        <label className="mt-2.5 block">
+        <div className="mt-2.5 block">
           <span className="text-[13px] font-semibold text-slate-600">Способ</span>
-          <select
+          <Select
             className="field mt-1"
             value={settings.transport}
-            onChange={(event) =>
-              setSettings({ ...settings, transport: event.target.value as MailSettings['transport'] })
+            onChange={(transport) =>
+              setSettings({ ...settings, transport: transport as MailSettings['transport'] })
             }
-          >
-            <option value="auto">Авто: сначала API, потом SMTP</option>
-            <option value="api">Только API Brevo</option>
-            <option value="smtp">SMTP, с запасным API</option>
-          </select>
-        </label>
+            options={[
+              { value: 'auto', label: 'Авто: сначала API, потом SMTP' },
+              { value: 'api', label: 'Только API Brevo' },
+              { value: 'smtp', label: 'SMTP, с запасным API' },
+            ]}
+          />
+        </div>
 
         <h3 className="mt-3 text-[14px] font-bold text-slate-800">API Brevo</h3>
         <label className="mt-1 block">

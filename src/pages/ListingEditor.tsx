@@ -22,6 +22,7 @@ import {
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { PhotoUploader } from '../components/PhotoUploader'
+import { Select } from '../components/Select'
 import { PortfolioUploader } from '../components/PortfolioUploader'
 import { AuthSheet } from '../components/AuthSheet'
 import { cn, safeExternalUrl } from '../lib/utils'
@@ -624,30 +625,25 @@ export function ListingEditor() {
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Город" error={errors.city}>
-              <select value={form.city} onChange={(event) => update('city', event.target.value)} className="field">
-                <option value="">Выберите</option>
-                {REGIONS.map((region) => (
-                  <optgroup key={region.id} label={region.label}>
-                    {region.cities.map((city) => (
-                      <option key={city} value={city}>
-                        {city}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
+              <Select
+                value={form.city}
+                onChange={(city) => update('city', city)}
+                placeholder="Выберите"
+                groups={REGIONS.map((region) => ({
+                  label: region.label,
+                  options: region.cities.map((city) => ({ value: city, label: city })),
+                }))}
+              />
             </Field>
             {kind === 'apartment' ? (
               <Field label="Район">
                 {districts.length ? (
-                  <select value={form.district} onChange={(event) => update('district', event.target.value)} className="field">
-                    <option value="">Не указан</option>
-                    {districts.map((district) => (
-                      <option key={district} value={district}>
-                        {district}
-                      </option>
-                    ))}
-                  </select>
+                  <Select
+                    value={form.district}
+                    onChange={(district) => update('district', district)}
+                    placeholder="Не указан"
+                    options={districts.map((district) => ({ value: district, label: district }))}
+                  />
                 ) : (
                   <input
                     value={form.district}
@@ -659,13 +655,11 @@ export function ListingEditor() {
               </Field>
             ) : (
               <Field label="Категория">
-                <select value={form.category} onChange={(event) => update('category', event.target.value)} className="field">
-                  {categories.map((category) => (
-                    <option key={category.value} value={category.value}>
-                      {category.label}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  value={form.category}
+                  onChange={(category) => update('category', category)}
+                  options={categories.map((category) => ({ value: category.value, label: category.label }))}
+                />
               </Field>
             )}
           </div>
@@ -707,15 +701,15 @@ export function ListingEditor() {
             <>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Комнат">
-                  <select value={form.rooms} onChange={(event) => update('rooms', event.target.value)} className="field">
-                    <option value="">Не указано</option>
-                    <option value="0">Студия</option>
-                    {[1, 2, 3, 4, 5].map((room) => (
-                      <option key={room} value={room}>
-                        {room}
-                      </option>
-                    ))}
-                  </select>
+                  <Select
+                    value={form.rooms}
+                    onChange={(rooms) => update('rooms', rooms)}
+                    options={[
+                      { value: '', label: 'Не указано' },
+                      { value: '0', label: 'Студия' },
+                      ...[1, 2, 3, 4, 5].map((room) => ({ value: String(room), label: String(room) })),
+                    ]}
+                  />
                 </Field>
                 <Field label="Площадь, м²">
                   <input
@@ -765,22 +759,24 @@ export function ListingEditor() {
                 {kind === 'apartment' && variant === 'sale' ? (
                   <div className="field flex items-center text-slate-500">BYN, за объект</div>
                 ) : (
-                <select value={form.priceUnit} onChange={(event) => update('priceUnit', event.target.value)} className="field">
-                  {kind === 'apartment' ? (
-                    <>
-                      <option value="month">BYN / месяц</option>
-                      <option value="day">BYN / сутки</option>
-                    </>
-                  ) : (
-                    <>
-                      <option value="job">BYN / работа</option>
-                      <option value="hour">BYN / час</option>
-                      <option value="m2">BYN / м²</option>
-                      <option value="visit">BYN / выезд</option>
-                      <option value="day">BYN / день</option>
-                    </>
-                  )}
-                </select>
+                <Select
+                  value={form.priceUnit}
+                  onChange={(priceUnit) => update('priceUnit', priceUnit)}
+                  options={
+                    kind === 'apartment'
+                      ? [
+                          { value: 'month', label: 'BYN / месяц' },
+                          { value: 'day', label: 'BYN / сутки' },
+                        ]
+                      : [
+                          { value: 'job', label: 'BYN / работа' },
+                          { value: 'hour', label: 'BYN / час' },
+                          { value: 'm2', label: 'BYN / м²' },
+                          { value: 'visit', label: 'BYN / выезд' },
+                          { value: 'day', label: 'BYN / день' },
+                        ]
+                  }
+                />
                 )}
               </Field>
             </div>

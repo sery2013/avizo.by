@@ -15,6 +15,7 @@ import { useToast } from '../../hooks/useToast'
 import { Sheet } from '../../components/ui/Sheet'
 import { RowSkeleton } from '../../components/ui/Skeleton'
 import { ALL_CITIES, REGIONS } from '../../lib/constants'
+import { Select } from '../../components/Select'
 import {
   createAd,
   deleteAd,
@@ -343,21 +344,20 @@ export function AdFormSheet({
         </label>
 
         <div className="grid grid-cols-2 gap-3">
-          <label className="block">
+          <div className="block">
             <span className="label">Город</span>
-            <select value={city} onChange={(event) => setCity(event.target.value)} className="field">
-              <option value={ALL_CITIES}>{ALL_CITIES}</option>
-              {REGIONS.map((region) => (
-                <optgroup key={region.id} label={region.label}>
-                  {region.cities.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+            <Select
+              value={city}
+              onChange={setCity}
+              groups={[
+                { label: 'Все города', options: [{ value: ALL_CITIES, label: ALL_CITIES }] },
+                ...REGIONS.map((region) => ({
+                  label: region.label,
+                  options: region.cities.map((item) => ({ value: item, label: item })),
+                })),
+              ]}
+            />
+          </div>
           <label className="block">
             <span className="label">Срок, дней</span>
             <input
@@ -371,20 +371,20 @@ export function AdFormSheet({
         </div>
 
         {type === 'feed' && (
-          <label className="block">
+          <div className="block">
             <span className="label">Показывать во вкладке</span>
-            <select
+            <Select
               value={targetTab}
-              onChange={(event) => setTargetTab(event.target.value as TabKey | 'all')}
-              className="field"
-            >
-              <option value="all">Все вкладки</option>
-              <option value="home">Квартиры</option>
-              <option value="masters">Мастера</option>
-              <option value="services">Услуги</option>
-              <option value="deals">Акции</option>
-            </select>
-          </label>
+              onChange={(value) => setTargetTab(value as TabKey | 'all')}
+              options={[
+                { value: 'all', label: 'Все вкладки' },
+                { value: 'home', label: 'Квартиры' },
+                { value: 'masters', label: 'Мастера' },
+                { value: 'services', label: 'Услуги' },
+                { value: 'deals', label: 'Акции' },
+              ]}
+            />
+          </div>
         )}
 
         <label className="block">

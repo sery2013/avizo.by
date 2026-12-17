@@ -6,6 +6,7 @@ import type { AiSettings } from '../../lib/types'
 import { errorMessage, fetchAiSettings, saveAiSettings } from '../../lib/queries'
 import { cn, formatDateShort } from '../../lib/utils'
 import { Toggle } from './shared'
+import { Select } from '../../components/Select'
 
 
 const asText = (value: unknown, fallback = '') => (typeof value === 'string' ? value : fallback)
@@ -136,23 +137,18 @@ export function AiSettingsAdmin() {
             <span className="mt-1 block text-[13px] text-slate-400">Начинается с sk-or-v1-…</span>
           </label>
 
-          <label className="block">
+          <div className="block">
             <span className="text-[13.5px] font-semibold text-slate-600">Модель</span>
-            <select
+            <Select
               value={form.openrouter_model}
-              onChange={(event) => update('openrouter_model', event.target.value)}
+              onChange={(model) => update('openrouter_model', model)}
               className="field mt-1 w-full"
-            >
-              {AI_MODELS.map((model) => (
-                <option key={model} value={model}>
-                  {model}
-                </option>
-              ))}
-            </select>
+              options={AI_MODELS.map((model) => ({ value: model, label: model }))}
+            />
             <span className="mt-1 block text-[13px] text-slate-400">
               Чем дешевле модель, тем меньше расход за прогон
             </span>
-          </label>
+          </div>
         </div>
       </section>
 

@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react'
 import { SafeImage } from './SafeImage'
+import { Select } from './Select'
 import { RatingStars } from './ui/RatingStars'
 import { ReviewsSection } from './ReviewsSection'
 import { SafetyTips } from './SafetyTips'
@@ -815,23 +816,20 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
             </div>
             {bumpNote && <p className="mt-1.5 text-[13.5px] text-amber-800">{bumpNote}</p>}
             <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-amber-200/70 pt-2">
-              <select
+              <Select
                 disabled={promoteBusy}
-                defaultValue=""
-                onChange={(event) => {
-                  const days = Number(event.target.value)
-                  event.target.value = ''
+                value=""
+                placeholder="Закрепить на…"
+                onChange={(value) => {
+                  const days = Number(value)
                   if (days) void applyPromotion(days)
                 }}
+                options={[7, 14, 30, 60, 90, 180, 365].map((days) => ({
+                  value: String(days),
+                  label: days === 365 ? '1 год' : `${days} дней`,
+                }))}
                 className="rounded-lg bg-white px-2.5 py-2 text-[14.5px] font-semibold text-slate-700 ring-1 ring-amber-200"
-              >
-                <option value="">Закрепить на…</option>
-                {[7, 14, 30, 60, 90, 180, 365].map((days) => (
-                  <option key={days} value={days}>
-                    {days === 365 ? '1 год' : `${days} дней`}
-                  </option>
-                ))}
-              </select>
+              />
               {promoted && (
                 <button
                   type="button"

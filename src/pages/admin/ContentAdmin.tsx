@@ -13,6 +13,7 @@ import {
 import type { FeedEntry } from '../../lib/types'
 import { formatDateShort, plural } from '../../lib/utils'
 import { CONTENT_PAGE_SIZE, Pager, kindOf, typeLabel } from './shared'
+import { Select } from '../../components/Select'
 
 
 export function ContentAdmin() {
@@ -139,24 +140,21 @@ export function ContentAdmin() {
                   </div>
                 </div>
                 <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <select
+                  <Select
                     disabled={busy}
-                    defaultValue=""
-                    onChange={(event) => {
-                      const days = Number(event.target.value)
-                      event.target.value = ''
+                    value=""
+                    placeholder="Закрепить в топе…"
+                    onChange={(value) => {
+                      const days = Number(value)
                       if (!days) return
                       void act(item.id, () => promoteListing(kind, item.id, days), `Закреплено на ${days} дн.`)
                     }}
+                    options={[7, 14, 30, 60, 90, 180, 365].map((days) => ({
+                      value: String(days),
+                      label: days === 365 ? '1 год' : `${days} дней`,
+                    }))}
                     className="rounded-lg bg-amber-50 px-2 py-1.5 text-[13px] font-semibold text-amber-800 ring-1 ring-amber-200"
-                  >
-                    <option value="">Закрепить в топе…</option>
-                    {[7, 14, 30, 60, 90, 180, 365].map((days) => (
-                      <option key={days} value={days}>
-                        {days === 365 ? '1 год' : `${days} дней`}
-                      </option>
-                    ))}
-                  </select>
+                  />
                   <button
                     type="button"
                     disabled={busy}
