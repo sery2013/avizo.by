@@ -755,3 +755,15 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - `VK_DAILY_LIMIT = 20` постов за 24 часа, `VK_MIN_GAP_MINUTES = 30` между прогонами, `VK_POST_LIMIT = 3` за прогон, пауза 45-90 с внутри пачки.
 - Учёт постов ведётся в `public.vk_post_log` (RLS включён, политик нет: доступ только service_role). Без записи в журнал пост не считается отправленным.
 - Лимит ВК для сообщества около 50 постов в сутки, поэтому держим 20 с запасом.
+
+## Почта: только два письма
+
+- Сайт отправляет ровно два письма: подтверждение почты при регистрации и ссылку для сброса пароля. Рассылок и уведомлений нет, поэтому не добавлять сюда «красивые» шаблоны и триггеры рассылок.
+- Оба письма шлёт Supabase Auth. Свой SMTP задаётся в Supabase → Authentication → Emails → SMTP Settings (Brevo: `smtp-relay.brevo.com`, порт 587). Код сайта от смены SMTP не меняется: переезд на собственный сервер = замена четырёх значений Host/Port/Username/Password.
+- Настройки Brevo для копирования лежат в админке на вкладке «Почта» (`src/pages/admin/MailAdmin.tsx`), таблица `app_settings` + миграция `db/migrations/20261222_mail_brevo.sql`.
+- Сброс пароля: `sendPasswordReset` / `updatePassword` / `passwordRecovery` в `src/hooks/useAuth.tsx`, экран нового пароля `src/components/PasswordRecoverySheet.tsx` (монтируется в `App.tsx`). Ссылка приходит с `type=recovery` во фрагменте адреса, поэтому состояние читается из URL до `cleanAuthParams()`. Устаревшая ссылка (`error_code=otp_expired`) показывает запрос новой.
+- В Supabase → Authentication → URL Configuration должны быть Site URL `https://avizo.by` и Redirect URL `https://avizo.by/`, иначе ссылка из письма уводит не туда.
+
+## SEO: адреса всегда со слэшем
+
+- GitHub Pages отдаёт страницы только по адресу со слэшем на конце: `/city/minsk` отвечает 301 на `/city/minsk/`. Поэтому и `sitemap.xml`, и `canonical` строятся через `pageUrl()` в `scripts/seo.mjs` и `canonicalUrl()` в `src/lib/seo.ts`. Новые разделы добавлять только через эти помощники, иначе Search Console снова покажет «Страница с переадресацией».
