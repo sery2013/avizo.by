@@ -3,6 +3,7 @@ import { Check, Copy, Loader2, Mail, Send, ShieldAlert } from 'lucide-react'
 import { useToast } from '../../hooks/useToast'
 import { SUPABASE_URL } from '../../lib/supabase'
 import { fetchMailStats, mailErrorMessage, sendTestLetter, type MailStats } from '../../lib/authMail'
+import MIGRATION_SQL from '../../../db/migrations/20261223_auth_mail.sql?raw'
 
 const PROJECT_REF = SUPABASE_URL.match(/https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1] ?? ''
 const FUNCTIONS_PAGE = PROJECT_REF
@@ -24,42 +25,6 @@ const SECRETS = [
   { name: 'SITE_URL', hint: 'https://avizo.by, чтобы ссылки в письмах вели на сайт' },
   { name: 'TURNSTILE_SECRET', hint: 'необязательно: секретный ключ Turnstile для формы' },
 ]
-
-const MIGRATION_SQL = `-- Полный текст лежит в db/migrations/20261223_auth_mail.sql
-create table if not exists public.auth_mail_tokens (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null,
-  email text not null,
-  kind text not null check (kind in ('signup', 'reset')),
-  token_hash text not null unique,
-  code_hash text,
-  attempts int not null default 0,
-  expires_at timestamptz not null,
-  used_at timestamptz,
-  ip text,
-  created_at timestamptz not null default now()
-);
-alter table public.auth_mail_tokens enable row level security;
-
-create table if not exists public.auth_mail_log (
-  id bigserial primary key,
-  email text not null,
-  kind text not null,
-  ip text,
-  status text not null check (status in ('sent', 'error', 'blocked')),
-  detail text,
-  created_at timestamptz not null default now()
-);
-alter table public.auth_mail_log enable row level security;
-
--- поля из первой версии вкладки больше не нужны: ключ живёт в секретах
-alter table public.app_settings
-  drop column if exists brevo_api_key,
-  drop column if exists brevo_smtp_key,
-  drop column if exists brevo_smtp_login,
-  drop column if exists mail_sender_email,
-  drop column if exists mail_sender_name,
-  drop column if exists mail_enabled;`
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const [done, setDone] = useState(false)
@@ -251,8 +216,8 @@ export function MailAdmin() {
           Сначала обновите базу
         </h2>
         <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
-          Нужны две таблицы: коды со сроком жизни и журнал отправок для лимитов. Откройте Supabase, раздел SQL
-          Editor, вставьте код ниже и нажмите Run. Один раз.
+          Нужны две таблицы, проверка лимитов и сводка для этой вкладки. Откройте Supabase, раздел SQL Editor,
+          вставьте код ниже и нажмите Run. Один раз, целиком.
         </p>
         <pre className="mt-2.5 max-h-[220px] overflow-auto rounded-lg bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-slate-100">
           {MIGRATION_SQL}
