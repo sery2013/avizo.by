@@ -123,7 +123,8 @@ async function userIsConfirmed(userId: string): Promise<boolean> {
 
 async function allowSend(email: string, kind: MailKind, ip: string | null): Promise<string> {
   const verdict = await rpc<string>('auth_mail_allow', { p_email: email, p_kind: kind, p_ip: ip })
-  return typeof verdict === 'string' ? verdict : 'ok'
+  // Без ответа базы лимиты проверить нельзя, а молча слать письма нельзя тем более.
+  return typeof verdict === 'string' ? verdict : 'mail_unavailable'
 }
 
 async function logSend(
@@ -242,7 +243,7 @@ async function handleSignup(body: Record<string, unknown>, ip: string | null, si
   const verdict = await allowSend(email, 'signup', ip)
   if (verdict !== 'ok') {
     await logSend(email, 'signup', ip, 'blocked', verdict)
-    return fail(verdict, 429)
+    return fail(verdict, verdict === 'mail_unavailable' ? 503 : 429)
   }
 
   let userId = await userIdByEmail(email)
@@ -279,7 +280,7 @@ async function handleResend(body: Record<string, unknown>, ip: string | null, si
   const verdict = await allowSend(email, 'signup', ip)
   if (verdict !== 'ok') {
     await logSend(email, 'signup', ip, 'blocked', verdict)
-    return fail(verdict, 429)
+    return fail(verdict, verdict === 'mail_unavailable' ? 503 : 429)
   }
 
   const userId = await userIdByEmail(email)
@@ -374,7 +375,7 @@ async function handleReset(body: Record<string, unknown>, ip: string | null, sit
   const verdict = await allowSend(email, 'reset', ip)
   if (verdict !== 'ok') {
     await logSend(email, 'reset', ip, 'blocked', verdict)
-    return fail(verdict, 429)
+    return fail(verdict, verdict === 'mail_unavailable' ? 503 : 429)
   }
 
   const userId = await userIdByEmail(email)
@@ -442,7 +443,7 @@ async function handleTest(req: Request, ip: string | null, site: string) {
   const verdict = await allowSend(email, 'reset', ip)
   if (verdict !== 'ok') {
     await logSend(email, 'reset', ip, 'blocked', verdict)
-    return fail(verdict, 429)
+    return fail(verdict, verdict === 'mail_unavailable' ? 503 : 429)
   }
   const sent = await deliver(email, id, 'reset', ip, site)
   if (sent.error) return fail(sent.error, 502)

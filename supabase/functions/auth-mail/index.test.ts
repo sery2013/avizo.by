@@ -16,6 +16,7 @@ interface Captured {
 
 interface MockState {
   verdict: string
+  allowBroken: boolean
   userId: string | null
   confirmed: boolean
   tokenRows: Array<Record<string, unknown>>
@@ -48,6 +49,7 @@ await import('./index.ts')
 function freshState(): MockState {
   return {
     verdict: 'ok',
+    allowBroken: false,
     userId: null,
     confirmed: false,
     tokenRows: [],
@@ -73,7 +75,9 @@ beforeEach(() => {
         ? jsonResponse({ messageId: 'x' }, 201)
         : jsonResponse({ message: 'limit' }, state.brevoStatus)
     }
-    if (url.includes('/rest/v1/rpc/auth_mail_allow')) return jsonResponse(state.verdict)
+    if (url.includes('/rest/v1/rpc/auth_mail_allow')) {
+      return state.allowBroken ? jsonResponse({ message: 'boom' }, 500) : jsonResponse(state.verdict)
+    }
     if (url.includes('/rest/v1/rpc/auth_mail_stats')) {
       return jsonResponse({ sent: 1, errors: 0, blocked: 0, last: [] })
     }
@@ -200,6 +204,14 @@ test('лимит из базы превращается в 429 и понятны
   assert.equal(((await response.json()) as { error: string }).error, 'too_soon')
   assert.equal(state.captured.brevo.length, 0)
   assert.equal(state.captured.logs.at(-1)?.status, 'blocked')
+})
+
+test('если база лимитов недоступна, письмо не отправляется и сайт видит mail_unavailable', async () => {
+  state.allowBroken = true
+  const response = await call({ action: 'reset', email: 'user@avizo.by' })
+  assert.equal(response.status, 503)
+  assert.equal(((await response.json()) as { error: string }).error, 'mail_unavailable')
+  assert.equal(state.captured.brevo.length, 0)
 })
 
 test('ошибка Brevo 429 не роняет функцию, сайт получает brevo_rate', async () => {
