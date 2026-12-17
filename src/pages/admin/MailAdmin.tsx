@@ -3,18 +3,19 @@ import { Check, Copy, Database, Loader2, Mail, Save, Send } from 'lucide-react'
 import { useToast } from '../../hooks/useToast'
 import { SUPABASE_URL } from '../../lib/supabase'
 import {
-  fetchMailSender,
+  fetchMailSettings,
   fetchMailStats,
   mailErrorMessage,
-  saveMailSender,
+  saveMailSettings,
   sendTestLetter,
-  type MailSenderSettings,
+  type MailSettings,
   type MailStats,
 } from '../../lib/authMail'
 import MIGRATION_SQL from '../../../db/migrations/20261223_auth_mail.sql?raw'
 import MIGRATION_SENDER_SQL from '../../../db/migrations/20261224_auth_mail_sender.sql?raw'
+import MIGRATION_KEY_SQL from '../../../db/migrations/20261225_auth_mail_brevo_key.sql?raw'
 
-const SETUP_SQL = `${MIGRATION_SQL.trimEnd()}\n\n${MIGRATION_SENDER_SQL.trimEnd()}\n`
+const SETUP_SQL = `${MIGRATION_SQL.trimEnd()}\n\n${MIGRATION_SENDER_SQL.trimEnd()}\n\n${MIGRATION_KEY_SQL.trimEnd()}\n`
 
 const PROJECT_REF = SUPABASE_URL.match(/https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1] ?? ''
 const FUNCTIONS_PAGE = PROJECT_REF
@@ -73,7 +74,15 @@ function formatDate(value: string): string {
 export function MailAdmin() {
   const { show } = useToast()
   const [stats, setStats] = useState<MailStats | null>(null)
-  const [sender, setSender] = useState<MailSenderSettings>({ senderEmail: '', senderName: '', replyTo: '' })
+  const [sender, setSender] = useState<MailSettings>({
+    senderEmail: '',
+    senderName: '',
+    replyTo: '',
+    apiKeySet: false,
+    apiKeyHint: '',
+    apiKeySource: 'none',
+  })
+  const [apiKeyInput, setApiKeyInput] = useState('')
   const [loading, setLoading] = useState(true)
   const [testing, setTesting] = useState(false)
   const [savingSender, setSavingSender] = useState(false)
@@ -81,7 +90,7 @@ export function MailAdmin() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [nextStats, nextSender] = await Promise.all([fetchMailStats(), fetchMailSender().catch(() => null)])
+      const [nextStats, nextSender] = await Promise.all([fetchMailStats(), fetchMailSettings().catch(() => null)])
       setStats(nextStats)
       if (nextSender) setSender(nextSender)
     } catch (error) {
@@ -108,10 +117,19 @@ export function MailAdmin() {
     }
   }
 
-  const saveSender = async () => {
+  const saveSender = async (apiKey?: string) => {
     setSavingSender(true)
     try {
-      show(await saveMailSender(sender), 'success')
+      show(
+        await saveMailSettings({
+          senderEmail: sender.senderEmail,
+          senderName: sender.senderName,
+          replyTo: sender.replyTo,
+          ...(apiKey === undefined ? (apiKeyInput.trim() ? { apiKey: apiKeyInput } : {}) : { apiKey }),
+        }),
+        'success',
+      )
+      setApiKeyInput('')
       await load()
     } catch (error) {
       show(mailErrorMessage(error), 'error')
@@ -218,9 +236,9 @@ export function MailAdmin() {
       </section>
 
       <section className="card p-4">
-        <h2 className="text-[14px] font-bold text-slate-900">Отправитель</h2>
+        <h2 className="text-[14px] font-bold text-slate-900">Отправитель и ключ Brevo</h2>
         <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
-          Адрес и имя, которые человек видит в поле «от кого». Меняются здесь и работают сразу, без передеплоя. Адрес
+          Всё для отправки писем в одном месте. Меняется здесь и работает сразу, без передеплоя. Адрес отправителя
           должен быть подтверждён в Brevo, иначе письма отклоняются.
         </p>
         <div className="mt-2.5 space-y-2">
@@ -256,7 +274,26 @@ export function MailAdmin() {
               autoComplete="off"
             />
           </label>
+          <label className="block">
+            <span className="text-[11px] font-semibold text-slate-600">Ключ Brevo (API v3)</span>
+            <input
+              className="field mt-1"
+              type="password"
+              value={apiKeyInput}
+              onChange={(event) => setApiKeyInput(event.target.value)}
+              placeholder={sender.apiKeySet ? 'Ключ сохранён, оставьте пустым' : 'xkeysib-…'}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </label>
         </div>
+        <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+          {sender.apiKeySource === 'admin'
+            ? `Ключ сохранён в админке, заканчивается на ${sender.apiKeyHint}. Поле выше оставьте пустым, чтобы не менять.`
+            : sender.apiKeySource === 'secret'
+              ? `Ключ берётся из секретов Supabase, заканчивается на ${sender.apiKeyHint}. Ключ, вписанный здесь, главнее.`
+              : 'Ключ не задан, письма не отправляются. Вставьте ключ из Brevo, раздел SMTP и API, вкладка API Keys.'}
+        </p>
         <button
           type="button"
           onClick={() => void saveSender()}
@@ -264,10 +301,20 @@ export function MailAdmin() {
           className="btn-primary mt-3 px-4 disabled:opacity-60"
         >
           {savingSender ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-          Сохранить отправителя
+          Сохранить
         </button>
+        {sender.apiKeySource === 'admin' && (
+          <button
+            type="button"
+            onClick={() => void saveSender('')}
+            disabled={savingSender}
+            className="mt-2 block text-[11.5px] font-semibold text-rose-600 transition hover:text-rose-700 disabled:opacity-60"
+          >
+            Убрать ключ из админки
+          </button>
+        )}
         <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-          После сохранения отправьте проверочное письмо: сразу видно, принимает ли Brevo новый адрес.
+          После сохранения отправьте проверочное письмо: сразу видно, принимает ли Brevo новый адрес и ключ.
         </p>
       </section>
 

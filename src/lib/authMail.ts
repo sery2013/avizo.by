@@ -3,6 +3,7 @@ import { getSupabase } from './supabase'
 /** Понятные тексты для кодов, которые возвращает функция auth-mail. */
 const MESSAGES: Record<string, string> = {
   invalid_email: 'Проверьте адрес почты: похоже, в нём опечатка.',
+  invalid_api_key: 'Ключ Brevo выглядит не так. Он начинается на xkeysib- и длинный, около 80 символов.',
   settings_failed: 'Не удалось сохранить настройки. Попробуйте ещё раз.',
   disposable_email: 'Одноразовые почтовые ящики не подходят. Укажите обычную почту, например на mail.ru или gmail.com.',
   weak_password: 'Пароль должен быть не короче 6 символов.',
@@ -151,37 +152,54 @@ export async function sendTestLetter() {
   return data.notice ?? 'Проверочное письмо отправлено.'
 }
 
-export interface MailSenderSettings {
+export interface MailSettings {
   senderEmail: string
   senderName: string
   replyTo: string
+  apiKeySet: boolean
+  apiKeyHint: string
+  apiKeySource: 'admin' | 'secret' | 'none'
 }
 
-/** Отправитель, которым сайт шлёт письма: из админки, иначе из секретов. */
-export async function fetchMailSender(): Promise<MailSenderSettings> {
-  const data = await invoke<{ settings?: Partial<MailSenderSettings> }>(
-    { action: 'mail-settings' },
-    { authorized: true },
-  )
-  const settings = data.settings ?? {}
+function readSettings(raw?: Partial<MailSettings>): MailSettings {
   return {
-    senderEmail: String(settings.senderEmail ?? ''),
-    senderName: String(settings.senderName ?? ''),
-    replyTo: String(settings.replyTo ?? ''),
+    senderEmail: String(raw?.senderEmail ?? ''),
+    senderName: String(raw?.senderName ?? ''),
+    replyTo: String(raw?.replyTo ?? ''),
+    apiKeySet: Boolean(raw?.apiKeySet),
+    apiKeyHint: String(raw?.apiKeyHint ?? ''),
+    apiKeySource: raw?.apiKeySource === 'admin' || raw?.apiKeySource === 'secret' ? raw.apiKeySource : 'none',
   }
 }
 
-export async function saveMailSender(input: MailSenderSettings): Promise<string> {
-  const data = await invoke<{ settings?: Partial<MailSenderSettings> }>(
+/** Отправитель и состояние ключа Brevo. Сам ключ сервер наружу не отдаёт. */
+export async function fetchMailSettings(): Promise<MailSettings> {
+  const data = await invoke<{ settings?: Partial<MailSettings> }>(
+    { action: 'mail-settings' },
+    { authorized: true },
+  )
+  return readSettings(data.settings)
+}
+
+/** Ключ не передан - остаётся прежний. Пустая строка стирает ключ из админки. */
+export async function saveMailSettings(input: {
+  senderEmail: string
+  senderName: string
+  replyTo: string
+  apiKey?: string
+}): Promise<string> {
+  const data = await invoke<{ settings?: Partial<MailSettings> }>(
     {
       action: 'save-mail-settings',
       senderEmail: input.senderEmail.trim(),
       senderName: input.senderName.trim(),
       replyTo: input.replyTo.trim(),
+      ...(input.apiKey === undefined ? {} : { apiKey: input.apiKey.trim() }),
     },
     { authorized: true },
   )
-  return data.settings?.senderEmail ? `Отправитель сохранён: ${data.settings.senderEmail}` : 'Отправитель сохранён.'
+  const saved = readSettings(data.settings)
+  return saved.senderEmail ? `Сохранено: ${saved.senderEmail}` : 'Сохранено.'
 }
 
 export async function fetchMailStats(): Promise<MailStats> {

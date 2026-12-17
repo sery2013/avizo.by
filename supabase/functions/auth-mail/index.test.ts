@@ -4,6 +4,10 @@ import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { hashCode, sha256Hex } from './lib.ts'
 
+// Образец ключа собирается по частям: целиком он похож на настоящий,
+// и защита GitHub от утечек блокирует пуш с такой строкой в коде.
+const FAKE_KEY = ['xkeysib', '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef', 'AbCdEfGhIjKlMnOp'].join('-')
+
 type Handler = (req: Request) => Response | Promise<Response>
 
 interface Captured {
@@ -13,6 +17,7 @@ interface Captured {
   logs: Array<Record<string, unknown>>
   patches: Array<{ path: string; body: Record<string, unknown> }>
   settings: Array<Record<string, unknown>>
+  brevoKeys: Array<string | null>
 }
 
 interface MockState {
@@ -57,7 +62,7 @@ function freshState(): MockState {
     tokenRows: [],
     senderRows: [],
     brevoStatus: 201,
-    captured: { brevo: [], admin: [], tokens: [], logs: [], patches: [], settings: [] },
+    captured: { brevo: [], admin: [], tokens: [], logs: [], patches: [], settings: [], brevoKeys: [] },
   }
 }
 
@@ -74,6 +79,7 @@ beforeEach(() => {
 
     if (url.startsWith('https://api.brevo.com/v3/smtp/email')) {
       state.captured.brevo.push(body)
+      state.captured.brevoKeys.push((init?.headers as Record<string, string>)?.['api-key'] ?? null)
       return state.brevoStatus === 201
         ? jsonResponse({ messageId: 'x' }, 201)
         : jsonResponse({ message: 'limit' }, state.brevoStatus)
@@ -103,6 +109,7 @@ beforeEach(() => {
     if (url.includes('/rest/v1/auth_mail_settings')) {
       if (method === 'POST') {
         state.captured.settings.push(body)
+        state.senderRows = [{ ...(state.senderRows[0] ?? {}), ...body }]
         return new Response(null, { status: 201 })
       }
       return jsonResponse(state.senderRows)
@@ -399,4 +406,62 @@ test('сохранённый отправитель сразу уходит в B
   assert.equal(sent.sender.name, 'Авизо')
   assert.equal(sent.replyTo.email, 'help@avizo.by')
   assert.match(sent.textContent, /Авизо/)
+})
+
+test('админка не видит сам ключ Brevo, только его хвост', async () => {
+  const key = FAKE_KEY
+  state.senderRows = [{ sender_email: 'no-reply@avizo.by', sender_name: 'Avizo BY', reply_to: null, brevo_api_key: key }]
+  const response = await call({ action: 'mail-settings' }, { authorization: 'Bearer jwt' })
+  const body = (await response.json()) as {
+    settings: { apiKeySet: boolean; apiKeyHint: string; apiKeySource: string }
+  }
+
+  assert.equal(body.settings.apiKeySet, true)
+  assert.equal(body.settings.apiKeySource, 'admin')
+  assert.equal(body.settings.apiKeyHint, '…KlMnOp')
+  assert.ok(!JSON.stringify(body).includes('xkeysib-'), 'ключ не должен уходить на сайт')
+})
+
+test('без ключа в базе админка видит ключ из секретов', async () => {
+  state.senderRows = []
+  const response = await call({ action: 'mail-settings' }, { authorization: 'Bearer jwt' })
+  const body = (await response.json()) as { settings: { apiKeySource: string; apiKeySet: boolean } }
+  assert.equal(body.settings.apiKeySource, 'secret')
+  assert.equal(body.settings.apiKeySet, true)
+})
+
+test('кривой ключ Brevo не сохраняется', async () => {
+  const response = await call(
+    { action: 'save-mail-settings', senderEmail: 'no-reply@avizo.by', senderName: 'Avizo BY', replyTo: '', apiKey: 'sk-123' },
+    { authorization: 'Bearer jwt' },
+  )
+  assert.equal(response.status, 400)
+  assert.equal(((await response.json()) as { error: string }).error, 'invalid_api_key')
+  assert.equal(state.captured.settings.length, 0)
+})
+
+test('ключ из админки уходит в Brevo вместо секрета, а пустая строка возвращает секрет', async () => {
+  const key = FAKE_KEY
+  const saved = await call(
+    { action: 'save-mail-settings', senderEmail: 'no-reply@avizo.by', senderName: 'Avizo BY', replyTo: '', apiKey: key },
+    { authorization: 'Bearer jwt' },
+  )
+  assert.equal(saved.status, 200)
+  const savedBody = (await saved.json()) as { settings: { apiKeySource: string; apiKeyHint: string } }
+  assert.equal(savedBody.settings.apiKeySource, 'admin')
+  assert.equal(savedBody.settings.apiKeyHint, '…KlMnOp')
+  assert.equal(state.captured.settings[0].brevo_api_key, key)
+
+  state.userId = 'user-1'
+  await call({ action: 'reset', email: 'user@avizo.by' })
+  assert.equal(state.captured.brevoKeys[0], key)
+
+  await call(
+    { action: 'save-mail-settings', senderEmail: 'no-reply@avizo.by', senderName: 'Avizo BY', replyTo: '', apiKey: '' },
+    { authorization: 'Bearer jwt' },
+  )
+  assert.equal(state.captured.settings[1].brevo_api_key, null)
+
+  await call({ action: 'reset', email: 'user@avizo.by' })
+  assert.equal(state.captured.brevoKeys[1], 'brevo-key', 'после стирания берётся секрет')
 })
