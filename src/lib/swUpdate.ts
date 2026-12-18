@@ -34,6 +34,7 @@ export function registerServiceWorker() {
     if (prompt || !document.body || dismissed()) return
 
     const box = document.createElement('div')
+    box.className = 'update-toast'
     box.setAttribute('role', 'status')
     box.style.cssText = [
       'position:fixed',
@@ -58,6 +59,7 @@ export function registerServiceWorker() {
 
     const apply = document.createElement('button')
     apply.type = 'button'
+    apply.className = 'update-toast-apply'
     apply.textContent = 'Обновить'
     apply.style.cssText = [
       'border:0',
@@ -76,6 +78,7 @@ export function registerServiceWorker() {
 
     const close = document.createElement('button')
     close.type = 'button'
+    close.className = 'update-toast-close'
     close.setAttribute('aria-label', 'Скрыть')
     close.textContent = '✕'
     close.style.cssText = [
