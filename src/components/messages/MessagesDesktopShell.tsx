@@ -13,7 +13,7 @@ export function MessagesDesktopShell({ children }: { children: ReactNode }) {
       : null
 
   return (
-    <div className="mx-auto w-full max-w-[1250px] px-4 pb-6 pt-3 lg:px-6">
+    <div className="mx-auto w-full max-w-[1220px] px-4 pb-6 pt-3 lg:px-6">
       <div className="flex items-center gap-2">
         <button
           type="button"
