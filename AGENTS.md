@@ -868,3 +868,4 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Флаг `avizo:native-auth` в localStorage переживает редиректы провайдеров: если Supabase срежет параметры адреса, страница всё равно поймёт, что вход начат из приложения.
 - `yandex-auth` разрешает возврат на схему приложения (`APP_SCHEME_REDIRECTS`). После правки функцию нужно задеплоить в Supabase.
 - Перед `npx cap sync android` папку `dist/downloads` удаляем (скрипт `npm run android:sync`): иначе APK попадает внутрь APK и тот растёт вдвое.
+- Полоса статуса Android повторяет цвет шапки: берём `--app-bar-color` из темы (`#dbe9ff` светлая, `#121f18` тёмная) и обновляем при смене класса `dark` через MutationObserver.

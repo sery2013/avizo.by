@@ -70,8 +70,18 @@ export function setupNativeShell() {
     void CapApp.exitApp()
   })
 
-  void StatusBar.setBackgroundColor({ color: '#0044ff' }).catch(() => {})
-  void StatusBar.setStyle({ style: Style.Dark }).catch(() => {})
+  // Полоса телефона повторяет цвет шапки сайта: в тёмной теме она тёмная, а не синяя.
+  const syncStatusBar = () => {
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--app-bar-color').trim()
+    const dark = document.documentElement.classList.contains('dark')
+    void StatusBar.setBackgroundColor({ color: color || (dark ? '#121f18' : '#dbe9ff') }).catch(() => {})
+    void StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {})
+  }
+  syncStatusBar()
+  new MutationObserver(syncStatusBar).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class'],
+  })
   void SplashScreen.hide().catch(() => {})
   listenNativeAuth()
 }
