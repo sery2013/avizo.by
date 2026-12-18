@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Avizo BY</string>
+    <string name="title_activity_main">Avizo BY</string>
+    <string name="package_name">by.avizo.app</string>
+    <string name="custom_url_scheme">by.avizo.app</string>
+</resources>

@@ -19,6 +19,8 @@ const siteName = await applyHomeMeta(readFile, writeFile)
 
 // GitHub Pages serves 404.html for unknown paths, so the SPA boots on deep links (/admin, /profile/...).
 await copyFile('dist/index.html', 'dist/404.html')
+// manifest.json - та же копия манифеста, её проверяют магазины приложений.
+await copyFile('dist/manifest.webmanifest', 'dist/manifest.json')
 await writeFile('dist/.nojekyll', '')
 
 // A fresh cache name per deploy makes the service worker drop stale shells and assets.

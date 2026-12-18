@@ -13,3 +13,16 @@ __pycache__/
 /server
 
 tsconfig.tsbuildinfo
+
+# подпись Android и локальные пути сборки: в публичный репозиторий не попадают
+android/app/avizo-release.keystore
+android/keystore.properties
+android/local.properties
+ANDROID_SIGNING_INFO.txt
+*.jks
+*.keystore
+release/*.apk
+android/.gradle
+android/build
+android/app/build
+android/capacitor-cordova-android-plugins/build

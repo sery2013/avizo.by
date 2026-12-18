@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#dbe9ff" />
+    <title>Нет подключения - Avizo BY</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+        color: #0f172a;
+        background-color: #dbe9ff;
+        background-image:
+          repeating-linear-gradient(0deg, rgba(0, 120, 255, 0.07) 0 1px, transparent 1px 34px),
+          repeating-linear-gradient(90deg, rgba(0, 120, 255, 0.07) 0 1px, transparent 1px 34px),
+          radial-gradient(58rem 44rem at 0% -20%, rgba(0, 120, 255, 0.6), transparent 58%),
+          radial-gradient(52rem 40rem at 112% -8%, rgba(0, 229, 255, 0.55), transparent 56%),
+          linear-gradient(170deg, #e9f4ff 0%, #c9ddff 48%, #d7dcff 100%);
+      }
+      .sheet {
+        width: 100%;
+        max-width: 380px;
+        padding: 28px 22px 24px;
+        text-align: center;
+        border: 2px solid transparent;
+        border-radius: 26px;
+        background:
+          linear-gradient(160deg, #ffffff 0%, #f2f8ff 55%, #e6f0ff 100%) padding-box,
+          linear-gradient(135deg, #22d3ee, #0066ff 55%, #22d3ee) border-box;
+        box-shadow:
+          0 18px 44px -22px rgba(0, 80, 255, 0.85),
+          0 0 34px -8px rgba(0, 200, 255, 0.6);
+      }
+      .logo {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 64px;
+        height: 64px;
+        margin-bottom: 16px;
+        border-radius: 20px;
+        font-size: 30px;
+        color: #fff;
+        background-image: linear-gradient(135deg, #00e5ff 0%, #0066ff 55%, #4338ca 100%);
+        box-shadow: 0 12px 26px -12px rgba(0, 110, 255, 0.95);
+      }
+      h1 { margin: 0 0 10px; font-size: 20px; line-height: 1.25; }
+      p { margin: 0 0 22px; font-size: 15px; line-height: 1.5; color: #475569; }
+      button {
+        width: 100%;
+        padding: 14px 18px;
+        border: 0;
+        border-radius: 16px;
+        font: 600 16px/1.2 inherit;
+        color: #fff;
+        background-image: linear-gradient(135deg, #00e5ff 0%, #0066ff 55%, #4338ca 100%);
+        box-shadow: 0 14px 32px -12px rgba(0, 110, 255, 0.95);
+        cursor: pointer;
+      }
+      button:active { transform: translateY(1px); }
+      .hint { margin: 14px 0 0; font-size: 13px; color: #64748b; }
+    </style>
+  </head>
+  <body>
+    <main class="sheet">
+      <div class="logo">А</div>
+      <h1>Нет подключения к интернету</h1>
+      <p>Проверьте сеть и попробуйте снова.</p>
+      <button id="retry" type="button">Повторить</button>
+      <p class="hint" id="hint">Как только связь вернётся, страница загрузится сама.</p>
+    </main>
+    <script>
+      var HOME = 'https://avizo.by/';
+      var retry = document.getElementById('retry');
+      var hint = document.getElementById('hint');
+
+      function go() {
+        retry.disabled = true;
+        retry.textContent = 'Загружаем...';
+        hint.textContent = 'Проверяем подключение.';
+        location.replace(HOME);
+      }
+
+      retry.addEventListener('click', go);
+      window.addEventListener('online', go);
+    </script>
+  </body>
+</html>

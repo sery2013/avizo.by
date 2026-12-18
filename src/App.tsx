@@ -11,6 +11,7 @@ import { Header } from './components/Header'
 import { BottomNav } from './components/BottomNav'
 import { CitySheet } from './components/CitySheet'
 import { SiteFooter } from './components/SiteFooter'
+import { OfflineBanner } from './components/OfflineBanner'
 import { ScrollToTop } from './components/ScrollToTop'
 import { FeedPage } from './pages/FeedPage'
 import { HomePage } from './pages/Home'
@@ -110,6 +111,7 @@ function AppShell() {
 
   return (
     <div className="app-frame">
+      <OfflineBanner />
       {maintenance && isAdmin && (
         <Link
           to="/admin"

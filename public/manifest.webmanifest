@@ -1,18 +1,25 @@
 {
-  "name": "Avizo BY - жильё, мастера, услуги и акции",
+  "name": "Avizo BY",
   "short_name": "Avizo",
   "description": "Квартиры от собственников, проверенные мастера, локальные услуги и скидки в городах Беларуси.",
-  "id": "./",
-  "start_url": "./",
-  "scope": "./",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait",
   "background_color": "#f8fafc",
   "theme_color": "#121f18",
   "lang": "ru",
   "dir": "ltr",
-  "categories": ["shopping", "lifestyle", "utilities"],
+  "categories": [
+    "shopping",
+    "lifestyle",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "icons/icon-192.png",
@@ -38,19 +45,34 @@
       "name": "Квартиры",
       "short_name": "Квартиры",
       "url": "./",
-      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "Мастера",
       "short_name": "Мастера",
       "url": "./masters",
-      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "Акции",
       "short_name": "Акции",
       "url": "./deals",
-      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }
