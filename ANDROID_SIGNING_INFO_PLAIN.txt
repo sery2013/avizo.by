@@ -1,0 +1,13 @@
+﻿Avizo BY - Android signing key
+================================
+
+Password (storePassword and keyPassword): dZmdCf0e0P6q9NKpMxtenw7t
+Key alias: avizo
+Keystore file: avizo-release.keystore
+
+SHA-256 fingerprint:
+4A:3A:4B:E0:B3:B8:2E:6C:2D:08:7E:F6:97:A8:7A:1F:4C:21:46:12:C6:D9:ED:C3:15:1F:FB:3D:00:35:E5:F6
+
+Keep this file and the keystore in two safe places.
+They are required for every future update in RuStore and Huawei AppGallery.
+Never send the password to anyone. These files are not in the public repository.

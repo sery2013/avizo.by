@@ -16,6 +16,27 @@ const NAV = [
   { to: '/deals', label: 'Акции' },
 ]
 
+const APK_FILE = `${import.meta.env.BASE_URL}downloads/avizo-by-v1.0.apk`
+const APK_SIZE = '12,4 МБ'
+
+function AndroidMark({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M6.6 8.6h10.8v8.2a1.4 1.4 0 0 1-1.4 1.4h-.7v2.3a1.2 1.2 0 0 1-2.4 0v-2.3h-1.8v2.3a1.2 1.2 0 0 1-2.4 0v-2.3h-.7a1.4 1.4 0 0 1-1.4-1.4V8.6Zm-2.2 0a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5a1.2 1.2 0 0 1 1.2-1.2Zm15.2 0a1.2 1.2 0 0 1 1.2 1.2v5a1.2 1.2 0 0 1-2.4 0v-5a1.2 1.2 0 0 1 1.2-1.2ZM7.9 4.1l-.8-1.4a.3.3 0 0 1 .5-.3l.8 1.5a6.3 6.3 0 0 1 5.2 0l.8-1.5a.3.3 0 0 1 .5.3l-.8 1.4a5.6 5.6 0 0 1 1.5 3.5H6.4a5.6 5.6 0 0 1 1.5-3.5ZM9.4 5.5a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4Zm5.2 0a.7.7 0 1 0 0 1.4.7.7 0 0 0 0-1.4Z" />
+    </svg>
+  )
+}
+
+function HuaweiMark({ size = 20 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      {[0, 45, 90, 135].map((angle) => (
+        <ellipse key={angle} cx="12" cy="12" rx="2.5" ry="10.2" transform={`rotate(${angle} 12 12)`} />
+      ))}
+    </svg>
+  )
+}
+
 const CITY_MIN = 5
 const CITY_VISIBLE = 24
 
@@ -262,6 +283,44 @@ export function SiteFooter() {
       <div className="mx-auto mt-7 w-full max-w-[1250px] border-t border-slate-100 pt-4">
         <p className="text-[13px] font-semibold uppercase tracking-wide text-slate-400">Города</p>
         <CityLinks />
+      </div>
+
+      <div className="mx-auto mt-6 w-full max-w-[1250px]">
+        <p className="text-[13px] font-semibold uppercase tracking-wide text-slate-400">Приложение</p>
+        <div className="mt-2.5 flex flex-wrap gap-2.5">
+          <a
+            href={APK_FILE}
+            download="avizo-by-v1.0.apk"
+            className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-slate-200 transition hover:ring-brand-400"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e7f8ee] text-[#12924f]">
+              <AndroidMark />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[12px] font-semibold uppercase tracking-wide text-slate-400">Android</span>
+              <span className="block text-[15px] font-semibold leading-tight text-slate-800">Скачать APK</span>
+              <span className="block text-[12.5px] leading-tight text-slate-400">{APK_SIZE}</span>
+            </span>
+          </a>
+
+          <a
+            href={APK_FILE}
+            download="avizo-by-v1.0.apk"
+            className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-slate-200 transition hover:ring-brand-400"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fdeceb] text-[#cf0a2c]">
+              <HuaweiMark />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[12px] font-semibold uppercase tracking-wide text-slate-400">Huawei</span>
+              <span className="block text-[15px] font-semibold leading-tight text-slate-800">Скачать APK</span>
+              <span className="block text-[12.5px] leading-tight text-slate-400">{APK_SIZE}</span>
+            </span>
+          </a>
+        </div>
+        <p className="mt-2 text-[13px] leading-relaxed text-slate-400">
+          Приложение работает на Android и Huawei. После скачивания разрешите установку из неизвестных источников.
+        </p>
       </div>
 
       <div

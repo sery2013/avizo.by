@@ -863,3 +863,4 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Сборка APK: `npm run build && npx cap sync android && cd android && ./gradlew assembleRelease`. Нужны JDK 17 и Android SDK 34 (`platforms;android-34`, `build-tools;34.0.0`), путь к SDK в `android/local.properties`.
 - Подпись: `android/app/avizo-release.keystore`, пароли в `android/keystore.properties`, отпечаток и пароли в `ANDROID_SIGNING_INFO.txt`. Все три файла в `.gitignore`, в публичный репозиторий не попадают. Готовые файлы кладём в `release/`.
 - `manifest.json` рядом с `manifest.webmanifest` создаёт `scripts/postbuild.mjs`: магазины приложений ищут именно `manifest.json`.
+- Готовый APK для скачивания лежит в `public/downloads/avizo-by-v1.0.apk` (ссылка `/downloads/avizo-by-v1.0.apk`), кнопки «Android» и «Huawei» в футере (`src/components/SiteFooter.tsx`, блок «Приложение»). При новой версии файл заменяем и обновляем `APK_FILE`/`APK_SIZE`.
