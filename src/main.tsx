@@ -8,6 +8,7 @@ import './index.css'
 import './theme-mirror.css'
 
 const params = new URLSearchParams(window.location.search)
+if (params.get('theme') === 'neon') document.documentElement.classList.add('neon')
 applyTheme(params.get('dark') === '1' ? 'dark' : undefined)
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
