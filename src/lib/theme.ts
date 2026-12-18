@@ -4,7 +4,7 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 export type ResolvedTheme = 'light' | 'dark'
 
 const STORAGE_KEY = 'avizo-theme'
-const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#f8fafc', dark: '#0b1220' }
+const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#f8fafc', dark: '#121f18' }
 
 const listeners = new Set<() => void>()
 

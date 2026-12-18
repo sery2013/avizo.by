@@ -9,7 +9,7 @@
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#f8fafc",
-  "theme_color": "#2563eb",
+  "theme_color": "#121f18",
   "lang": "ru",
   "dir": "ltr",
   "categories": ["shopping", "lifestyle", "utilities"],
