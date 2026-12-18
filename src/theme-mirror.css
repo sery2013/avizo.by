@@ -285,6 +285,7 @@ html.mirror.dark {
   --dk-field: rgba(17, 28, 21, 0.92);
   --dk-ghost: rgba(25, 40, 31, 0.9);
   --dk-bg-rgb: 8, 14, 10;
+  --app-bar-color: #121f18;
   --dk-surface-rgb: 18, 31, 24;
   --dk-s50: #121d16;
   --dk-s100: #1a2a21;

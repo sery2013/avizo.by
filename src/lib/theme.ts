@@ -6,6 +6,12 @@ export type ResolvedTheme = 'light' | 'dark'
 const STORAGE_KEY = 'avizo-theme'
 const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#f8fafc', dark: '#121f18' }
 
+/** Цвет полосы телефона берём из темы (--app-bar-color), чтобы он всегда совпадал с фоном. */
+function barColor(resolved: ResolvedTheme) {
+  const value = getComputedStyle(document.documentElement).getPropertyValue('--app-bar-color').trim()
+  return value || THEME_COLOR[resolved]
+}
+
 const listeners = new Set<() => void>()
 
 function media() {
@@ -28,9 +34,7 @@ export function applyTheme(mode: ThemeMode = getMode()) {
   const resolved = resolveTheme(mode)
   document.documentElement.classList.toggle('dark', resolved === 'dark')
   document.documentElement.style.colorScheme = resolved
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', THEME_COLOR[resolved])
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', barColor(resolved))
 }
 
 export function setTheme(mode: ThemeMode) {

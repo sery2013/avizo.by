@@ -6,6 +6,7 @@
   :root {
     color-scheme: light;
     --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --app-bar-color: #f8fafc;
   }
 
   html,
