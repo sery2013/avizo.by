@@ -852,3 +852,14 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - В строке объявления вакансия подписана «Вакансии», а не категорией услуги.
 - Логотипы площадок в фото: Onliner отдаёт картинку 32×32 (`imgproxy.onliner.by/.../w:32/h:32/...`, ассеты `directus.onliner.by/assets`) первым элементом `photos`. Её отсекают `isJunkPhoto`/`realPhotos` в `src/lib/utils.ts` (карточки, строки, галерея, обложка главной), `firstPhoto` в `scripts/seo.mjs` (og:image) и `JUNK_PHOTO_MARKERS` в `scripts/autoparser.py`. Старые записи в базе по-прежнему содержат логотип в `photos`, поэтому фильтр нужен на чтении.
 - Новый вид объявления: `src/components/DetailWide.tsx`, подключён в `src/pages/ListingPage.tsx` для всех. Старый `DetailSheet.tsx` с узким видом удалён. Две колонки: слева галерея с миниатюрами, справа город и время, заголовок, крупная цена, плитки характеристик, описание, чипы «Что включено» (ищутся по тексту описания), карточка продавца, кнопки связи, админ-блоки, отзывы, «Похожие рядом», предупреждение, «Важно знать», безопасная сделка, жалоба и «Поделиться».
+
+## Android-приложение (Capacitor)
+
+- Проект обёрнут в Capacitor 6: `capacitor.config.ts`, папка `android/`. ID приложения `by.avizo.app`, название «Avizo BY».
+- В приложении открывается живой сайт: `server.url = https://avizo.by`. Правки сайта приезжают сами, APK пересобирать не нужно. Локальная папка `dist` нужна только для офлайн-экрана `public/offline.html` (`server.errorPath`).
+- `src/lib/native.ts`: внешние ссылки, звонки, `t.me` уходят в системные приложения (Capacitor перехватывает переход), кнопка «Назад» возвращает по истории и закрывает приложение только с главной, статус-бар красится в `#0044ff`.
+- `src/components/OfflineBanner.tsx` показывает плашку «Нет подключения к интернету» с кнопкой «Повторить», когда сеть пропала при открытом приложении.
+- Иконки и заставки Android генерируются из `public/icons/icon-512.png` скриптом `scripts/android-assets.mjs` (`npm run android:assets`).
+- Сборка APK: `npm run build && npx cap sync android && cd android && ./gradlew assembleRelease`. Нужны JDK 17 и Android SDK 34 (`platforms;android-34`, `build-tools;34.0.0`), путь к SDK в `android/local.properties`.
+- Подпись: `android/app/avizo-release.keystore`, пароли в `android/keystore.properties`, отпечаток и пароли в `ANDROID_SIGNING_INFO.txt`. Все три файла в `.gitignore`, в публичный репозиторий не попадают. Готовые файлы кладём в `release/`.
+- `manifest.json` рядом с `manifest.webmanifest` создаёт `scripts/postbuild.mjs`: магазины приложений ищут именно `manifest.json`.

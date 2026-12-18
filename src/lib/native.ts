@@ -23,7 +23,8 @@ export const isNative = () => Capacitor.isNativePlatform()
 
 function openOutside(url: string) {
   if (isNative()) {
-    window.open(url, '_system')
+    // Переход по ссылке перехватывает Capacitor и отдаёт системному приложению.
+    window.location.href = url
     return
   }
   if (/^https?:/i.test(url)) window.open(url, '_blank', 'noopener,noreferrer')

@@ -8,7 +8,7 @@ const ICON = 'public/icons/icon-512.png'
 const BLUE = '#0044ff'
 
 const markSvg = (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
-  <g transform="translate(256 256) scale(0.62) translate(-256 -256)">
+  <g transform="translate(256 256) scale(1) translate(-256 -256)">
     <path d="M104 330 L196 208 L272 292 L344 208 L408 318" fill="none" stroke="#ffffff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="256" cy="132" r="38" fill="#ffffff"/>
     <circle cx="256" cy="132" r="16" fill="${BLUE}"/>
