@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { ADMIN_EMAIL, appRedirectUrl, getSupabase, isSupabaseConfigured, yandexAuthStartUrl } from '../lib/supabase'
 import type { Profile } from '../lib/types'
+import { isNativeApp, startNativeAuth } from '../lib/nativeAuth'
 import { errorMessage } from '../lib/queries'
 import {
   confirmSignup,
@@ -149,8 +150,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }, [])
 
-  const signInWithGoogle = useCallback(() => signInWithOAuth('google', 'email profile'), [signInWithOAuth])
+  // В приложении OAuth проходит в системном браузере: WebView не умеет окна провайдеров,
+  // а браузер возвращает сессию по схеме by.avizo.app://auth-callback.
+  const signInWithGoogle = useCallback(async () => {
+    if (isNativeApp()) return startNativeAuth('google')
+    await signInWithOAuth('google', 'email profile')
+  }, [signInWithOAuth])
   const signInWithYandex = useCallback(async () => {
+    if (isNativeApp()) return startNativeAuth('yandex')
     window.location.href = yandexAuthStartUrl(appRedirectUrl())
   }, [])
 

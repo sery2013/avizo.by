@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { App as CapApp } from '@capacitor/app'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import { SplashScreen } from '@capacitor/splash-screen'
+import { listenNativeAuth } from './nativeAuth'
 
 const APP_HOSTS = new Set(['avizo.by', 'www.avizo.by'])
 
@@ -72,4 +73,5 @@ export function setupNativeShell() {
   void StatusBar.setBackgroundColor({ color: '#0044ff' }).catch(() => {})
   void StatusBar.setStyle({ style: Style.Dark }).catch(() => {})
   void SplashScreen.hide().catch(() => {})
+  listenNativeAuth()
 }

@@ -12,12 +12,13 @@
     "test:mail": "node --test supabase/functions/auth-mail/*.test.ts",
     "typecheck:functions": "tsc -p tsconfig.functions.json",
     "android:assets": "node scripts/android-assets.mjs",
-    "android:sync": "npm run build && npx cap sync android",
+    "android:sync": "npm run build && node -e \"require('fs').rmSync('dist/downloads',{recursive:true,force:true})\" && npx cap sync android",
     "android:apk": "cd android && ./gradlew assembleRelease"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.4",
     "@capacitor/app": "^6.0.3",
+    "@capacitor/browser": "^6.0.6",
     "@capacitor/core": "^6.2.4",
     "@capacitor/splash-screen": "^6.0.4",
     "@capacitor/status-bar": "^6.0.3",

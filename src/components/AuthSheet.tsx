@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Loader2, Lock, Mail, MailCheck } from 'lucide-react'
+import { Loader2, Lock, Mail, MailCheck, Send } from 'lucide-react'
 import { Sheet } from './ui/Sheet'
 import { authErrorMessage, useAuth, YANDEX_PROVIDER } from '../hooks/useAuth'
 import { useCooldown } from '../hooks/useCooldown'
@@ -10,6 +10,7 @@ import { useSiteSettings } from '../hooks/useSiteSettings'
 import { TelegramLoginButton } from './TelegramLoginButton'
 import { useToast } from '../hooks/useToast'
 import { getEnabledAuthProviders } from '../lib/supabase'
+import { isNativeApp, startNativeAuth } from '../lib/nativeAuth'
 
 function GoogleIcon() {
   return (
@@ -62,7 +63,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [resetSent, setResetSent] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [busy, setBusy] = useState<'google' | 'yandex' | 'password' | 'magic' | null>(null)
+  const [busy, setBusy] = useState<'google' | 'yandex' | 'password' | 'magic' | 'telegram' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [providers, setProviders] = useState<string[]>([])
   const [pendingEmail, setPendingEmail] = useState<string | null>(null)
@@ -110,7 +111,10 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const describe = (actionError: unknown) =>
     actionError instanceof MailRequestError ? mailErrorMessage(actionError) : authErrorMessage(actionError)
 
-  const run = async (kind: 'google' | 'yandex' | 'password', action: () => Promise<void>) => {
+  const run = async (
+    kind: 'google' | 'yandex' | 'password' | 'telegram',
+    action: () => Promise<void>,
+  ) => {
     setBusy(kind)
     setError(null)
     try {
@@ -310,7 +314,19 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
 
         {mode !== 'reset' && telegramBot && (
           <div className="mt-2.5">
-            <TelegramLoginButton bot={telegramBot} onError={(message) => show(message, 'error')} />
+            {isNativeApp() ? (
+              <button
+                type="button"
+                disabled={Boolean(busy)}
+                onClick={() => void run('telegram', () => startNativeAuth('telegram'))}
+                className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white py-3 text-[16px] font-semibold text-slate-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-50 disabled:opacity-60"
+              >
+                {busy === 'telegram' ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} className="text-[#229ED9]" />}
+                Войти через Telegram
+              </button>
+            ) : (
+              <TelegramLoginButton bot={telegramBot} onError={(message) => show(message, 'error')} />
+            )}
           </div>
         )}
 

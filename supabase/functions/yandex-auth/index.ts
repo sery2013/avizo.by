@@ -68,11 +68,18 @@ async function verifyState(secret: string, state: string) {
   }
 }
 
+// Схема приложения для возврата из браузера: у неё origin "null", поэтому сверяем адрес целиком.
+const APP_SCHEME_REDIRECTS = ['by.avizo.app://auth-callback']
+
 function normalizeRedirect(value: string | null) {
   const fallback = 'https://avizo.by/'
   if (!value) return fallback
   try {
     const url = new URL(value)
+    const appScheme = APP_SCHEME_REDIRECTS.some(
+      (allowed) => `${url.protocol}//${url.host}${url.pathname}` === allowed,
+    )
+    if (appScheme) return url.toString()
     const allowed = ALLOWED_REDIRECTS.some(
       (origin) => url.origin === origin || `${url.origin}${url.pathname}` === origin,
     )

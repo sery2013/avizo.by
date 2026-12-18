@@ -12,6 +12,7 @@ import { BottomNav } from './components/BottomNav'
 import { CitySheet } from './components/CitySheet'
 import { SiteFooter } from './components/SiteFooter'
 import { OfflineBanner } from './components/OfflineBanner'
+import { NativeAuthBridge } from './components/NativeAuthBridge'
 import { ScrollToTop } from './components/ScrollToTop'
 import { FeedPage } from './pages/FeedPage'
 import { HomePage } from './pages/Home'
@@ -24,6 +25,7 @@ import { MessagesPage } from './pages/MessagesPage'
 import { SetupNotice } from './pages/SetupNotice'
 import { PrivacyPage, TermsPage } from './pages/PrivacyPage'
 import { isSupabaseConfigured } from './lib/supabase'
+import { readNativeAuthPending } from './lib/nativeAuth'
 import { trackEvent } from './lib/analytics'
 import { useMetrika } from './hooks/useMetrika'
 import { useRouteScroll } from './hooks/useRouteScroll'
@@ -105,6 +107,17 @@ function AppShell() {
     trackEvent('page_view', { path: location.pathname })
   }, [location.pathname])
 
+
+  const nativeAuthStep = new URLSearchParams(window.location.search).get('native_auth')
+  const pendingNativeAuth = nativeAuthStep ? null : readNativeAuthPending()
+  if (nativeAuthStep || pendingNativeAuth) {
+    return (
+      <NativeAuthBridge
+        step={(nativeAuthStep ?? 'done') as 'google' | 'yandex' | 'telegram' | 'done'}
+        pending={pendingNativeAuth}
+      />
+    )
+  }
 
   if (settingsLoading || authLoading) return <PageLoader />
   if (maintenance && !isAdmin) return <MaintenancePage text={settings?.maintenance_text} />

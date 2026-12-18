@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Возврат после входа через Google, Яндекс и Telegram: by.avizo.app://auth-callback -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="by.avizo.app" android:host="auth-callback" />
+            </intent-filter>
+
         </activity>
 
         <provider
