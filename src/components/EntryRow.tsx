@@ -139,7 +139,7 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
       <RowPhoto entry={entry} onOpen={onOpen} />
 
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.06em] text-slate-500">
+        <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-slate-500">
           <span>{section ?? serviceLabel ?? 'Акции'}</span>
           <span className="text-slate-300">·</span>
           <span>{item.city}</span>
@@ -160,13 +160,13 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
           )}
         </div>
 
-        <h3 className="mt-1.5 line-clamp-2 text-[17px] font-extrabold leading-snug tracking-tight text-slate-900 lg:text-[19px]">
+        <h3 className="mt-1.5 line-clamp-2 text-[16px] font-bold leading-snug tracking-tight text-slate-900 lg:text-[18px]">
           {item.title}
         </h3>
 
         <Chips values={chips} />
 
-        <div className="mt-2 flex items-center gap-1.5 text-[14px] font-semibold text-slate-500">
+        <div className="mt-2 flex items-center gap-1.5 text-[13.5px] font-medium text-slate-500">
           <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-violet-600 text-[12px] font-bold text-white">
             {author.trim().charAt(0).toUpperCase()}
           </span>
@@ -183,7 +183,7 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
 
       <div className="col-span-2 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 lg:col-span-1 lg:flex-col lg:items-end lg:gap-1.5 lg:border-0 lg:pt-0">
         <div className="min-w-0">
-          <span className="block text-[21px] font-extrabold leading-none tracking-tight text-slate-900 lg:text-[24px]">
+          <span className="block text-[20px] font-bold leading-none tracking-tight text-slate-900 lg:text-[23px]">
             {price}
           </span>
           {drop && (

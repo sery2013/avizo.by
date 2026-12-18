@@ -59,7 +59,7 @@ export function FeedSections() {
 
       <div className="hidden lg:sticky lg:top-4 lg:flex lg:flex-col lg:gap-4">
         <div className="card p-3">
-          <p className="px-2 pb-2 pt-1 text-[12px] font-bold uppercase tracking-[0.14em] text-slate-400">Разделы</p>
+          <p className="px-2 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Разделы</p>
           <div className="flex flex-col">
             {ITEMS.map(({ to, label, icon: Icon, key }) => {
               const active = isActive(to)
@@ -68,7 +68,7 @@ export function FeedSections() {
                   key={to}
                   to={to}
                   className={cn(
-                    'flex items-center gap-2.5 rounded-xl px-2 py-2 text-[15.5px] font-semibold transition',
+                    'flex items-center gap-2.5 rounded-xl px-2 py-2 text-[14.5px] font-medium transition',
                     active ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-50',
                   )}
                 >
@@ -84,7 +84,7 @@ export function FeedSections() {
                   {counts && (
                     <span
                       className={cn(
-                        'shrink-0 rounded-full px-1.5 py-0.5 text-[13px] font-bold tabular-nums',
+                        'shrink-0 rounded-full px-1.5 py-0.5 text-[12px] font-semibold tabular-nums',
                         active ? 'bg-white text-brand-700' : 'bg-slate-100 text-slate-500',
                       )}
                     >
