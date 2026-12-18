@@ -294,7 +294,7 @@ export function AdminPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1220px] px-4 pt-3 lg:px-6">
+    <div className="mx-auto w-full max-w-[1200px] px-4 pt-3 lg:px-6">
       <div className="flex items-center gap-2.5">
         <button
           type="button"

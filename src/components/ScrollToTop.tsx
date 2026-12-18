@@ -20,7 +20,9 @@ export function ScrollToTop() {
       aria-label="Наверх"
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
       className={cn(
-        'fixed bottom-6 right-6 z-40 hidden h-11 w-11 place-items-center rounded-full bg-white text-slate-600 shadow-lg ring-1 ring-slate-200 transition duration-200 hover:text-brand-600 lg:grid',
+        // Показываем только там, где кнопка помещается в поле за рамкой сайта (1200 px), иначе она наезжает на карточки.
+        // На узких экранах кнопка мельче и жмётся к краю, чтобы не наезжать на карточки в рамке 1200 px.
+        'fixed bottom-6 right-2 z-40 hidden h-9 w-9 place-items-center rounded-full bg-white text-slate-600 shadow-lg ring-1 ring-slate-200 transition duration-200 hover:text-brand-600 lg:grid min-[1340px]:right-4 min-[1340px]:h-11 min-[1340px]:w-11',
         visible ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-2 opacity-0',
       )}
     >
