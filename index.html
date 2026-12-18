@@ -30,6 +30,9 @@
             var bar = document.querySelector('meta[name="theme-color"]');
             if (bar) bar.setAttribute('content', '#121f18');
           }
+          if (new URLSearchParams(window.location.search).get('theme') === 'neon') {
+            document.documentElement.classList.add('neon');
+          }
         } catch (e) {}
       })();
     </script>
