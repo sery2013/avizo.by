@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react'
 import { fetchLatestEntries } from '../lib/queries'
 import { listingPath } from '../lib/slug'
 import type { FeedEntry } from '../lib/types'
+import { ALL_CITIES } from '../lib/constants'
 import { useCity } from '../hooks/useCity'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { EntryRow } from './EntryRow'
@@ -20,6 +21,7 @@ export function LatestFeed() {
   const take = Math.max(inc * 6, 60)
   const [entries, setEntries] = useState<FeedEntry[] | null>(null)
   const [visible, setVisible] = useState(step)
+  const [ownCount, setOwnCount] = useState(0)
 
   useEffect(() => {
     setVisible(step)
@@ -29,11 +31,23 @@ export function LatestFeed() {
     let active = true
     setEntries(null)
     void fetchLatestEntries(city, take)
-      .then((items) => {
-        if (active) setEntries(items)
+      .then(async (items) => {
+        // В маленьком городе объявлений мало: добираем ленту из других городов, иначе главная почти пустая.
+        let list = items
+        if (city !== ALL_CITIES && items.length < step) {
+          const everywhere = await fetchLatestEntries(ALL_CITIES, take).catch(() => [] as FeedEntry[])
+          const seen = new Set(items.map((entry) => entry.item.id))
+          const extra = everywhere.filter((entry) => !seen.has(entry.item.id))
+          if (extra.length) list = [...items, ...extra]
+        }
+        if (!active) return
+        setOwnCount(items.length)
+        setEntries(list)
       })
       .catch(() => {
-        if (active) setEntries([])
+        if (!active) return
+        setOwnCount(0)
+        setEntries([])
       })
     return () => {
       active = false
@@ -51,6 +65,12 @@ export function LatestFeed() {
         <p className="mt-1 text-[14.5px] text-slate-500 lg:text-[15px]">
           Квартиры, дома, мастера, услуги и вакансии в одном потоке
         </p>
+        {entries && city !== ALL_CITIES && ownCount < step && ownCount < (entries.length ?? 0) && (
+          <p className="mt-1.5 text-[13px] text-slate-400">
+            В городе {city} пока {ownCount} {ownCount === 1 ? 'объявление' : 'объявлений'} — ниже добавили из других
+            городов Беларуси
+          </p>
+        )}
 
         <AdBanner slot="top" />
 
