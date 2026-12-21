@@ -79,6 +79,7 @@ export function AdBanner({ slot }: { slot: BannerSlot }) {
   const { city } = useCity()
   const [ad, setAd] = useState<Ad | null>(null)
   const [hasMarkup, setHasMarkup] = useState(true)
+  const [status, setStatus] = useState<'waiting' | 'filled' | 'empty'>('waiting')
   const htmlRef = useRef<HTMLDivElement>(null)
   const html = ad ? bannerHtmlOf(ad) : null
 
@@ -98,7 +99,23 @@ export function AdBanner({ slot }: { slot: BannerSlot }) {
     const host = htmlRef.current
     if (!host || !html) return
     ensureAdNetworkLoaders(html)
+    setStatus('waiting')
     setHasMarkup(mountAdHtml(host, scopedBannerHtml(html, `${slot}-${ad?.id.slice(0, 8) ?? ''}`)))
+    // Сеть рисует баннер не сразу. Ждём её ответ и убираем пустое место, если показа не будет.
+    let tries = 0
+    const timer = window.setInterval(() => {
+      tries += 1
+      if (host.querySelector('iframe, img, ins, canvas, object, video')) {
+        setStatus('filled')
+        window.clearInterval(timer)
+        return
+      }
+      if (tries >= 20) {
+        setStatus('empty')
+        window.clearInterval(timer)
+      }
+    }, 500)
+    return () => window.clearInterval(timer)
   }, [html, slot, ad?.id])
 
   if (!ad) return null
@@ -116,10 +133,12 @@ export function AdBanner({ slot }: { slot: BannerSlot }) {
         className={cn(
           'relative overflow-hidden rounded-2xl ring-1 ring-slate-900/5',
           slot === 'top' ? 'mt-3' : '',
-          !hasMarkup && 'hidden',
+          (!hasMarkup || status === 'empty') && 'hidden',
+          status === 'waiting' && 'invisible',
         )}
       >
-        <div ref={htmlRef} className="ad-html-banner" />
+        {/* Сети нужен блок с размером, иначе они пропускают показ. */}
+        <div ref={htmlRef} className="ad-html-banner" style={{ minHeight: slot === 'top' ? 100 : 250 }} />
         {label}
       </div>
     )
