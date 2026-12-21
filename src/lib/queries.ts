@@ -860,31 +860,37 @@ export async function fetchReviewsFor(ids: string[]): Promise<Review[]> {
 
 export async function setListingActive(kind: ListingKind, id: string, active: boolean): Promise<void> {
   const sb = getSupabase()
-  const { error } = await sb
+  const { data, error } = await sb
     .from(tableFor(kind))
     .update({ is_active: active, archived_at: active ? null : new Date().toISOString() })
     .eq('id', id)
+    .select('id')
   if (error) throw error
+  if (!data?.length) throw new Error('Нет прав на изменение объявления: подтвердите вход в админку')
 }
 
 /** Объявление не удаляем, а переносим в архив: страница остаётся, контакты скрываются. */
 export async function deleteListing(kind: ListingKind, id: string): Promise<void> {
   const sb = getSupabase()
-  const { error } = await sb
+  const { data, error } = await sb
     .from(tableFor(kind))
     .update({ is_active: false, archived_at: new Date().toISOString() })
     .eq('id', id)
+    .select('id')
   if (error) throw error
+  if (!data?.length) throw new Error('Нет прав на удаление объявления: подтвердите вход в админку')
 }
 
 export async function promoteListing(kind: ListingKind, id: string, days: number): Promise<void> {
   const sb = getSupabase()
   const promotedUntil = days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : null
-  const { error } = await sb
+  const { data, error } = await sb
     .from(tableFor(kind))
     .update({ is_promoted: days > 0, promoted_until: promotedUntil })
     .eq('id', id)
+    .select('id')
   if (error) throw error
+  if (!data?.length) throw new Error('Нет прав на закреп: подтвердите вход в админку')
 }
 
 /** Продление срока автором: поднимать в ленте может только админ. */
@@ -897,8 +903,13 @@ export async function renewListing(kind: ListingKind, id: string): Promise<strin
 
 export async function bumpListing(kind: ListingKind, id: string): Promise<void> {
   const sb = getSupabase()
-  const { error } = await sb.from(tableFor(kind)).update({ bumped_at: new Date().toISOString() }).eq('id', id)
+  const { data, error } = await sb
+    .from(tableFor(kind))
+    .update({ bumped_at: new Date().toISOString() })
+    .eq('id', id)
+    .select('id')
   if (error) throw error
+  if (!data?.length) throw new Error('Нет прав на поднятие: подтвердите вход в админку')
 }
 
 export interface ListingStats {

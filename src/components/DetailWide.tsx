@@ -35,6 +35,7 @@ import { isFlyerSource } from './ListingCards'
 import { isStockCover } from './CompactEntryCard'
 import { useAuth } from '../hooks/useAuth'
 import { bumpListing, deleteListing, fetchSimilarListings, promoteListing } from '../lib/queries'
+import { adminGuardStatus } from '../lib/adminGuard'
 import { fetchPublicSeller, type PublicSeller } from '../lib/phoneVerification'
 import { trackEvent } from '../lib/analytics'
 import { sendMessage } from '../lib/messages'
@@ -161,6 +162,8 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
   const [messageState, setMessageState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [promoted, setPromoted] = useState(isPromoted(item))
   const [promoteBusy, setPromoteBusy] = useState(false)
+  const [promoteNote, setPromoteNote] = useState<string | null>(null)
+  const [guardVerified, setGuardVerified] = useState<boolean | null>(null)
   const [bumpedAt, setBumpedAt] = useState<string | null>(item.bumped_at ?? null)
   const [bumpBusy, setBumpBusy] = useState(false)
   const [bumpNote, setBumpNote] = useState<string | null>(null)
@@ -171,6 +174,19 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
   const isOwner = Boolean(item.owner_id) && item.owner_id === user?.id
   const canManage = isAdmin || isOwner
   const canBump = isAdmin
+
+  useEffect(() => {
+    if (!isAdmin) return
+    let alive = true
+    adminGuardStatus()
+      .then((status) => {
+        if (alive) setGuardVerified(status.verified)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [isAdmin])
   const canMessage = Boolean(item.owner_id) && !item.source && item.owner_id !== user?.id
 
   const phoneTel = telHref(item.contact_phone)
@@ -267,9 +283,13 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
 
   const applyPromotion = async (days: number) => {
     setPromoteBusy(true)
+    setPromoteNote(null)
     try {
       await promoteListing(type, item.id, days)
       setPromoted(days > 0)
+      setPromoteNote(days > 0 ? 'Закреплено в топе' : 'Закреп снят')
+    } catch (error) {
+      setPromoteNote(error instanceof Error ? error.message : 'Не удалось изменить закреп')
     } finally {
       setPromoteBusy(false)
     }
@@ -815,6 +835,14 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
               {bumpedAt && <span className="text-[13.5px] text-amber-700">поднято {timeAgo(bumpedAt)}</span>}
             </div>
             {bumpNote && <p className="mt-1.5 text-[13.5px] text-amber-800">{bumpNote}</p>}
+            {guardVerified === false && (
+              <p className="mt-2 rounded-lg bg-white/70 px-2.5 py-2 text-[13.5px] font-semibold text-amber-800 ring-1 ring-amber-200">
+                Вход в админку не подтверждён, поэтому закреп и поднятие не сохраняются.{' '}
+                <button type="button" onClick={() => navigate('/admin')} className="underline">
+                  Подтвердить вход
+                </button>
+              </p>
+            )}
             <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-amber-200/70 pt-2">
               <Select
                 disabled={promoteBusy}
@@ -842,6 +870,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
               )}
               {promoted && <span className="text-[13.5px] text-amber-700">сейчас в топе</span>}
             </div>
+            {promoteNote && <p className="mt-1.5 text-[13.5px] text-amber-800">{promoteNote}</p>}
           </section>
         )}
 
