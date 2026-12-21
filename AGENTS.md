@@ -878,3 +878,4 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - `src/lib/native.ts` считает «своими» ссылки текущего хоста (а не только avizo.by): иначе на localhost и превью-домене внутренние ссылки открывались в новой вкладке.
 
 - Ссылка на профиль продавца читаемая: `/seller/<slug>` (например `dmitriy-kovalev`). Индекс `public/sellers.json` (`{byId, bySlug}`) собирает `scripts/seller-slugs.mjs` как `prebuild`; продавца, которого ещё нет в индексе, ссылка ведёт по uuid — этот вариант тоже работает.
+- Главная (`src/components/LatestFeed.tsx`) показывает `site_settings.home_limit` карточек (3–24), дальше кнопка «Показать ещё» шагом 9. При смене города счётчик сбрасывается.
