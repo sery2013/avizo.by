@@ -144,7 +144,7 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
           <span className="text-slate-300">·</span>
           <span>{item.city}</span>
           {vip && (
-            <span className="rounded-full bg-slate-900 px-1.5 py-0.5 text-[12px] font-bold tracking-[0.06em] text-white">
+            <span className="vip-badge rounded-full px-1.5 py-0.5 text-[12px] font-bold tracking-[0.06em]">
               VIP
             </span>
           )}

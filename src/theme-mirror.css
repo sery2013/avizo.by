@@ -850,3 +850,16 @@ html.mirror.dark .hero-shimmer {
     animation: none;
   }
 }
+
+/* Значок VIP под цвет темы: синий в светлой, зелёный в тёмной. */
+html.mirror .vip-badge {
+  background-image: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: #fff;
+  box-shadow: 0 6px 14px -8px rgba(37, 99, 235, 0.9);
+}
+
+html.mirror.dark .vip-badge {
+  background-image: linear-gradient(135deg, #34d399, #22c55e);
+  color: #06281a;
+  box-shadow: 0 6px 16px -8px rgba(34, 197, 94, 0.85);
+}
