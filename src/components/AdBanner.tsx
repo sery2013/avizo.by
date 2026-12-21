@@ -56,8 +56,14 @@ function mountAdHtml(host: HTMLElement, html: string): boolean {
     element.remove()
   })
 
+  // Код, который начинается со <script>, парсер кладёт в head — такие узлы тоже нужны.
+  const headNodes = Array.from(parsed.head.childNodes).filter(
+    (node) => !['META', 'TITLE', 'BASE'].includes(node.nodeName),
+  )
+  const nodes = [...headNodes, ...Array.from(parsed.body.childNodes)]
+
   host.replaceChildren()
-  Array.from(parsed.body.childNodes).forEach((node) => host.appendChild(document.importNode(node, true)))
+  nodes.forEach((node) => host.appendChild(document.importNode(node, true)))
 
   loaders.forEach((element) => loadAdLoaderScript(element, element.getAttribute('src') ?? ''))
 
