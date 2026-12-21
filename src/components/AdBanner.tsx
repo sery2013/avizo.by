@@ -4,6 +4,27 @@ import type { Ad, BannerSlot } from '../lib/types'
 import { cn } from '../lib/utils'
 import { useCity } from '../hooks/useCity'
 
+
+const YANDEX_MARKERS = /yaContextCb|yandex_rtb|Ya\.Context/
+
+/** Рекламные сети вроде Яндекса ждут window.yaContextCb до загрузки своего скрипта. */
+function ensureAdNetworkLoaders(html: string) {
+  if (!YANDEX_MARKERS.test(html)) return
+  const scope = window as unknown as { yaContextCb?: unknown[] }
+  scope.yaContextCb = scope.yaContextCb ?? []
+  if (document.querySelector('script[data-ad-context]')) return
+  const script = document.createElement('script')
+  script.src = 'https://yandex.ru/ads/system/context.js'
+  script.async = true
+  script.dataset.adContext = '1'
+  document.head.appendChild(script)
+}
+
+/** Одинаковые блоки в двух местах конфликтуют по id, поэтому дописываем свой суффикс. */
+function scopedBannerHtml(html: string, key: string) {
+  return html.replace(/yandex_rtb_[A-Za-z0-9_-]+/g, (match) => `${match}_${key}`)
+}
+
 /** Рекламный баннер: «top» — над лентой последних объявлений, «side» — в левой колонке. */
 export function AdBanner({ slot }: { slot: BannerSlot }) {
   const { city } = useCity()
@@ -27,14 +48,16 @@ export function AdBanner({ slot }: { slot: BannerSlot }) {
   useEffect(() => {
     const host = htmlRef.current
     if (!host || !html) return
-    host.innerHTML = html
+    const scopeKey = `${slot}-${ad?.id.slice(0, 8) ?? ''}`
+    ensureAdNetworkLoaders(html)
+    host.innerHTML = scopedBannerHtml(html, scopeKey)
     host.querySelectorAll('script').forEach((original) => {
       const script = document.createElement('script')
       Array.from(original.attributes).forEach((attribute) => script.setAttribute(attribute.name, attribute.value))
       script.text = original.textContent ?? ''
       original.replaceWith(script)
     })
-  }, [html])
+  }, [html, slot, ad?.id])
 
   if (!ad) return null
   if (!html && !ad.image_url) return null

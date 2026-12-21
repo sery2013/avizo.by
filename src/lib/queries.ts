@@ -1104,6 +1104,26 @@ export async function createAd(input: AdInput, userId: string): Promise<void> {
   if (error) throw error
 }
 
+export async function updateAd(id: string, input: AdInput): Promise<void> {
+  const sb = getSupabase()
+  const { data, error } = await sb
+    .from('ads')
+    .update({
+      title: input.title.trim(),
+      description: input.html ? BANNER_HTML_PREFIX + input.html : input.description.trim(),
+      image_url: input.image_url,
+      ad_type: input.banner_slot ? 'story' : input.ad_type,
+      target_tab: input.banner_slot ? BANNER_SLOTS[input.banner_slot] : input.ad_type === 'feed' ? input.target_tab : 'all',
+      city: input.city,
+      link_url: input.link_url,
+      expires_at: input.days > 0 ? new Date(Date.now() + input.days * 86400000).toISOString() : null,
+    })
+    .eq('id', id)
+    .select('id')
+  if (error) throw error
+  if (!data?.length) throw new Error('Нет прав на изменение рекламы: подтвердите вход в админку')
+}
+
 export async function deleteAd(id: string): Promise<void> {
   const sb = getSupabase()
   const { error } = await sb.from('ads').delete().eq('id', id)

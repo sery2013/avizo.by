@@ -6,6 +6,7 @@ import {
   Loader2,
   Megaphone,
   MousePointerClick,
+  Pencil,
   Plus,
   Sparkles,
   Trash2,
@@ -24,6 +25,7 @@ import {
   bannerSlotOf,
   fetchAdsAdmin,
   toggleAd,
+  updateAd,
   uploadListingImage,
 } from '../../lib/queries'
 import type { Ad, BannerSlot, TabKey } from '../../lib/types'
@@ -37,6 +39,7 @@ export function AdsAdmin() {
   const [ads, setAds] = useState<Ad[]>([])
   const [loading, setLoading] = useState(true)
   const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Ad | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -70,7 +73,14 @@ export function AdsAdmin() {
         <MiniStat label="Клики" value={stats.clicks} icon={<MousePointerClick size={14} />} />
       </div>
 
-      <button type="button" onClick={() => setFormOpen(true)} className="btn-primary mt-3 w-full">
+      <button
+        type="button"
+        onClick={() => {
+          setEditing(null)
+          setFormOpen(true)
+        }}
+        className="btn-primary mt-3 w-full"
+      >
         <Plus size={17} />
         Создать рекламу или баннер
       </button>
@@ -131,7 +141,19 @@ export function AdsAdmin() {
                     </div>
                   </div>
                 </div>
-                <div className="mt-2.5 flex gap-2">
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId === ad.id}
+                    onClick={() => {
+                      setEditing(ad)
+                      setFormOpen(true)
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg bg-brand-50 px-2.5 py-1.5 text-[13.5px] font-semibold text-brand-700"
+                  >
+                    <Pencil size={13} />
+                    Изменить
+                  </button>
                   <button
                     type="button"
                     disabled={busyId === ad.id}
@@ -182,9 +204,13 @@ export function AdsAdmin() {
 
       <AdFormSheet
         open={formOpen}
-        onClose={() => setFormOpen(false)}
+        ad={editing}
+        onClose={() => {
+          setFormOpen(false)
+          setEditing(null)
+        }}
         userId={user?.id ?? ''}
-        onCreated={async () => {
+        onSaved={async () => {
           setFormOpen(false)
           await load()
         }}
@@ -195,14 +221,16 @@ export function AdsAdmin() {
 
 export function AdFormSheet({
   open,
+  ad,
   onClose,
   userId,
-  onCreated,
+  onSaved,
 }: {
   open: boolean
+  ad?: Ad | null
   onClose: () => void
   userId: string
-  onCreated: () => Promise<void>
+  onSaved: () => Promise<void>
 }) {
   const { show } = useToast()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -222,21 +250,28 @@ export function AdFormSheet({
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    if (!open) {
-      setType('story')
-      setSlot('top')
-      setImageLink('')
-      setMode('image')
-      setHtmlCode('')
-      setTitle('')
-      setDescription('')
-      setCity('Вся Беларусь')
-      setTargetTab('all')
-      setLink('')
-      setDays('14')
-      setImage(null)
-    }
-  }, [open])
+    if (!open) return
+    const bannerSlot = ad ? bannerSlotOf(ad) : null
+    const bannerHtml = ad ? bannerHtmlOf(ad) : null
+    setType(ad ? (bannerSlot ? 'banner' : ad.ad_type) : 'story')
+    setSlot(bannerSlot ?? 'top')
+    setMode(bannerHtml ? 'html' : 'image')
+    setHtmlCode(bannerHtml ?? '')
+    setTitle(ad?.title ?? '')
+    setDescription(ad && !bannerHtml ? ad.description : '')
+    setCity(ad?.city ?? 'Вся Беларусь')
+    setTargetTab(ad?.ad_type === 'feed' ? ad.target_tab : 'all')
+    setLink(ad?.link_url ?? '')
+    setDays(
+      ad?.expires_at
+        ? String(Math.max(0, Math.ceil((new Date(ad.expires_at).getTime() - Date.now()) / 86400000)))
+        : ad
+          ? '0'
+          : '14',
+    )
+    setImage(ad?.image_url ?? null)
+    setImageLink('')
+  }, [open, ad])
 
   const upload = async (file: File | undefined) => {
     if (!file) return
@@ -266,23 +301,22 @@ export function AdFormSheet({
     }
     setSaving(true)
     try {
-      await createAd(
-        {
-          title: type === 'banner' ? title.trim() || 'Реклама' : title,
-          description,
-          image_url: image,
-          ad_type: type === 'feed' ? 'feed' : 'story',
-          target_tab: targetTab,
-          banner_slot: type === 'banner' ? slot : null,
-          html: bannerHtml || null,
-          city,
-          link_url: link.trim() || null,
-          days: Number(days) || 0,
-        },
-        userId,
-      )
-      show('Реклама создана', 'success')
-      await onCreated()
+      const payload = {
+        title: type === 'banner' ? title.trim() || 'Реклама' : title,
+        description,
+        image_url: image,
+        ad_type: (type === 'feed' ? 'feed' : 'story') as 'feed' | 'story',
+        target_tab: targetTab,
+        banner_slot: type === 'banner' ? slot : null,
+        html: bannerHtml || null,
+        city,
+        link_url: link.trim() || null,
+        days: Number(days) || 0,
+      }
+      if (ad) await updateAd(ad.id, payload)
+      else await createAd(payload, userId)
+      show(ad ? 'Реклама обновлена' : 'Реклама создана', 'success')
+      await onSaved()
     } catch (error) {
       show(errorMessage(error), 'error')
     } finally {
@@ -294,12 +328,12 @@ export function AdFormSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title="Новая реклама"
+      title={ad ? 'Изменить рекламу' : 'Новая реклама'}
       subtitle={type === 'banner' ? 'Баннер над лентой или в левой колонке' : 'Сторис или нативная карточка в ленте'}
       footer={
         <button type="button" onClick={() => void submit()} disabled={saving} className="btn-primary w-full">
           {saving && <Loader2 size={17} className="animate-spin" />}
-          Создать
+          {ad ? 'Сохранить' : 'Создать'}
         </button>
       }
     >
