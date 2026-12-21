@@ -16,8 +16,8 @@ const NAV = [
   { to: '/deals', label: 'Акции' },
 ]
 
-const APK_FILE = `${import.meta.env.BASE_URL}downloads/avizo-by-v1.2.apk`
-const APK_SIZE = '12,5 МБ'
+const APK_FILE = `${import.meta.env.BASE_URL}downloads/avizo-by-v1.3.apk`
+const APK_SIZE = '13,2 МБ'
 
 function AndroidMark({ size = 20 }: { size?: number }) {
   return (
@@ -290,7 +290,7 @@ export function SiteFooter() {
         <div className="mt-2.5 flex flex-wrap gap-2.5">
           <a
             href={APK_FILE}
-            download="avizo-by-v1.2.apk"
+            download="avizo-by-v1.3.apk"
             className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-slate-200 transition hover:ring-brand-400"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e7f8ee] text-[#12924f]">
@@ -305,7 +305,7 @@ export function SiteFooter() {
 
           <a
             href={APK_FILE}
-            download="avizo-by-v1.2.apk"
+            download="avizo-by-v1.3.apk"
             className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 ring-1 ring-slate-200 transition hover:ring-brand-400"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fdeceb] text-[#cf0a2c]">
