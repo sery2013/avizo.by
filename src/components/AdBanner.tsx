@@ -134,7 +134,8 @@ export function AdBanner({ slot }: { slot: BannerSlot }) {
           'relative overflow-hidden rounded-2xl ring-1 ring-slate-900/5',
           slot === 'top' ? 'mt-3' : '',
           (!hasMarkup || status === 'empty') && 'hidden',
-          status === 'waiting' && 'invisible',
+          // Прозрачная, но измеряемая рамка: сети пропускают скрытые блоки и не дают рекламу.
+          status === 'waiting' && 'pointer-events-none opacity-0',
         )}
       >
         {/* Сети нужен блок с размером, иначе они пропускают показ. */}
