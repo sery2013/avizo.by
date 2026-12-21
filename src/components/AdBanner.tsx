@@ -4,7 +4,6 @@ import type { Ad, BannerSlot } from '../lib/types'
 import { cn } from '../lib/utils'
 import { useCity } from '../hooks/useCity'
 
-
 const YANDEX_MARKERS = /yaContextCb|yandex_rtb|Ya\.Context/
 
 /** Рекламные сети вроде Яндекса ждут window.yaContextCb до загрузки своего скрипта. */
@@ -25,37 +24,17 @@ function scopedBannerHtml(html: string, key: string) {
   return html.replace(/yandex_rtb_[A-Za-z0-9_-]+/g, (match) => `${match}_${key}`)
 }
 
-const loadedAdLoaders = new Set<string>()
-
-/** Загрузчик сети подключаем в <head> один раз: так советуют сами рекламные сети. */
-function loadAdLoaderScript(tag: Element, raw: string) {
-  let url: URL
-  try {
-    url = new URL(raw, window.location.href)
-  } catch {
-    return
-  }
-  if (loadedAdLoaders.has(url.href)) return
-  loadedAdLoaders.add(url.href)
-  const script = document.createElement('script')
-  Array.from(tag.attributes).forEach((attribute) => {
-    if (attribute.name !== 'src') script.setAttribute(attribute.name, attribute.value)
-  })
-  script.src = url.href
-  if (!script.hasAttribute('async') && !script.hasAttribute('defer')) script.async = true
-  script.dataset.adLoader = '1'
-  document.head.appendChild(script)
+/** Сеть может рисовать баннер в iframe, картинкой или своим тегом — считаем любой непустой элемент. */
+function hasAdContent(host: HTMLElement): boolean {
+  return Array.from(host.querySelectorAll('*')).some(
+    (element) =>
+      element.tagName !== 'SCRIPT' &&
+      (element.tagName === 'IFRAME' || (element as HTMLElement).offsetHeight > 0),
+  )
 }
 
-/** Любой код рекламной сети: внешние скрипты уходят в <head>, остальное — в блок баннера. */
 function mountAdHtml(host: HTMLElement, html: string): boolean {
   const parsed = new DOMParser().parseFromString(html, 'text/html')
-  const loaders: Element[] = []
-  parsed.querySelectorAll('script[src]').forEach((element) => {
-    loaders.push(element)
-    element.remove()
-  })
-
   // Код, который начинается со <script>, парсер кладёт в head — такие узлы тоже нужны.
   const headNodes = Array.from(parsed.head.childNodes).filter(
     (node) => !['META', 'TITLE', 'BASE'].includes(node.nodeName),
@@ -65,9 +44,8 @@ function mountAdHtml(host: HTMLElement, html: string): boolean {
   host.replaceChildren()
   nodes.forEach((node) => host.appendChild(document.importNode(node, true)))
 
-  loaders.forEach((element) => loadAdLoaderScript(element, element.getAttribute('src') ?? ''))
-
-  // innerHTML не запускает <script>, а при повторном показе баннера его нужно выполнить снова.
+  // innerHTML не запускает <script>. Пересоздаём скрипт на том же месте: многие сети
+  // рисуют баннер рядом со своим тегом, и в <head> он оказался бы невидимым.
   host.querySelectorAll('script').forEach((original) => {
     const script = document.createElement('script')
     Array.from(original.attributes).forEach((attribute) => script.setAttribute(attribute.name, attribute.value))
@@ -111,7 +89,7 @@ export function AdBanner({ slot }: { slot: BannerSlot }) {
     let tries = 0
     const timer = window.setInterval(() => {
       tries += 1
-      if (host.querySelector('iframe, img, ins, canvas, object, video')) {
+      if (hasAdContent(host)) {
         setStatus('filled')
         window.clearInterval(timer)
         return
