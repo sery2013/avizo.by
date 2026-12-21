@@ -20,6 +20,7 @@ import {
   createAd,
   deleteAd,
   errorMessage,
+  bannerHtmlOf,
   bannerSlotOf,
   fetchAdsAdmin,
   toggleAd,
@@ -117,6 +118,7 @@ export function AdsAdmin() {
                       {ad.ad_type === 'feed' && !bannerSlotOf(ad) && ad.target_tab !== 'all'
                         ? ` · вкладка «${TAB_LABELS[ad.target_tab]}»`
                         : ''}
+                      {bannerHtmlOf(ad) ? ' · HTML-код' : ''}
                       {ad.expires_at ? ` · до ${formatDateShort(ad.expires_at)}` : ' · бессрочно'}
                     </p>
                     <div className="mt-1.5 flex items-center gap-3 text-[13px] text-slate-500">
@@ -214,6 +216,8 @@ export function AdFormSheet({
   const [days, setDays] = useState('14')
   const [image, setImage] = useState<string | null>(null)
   const [imageLink, setImageLink] = useState('')
+  const [mode, setMode] = useState<'image' | 'html'>('image')
+  const [htmlCode, setHtmlCode] = useState('')
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -222,6 +226,8 @@ export function AdFormSheet({
       setType('story')
       setSlot('top')
       setImageLink('')
+      setMode('image')
+      setHtmlCode('')
       setTitle('')
       setDescription('')
       setCity('Вся Беларусь')
@@ -245,8 +251,13 @@ export function AdFormSheet({
   }
 
   const submit = async () => {
-    if (type === 'banner' && !image) {
+    const bannerHtml = type === 'banner' && mode === 'html' ? htmlCode.trim() : ''
+    if (type === 'banner' && mode === 'image' && !image) {
       show('Добавьте картинку баннера', 'error')
+      return
+    }
+    if (type === 'banner' && mode === 'html' && !bannerHtml) {
+      show('Вставьте HTML-код баннера', 'error')
       return
     }
     if (type !== 'banner' && title.trim().length < 2) {
@@ -263,6 +274,7 @@ export function AdFormSheet({
           ad_type: type === 'feed' ? 'feed' : 'story',
           target_tab: targetTab,
           banner_slot: type === 'banner' ? slot : null,
+          html: bannerHtml || null,
           city,
           link_url: link.trim() || null,
           days: Number(days) || 0,
@@ -353,9 +365,51 @@ export function AdFormSheet({
                 В левой колонке
               </button>
             </div>
+
+            <span className="label mt-3">Чем показывать</span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setMode('image')}
+                className={cn(
+                  'rounded-xl border px-3 py-2.5 text-[14px] font-semibold transition',
+                  mode === 'image' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
+                )}
+              >
+                Картинка
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('html')}
+                className={cn(
+                  'rounded-xl border px-3 py-2.5 text-[14px] font-semibold transition',
+                  mode === 'html' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
+                )}
+              >
+                HTML-код
+              </button>
+            </div>
           </div>
         )}
 
+        {type === 'banner' && mode === 'html' && (
+          <label className="block">
+            <span className="label">HTML-код баннера</span>
+            <textarea
+              value={htmlCode}
+              onChange={(event) => setHtmlCode(event.target.value)}
+              rows={8}
+              spellCheck={false}
+              className="field resize-y font-mono text-[12.5px]"
+              placeholder={'<a href="https://…"><img src="https://…" alt=""></a>'}
+            />
+            <span className="mt-1 block text-[12.5px] leading-relaxed text-slate-500">
+              Код вставляется как есть. Скрипты рекламных сетей подключаются автоматически.
+            </span>
+          </label>
+        )}
+
+        {!(type === 'banner' && mode === 'html') && (
         <div>
           <span className="label">Картинка</span>
           <button
@@ -392,6 +446,7 @@ export function AdFormSheet({
             placeholder="…или вставьте ссылку на картинку"
           />
         </div>
+        )}
 
         <label className="block">
           <span className="label">{type === 'banner' ? 'Название (для себя)' : 'Заголовок'}</span>

@@ -470,6 +470,15 @@ export function bannerSlotOf(ad: Ad): BannerSlot | null {
   return null
 }
 
+/** HTML-баннеры хранят код в description с префиксом, чтобы отличать от обычного текста. */
+const BANNER_HTML_PREFIX = 'html:'
+
+export function bannerHtmlOf(ad: Ad): string | null {
+  if (!bannerSlotOf(ad)) return null
+  const value = ad.description ?? ''
+  return value.startsWith(BANNER_HTML_PREFIX) ? value.slice(BANNER_HTML_PREFIX.length) : null
+}
+
 export async function fetchBanner(slot: BannerSlot, city: string): Promise<Ad | null> {
   let query = activeAdsQuery().eq('ad_type', 'story').eq('target_tab', BANNER_SLOTS[slot])
   if (city && city !== ALL_CITIES) query = query.in('city', [city, ALL_CITIES])
@@ -1073,6 +1082,7 @@ export interface AdInput {
   ad_type: 'story' | 'feed'
   target_tab: TabKey | 'all'
   banner_slot?: BannerSlot | null
+  html?: string | null
   city: string
   link_url: string | null
   days: number
@@ -1082,7 +1092,7 @@ export async function createAd(input: AdInput, userId: string): Promise<void> {
   const sb = getSupabase()
   const { error } = await sb.from('ads').insert({
     title: input.title.trim(),
-    description: input.description.trim(),
+    description: input.html ? BANNER_HTML_PREFIX + input.html : input.description.trim(),
     image_url: input.image_url,
     ad_type: input.banner_slot ? 'story' : input.ad_type,
     target_tab: input.banner_slot ? BANNER_SLOTS[input.banner_slot] : input.ad_type === 'feed' ? input.target_tab : 'all',
