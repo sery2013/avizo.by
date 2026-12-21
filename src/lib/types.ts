@@ -1,7 +1,7 @@
 export type TabKey = 'home' | 'masters' | 'services' | 'deals'
 export type ItemType = 'apartment' | 'service' | 'deal'
 export type AdType = 'story' | 'feed'
-export type BannerSlot = 'top' | 'side'
+export type BannerSlot = 'top' | 'side' | 'feed' | 'bottom'
 
 export interface Profile {
   id: string

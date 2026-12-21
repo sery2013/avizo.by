@@ -58,7 +58,7 @@ function mountAdHtml(host: HTMLElement, html: string): boolean {
   )
 }
 
-/** Рекламный баннер: «top» — над лентой последних объявлений, «side» — в левой колонке. */
+/** Рекламный баннер: «top» — над лентой, «side» — в левой колонке, «feed» — между объявлениями, «bottom» — под лентой. */
 export function AdBanner({ slot }: { slot: BannerSlot }) {
   const { city } = useCity()
   const [ad, setAd] = useState<Ad | null>(null)
@@ -111,19 +111,21 @@ export function AdBanner({ slot }: { slot: BannerSlot }) {
     </span>
   )
 
+  const minHeight = slot === 'top' ? 100 : slot === 'feed' ? 120 : slot === 'bottom' ? 150 : 250
+
   if (html) {
     return (
       <div
         className={cn(
           'relative overflow-hidden rounded-2xl ring-1 ring-slate-900/5',
-          slot === 'top' ? 'mt-3' : '',
+          slot !== 'feed' && 'mt-3',
           (!hasMarkup || status === 'empty') && 'hidden',
           // Прозрачная, но измеряемая рамка: сети пропускают скрытые блоки и не дают рекламу.
           status === 'waiting' && 'pointer-events-none opacity-0',
         )}
       >
         {/* Сети нужен блок с размером, иначе они пропускают показ. */}
-        <div ref={htmlRef} className="ad-html-banner" style={{ minHeight: slot === 'top' ? 100 : 250 }} />
+        <div ref={htmlRef} className="ad-html-banner" style={{ minHeight }} />
         {label}
       </div>
     )
@@ -139,7 +141,7 @@ export function AdBanner({ slot }: { slot: BannerSlot }) {
   )
 
   return (
-    <div className={cn('relative overflow-hidden rounded-2xl ring-1 ring-slate-900/5', slot === 'top' ? 'mt-3' : '')}>
+    <div className={cn('relative overflow-hidden rounded-2xl ring-1 ring-slate-900/5', slot !== 'feed' && 'mt-3')}>
       {ad.link_url ? (
         <a
           href={ad.link_url}

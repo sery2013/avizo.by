@@ -32,6 +32,13 @@ import type { Ad, BannerSlot, TabKey } from '../../lib/types'
 import { cn, formatDateShort } from '../../lib/utils'
 import { TAB_LABELS, MiniStat } from './shared'
 
+const SLOT_TITLES: Record<BannerSlot, string> = {
+  top: 'Баннер сверху',
+  feed: 'Баннер в ленте',
+  bottom: 'Баннер под лентой',
+  side: 'Баннер сбоку',
+}
+
 
 export function AdsAdmin() {
   const { user } = useAuth()
@@ -120,7 +127,11 @@ export function AdsAdmin() {
                               : 'bg-brand-50 text-brand-700',
                         )}
                       >
-                        {bannerSlotOf(ad) === 'top' ? 'Баннер сверху' : bannerSlotOf(ad) === 'side' ? 'Баннер сбоку' : ad.ad_type === 'story' ? 'Сторис' : 'Лента'}
+                        {(() => {
+                          const slot = bannerSlotOf(ad)
+                          if (slot) return SLOT_TITLES[slot]
+                          return ad.ad_type === 'story' ? 'Сторис' : 'Лента'
+                        })()}
                       </span>
                     </div>
                     <p className="mt-1 text-[13px] text-slate-500">
@@ -329,7 +340,7 @@ export function AdFormSheet({
       open={open}
       onClose={onClose}
       title={ad ? 'Изменить рекламу' : 'Новая реклама'}
-      subtitle={type === 'banner' ? 'Баннер над лентой или в левой колонке' : 'Сторис или нативная карточка в ленте'}
+      subtitle={type === 'banner' ? 'Баннер над лентой, в ленте, под лентой или в левой колонке' : 'Сторис или нативная карточка в ленте'}
       footer={
         <button type="button" onClick={() => void submit()} disabled={saving} className="btn-primary w-full">
           {saving && <Loader2 size={17} className="animate-spin" />}
@@ -378,26 +389,28 @@ export function AdFormSheet({
           <div>
             <span className="label">Место баннера</span>
             <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setSlot('top')}
-                className={cn(
-                  'rounded-xl border px-3 py-2.5 text-[14px] font-semibold transition',
-                  slot === 'top' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
-                )}
-              >
-                Над лентой объявлений
-              </button>
-              <button
-                type="button"
-                onClick={() => setSlot('side')}
-                className={cn(
-                  'rounded-xl border px-3 py-2.5 text-[14px] font-semibold transition',
-                  slot === 'side' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
-                )}
-              >
-                В левой колонке
-              </button>
+              {(
+                [
+                  ['top', 'Над лентой'],
+                  ['feed', 'В ленте объявлений'],
+                  ['bottom', 'Под лентой'],
+                  ['side', 'В левой колонке'],
+                ] as [BannerSlot, string][]
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setSlot(value)}
+                  className={cn(
+                    'rounded-xl border px-3 py-2.5 text-[14px] font-semibold transition',
+                    slot === value
+                      ? 'border-brand-600 bg-brand-50 text-brand-700'
+                      : 'border-slate-200 text-slate-600',
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
             <span className="label mt-3">Чем показывать</span>

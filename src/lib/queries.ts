@@ -458,16 +458,20 @@ export async function fetchFeedAds(tab: TabKey, city: string): Promise<Ad[]> {
 }
 
 /**
- * Баннеры живут в тех же ads: место хранится в target_tab (home — над лентой, deals — левая колонка).
- * Так обходимся без новой колонки в базе.
+ * Баннеры живут в тех же ads: место хранится в target_tab (home — над лентой, deals — левая колонка,
+ * feed — между объявлениями, footer — под лентой). Так обходимся без новой колонки в базе.
  */
-export const BANNER_SLOTS: Record<BannerSlot, TabKey> = { top: 'home', side: 'deals' }
+export const BANNER_SLOTS: Record<BannerSlot, string> = {
+  top: 'home',
+  side: 'deals',
+  feed: 'feed',
+  bottom: 'footer',
+}
 
 export function bannerSlotOf(ad: Ad): BannerSlot | null {
   if (ad.ad_type !== 'story') return null
-  if (ad.target_tab === BANNER_SLOTS.top) return 'top'
-  if (ad.target_tab === BANNER_SLOTS.side) return 'side'
-  return null
+  const slots = Object.keys(BANNER_SLOTS) as BannerSlot[]
+  return slots.find((slot) => BANNER_SLOTS[slot] === ad.target_tab) ?? null
 }
 
 /** HTML-баннеры хранят код в description с префиксом, чтобы отличать от обычного текста. */
