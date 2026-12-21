@@ -1,5 +1,7 @@
+import { Link } from 'react-router-dom'
 import { ArrowRight, BadgeCheck, Heart, Image as ImageIcon, Star } from 'lucide-react'
 import type { FeedEntry } from '../lib/types'
+import { useSellerName } from '../lib/sellerNames'
 import { categoryLabel } from '../lib/constants'
 import { useBookmarks } from '../hooks/useBookmarks'
 import {
@@ -120,7 +122,10 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
     price = percent ? `−${percent[1]}%` : 'Акция'
   }
 
-  const author = deal ? deal.place_name || 'Акция города' : svc?.contact_name || apt?.contact_name || 'Автор'
+  const sellerName = useSellerName(item.owner_id)
+  const author =
+    (deal ? deal.place_name || sellerName : svc?.contact_name || apt?.contact_name || sellerName) ||
+    (deal ? 'Акция города' : 'Автор')
 
   return (
     <article
@@ -170,7 +175,14 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
           <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-violet-600 text-[12px] font-bold text-white">
             {author.trim().charAt(0).toUpperCase()}
           </span>
-          <span className="truncate">{author}</span>
+          <Link
+            to={`/seller/${item.owner_id}`}
+            onClick={(event) => event.stopPropagation()}
+            title="Профиль автора"
+            className="truncate rounded transition hover:text-brand-600 hover:underline"
+          >
+            {author}
+          </Link>
           {checked && <BadgeCheck size={13} className="shrink-0 text-emerald-500" />}
           {svc && svc.reviews_count > 0 && (
             <span className="ml-1 flex shrink-0 items-center gap-0.5 text-amber-600">

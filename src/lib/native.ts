@@ -47,7 +47,8 @@ function handleClick(event: MouseEvent) {
   }
 
   const systemScheme = SYSTEM_SCHEMES.has(url.protocol)
-  const foreignSite = !APP_HOSTS.has(url.hostname) && (url.protocol === 'https:' || url.protocol === 'http:')
+  const sameSite = url.hostname === window.location.hostname || APP_HOSTS.has(url.hostname)
+  const foreignSite = !sameSite && (url.protocol === 'https:' || url.protocol === 'http:')
   if (!systemScheme && !foreignSite) return
 
   event.preventDefault()
