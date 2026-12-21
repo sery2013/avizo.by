@@ -4,6 +4,7 @@ import { distanceKm, hasCoords, type LatLng } from './geo'
 import type {
   Ad,
   Apartment,
+  BannerSlot,
   Bookmark,
   ContactSet,
   FeedEntry,
@@ -441,7 +442,7 @@ function activeAdsQuery() {
 }
 
 export async function fetchStories(city: string): Promise<Ad[]> {
-  let query = activeAdsQuery().eq('ad_type', 'story')
+  let query = activeAdsQuery().eq('ad_type', 'story').eq('target_tab', 'all')
   if (city && city !== ALL_CITIES) query = query.in('city', [city, ALL_CITIES])
   const { data, error } = await query.limit(30)
   if (error) throw error
@@ -454,6 +455,27 @@ export async function fetchFeedAds(tab: TabKey, city: string): Promise<Ad[]> {
   const { data, error } = await query.limit(20)
   if (error) throw error
   return ((data ?? []) as Ad[]).filter(isAdActive)
+}
+
+/**
+ * Баннеры живут в тех же ads: место хранится в target_tab (home — над лентой, deals — левая колонка).
+ * Так обходимся без новой колонки в базе.
+ */
+export const BANNER_SLOTS: Record<BannerSlot, TabKey> = { top: 'home', side: 'deals' }
+
+export function bannerSlotOf(ad: Ad): BannerSlot | null {
+  if (ad.ad_type !== 'story') return null
+  if (ad.target_tab === BANNER_SLOTS.top) return 'top'
+  if (ad.target_tab === BANNER_SLOTS.side) return 'side'
+  return null
+}
+
+export async function fetchBanner(slot: BannerSlot, city: string): Promise<Ad | null> {
+  let query = activeAdsQuery().eq('ad_type', 'story').eq('target_tab', BANNER_SLOTS[slot])
+  if (city && city !== ALL_CITIES) query = query.in('city', [city, ALL_CITIES])
+  const { data, error } = await query.limit(5)
+  if (error) throw error
+  return ((data ?? []) as Ad[]).find(isAdActive) ?? null
 }
 
 export async function registerAdClick(adId: string): Promise<void> {
@@ -1050,6 +1072,7 @@ export interface AdInput {
   image_url: string | null
   ad_type: 'story' | 'feed'
   target_tab: TabKey | 'all'
+  banner_slot?: BannerSlot | null
   city: string
   link_url: string | null
   days: number
@@ -1061,8 +1084,8 @@ export async function createAd(input: AdInput, userId: string): Promise<void> {
     title: input.title.trim(),
     description: input.description.trim(),
     image_url: input.image_url,
-    ad_type: input.ad_type,
-    target_tab: input.ad_type === 'feed' ? input.target_tab : 'all',
+    ad_type: input.banner_slot ? 'story' : input.ad_type,
+    target_tab: input.banner_slot ? BANNER_SLOTS[input.banner_slot] : input.ad_type === 'feed' ? input.target_tab : 'all',
     city: input.city,
     link_url: input.link_url,
     expires_at: input.days > 0 ? new Date(Date.now() + input.days * 86400000).toISOString() : null,

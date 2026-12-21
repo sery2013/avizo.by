@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { Briefcase, BriefcaseBusiness, Building2, House, LayoutGrid, Percent, Plus, Wrench } from 'lucide-react'
 import { fetchListingCounts, type ListingCounts } from '../lib/queries'
 import { cn, formatNumber } from '../lib/utils'
+import { AdBanner } from './AdBanner'
 
 const ITEMS = [
   { to: '/', label: 'Все', icon: LayoutGrid, key: 'total' as const },
@@ -110,6 +111,8 @@ export function FeedSections() {
             Подать объявление
           </Link>
         </div>
+
+        <AdBanner slot="side" />
       </div>
     </>
   )

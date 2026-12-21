@@ -20,11 +20,12 @@ import {
   createAd,
   deleteAd,
   errorMessage,
+  bannerSlotOf,
   fetchAdsAdmin,
   toggleAd,
   uploadListingImage,
 } from '../../lib/queries'
-import type { Ad, TabKey } from '../../lib/types'
+import type { Ad, BannerSlot, TabKey } from '../../lib/types'
 import { cn, formatDateShort } from '../../lib/utils'
 import { TAB_LABELS, MiniStat } from './shared'
 
@@ -55,20 +56,22 @@ export function AdsAdmin() {
   const stats = useMemo(() => {
     const active = ads.filter((ad) => ad.is_active).length
     const clicks = ads.reduce((sum, ad) => sum + ad.clicks, 0)
-    return { active, clicks, stories: ads.filter((ad) => ad.ad_type === 'story').length }
+    const banners = ads.filter((ad) => bannerSlotOf(ad)).length
+    return { active, clicks, banners, stories: ads.filter((ad) => ad.ad_type === 'story' && !bannerSlotOf(ad)).length }
   }, [ads])
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <MiniStat label="Активных" value={stats.active} icon={<Megaphone size={14} />} />
         <MiniStat label="Сторис" value={stats.stories} icon={<Sparkles size={14} />} />
+        <MiniStat label="Баннеров" value={stats.banners} icon={<ImagePlus size={14} />} />
         <MiniStat label="Клики" value={stats.clicks} icon={<MousePointerClick size={14} />} />
       </div>
 
       <button type="button" onClick={() => setFormOpen(true)} className="btn-primary mt-3 w-full">
         <Plus size={17} />
-        Создать сторис или рекламу
+        Создать рекламу или баннер
       </button>
 
       <div className="mt-3.5 space-y-2.5">
@@ -76,7 +79,7 @@ export function AdsAdmin() {
           <RowSkeleton count={3} />
         ) : ads.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-[15px] text-slate-400">
-            Рекламы пока нет. Создайте сторис или карточку в ленту.
+            Рекламы пока нет. Создайте сторис, карточку в ленту или баннер.
           </p>
         ) : (
           ads.map((ad) => {
@@ -99,15 +102,21 @@ export function AdsAdmin() {
                       <span
                         className={cn(
                           'chip shrink-0',
-                          ad.ad_type === 'story' ? 'bg-fuchsia-50 text-fuchsia-600' : 'bg-brand-50 text-brand-700',
+                          bannerSlotOf(ad)
+                            ? 'bg-amber-50 text-amber-700'
+                            : ad.ad_type === 'story'
+                              ? 'bg-fuchsia-50 text-fuchsia-600'
+                              : 'bg-brand-50 text-brand-700',
                         )}
                       >
-                        {ad.ad_type === 'story' ? 'Сторис' : 'Лента'}
+                        {bannerSlotOf(ad) === 'top' ? 'Баннер сверху' : bannerSlotOf(ad) === 'side' ? 'Баннер сбоку' : ad.ad_type === 'story' ? 'Сторис' : 'Лента'}
                       </span>
                     </div>
                     <p className="mt-1 text-[13px] text-slate-500">
                       {ad.city}
-                      {ad.ad_type === 'feed' && ad.target_tab !== 'all' ? ` · вкладка «${TAB_LABELS[ad.target_tab]}»` : ''}
+                      {ad.ad_type === 'feed' && !bannerSlotOf(ad) && ad.target_tab !== 'all'
+                        ? ` · вкладка «${TAB_LABELS[ad.target_tab]}»`
+                        : ''}
                       {ad.expires_at ? ` · до ${formatDateShort(ad.expires_at)}` : ' · бессрочно'}
                     </p>
                     <div className="mt-1.5 flex items-center gap-3 text-[13px] text-slate-500">
@@ -195,7 +204,8 @@ export function AdFormSheet({
 }) {
   const { show } = useToast()
   const fileRef = useRef<HTMLInputElement>(null)
-  const [type, setType] = useState<'story' | 'feed'>('story')
+  const [type, setType] = useState<'story' | 'feed' | 'banner'>('story')
+  const [slot, setSlot] = useState<BannerSlot>('top')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [city, setCity] = useState<string>('Вся Беларусь')
@@ -203,12 +213,15 @@ export function AdFormSheet({
   const [link, setLink] = useState('')
   const [days, setDays] = useState('14')
   const [image, setImage] = useState<string | null>(null)
+  const [imageLink, setImageLink] = useState('')
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (!open) {
       setType('story')
+      setSlot('top')
+      setImageLink('')
       setTitle('')
       setDescription('')
       setCity('Вся Беларусь')
@@ -232,7 +245,11 @@ export function AdFormSheet({
   }
 
   const submit = async () => {
-    if (title.trim().length < 2) {
+    if (type === 'banner' && !image) {
+      show('Добавьте картинку баннера', 'error')
+      return
+    }
+    if (type !== 'banner' && title.trim().length < 2) {
       show('Укажите заголовок', 'error')
       return
     }
@@ -240,11 +257,12 @@ export function AdFormSheet({
     try {
       await createAd(
         {
-          title,
+          title: type === 'banner' ? title.trim() || 'Реклама' : title,
           description,
           image_url: image,
-          ad_type: type,
+          ad_type: type === 'feed' ? 'feed' : 'story',
           target_tab: targetTab,
+          banner_slot: type === 'banner' ? slot : null,
           city,
           link_url: link.trim() || null,
           days: Number(days) || 0,
@@ -265,7 +283,7 @@ export function AdFormSheet({
       open={open}
       onClose={onClose}
       title="Новая реклама"
-      subtitle="Сторис или нативная карточка в ленте"
+      subtitle={type === 'banner' ? 'Баннер над лентой или в левой колонке' : 'Сторис или нативная карточка в ленте'}
       footer={
         <button type="button" onClick={() => void submit()} disabled={saving} className="btn-primary w-full">
           {saving && <Loader2 size={17} className="animate-spin" />}
@@ -297,8 +315,46 @@ export function AdFormSheet({
             >
               Карточка в ленте
             </button>
+            <button
+              type="button"
+              onClick={() => setType('banner')}
+              className={cn(
+                'col-span-2 rounded-xl border px-3 py-2.5 text-[15px] font-semibold transition',
+                type === 'banner' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
+              )}
+            >
+              Баннер
+            </button>
           </div>
         </div>
+
+        {type === 'banner' && (
+          <div>
+            <span className="label">Место баннера</span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setSlot('top')}
+                className={cn(
+                  'rounded-xl border px-3 py-2.5 text-[14px] font-semibold transition',
+                  slot === 'top' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
+                )}
+              >
+                Над лентой объявлений
+              </button>
+              <button
+                type="button"
+                onClick={() => setSlot('side')}
+                className={cn(
+                  'rounded-xl border px-3 py-2.5 text-[14px] font-semibold transition',
+                  slot === 'side' ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600',
+                )}
+              >
+                В левой колонке
+              </button>
+            </div>
+          </div>
+        )}
 
         <div>
           <span className="label">Картинка</span>
@@ -325,23 +381,35 @@ export function AdFormSheet({
             className="hidden"
             onChange={(event) => void upload(event.target.files?.[0])}
           />
+          <input
+            value={imageLink}
+            onChange={(event) => {
+              const value = event.target.value
+              setImageLink(value)
+              setImage(value.trim() || null)
+            }}
+            className="field mt-2"
+            placeholder="…или вставьте ссылку на картинку"
+          />
         </div>
 
         <label className="block">
-          <span className="label">Заголовок</span>
+          <span className="label">{type === 'banner' ? 'Название (для себя)' : 'Заголовок'}</span>
           <input value={title} onChange={(event) => setTitle(event.target.value.slice(0, 120))} className="field" placeholder="Например, скидка 30% в кофейне" />
         </label>
 
-        <label className="block">
-          <span className="label">Текст</span>
-          <textarea
-            value={description}
-            onChange={(event) => setDescription(event.target.value.slice(0, 500))}
-            rows={3}
-            className="field resize-none"
-            placeholder="Короткое описание предложения"
-          />
-        </label>
+        {type !== 'banner' && (
+          <label className="block">
+            <span className="label">Текст</span>
+            <textarea
+              value={description}
+              onChange={(event) => setDescription(event.target.value.slice(0, 500))}
+              rows={3}
+              className="field resize-none"
+              placeholder="Короткое описание предложения"
+            />
+          </label>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <div className="block">
@@ -393,7 +461,8 @@ export function AdFormSheet({
         </label>
 
         <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-amber-700">
-          Сторис показываются в ленте сторис, карточки - каждые 5 объявлений. Клики считаются автоматически.
+          Сторис показываются в ленте сторис, карточки - каждые 5 объявлений. Баннер «над лентой» занимает всю ширину
+          списка, «в левой колонке» - узкий блок под карточкой «Есть что предложить городу?». Клики считаются автоматически.
         </p>
       </div>
     </Sheet>

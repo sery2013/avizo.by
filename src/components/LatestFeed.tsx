@@ -6,6 +6,7 @@ import type { FeedEntry } from '../lib/types'
 import { useCity } from '../hooks/useCity'
 import { EntryRow } from './EntryRow'
 import { FeedSections } from './FeedSections'
+import { AdBanner } from './AdBanner'
 
 /** Лента последних объявлений всех разделов: квартиры, дома, мастера, услуги, вакансии. */
 export function LatestFeed() {
@@ -36,6 +37,8 @@ export function LatestFeed() {
         <p className="mt-1 text-[14.5px] text-slate-500 lg:text-[15px]">
           Квартиры, дома, мастера, услуги и вакансии в одном потоке
         </p>
+
+        <AdBanner slot="top" />
 
         {entries === null ? (
           <div className="mt-3 flex flex-col gap-2.5">
