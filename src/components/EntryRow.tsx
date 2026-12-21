@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, BadgeCheck, Heart, Image as ImageIcon, Star } from 'lucide-react'
 import type { FeedEntry } from '../lib/types'
-import { useSellerName } from '../lib/sellerNames'
+import { useSellerName, useSellerSlug } from '../lib/sellers'
 import { categoryLabel } from '../lib/constants'
 import { useBookmarks } from '../hooks/useBookmarks'
 import {
@@ -123,6 +123,7 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
   }
 
   const sellerName = useSellerName(item.owner_id)
+  const sellerSlug = useSellerSlug(item.owner_id)
   const author =
     (deal ? deal.place_name || sellerName : svc?.contact_name || apt?.contact_name || sellerName) ||
     (deal ? 'Акция города' : 'Автор')
@@ -176,7 +177,7 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
             {author.trim().charAt(0).toUpperCase()}
           </span>
           <Link
-            to={`/seller/${item.owner_id}`}
+            to={`/seller/${sellerSlug || item.owner_id}`}
             onClick={(event) => event.stopPropagation()}
             title="Профиль автора"
             className="truncate rounded transition hover:text-brand-600 hover:underline"

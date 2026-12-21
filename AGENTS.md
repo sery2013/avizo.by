@@ -876,3 +876,5 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - HTML-баннеры хранят код в `ads.description` с префиксом `html:`, читаются через `bannerHtmlOf`; `AdBanner` вставляет их вручную (innerHTML + пересоздание `<script>`, иначе теги не выполняются).
 - Имя автора в карточке объявления берётся из RPC `seller_public_profile` через `useSellerName` (`src/lib/sellerNames.ts`, кеш в памяти) и ведёт на `/seller/:owner_id`. Прямое чтение таблицы `profiles` под anon-ключом возвращает пусто (RLS).
 - `src/lib/native.ts` считает «своими» ссылки текущего хоста (а не только avizo.by): иначе на localhost и превью-домене внутренние ссылки открывались в новой вкладке.
+
+- Ссылка на профиль продавца читаемая:  (). Индекс  () собирает , он запускается как ; новый продавец до следующей сборки получает ссылку по uuid и она тоже работает.

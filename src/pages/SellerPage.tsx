@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BadgeCheck, ChevronLeft, MapPin, MessageSquare, Send, ShieldCheck, Star } from 'lucide-react'
 import { fetchPublicSeller, type PublicSeller } from '../lib/phoneVerification'
 import { fetchReviewsFor, fetchSellerEntries } from '../lib/queries'
+import { resolveSeller } from '../lib/sellers'
 import type { FeedEntry, Review } from '../lib/types'
 import { CompactEntryCard } from '../components/CompactEntryCard'
 import { RatingStars } from '../components/ui/RatingStars'
@@ -24,6 +25,8 @@ export function SellerPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const [seller, setSeller] = useState<PublicSeller | null>(null)
+  const [sellerId, setSellerId] = useState('')
+  const [canonical, setCanonical] = useState('')
   const [entries, setEntries] = useState<FeedEntry[]>([])
   const [reviews, setReviews] = useState<Review[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading')
@@ -34,7 +37,7 @@ export function SellerPage() {
     description: seller
       ? `${seller.name}: ${seller.listings} ${plural(seller.listings, 'объявление', 'объявления', 'объявлений')} на Avizo BY.`
       : 'Публичный профиль продавца на Avizo BY.',
-    path: `/seller/${id}`,
+    path: `/seller/${canonical || id}`,
     noindex: !seller,
   })
 
@@ -45,7 +48,32 @@ export function SellerPage() {
     }
     let active = true
     setState('loading')
-    Promise.all([fetchPublicSeller(id), fetchSellerEntries(id)])
+    resolveSeller(id)
+      .then((resolved) => {
+        if (!active) return
+        if (!resolved) {
+          setState('missing')
+          return
+        }
+        setSellerId(resolved.id)
+        if (resolved.slug) setCanonical(resolved.slug)
+        if (resolved.slug && resolved.slug !== id) {
+          navigate(`/seller/${resolved.slug}`, { replace: true })
+        }
+      })
+      .catch(() => {
+        if (active) setState('missing')
+      })
+    return () => {
+      active = false
+    }
+  }, [id, navigate])
+
+  useEffect(() => {
+    if (!sellerId) return
+    let active = true
+    setState('loading')
+    Promise.all([fetchPublicSeller(sellerId), fetchSellerEntries(sellerId)])
       .then(async ([profile, listings]) => {
         if (!active) return
         if (!profile) {
@@ -67,7 +95,7 @@ export function SellerPage() {
     return () => {
       active = false
     }
-  }, [id])
+  }, [sellerId])
 
   const rating = useMemo(() => {
     if (!reviews.length) return seller?.rating ?? null
