@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2, Smartphone } from 'lucide-react'
-import { TELEGRAM_BOT, getSupabase, yandexAuthStartUrl } from '../lib/supabase'
+import { SUPABASE_ANON_KEY, SUPABASE_URL, getSupabase, yandexAuthStartUrl } from '../lib/supabase'
 import {
   authCallbackUrl,
   clearNativeAuthPending,
   markNativeAuthPending,
   type NativeAuthProvider,
 } from '../lib/nativeAuth'
-import { useSiteSettings } from '../hooks/useSiteSettings'
-import { TelegramLoginButton } from './TelegramLoginButton'
 
 type Step = NativeAuthProvider | 'done'
 
@@ -23,14 +21,51 @@ function doneUrl(provider: NativeAuthProvider): string {
   return `${window.location.origin}/?native_auth=done&provider=${provider}`
 }
 
+/** Числовой id бота из BotFather: виджет Telegram отдаёт его в своей разметке. */
+const TELEGRAM_BOT_ID = ((import.meta.env.VITE_TELEGRAM_BOT_ID as string | undefined) || '8655416263').trim()
+
+/**
+ * Прямая страница входа Telegram. Виджет открывает её во всплывающем окне,
+ * а во встроенном браузере Android окна не открываются, поэтому идём напрямую.
+ */
+function telegramLoginUrl(returnTo: string): string {
+  const url = new URL('https://oauth.telegram.org/auth')
+  url.searchParams.set('bot_id', TELEGRAM_BOT_ID)
+  url.searchParams.set('origin', window.location.origin)
+  url.searchParams.set('request_access', 'write')
+  url.searchParams.set('return_to', returnTo)
+  return url.toString()
+}
+
+/** Telegram возвращает данные входа в адресе: #tgAuthResult=<base64 JSON>. */
+function decodeTelegramUser(raw: string): Record<string, unknown> {
+  const base64 = raw.replace(/-/g, '+').replace(/_/g, '/')
+  const binary = atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4))
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
+  return JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>
+}
+
+async function telegramTokenHash(user: Record<string, unknown>): Promise<string> {
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/telegram-auth`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    },
+    body: JSON.stringify(user),
+  })
+  const data = (await response.json().catch(() => ({}))) as { token_hash?: string; error?: string }
+  if (!response.ok || !data.token_hash) throw new Error(data.error || 'Telegram не подтвердил вход')
+  return data.token_hash
+}
+
 /**
  * Страница-мост для входа из приложения. Приложение открывает её в системном
  * браузере: тут проходит OAuth, сессия поднимается на сайте, а затем браузер
  * возвращает пользователя в приложение по схеме by.avizo.app://auth-callback.
  */
 export function NativeAuthBridge({ step, pending }: { step: Step; pending: NativeAuthProvider | null }) {
-  const { settings } = useSiteSettings()
-  const telegramBot = (settings?.telegram_bot || TELEGRAM_BOT).trim()
   const urlProvider = new URLSearchParams(window.location.search).get('provider') as NativeAuthProvider | null
   const provider: NativeAuthProvider | null = step === 'done' ? (pending ?? urlProvider) : (step as NativeAuthProvider)
   const [status, setStatus] = useState<'working' | 'ready' | 'error'>('working')
@@ -38,7 +73,7 @@ export function NativeAuthBridge({ step, pending }: { step: Step; pending: Nativ
   const started = useRef(false)
 
   useEffect(() => {
-    if (step === 'done' || step === 'telegram' || started.current) return
+    if (step === 'done' || started.current) return
     started.current = true
     markNativeAuthPending(step)
     if (step === 'google') {
@@ -48,6 +83,10 @@ export function NativeAuthBridge({ step, pending }: { step: Step; pending: Nativ
           options: { redirectTo: doneUrl('google'), scopes: 'email profile' },
         })
         .catch(() => setStatus('error'))
+      return
+    }
+    if (step === 'telegram') {
+      window.location.replace(telegramLoginUrl(doneUrl('telegram')))
       return
     }
     window.location.replace(yandexAuthStartUrl(doneUrl('yandex')))
@@ -66,6 +105,19 @@ export function NativeAuthBridge({ step, pending }: { step: Step; pending: Nativ
       setStatus('ready')
       clearNativeAuthPending()
       window.location.href = url
+    }
+
+    const telegramResult = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('tgAuthResult')
+    if (telegramResult) {
+      void (async () => {
+        try {
+          const tokenHash = await telegramTokenHash(decodeTelegramUser(telegramResult))
+          const { error } = await sb.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' })
+          if (error) throw error
+        } catch {
+          setStatus('error')
+        }
+      })()
     }
 
     void sb.auth.getSession().then(({ data }) => finish(data.session))
@@ -92,23 +144,7 @@ export function NativeAuthBridge({ step, pending }: { step: Step; pending: Nativ
           A
         </div>
 
-        {step === 'telegram' ? (
-          <>
-            <h1 className="mt-4 text-[19px] font-bold text-slate-900">Вход через Telegram</h1>
-            <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
-              Подтвердите вход, и мы вернём вас в приложение Avizo BY.
-            </p>
-            <div className="mt-5">
-              <TelegramLoginButton
-                bot={telegramBot}
-                onError={() => {
-                  clearNativeAuthPending()
-                  setStatus('error')
-                }}
-              />
-            </div>
-          </>
-        ) : status === 'ready' ? (
+        {status === 'ready' ? (
           <>
             <h1 className="mt-4 text-[19px] font-bold text-slate-900">Вход выполнен</h1>
             <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
