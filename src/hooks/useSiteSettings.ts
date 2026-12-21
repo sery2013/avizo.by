@@ -44,14 +44,17 @@ export function useSiteSettings() {
     if (cache) {
       setSettings(cache)
       setLoading(false)
-      return
     }
+    // Кэш показывает страницу сразу, но настройки всё равно перечитываем:
+    // иначе правки из админки не доезжают до посетителей с прошлым кэшем.
     pending ??= fetchSiteSettings().catch(() => null)
     void pending.then((value) => {
-      cache = value
-      writeCache(value)
+      if (value) {
+        cache = value
+        writeCache(value)
+      }
       if (!active) return
-      setSettings(value)
+      if (value) setSettings(value)
       setLoading(false)
     })
     return () => {

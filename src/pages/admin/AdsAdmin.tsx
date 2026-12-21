@@ -438,7 +438,8 @@ export function AdFormSheet({
               placeholder={'<a href="https://…"><img src="https://…" alt=""></a>'}
             />
             <span className="mt-1 block text-[12.5px] leading-relaxed text-slate-500">
-              Код вставляется как есть. Скрипты рекламных сетей подключаются автоматически.
+              Подходит код любой рекламной сети. Вставляйте его целиком, как выдаёт сеть: скрипт-загрузчик
+              подключим в &lt;head&gt; сайта, а блок баннера покажем на месте.
             </span>
           </label>
         )}

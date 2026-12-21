@@ -25,10 +25,60 @@ function scopedBannerHtml(html: string, key: string) {
   return html.replace(/yandex_rtb_[A-Za-z0-9_-]+/g, (match) => `${match}_${key}`)
 }
 
+const loadedAdLoaders = new Set<string>()
+
+/** Загрузчик сети подключаем в <head> один раз: так советуют сами рекламные сети. */
+function loadAdLoaderScript(tag: Element, raw: string) {
+  let url: URL
+  try {
+    url = new URL(raw, window.location.href)
+  } catch {
+    return
+  }
+  if (loadedAdLoaders.has(url.href)) return
+  loadedAdLoaders.add(url.href)
+  const script = document.createElement('script')
+  Array.from(tag.attributes).forEach((attribute) => {
+    if (attribute.name !== 'src') script.setAttribute(attribute.name, attribute.value)
+  })
+  script.src = url.href
+  if (!script.hasAttribute('async') && !script.hasAttribute('defer')) script.async = true
+  script.dataset.adLoader = '1'
+  document.head.appendChild(script)
+}
+
+/** Любой код рекламной сети: внешние скрипты уходят в <head>, остальное — в блок баннера. */
+function mountAdHtml(host: HTMLElement, html: string): boolean {
+  const parsed = new DOMParser().parseFromString(html, 'text/html')
+  const loaders: Element[] = []
+  parsed.querySelectorAll('script[src]').forEach((element) => {
+    loaders.push(element)
+    element.remove()
+  })
+
+  host.replaceChildren()
+  Array.from(parsed.body.childNodes).forEach((node) => host.appendChild(document.importNode(node, true)))
+
+  loaders.forEach((element) => loadAdLoaderScript(element, element.getAttribute('src') ?? ''))
+
+  // innerHTML не запускает <script>, а при повторном показе баннера его нужно выполнить снова.
+  host.querySelectorAll('script').forEach((original) => {
+    const script = document.createElement('script')
+    Array.from(original.attributes).forEach((attribute) => script.setAttribute(attribute.name, attribute.value))
+    script.text = original.textContent ?? ''
+    original.replaceWith(script)
+  })
+
+  return Array.from(host.childNodes).some(
+    (node) => node.nodeType === Node.ELEMENT_NODE || (node.textContent ?? '').trim().length > 0,
+  )
+}
+
 /** Рекламный баннер: «top» — над лентой последних объявлений, «side» — в левой колонке. */
 export function AdBanner({ slot }: { slot: BannerSlot }) {
   const { city } = useCity()
   const [ad, setAd] = useState<Ad | null>(null)
+  const [hasMarkup, setHasMarkup] = useState(true)
   const htmlRef = useRef<HTMLDivElement>(null)
   const html = ad ? bannerHtmlOf(ad) : null
 
@@ -44,19 +94,11 @@ export function AdBanner({ slot }: { slot: BannerSlot }) {
     }
   }, [slot, city])
 
-  // Код рекламной сети приходит с <script>: innerHTML их не запускает, поэтому пересоздаём вручную.
   useEffect(() => {
     const host = htmlRef.current
     if (!host || !html) return
-    const scopeKey = `${slot}-${ad?.id.slice(0, 8) ?? ''}`
     ensureAdNetworkLoaders(html)
-    host.innerHTML = scopedBannerHtml(html, scopeKey)
-    host.querySelectorAll('script').forEach((original) => {
-      const script = document.createElement('script')
-      Array.from(original.attributes).forEach((attribute) => script.setAttribute(attribute.name, attribute.value))
-      script.text = original.textContent ?? ''
-      original.replaceWith(script)
-    })
+    setHasMarkup(mountAdHtml(host, scopedBannerHtml(html, `${slot}-${ad?.id.slice(0, 8) ?? ''}`)))
   }, [html, slot, ad?.id])
 
   if (!ad) return null
@@ -70,7 +112,13 @@ export function AdBanner({ slot }: { slot: BannerSlot }) {
 
   if (html) {
     return (
-      <div className={cn('relative overflow-hidden rounded-2xl ring-1 ring-slate-900/5', slot === 'top' ? 'mt-3' : '')}>
+      <div
+        className={cn(
+          'relative overflow-hidden rounded-2xl ring-1 ring-slate-900/5',
+          slot === 'top' ? 'mt-3' : '',
+          !hasMarkup && 'hidden',
+        )}
+      >
         <div ref={htmlRef} className="ad-html-banner" />
         {label}
       </div>
