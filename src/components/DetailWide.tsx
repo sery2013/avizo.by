@@ -36,6 +36,7 @@ import { isStockCover } from './CompactEntryCard'
 import { useAuth } from '../hooks/useAuth'
 import { bumpListing, deleteListing, fetchSimilarListings, promoteListing } from '../lib/queries'
 import { adminGuardStatus } from '../lib/adminGuard'
+import { AdminCodeGate } from './AdminCodeGate'
 import { fetchPublicSeller, type PublicSeller } from '../lib/phoneVerification'
 import { trackEvent } from '../lib/analytics'
 import { sendMessage } from '../lib/messages'
@@ -836,12 +837,12 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
             </div>
             {bumpNote && <p className="mt-1.5 text-[13.5px] text-amber-800">{bumpNote}</p>}
             {guardVerified === false && (
-              <p className="mt-2 rounded-lg bg-white/70 px-2.5 py-2 text-[13.5px] font-semibold text-amber-800 ring-1 ring-amber-200">
-                Вход в админку не подтверждён, поэтому закреп и поднятие не сохраняются.{' '}
-                <button type="button" onClick={() => navigate('/admin')} className="underline">
-                  Подтвердить вход
-                </button>
-              </p>
+              <AdminCodeGate
+                onVerified={() => {
+                  setGuardVerified(true)
+                  setPromoteNote('Вход подтверждён — нажмите «Снять закреп» или «Поднять в топ» ещё раз')
+                }}
+              />
             )}
             <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-amber-200/70 pt-2">
               <Select
