@@ -164,9 +164,13 @@ export function MessageListPane({ embedded = false, active = null }: Props) {
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 truncate text-[15.5px] font-semibold text-slate-800">
-                    <span className="truncate">{peerName || (mine ? 'Получатель' : 'Пользователь')}</span>
-                    {!mine && info?.verified && <VerifiedBadge />}
+                  <p className="flex min-w-0 items-center gap-1.5 text-[15.5px] font-semibold text-slate-800">
+                    <span className="min-w-0 flex-1 truncate">{peerName || (mine ? 'Получатель' : 'Пользователь')}</span>
+                    {!mine && info?.verified && (
+                      <span className="shrink-0">
+                        <VerifiedBadge />
+                      </span>
+                    )}
                     {!mine && (
                       <span className="flex shrink-0 items-center gap-1 text-[13px] font-medium text-slate-400">
                         <span

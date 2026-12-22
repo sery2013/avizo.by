@@ -6,6 +6,7 @@ import { MESSAGE_EVENT } from '../hooks/MessageNotifications'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { MessagesDesktopShell } from '../components/messages/MessagesDesktopShell'
 import {
+  GUEST_PREFIX,
   fetchPeerInfo,
   fetchThread,
   isGuestPeer,
@@ -130,9 +131,13 @@ export function MessageThreadPage() {
   const title = messages?.[0]?.listing_title || passedTitle || 'Объявление'
   const peerName = useMemo(() => {
     if (peerInfo.name) return peerInfo.name
+    if (guest) {
+      const requestId = peerId.slice(GUEST_PREFIX.length)
+      return requests[requestId]?.name || messages?.[0]?.from_name || 'Заявка без регистрации'
+    }
     const incoming = messages?.find((message) => message.from_user === peerId && message.from_name)
     return incoming?.from_name || 'Пользователь'
-  }, [messages, peerId, peerInfo.name])
+  }, [messages, peerId, peerInfo.name, guest, requests])
 
   const submit = async () => {
     if (!kind || !user || !text.trim() || sending) return
@@ -196,18 +201,22 @@ export function MessageThreadPage() {
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[17px] font-extrabold leading-tight text-slate-900">
-            <span className="truncate">{peerName}</span>
-            {peerInfo.verified && <VerifiedBadge />}
+          <p className="flex min-w-0 items-center gap-1.5 text-[17px] font-extrabold leading-tight text-slate-900">
+            <span className="min-w-0 truncate">{peerName}</span>
+            {peerInfo.verified && (
+              <span className="shrink-0">
+                <VerifiedBadge />
+              </span>
+            )}
           </p>
-          <p className="flex items-center gap-1 text-[13px] text-slate-400">
+          <p className="flex min-w-0 items-center gap-1 text-[13px] text-slate-400">
             <span
               className={cn(
-                'inline-block h-1.5 w-1.5 rounded-full',
+                'inline-block h-1.5 w-1.5 shrink-0 rounded-full',
                 guest ? 'bg-amber-400' : peer.online ? 'bg-emerald-500' : 'bg-slate-300',
               )}
             />
-            {guest ? 'заявка с сайта, без регистрации' : peer.text || 'не в сети'}
+            <span className="min-w-0 truncate">{guest ? 'заявка с сайта' : peer.text || 'не в сети'}</span>
           </p>
         </div>
         {kind && (
@@ -216,7 +225,7 @@ export function MessageThreadPage() {
             className="flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[13.5px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5"
           >
             <ExternalLink size={12} />
-            Объявление
+            <span className="hidden sm:inline">Объявление</span>
           </Link>
         )}
       </div>

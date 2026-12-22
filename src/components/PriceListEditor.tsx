@@ -75,7 +75,7 @@ export function PriceListEditor({
               onChange={(event) => update(index, { price: Number(event.target.value.replace(/\D/g, '')) || null })}
               inputMode="numeric"
               disabled={row.free}
-              placeholder={row.free ? 'бесплатно' : '120'}
+              placeholder={row.free ? '0' : '120'}
               className="field w-[92px] shrink-0 disabled:bg-slate-100 disabled:text-slate-400"
             />
             <span className="shrink-0 text-[13.5px] text-slate-400">BYN</span>

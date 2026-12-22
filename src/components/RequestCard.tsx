@@ -14,7 +14,7 @@ function formatDate(value: string): string {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-2 text-[14.5px] leading-snug">
-      <span className="w-[86px] shrink-0 text-slate-400">{label}</span>
+      <span className="w-[110px] shrink-0 text-[13.5px] text-slate-400">{label}</span>
       <span className="min-w-0 flex-1 break-words text-slate-800">{children}</span>
     </div>
   )
