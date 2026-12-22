@@ -156,13 +156,13 @@ export async function countUnreadNotifications(): Promise<number> {
   const sb = getSupabase()
   const { data: auth } = await sb.auth.getUser()
   if (!auth.user) return 0
-  const { count, error } = await sb
+  const { data, error } = await sb
     .from('notifications')
-    .select('id', { count: 'exact', head: true })
+    .select('amount')
     .eq('user_id', auth.user.id)
     .is('read_at', null)
   if (error) return 0
-  return count ?? 0
+  return (data ?? []).reduce((sum, row) => sum + ((row as { amount?: number }).amount ?? 1), 0)
 }
 
 export async function fetchNotifications(limit = 12): Promise<AppNotification[]> {
