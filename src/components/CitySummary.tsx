@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ALL_CITIES, REGIONS, cityIn, citySlug } from '../lib/constants'
+import { CITY_GUIDES, RENT_TIPS } from '../data/cityGuides'
 import { fetchCityStats, type CityStats } from '../lib/queries'
 import { plural } from '../lib/utils'
 
@@ -33,16 +34,30 @@ function buildIntro(stats: CityStats, city: string) {
 
 function buildPrices(stats: CityStats) {
   const prices: string[] = []
-  if (stats.minLongPrice) prices.push(`на длительный срок - от ${Math.round(stats.minLongPrice)} BYN в месяц`)
-  if (stats.minDailyPrice) prices.push(`посуточно - от ${Math.round(stats.minDailyPrice)} BYN за ночь`)
+  if (stats.minLongPrice) prices.push(`на длительный срок — от ${Math.round(stats.minLongPrice)} BYN в месяц`)
+  if (stats.minDailyPrice) prices.push(`посуточно — от ${Math.round(stats.minDailyPrice)} BYN за ночь`)
   if (!prices.length) return ''
   return `Аренда ${prices.join(', ')}. Цены указаны владельцами и меняются вместе с объявлениями.`
+}
+
+function buildChips(stats: CityStats) {
+  const chips: Array<[string, number]> = [
+    ['Длительно', stats.rentLong],
+    ['Посуточно', stats.rentDaily],
+    ['Продажа', stats.sale],
+    ['Дома', stats.houses],
+    ['Мастера', stats.masters],
+    ['Услуги', stats.services],
+    ['Вакансии', stats.jobs],
+    ['Акции', stats.deals],
+  ]
+  return chips.filter(([, value]) => value > 0)
 }
 
 function buildFaq(stats: CityStats, city: string): Array<[string, string]> {
   const where = cityIn(city)
   const rentAnswer = stats.minLongPrice
-    ? `Долгосрочная аренда в ${where} начинается от ${Math.round(stats.minLongPrice)} BYN в месяц, посуточная - от ${Math.round(
+    ? `Долгосрочная аренда в ${where} начинается от ${Math.round(stats.minLongPrice)} BYN в месяц, посуточная — от ${Math.round(
         stats.minDailyPrice ?? 0,
       )} BYN за ночь. Точную цену и условия уточняйте у владельца по телефону из объявления.`
     : stats.rentDaily
@@ -96,12 +111,50 @@ export function CitySummary({ city }: Props) {
   const intro = buildIntro(stats, city)
   const prices = buildPrices(stats)
   const faq = buildFaq(stats, city)
+  const chips = buildChips(stats)
+  const guide = CITY_GUIDES[city]
 
   return (
     <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4">
       <h2 className="text-[17px] font-bold text-slate-900">Объявления в {cityIn(city)}</h2>
       <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">{intro}</p>
       {prices && <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600">{prices}</p>}
+
+      {chips.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-1.5">
+          {chips.map(([label, value]) => (
+            <li
+              key={label}
+              className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-[13.5px] font-semibold text-brand-700"
+            >
+              {label}
+              <span className="font-extrabold">{value}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {guide?.map((paragraph) => (
+        <p key={paragraph.slice(0, 24)} className="mt-2 text-[15px] leading-relaxed text-slate-600">
+          {paragraph}
+        </p>
+      ))}
+
+      {guide && (
+        <>
+          <h3 className="mt-4 text-[15px] font-semibold uppercase tracking-wide text-slate-400">
+            Как снять без посредников
+          </h3>
+          <ul className="mt-2 space-y-1.5">
+            {RENT_TIPS.map((tip) => (
+              <li key={tip.slice(0, 24)} className="flex gap-2 text-[15px] leading-relaxed text-slate-600">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />
+                {tip}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <h3 className="mt-4 text-[15px] font-semibold uppercase tracking-wide text-slate-400">Частые вопросы</h3>
       <div className="mt-2 divide-y divide-slate-100">
