@@ -12,11 +12,14 @@ const SHELL = [
 ]
 
 self.addEventListener('install', (event) => {
+  // Новая версия сразу становится активной: иначе старая служба без обработчика push
+  // продолжает перехватывать уведомления, и они молча пропадают.
   event.waitUntil(
     caches
       .open(CACHE)
       .then((cache) => cache.addAll(SHELL))
-      .catch(() => undefined),
+      .catch(() => undefined)
+      .then(() => self.skipWaiting()),
   )
 })
 
@@ -32,7 +35,6 @@ self.addEventListener('activate', (event) => {
   )
 })
 
-// Обновление ставится только по кнопке в интерфейсе: открытые вкладки не перезагружаются сами.
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting()
 })
