@@ -1,6 +1,7 @@
 import { Bell, CheckCheck, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
 import { useNotifications } from '../hooks/useNotifications'
 import { markAllNotificationsRead, markNotificationRead } from '../lib/reports'
 import type { AppNotification } from '../lib/types'
@@ -8,6 +9,7 @@ import { cn, formatDateShort } from '../lib/utils'
 
 export function NotificationsBell() {
   const { count, items, loading, reload } = useNotifications()
+  const { isAdmin } = useAuth()
   const [open, setOpen] = useState(false)
   const [popup, setPopup] = useState<AppNotification | null>(null)
   const seenRef = useRef<Set<string>>(new Set())
@@ -146,6 +148,13 @@ export function NotificationsBell() {
               ))
             )}
           </div>
+          <Link
+            to={isAdmin ? '/admin?tab=reports' : '/profile/reports'}
+            onClick={() => setOpen(false)}
+            className="block border-t border-slate-100 px-3.5 py-2.5 text-center text-[13px] font-semibold text-brand-700 hover:bg-slate-50"
+          >
+            {isAdmin ? 'Все жалобы в админке' : 'Мои обращения'}
+          </Link>
         </div>
       )}
     </div>

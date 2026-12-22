@@ -1,6 +1,8 @@
 import {
   ArrowLeft,
   CheckCircle2,
+  ChevronRight,
+  RotateCcw,
   ImagePlus,
   Loader2,
   Send,
@@ -261,6 +263,26 @@ export function ReportCasePage() {
     }
   }
 
+  const reopen = async () => {
+    if (!data) return
+    setBusy('reopen')
+    try {
+      await setReportStatus(data.id, 'new', 'Обращение возвращено в работу')
+      await sendReportMessage({
+        reportId: data.id,
+        body: 'Обращение возвращено в работу. Продолжаем разбор.',
+        isAdmin: true,
+        audience: 'all',
+      }).catch(() => undefined)
+      show('Обращение возвращено в работу', 'success')
+      await load()
+    } catch (error) {
+      show(error instanceof Error ? error.message : 'Не удалось вернуть в работу', 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const unblock = async () => {
     if (!stats?.owner) return
     setBusy('unblock')
@@ -319,14 +341,24 @@ export function ReportCasePage() {
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 pb-28 pt-4 lg:px-6">
-      <button
-        type="button"
-        onClick={() => navigate(-1)}
-        className="mb-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-slate-500"
-      >
-        <ArrowLeft size={16} />
-        Назад
-      </button>
+      {data.role === 'admin' ? (
+        <div className="mb-3 flex items-center gap-1.5 text-[13px] font-semibold text-slate-500">
+          <Link to="/admin?tab=reports" className="text-brand-700 hover:underline">
+            Жалобы
+          </Link>
+          <ChevronRight size={13} className="text-slate-300" />
+          <span>Обращение {data.id.slice(0, 8)}</span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="mb-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-slate-500"
+        >
+          <ArrowLeft size={16} />
+          Назад
+        </button>
+      )}
 
       <section className="card p-4">
         <div className="flex items-start justify-between gap-3">
@@ -346,6 +378,13 @@ export function ReportCasePage() {
         {data.comment && (
           <p className="mt-2.5 rounded-xl bg-slate-50 px-3 py-2 text-[14.5px] leading-relaxed text-slate-600">
             {data.comment}
+          </p>
+        )}
+
+        {final && !isAdminView && (
+          <p className="mt-2.5 rounded-xl bg-slate-50 px-3 py-2.5 text-[14px] leading-relaxed text-slate-600">
+            Обращение закрыто. Если появились новые доказательства или вопрос не решён, напишите здесь -
+            модератор увидит сообщение и вернёт обращение в работу.
           </p>
         )}
 
@@ -397,6 +436,23 @@ export function ReportCasePage() {
             {busy === 'unblock' ? <Loader2 size={14} className="animate-spin" /> : <Unlock size={14} />}
             Разблокировать аккаунт
           </button>
+        )}
+
+        {isAdminView && final && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+            <button
+              type="button"
+              onClick={() => void reopen()}
+              disabled={busy !== null}
+              className="btn-soft inline-flex items-center gap-1.5 px-3 py-2 text-[14px]"
+            >
+              {busy === 'reopen' ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
+              Вернуть в работу
+            </button>
+            <span className="text-[12.5px] text-slate-400">
+              Пользователь может дописать - обращение вернётся в работу само
+            </span>
+          </div>
         )}
 
         {isAdminView && !final && (
