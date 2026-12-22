@@ -63,6 +63,7 @@ const CITY_TABS: Record<string, 'home' | 'masters' | 'services' | 'deals'> = {
 function CityPage() {
   const { slug, tab, sub } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { city, setCity } = useCity()
   const target = cityFromSlug(slug)
 
@@ -83,12 +84,17 @@ function CityPage() {
     // пока город из адреса не применился, не уводим со страницы
     if (!synced.current) return
     if (city === ALL_CITIES) {
-      navigate('/apartments', { replace: true })
+      navigate({ pathname: '/apartments', search: location.search }, { replace: true })
       return
     }
     const next = citySlug(city)
-    if (next) navigate(`/city/${next}${tab ? `/${tab}` : ''}${sub ? `/${sub}` : ''}`, { replace: true })
-  }, [city, target, tab, sub, navigate])
+    if (next) {
+      navigate(
+        { pathname: `/city/${next}${tab ? `/${tab}` : ''}${sub ? `/${sub}` : ''}`, search: location.search },
+        { replace: true },
+      )
+    }
+  }, [city, target, tab, sub, navigate, location.search])
 
   if (!target) return <NotFound />
   const feedTab = CITY_TABS[tab ?? ''] ?? 'home'

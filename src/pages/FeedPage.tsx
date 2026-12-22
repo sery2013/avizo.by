@@ -206,9 +206,19 @@ export function FeedPage({
     [searchParams, setSearchParams],
   )
 
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams)
+    const put = (key: string, on: boolean) => (on ? params.set(key, '1') : params.delete(key))
+    put('fresh', freshOnly)
+    put('owner', ownerOnly)
+    put('metroNear', nearMetro)
+    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true })
+  }, [freshOnly, ownerOnly, nearMetro, searchParams, setSearchParams])
+
+  // город и раздел приходят из адреса: их смена и так сбрасывает страницу навигацией
   const filterSignature = [
     debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort,
-    rent, deal, property, city, tab, filters.metro, filters.metroWalk, freshOnly, ownerOnly, nearMetro,
+    rent, deal, property, filters.metro, filters.metroWalk, freshOnly, ownerOnly, nearMetro,
   ].join('|')
   const lastSignature = useRef('')
   useEffect(() => {
@@ -218,18 +228,17 @@ export function FeedPage({
     }
     if (filterSignature === lastSignature.current) return
     lastSignature.current = filterSignature
-    // фильтры и город всегда возвращают на первую страницу
-    if (page !== 1) goToPage(1)
-  }, [filterSignature, page, goToPage])
-
-  useEffect(() => {
-    const params = new URLSearchParams(searchParams)
-    const put = (key: string, on: boolean) => (on ? params.set(key, '1') : params.delete(key))
-    put('fresh', freshOnly)
-    put('owner', ownerOnly)
-    put('metroNear', nearMetro)
-    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true })
-  }, [freshOnly, ownerOnly, nearMetro, searchParams, setSearchParams])
+    // фильтры возвращают на первую страницу; параметры берём из актуального адреса,
+    // иначе соседний эффект успевает вернуть page обратно
+    if (page !== 1) {
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('page')
+        return next
+      })
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }, [filterSignature, page, setSearchParams])
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQ(filters.q), 350)
