@@ -165,6 +165,8 @@ export function FeedPage({
     deal: deal ?? '',
     property: property ?? '',
     roomsMin: Number(searchParams.get('roomsMin') ?? '0') || 0,
+    metro: searchParams.get('metro') ?? '',
+    metroWalk: Number(searchParams.get('metroWalk') ?? '0') || 0,
   }))
   const [debouncedQ, setDebouncedQ] = useState('')
   const [entries, setEntries] = useState<FeedEntry[]>([])
@@ -202,7 +204,7 @@ export function FeedPage({
     if (page !== 1) goToPage(1)
     // фильтры и город всегда возвращают на первую страницу
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort, rent, deal, property, city, tab])
+  }, [debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort, rent, deal, property, city, tab, filters.metro, filters.metroWalk])
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQ(filters.q), 350)
@@ -385,6 +387,7 @@ export function FeedPage({
             placeholder={meta.placeholder}
             onOpenFilters={() => setFiltersOpen(true)}
             activeFilters={activeFilters}
+            tab={tab}
           />
         </div>
 
@@ -441,6 +444,18 @@ export function FeedPage({
               <FilterChip
                 label={rent === 'day' ? 'Посуточно' : 'Длительно'}
                 onRemove={() => setFilters((prev) => ({ ...prev, rent: '' }))}
+              />
+            )}
+            {filters.metro && (
+              <FilterChip
+                label={`м. ${filters.metro}`}
+                onRemove={() => setFilters((prev) => ({ ...prev, metro: '' }))}
+              />
+            )}
+            {filters.metroWalk > 0 && (
+              <FilterChip
+                label={`до ${filters.metroWalk} мин до метро`}
+                onRemove={() => setFilters((prev) => ({ ...prev, metroWalk: 0 }))}
               />
             )}
             <button

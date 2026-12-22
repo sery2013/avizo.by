@@ -969,6 +969,8 @@ export function BookmarksPage() {
                   drops[`${entry.kind}:${entry.item.id}`] ? (
                     <span className="chip bg-emerald-50 text-emerald-700">
                       Цена снизилась на {formatNumber(drops[`${entry.kind}:${entry.item.id}`]!.diff)} BYN
+                      {' '}
+                      (-{Math.round((drops[`${entry.kind}:${entry.item.id}`]!.diff / drops[`${entry.kind}:${entry.item.id}`]!.from) * 100)}%)
                     </span>
                   ) : undefined
                 }

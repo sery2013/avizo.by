@@ -12,6 +12,7 @@ import {
   Heart,
   Info,
   MapPin,
+  TrainFront,
   MessageCircle,
   Pencil,
   Phone,
@@ -555,6 +556,14 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
               </span>
             </div>
           )}
+          {entry.kind === 'apartment' && entry.item.metro_station && entry.item.metro_minutes ? (
+            <div className="flex items-center gap-2 text-[15px] text-emerald-700">
+              <TrainFront size={15} className="shrink-0" />
+              <span>
+                {entry.item.metro_minutes} мин пешком до метро {entry.item.metro_station}
+              </span>
+            </div>
+          ) : null}
           <div className="flex items-center gap-2 text-[15px] text-slate-600">
             <CalendarDays size={15} className="shrink-0 text-slate-400" />
             <span>Опубликовано {formatDate(item.created_at)}</span>

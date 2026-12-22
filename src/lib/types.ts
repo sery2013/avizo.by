@@ -49,6 +49,8 @@ export interface Apartment {
   is_owner: boolean
   is_promoted: boolean
   promoted_until: string | null
+  metro_station: string | null
+  metro_minutes: number | null
   bumped_at: string | null
   sort_at: string
   is_active: boolean
@@ -260,6 +262,10 @@ export interface FeedFilters {
   priceMax: string
   category: string
   sort: 'new' | 'price_asc' | 'price_desc' | 'rating' | 'near'
+  /** Станция метро (только Минск). */
+  metro: string
+  /** Максимум минут пешком до метро, 0 - любое. */
+  metroWalk: number
 }
 
 export const emptyFilters: FeedFilters = {
@@ -274,6 +280,8 @@ export const emptyFilters: FeedFilters = {
   priceMax: '',
   category: '',
   sort: 'new',
+  metro: '',
+  metroWalk: 0,
 }
 
 export interface ContactSet {

@@ -4,6 +4,7 @@ import { Sheet } from './ui/Sheet'
 import { DISTRICTS, SORT_OPTIONS, categoriesForTab } from '../lib/constants'
 import type { FeedFilters, TabKey } from '../lib/types'
 import { cn } from '../lib/utils'
+import { METRO_STATIONS, METRO_WALK_OPTIONS, hasMetro } from '../data/metro'
 
 interface FiltersSheetProps {
   open: boolean
@@ -25,6 +26,8 @@ const ROOM_OPTIONS = [
 export function countActiveFilters(filters: FeedFilters, tab: TabKey): number {
   let count = 0
   if (filters.district.trim()) count += 1
+  if (filters.metro) count += 1
+  if (filters.metroWalk > 0) count += 1
   if (filters.rooms.length) count += 1
   if (filters.priceMin.trim()) count += 1
   if (filters.priceMax.trim()) count += 1
@@ -76,7 +79,8 @@ export function FiltersSheet({ open, onClose, tab, city, filters, onApply }: Fil
     }))
   }
 
-  const reset = () => setDraft({ ...filters, district: '', rooms: [], priceMin: '', priceMax: '', category: '', sort: 'new' })
+  const reset = () =>
+    setDraft({ ...filters, district: '', rooms: [], priceMin: '', priceMax: '', category: '', sort: 'new', metro: '', metroWalk: 0 })
 
   return (
     <Sheet
@@ -189,6 +193,43 @@ export function FiltersSheet({ open, onClose, tab, city, filters, onApply }: Fil
                 placeholder="до"
                 className="field"
               />
+            </div>
+          </section>
+        )}
+
+        {tab === 'home' && hasMetro(city) && (
+          <section>
+            <h3 className="label">Метро</h3>
+            <div className="mb-2 flex flex-wrap gap-2">
+              {METRO_WALK_OPTIONS.map((option) => (
+                <Chip
+                  key={option.value}
+                  active={draft.metroWalk === option.value}
+                  onClick={() =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      metroWalk: prev.metroWalk === option.value ? 0 : option.value,
+                    }))
+                  }
+                >
+                  {option.label}
+                </Chip>
+              ))}
+            </div>
+            <div className="-mx-1 max-h-44 overflow-y-auto px-1">
+              <div className="flex flex-wrap gap-2">
+                {METRO_STATIONS.map((station) => (
+                  <Chip
+                    key={station}
+                    active={draft.metro === station}
+                    onClick={() =>
+                      setDraft((prev) => ({ ...prev, metro: prev.metro === station ? '' : station }))
+                    }
+                  >
+                    {station}
+                  </Chip>
+                ))}
+              </div>
             </div>
           </section>
         )}

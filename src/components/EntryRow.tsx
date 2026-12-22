@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, BadgeCheck, Heart, Image as ImageIcon, Star } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Heart, Image as ImageIcon, Star, TrainFront } from 'lucide-react'
 import type { FeedEntry } from '../lib/types'
 import { useSellerName, useSellerSlug } from '../lib/sellers'
 import { categoryLabel } from '../lib/constants'
@@ -171,6 +171,13 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
         </h3>
 
         <Chips values={chips} />
+
+        {apt?.metro_station && apt.metro_minutes ? (
+          <p className="mt-1.5 flex items-center gap-1 text-[13px] font-semibold text-emerald-700">
+            <TrainFront size={12} />
+            {apt.metro_minutes} мин до метро {apt.metro_station}
+          </p>
+        ) : null}
 
         <div className="mt-2 flex items-center gap-1.5 text-[13.5px] font-medium text-slate-500">
           <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-600 to-violet-600 text-[12px] font-bold text-white">

@@ -97,7 +97,8 @@ export function PriceHistoryBlock({ entry }: { entry: FeedEntry }) {
             Цена снижена на {formatNumber(drop.diff)} BYN
           </p>
           <p className="mt-0.5 text-[13.5px] text-emerald-700">
-            Было {formatNumber(drop.from)} BYN, сейчас {formatNumber(drop.to)} BYN
+            Было {formatNumber(drop.from)} BYN, сейчас {formatNumber(drop.to)} BYN (-
+            {Math.round((drop.diff / drop.from) * 100)}%)
           </p>
           <div className="mt-2">
             <PriceChart drop={drop} />
