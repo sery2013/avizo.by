@@ -59,11 +59,14 @@ function MessageBubble({
   onForward?: (message: ReportMessage) => void
 }) {
   const [src, setSrc] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     let active = true
     if (message.image_path) {
       void evidenceUrl(message.image_path).then((url) => {
-        if (active) setSrc(url)
+        if (!active) return
+        setSrc(url)
+        setFailed(!url)
       })
     }
     return () => {
@@ -85,6 +88,10 @@ function MessageBubble({
             <a href={src} target="_blank" rel="noreferrer" className="mt-2 block">
               <img src={src} alt="Скриншот" className="max-h-56 rounded-xl object-cover" />
             </a>
+          ) : failed ? (
+            <p className="mt-2 rounded-lg bg-white/60 px-2 py-1.5 text-[12.5px] text-slate-500">
+              Скриншот недоступен
+            </p>
           ) : (
             <div className="mt-2 h-24 w-40 animate-pulse rounded-xl bg-slate-200/70" />
           ))}
@@ -421,7 +428,9 @@ export function ReportCasePage() {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[16.5px] font-bold text-slate-900">
-              {isOwner ? 'Жалоба на ваше объявление' : REPORT_REASONS[data.reason] ?? data.reason}
+              {isOwner
+                ? `Жалоба на ваше объявление: ${REPORT_REASONS[data.reason] ?? data.reason}`
+                : REPORT_REASONS[data.reason] ?? data.reason}
             </p>
             <Link to={listingLink} className="mt-0.5 block truncate text-[14px] text-brand-700 hover:underline">
               {data.item_title ?? 'Объявление удалено'} · {KIND_LABEL[data.item_type]}
