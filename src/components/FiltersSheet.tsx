@@ -28,6 +28,9 @@ export function countActiveFilters(filters: FeedFilters, tab: TabKey): number {
   if (filters.district.trim()) count += 1
   if (filters.metro) count += 1
   if (filters.metroWalk > 0) count += 1
+  if (filters.freshOnly) count += 1
+  if (filters.ownerOnly) count += 1
+  if (filters.nearMetro) count += 1
   if (filters.rooms.length) count += 1
   if (filters.priceMin.trim()) count += 1
   if (filters.priceMax.trim()) count += 1
@@ -80,7 +83,20 @@ export function FiltersSheet({ open, onClose, tab, city, filters, onApply }: Fil
   }
 
   const reset = () =>
-    setDraft({ ...filters, district: '', rooms: [], priceMin: '', priceMax: '', category: '', sort: 'new', metro: '', metroWalk: 0 })
+    setDraft({
+      ...filters,
+      district: '',
+      rooms: [],
+      priceMin: '',
+      priceMax: '',
+      category: '',
+      sort: 'new',
+      metro: '',
+      metroWalk: 0,
+      freshOnly: false,
+      ownerOnly: false,
+      nearMetro: false,
+    })
 
   return (
     <Sheet
@@ -233,6 +249,34 @@ export function FiltersSheet({ open, onClose, tab, city, filters, onApply }: Fil
             </div>
           </section>
         )}
+
+        <section>
+          <h3 className="label">Быстрый выбор</h3>
+          <div className="flex flex-wrap gap-2">
+            <Chip
+              active={draft.freshOnly}
+              onClick={() => setDraft((prev) => ({ ...prev, freshOnly: !prev.freshOnly }))}
+            >
+              За сутки
+            </Chip>
+            {tab === 'home' && (
+              <Chip
+                active={draft.nearMetro}
+                onClick={() => setDraft((prev) => ({ ...prev, nearMetro: !prev.nearMetro }))}
+              >
+                У метро
+              </Chip>
+            )}
+            {tab === 'home' && (
+              <Chip
+                active={draft.ownerOnly}
+                onClick={() => setDraft((prev) => ({ ...prev, ownerOnly: !prev.ownerOnly }))}
+              >
+                Собственник
+              </Chip>
+            )}
+          </div>
+        </section>
 
         <section>
           <h3 className="label">Сортировка</h3>

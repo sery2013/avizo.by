@@ -368,11 +368,74 @@ async function sendTest(request: Request) {
   return json({ ok: true, sent: result.sent })
 }
 
+interface MessageRow {
+  id: string
+  to_user: string
+  from_user: string
+  from_name: string | null
+  listing_kind: string
+  listing_id: string
+  listing_title: string | null
+  is_auto: boolean | null
+}
+
+// Мгновенное уведомление о только что отправленном сообщении.
+// Вызывает отправитель из браузера, поэтому его личность проверяем по токену.
+async function sendMessageNow(request: Request, messageId: string) {
+  const auth = request.headers.get('Authorization') ?? ''
+  if (!auth.startsWith('Bearer ')) return json({ error: 'нужен вход' }, 401)
+  const userResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: SERVICE_KEY, Authorization: auth },
+  })
+  if (!userResponse.ok) return json({ error: 'нужен вход' }, 401)
+  const user = (await userResponse.json()) as { id?: string }
+  if (!user.id) return json({ error: 'нужен вход' }, 401)
+
+  const rows = await rest<MessageRow[]>(
+    `messages?select=id,to_user,from_user,from_name,listing_kind,listing_id,listing_title,is_auto&id=eq.${messageId}&limit=1`,
+  )
+  const message = rows[0]
+  if (!message) return json({ error: 'нет сообщения' }, 404)
+  if (message.from_user !== user.id) return json({ error: 'forbidden' }, 403)
+  if (message.is_auto) return json({ ok: true, skipped: 'auto' })
+
+  const profile = (
+    await rest<Profile[]>(`profiles?select=id,push_messages&id=eq.${message.to_user}&limit=1`)
+  )[0]
+  if (!profile?.push_messages) return json({ ok: true, skipped: 'off' })
+
+  const thread = `${message.listing_kind}:${message.listing_id}:${message.from_user}`
+  const logged = await rest<{ id: number }[]>(
+    `push_log?select=id&kind=eq.message&user_id=eq.${message.to_user}&ref=eq.${encodeURIComponent(thread)}&limit=1`,
+  )
+  if (logged.length) return json({ ok: true, skipped: 'dupe' })
+
+  const subs = await rest<Subscription[]>(
+    `push_subscriptions?select=id,user_id,endpoint,p256dh,auth&user_id=eq.${message.to_user}&limit=10`,
+  )
+  if (!subs.length) return json({ ok: true, skipped: 'no-subs' })
+
+  const result = await send(subs, {
+    title: `${message.from_name || 'Покупатель'} написал вам`,
+    body: message.listing_title ? `По объявлению «${message.listing_title}»` : 'Откройте переписку, чтобы ответить',
+    url: `${SITE}/profile/messages/${message.listing_kind}/${message.listing_id}/${message.from_user}`,
+    tag: `message-${thread}`,
+  })
+  if (result.sent > 0) {
+    await restInsert('push_log', [{ user_id: message.to_user, kind: 'message', ref: thread }])
+  }
+  for (const endpoint of new Set(result.gone)) {
+    await restDelete(`push_subscriptions?endpoint=eq.${encodeURIComponent(endpoint)}`)
+  }
+  return json({ ok: true, sent: result.sent })
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS })
 
   try {
-    const body = await request.clone().json().catch(() => ({})) as { test?: boolean }
+    const body = await request.clone().json().catch(() => ({})) as { test?: boolean; messageId?: string }
+    if (body.messageId) return await sendMessageNow(request, body.messageId)
     if (body.test) return await sendTest(request)
     if (CRON_SECRET && request.headers.get('x-push-secret') !== CRON_SECRET) {
       return json({ error: 'forbidden' }, 403)

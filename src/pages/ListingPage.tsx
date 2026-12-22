@@ -8,6 +8,7 @@ import type { FeedEntry } from '../lib/types'
 import { SITE_URL, useSeo, useSiteMeta } from '../lib/seo'
 import { socialImageUrl } from '../lib/imageProxy'
 import { listingPath } from '../lib/slug'
+import { rememberView } from '../lib/recentViews'
 
 const KIND_MAP: Record<string, FeedEntry['kind']> = {
   apartment: 'apartment',
@@ -66,8 +67,10 @@ export function ListingPage() {
           setState('missing')
           return
         }
-        setEntry({ kind, item } as FeedEntry)
+        const next = { kind, item } as FeedEntry
+        setEntry(next)
         setState('ready')
+        rememberView(next)
       })
       .catch(() => {
         if (active) setState('missing')

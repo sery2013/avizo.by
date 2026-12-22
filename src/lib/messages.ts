@@ -35,7 +35,7 @@ export async function sendMessage(input: {
     const { data: own } = await client.from('profiles').select('full_name').eq('id', user.id).maybeSingle()
     fromName = (own?.full_name as string | null) || null
   }
-  const { error } = await client.from('messages').insert({
+  const { data: inserted, error } = await client.from('messages').insert({
     listing_kind: input.kind,
     listing_id: input.id,
     listing_title: input.title,
@@ -44,8 +44,15 @@ export async function sendMessage(input: {
     from_name: fromName,
     from_contact: input.fromContact || null,
     body: input.body.trim().slice(0, 2000),
-  })
+  }).select('id').maybeSingle()
   if (!error) {
+    // Получателю push уходит сразу, а не со следующим прогоном рассылки.
+    const messageId = (inserted as { id?: string } | null)?.id
+    if (messageId) {
+      void client.functions
+        .invoke('push-send', { body: { messageId } })
+        .catch((pushError: unknown) => console.warn('push:', pushError))
+    }
     // Автоответ автора объявления создаёт функция на сервере; ждём её,
     // чтобы он появился в переписке сразу после отправки.
     const { error: replyError } = await client.rpc('send_auto_reply', {

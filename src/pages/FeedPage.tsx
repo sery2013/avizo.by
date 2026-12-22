@@ -27,6 +27,7 @@ import {
 import { Stories } from '../components/Stories'
 import { SearchBar } from '../components/SearchBar'
 import { FiltersSheet, countActiveFilters } from '../components/FiltersSheet'
+import { RecentViews } from '../components/RecentViews'
 import { AdFeedCard, EntryCard } from '../components/ListingCards'
 import { EntryRow } from '../components/EntryRow'
 import { FeedSections } from '../components/FeedSections'
@@ -167,6 +168,9 @@ export function FeedPage({
     roomsMin: Number(searchParams.get('roomsMin') ?? '0') || 0,
     metro: searchParams.get('metro') ?? '',
     metroWalk: Number(searchParams.get('metroWalk') ?? '0') || 0,
+    freshOnly: searchParams.get('fresh') === '1',
+    ownerOnly: searchParams.get('owner') === '1',
+    nearMetro: searchParams.get('metroNear') === '1',
   }))
   const [debouncedQ, setDebouncedQ] = useState('')
   const [entries, setEntries] = useState<FeedEntry[]>([])
@@ -184,7 +188,7 @@ export function FeedPage({
   const [stories, setStories] = useState<Ad[]>([])
   const [storiesLoading, setStoriesLoading] = useState(true)
 
-  const { district, priceMin, priceMax, category, sort, rent } = filters
+  const { district, priceMin, priceMax, category, sort, rent, freshOnly, ownerOnly, nearMetro } = filters
   const roomsKey = filters.rooms.join(',')
   const roomsMin = filters.roomsMin
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1)
@@ -204,7 +208,7 @@ export function FeedPage({
     if (page !== 1) goToPage(1)
     // фильтры и город всегда возвращают на первую страницу
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort, rent, deal, property, city, tab, filters.metro, filters.metroWalk])
+  }, [debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort, rent, deal, property, city, tab, filters.metro, filters.metroWalk, freshOnly, ownerOnly, nearMetro])
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQ(filters.q), 350)
@@ -253,6 +257,9 @@ export function FeedPage({
       deal: deal ?? '',
       property: property ?? '',
       sort,
+      freshOnly,
+      ownerOnly,
+      nearMetro,
     }
     const wholeCity = Boolean(nearby.near) || sort === 'near'
     const pageArg = wholeCity ? 1 : page
@@ -273,7 +280,7 @@ export function FeedPage({
       fetchFeedAds(tab, city),
     ])
     return { items: sortEntries(result.items, sort, nearby.near), total: result.total, ads: feedAds }
-  }, [city, tab, jobs, debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort, rent, deal, property, page, reloadKey, nearby.near])
+  }, [city, tab, jobs, debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort, rent, deal, property, page, reloadKey, nearby.near, freshOnly, ownerOnly, nearMetro])
 
   useEffect(() => {
     let active = true
@@ -407,6 +414,31 @@ export function FeedPage({
             </Link>
           </div>
         )}
+
+        <div className="no-scrollbar -mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4">
+          <QuickFilter
+            active={freshOnly}
+            onClick={() => setFilters((prev) => ({ ...prev, freshOnly: !prev.freshOnly }))}
+          >
+            За сутки
+          </QuickFilter>
+          {tab === 'home' && (
+            <QuickFilter
+              active={nearMetro}
+              onClick={() => setFilters((prev) => ({ ...prev, nearMetro: !prev.nearMetro }))}
+            >
+              У метро
+            </QuickFilter>
+          )}
+          {tab === 'home' && (
+            <QuickFilter
+              active={ownerOnly}
+              onClick={() => setFilters((prev) => ({ ...prev, ownerOnly: !prev.ownerOnly }))}
+            >
+              Собственник
+            </QuickFilter>
+          )}
+        </div>
 
         {activeFilters > 0 && (
           <div className="no-scrollbar -mx-4 mt-2.5 flex gap-1.5 overflow-x-auto px-4">
@@ -576,6 +608,8 @@ export function FeedPage({
           </div>
         )}
         {nearby.error && <p className="mt-2 text-[14px] text-rose-600">{nearby.error}</p>}
+
+        {page === 1 && !mapView && <RecentViews className="mt-5" />}
 
         <div className="mb-3 mt-4 flex items-center justify-between gap-2">
           <p className="text-[14.5px] text-slate-500">
@@ -786,6 +820,31 @@ export function FeedPage({
 
       <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
+  )
+}
+
+function QuickFilter({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={
+        active
+          ? 'chip shrink-0 bg-brand-600 text-white'
+          : 'chip shrink-0 bg-white text-slate-600 ring-1 ring-slate-200'
+      }
+    >
+      {children}
+    </button>
   )
 }
 

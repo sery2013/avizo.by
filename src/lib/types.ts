@@ -266,6 +266,12 @@ export interface FeedFilters {
   metro: string
   /** Максимум минут пешком до метро, 0 - любое. */
   metroWalk: number
+  /** Только объявления за последние сутки. */
+  freshOnly: boolean
+  /** Только от собственника (жильё). */
+  ownerOnly: boolean
+  /** Только рядом с метро. */
+  nearMetro: boolean
 }
 
 export const emptyFilters: FeedFilters = {
@@ -282,6 +288,9 @@ export const emptyFilters: FeedFilters = {
   sort: 'new',
   metro: '',
   metroWalk: 0,
+  freshOnly: false,
+  ownerOnly: false,
+  nearMetro: false,
 }
 
 export interface ContactSet {

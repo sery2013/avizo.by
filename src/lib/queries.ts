@@ -66,6 +66,11 @@ function priceBounds(filters: FeedFilters) {
 // Feeds
 // ---------------------------------------------------------------------------
 
+/** Начало окна «за сутки» для быстрого фильтра. */
+function freshSince(): string {
+  return new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+}
+
 /** Объявления без единого контакта не публикуем в ленте. */
 const HAS_CONTACT = [
   'contact_phone.not.is.null',
@@ -106,6 +111,9 @@ export async function fetchApartments(
   if (filters.roomsMin) query = query.gte('rooms', filters.roomsMin)
   if (filters.metro) query = query.eq('metro_station', filters.metro)
   if (filters.metroWalk > 0) query = query.lte('metro_minutes', filters.metroWalk)
+  if (filters.nearMetro) query = query.not('metro_station', 'is', null)
+  if (filters.ownerOnly) query = query.eq('is_owner', true)
+  if (filters.freshOnly) query = query.gte('created_at', freshSince())
 
   const { min, max } = priceBounds(filters)
   if (min !== null) query = query.gte('price', min)
@@ -148,6 +156,7 @@ export async function fetchServices(
   const q = sanitizeSearch(filters.q)
   if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%,category.ilike.%${q}%`)
   if (filters.category) query = query.eq('category', filters.category)
+  if (filters.freshOnly) query = query.gte('created_at', freshSince())
 
   const { min, max } = priceBounds(filters)
   if (min !== null) query = query.gte('price_from', min)
@@ -181,6 +190,7 @@ export async function fetchDeals(
   const q = sanitizeSearch(filters.q)
   if (q) query = query.or(`title.ilike.%${q}%,description.ilike.%${q}%,place_name.ilike.%${q}%`)
   if (filters.category) query = query.eq('category', filters.category)
+  if (filters.freshOnly) query = query.gte('created_at', freshSince())
 
   const from = (Math.max(1, page) - 1) * pageSize
   const { data, error, count } = await query.range(from, from + pageSize - 1)
