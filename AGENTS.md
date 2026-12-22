@@ -899,13 +899,6 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Подсказки поиска: `src/components/SearchBar.tsx` показывает недавние запросы (`src/lib/searchHistory.ts`, localStorage) и популярные фразы. Фразы подбираем по тому, что реально встречается в текстах объявлений (посуточно, мебель, собственник, у метро) - город к фразе не приписываем, иначе поиск по подстроке даёт ноль.
 - Edge-функции, которые зовёт браузер (например `push-send` из кабинета), обязаны отвечать на OPTIONS и добавлять CORS-заголовки: без этого supabase-js показывает «Failed to send a request to the Edge Function». Проверка: `curl -i -X OPTIONS .../functions/v1/<slug>` должен отдать 204 с `access-control-allow-origin`.
 
-## Демо-копия на /preview/
-
-- Пока в репозитории лежит файл `preview.on`, `npm run build` собирает сайт дважды: основной в `dist/` (base `/`) и демо-копию в `dist/preview/` (base `/preview/`). Второй проход делает `scripts/build-preview.mjs`, workflow не меняется.
-- Убрать демо: удалить `preview.on` (и, если нужно, `dist/preview` из Pages после следующего деплоя).
-- GitHub Pages отдаёт на любой глубокий адрес корневой `404.html`, поэтому `build-preview.mjs` дописывает в него скрипт: адреса `/preview/...` запоминаются в `sessionStorage` и уводят на `/preview/`, а `src/main.tsx` восстанавливает путь через `history.replaceState`.
-- В `dist/preview/robots.txt` стоит `Disallow: /`: демо не индексируется. Демо и основной сайт делят `localStorage` (один домен), поэтому сессия, тема и история просмотров у них общие.
-
 ## Быстрые фильтры и push о сообщениях
 
 - Чипы «За сутки», «У метро», «Собственник» - в шапке ленты (`QuickFilter` в `FeedPage.tsx`) и в шторке фильтров (`FiltersSheet.tsx`). Поля `freshOnly`, `ownerOnly`, `nearMetro` в `FeedFilters`, в URL - `fresh=1`, `owner=1`, `metroNear=1`.
