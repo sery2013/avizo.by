@@ -210,6 +210,15 @@ export function FeedPage({
   }, [debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort, rent, deal, property, city, tab, filters.metro, filters.metroWalk, freshOnly, ownerOnly, nearMetro])
 
   useEffect(() => {
+    const params = new URLSearchParams(searchParams)
+    const put = (key: string, on: boolean) => (on ? params.set(key, '1') : params.delete(key))
+    put('fresh', freshOnly)
+    put('owner', ownerOnly)
+    put('metroNear', nearMetro)
+    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true })
+  }, [freshOnly, ownerOnly, nearMetro, searchParams, setSearchParams])
+
+  useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQ(filters.q), 350)
     return () => window.clearTimeout(timer)
   }, [filters.q])
