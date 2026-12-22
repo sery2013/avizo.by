@@ -27,3 +27,7 @@ android/build
 android/app/build
 android/capacitor-cordova-android-plugins/build
 release/*.aab
+
+# Выгрузки Search Console / Вебмастера
+*.zip
+avizo.by_*.csv
