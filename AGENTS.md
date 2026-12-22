@@ -903,4 +903,5 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 - Чипы «За сутки», «У метро», «Собственник» - в шапке ленты (`QuickFilter` в `FeedPage.tsx`) и в шторке фильтров (`FiltersSheet.tsx`). Поля `freshOnly`, `ownerOnly`, `nearMetro` в `FeedFilters`, в URL - `fresh=1`, `owner=1`, `metroNear=1`.
 - Push о новом сообщении уходит сразу: `sendMessage` вызывает `push-send` с `{messageId}`, функция проверяет, что вызывает автор сообщения, и отправляет уведомление получателю (флаг `profiles.push_messages`, журнал `push_log`). Рассылка по крону раз в 10 минут осталась как страховка и не дублирует отправленное.
-- Жалобы: триггер `reports_auto_hide` после вставки в `reports` считает разных авторов по объявлению и при трёх скрывает его (`is_active = false`).
+- Жалобы: триггер `reports_auto_hide` (SECURITY DEFINER) после вставки в `reports` считает разных авторов по объявлению и при трёх скрывает его (`is_active = false`).
+- RLS `reports`: вставка своей жалобы (`insert own`), правка своей жалобы (`update own`, только пока `status = 'new'`), чтение своих (`read own`) и полный доступ админа. Политика UPDATE обязательна: клиент пишет через `upsert`, а `ON CONFLICT DO UPDATE` без неё падает с `new row violates row-level security policy`.
