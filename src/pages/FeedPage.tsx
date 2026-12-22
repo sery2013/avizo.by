@@ -371,7 +371,7 @@ export function FeedPage({
     <div>
       {rowsView && (
         <div className="px-4 pt-4 lg:px-6">
-          <HomeHero />
+          <HomeHero heading="div" />
         </div>
       )}
 

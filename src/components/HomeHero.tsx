@@ -44,7 +44,8 @@ function tickerText(entry: FeedEntry): string {
 }
 
 /** Верхний блок: обложка с превью объявления, счётчики и бегущая строка. */
-export function HomeHero() {
+export function HomeHero({ heading = 'h1' }: { heading?: 'h1' | 'div' } = {}) {
+  const Heading = heading
   const navigate = useNavigate()
   const { city, setCity } = useCity()
   const [query, setQuery] = useState('')
@@ -155,10 +156,10 @@ export function HomeHero() {
               LIVE · поток объявлений всей Беларуси
             </span>
 
-            <h1 className="mt-3 text-[32px] font-extrabold leading-[1.05] tracking-tight sm:text-[38px] lg:text-[48px]">
+            <Heading className="mt-3 text-[32px] font-extrabold leading-[1.05] tracking-tight sm:text-[38px] lg:text-[48px]">
               <span className="hero-shimmer-light">Всё нужное</span>{' '}
               <span className="hero-shimmer">в одном потоке</span>
-            </h1>
+            </Heading>
 
             <p className="mt-3 max-w-[46ch] text-[15px] leading-relaxed text-white/80 lg:text-[17px]">
               Квартиры от собственников, проверенные мастера, услуги и акции города. Живая лента, которая знает,
