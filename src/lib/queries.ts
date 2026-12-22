@@ -1402,7 +1402,7 @@ export async function fetchReports(status: ReportStatus | 'all' | 'decided' = 'n
     })
   }
 
-  return reports.map((report) => {
+  const decorated = reports.map((report) => {
     const stats = activity.get(report.id)
     return {
       ...report,
@@ -1412,6 +1412,11 @@ export async function fetchReports(status: ReportStatus | 'all' | 'decided' = 'n
       last_reply_at: stats?.lastAt ?? null,
       last_reply_by_admin: stats?.byAdmin ?? false,
     }
+  })
+  return decorated.sort((a, b) => {
+    const aWaiting = a.replies ? !a.last_reply_by_admin : false
+    const bWaiting = b.replies ? !b.last_reply_by_admin : false
+    return aWaiting === bWaiting ? 0 : aWaiting ? -1 : 1
   })
 }
 

@@ -296,6 +296,7 @@ export interface AppNotification {
   report_id: string | null
   read_at: string | null
   created_at: string
+  amount?: number
 }
 
 export interface Review {

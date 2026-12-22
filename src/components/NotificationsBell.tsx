@@ -140,7 +140,14 @@ export function NotificationsBell() {
                   )}
                 >
                   <span className="flex w-full items-center justify-between gap-2">
-                    <span className="truncate text-[13.5px] font-semibold text-slate-900">{item.title}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate text-[13.5px] font-semibold text-slate-900">{item.title}</span>
+                      {(item.amount ?? 1) > 1 && (
+                        <span className="shrink-0 rounded-full bg-brand-100 px-1.5 py-0.5 text-[10.5px] font-bold text-brand-700">
+                          +{(item.amount ?? 1) - 1}
+                        </span>
+                      )}
+                    </span>
                     <span className="shrink-0 text-[11.5px] text-slate-400">{formatDateShort(item.created_at)}</span>
                   </span>
                   {item.body && (
