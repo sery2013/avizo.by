@@ -41,8 +41,11 @@ function Switch({ checked, disabled, onChange }: { checked: boolean; disabled?: 
   )
 }
 
+const DEFAULT_SETTINGS: PushSettings = { enabled: false, searches: true, messages: true, price: true }
+
 export function PushSettingsCard({ userId }: Props) {
-  const [settings, setSettings] = useState<PushSettings | null>(null)
+  const [settings, setSettings] = useState<PushSettings>(DEFAULT_SETTINGS)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null)
   const supported = pushSupported()
@@ -55,13 +58,13 @@ export function PushSettingsCard({ userId }: Props) {
       .then((value) => {
         if (active) setSettings(value)
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (active) setLoadFailed(true)
+      })
     return () => {
       active = false
     }
   }, [userId])
-
-  if (!settings) return null
 
   async function toggleMain(next: boolean) {
     if (busy) return
@@ -85,7 +88,6 @@ export function PushSettingsCard({ userId }: Props) {
 
   async function togglePart(key: 'searches' | 'messages' | 'price', next: boolean) {
     const previous = settings
-    if (!previous) return
     setSettings({ ...previous, [key]: next })
     try {
       await savePushSettings(userId, { [key]: next })
@@ -166,6 +168,11 @@ export function PushSettingsCard({ userId }: Props) {
       {iosHint && (
         <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
           На iPhone: «Поделиться» - «На экран Домой», затем откройте Avizo BY с иконки.
+        </p>
+      )}
+      {loadFailed && (
+        <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
+          Не удалось загрузить настройки уведомлений. Обновите страницу.
         </p>
       )}
       {note && (
