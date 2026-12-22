@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Loader2, MessageSquare, RefreshCw, ShieldCheck } from 'lucide-react'
+import { ChevronRight, Loader2, MessageSquare, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react'
 import { useToast } from '../../hooks/useToast'
 import type { Report, ReportStatus } from '../../lib/types'
 import { StatsSkeleton } from '../../components/ui/Skeleton'
 import { ReportTemplatesEditor } from '../../components/admin/ReportTemplatesEditor'
-import { errorMessage, fetchReports, setListingActive } from '../../lib/queries'
+import { deleteReport, errorMessage, fetchReports, setListingActive } from '../../lib/queries'
 import {
   REPORT_REASONS,
   REPORT_STATUS_LABEL,
@@ -108,6 +108,28 @@ export function ReportsAdmin() {
     }
   }
 
+  const removeReports = async (items: Report[]) => {
+    if (!items.length) return
+    const open = items.filter((item) => item.status !== 'resolved' && item.status !== 'rejected')
+    if (open.length) {
+      show('Удалять можно только решённые жалобы. Сначала подтвердите или отклоните их.', 'error')
+      return
+    }
+    if (!window.confirm(`Удалить жалоб: ${items.length}? Восстановить не получится.`)) return
+    setBulkBusy(true)
+    try {
+      for (const item of items) await deleteReport(item.id)
+      const ids = new Set(items.map((item) => item.id))
+      setReports((prev) => prev.filter((item) => !ids.has(item.id)))
+      setSelected(new Set())
+      show(`Удалено жалоб: ${items.length}`, 'success')
+    } catch (error) {
+      show(errorMessage(error) || 'Не удалось удалить жалобы', 'error')
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
   const bulk = async (action: 'hide' | 'reject') => {
     const items = reports.filter((report) => selected.has(report.id))
     if (!items.length) return
@@ -161,27 +183,50 @@ export function ReportsAdmin() {
         </div>
       </div>
 
-      {selected.size > 0 && (
-        <div className="sticky top-2 z-20 flex items-center gap-2 rounded-2xl bg-slate-900 px-3 py-2 text-white shadow-lg">
-          <span className="text-[13.5px] font-semibold">Выбрано: {selected.size}</span>
-          <button
-            type="button"
-            onClick={() => void bulk('hide')}
-            disabled={bulkBusy}
-            className="ml-auto rounded-full bg-white px-3 py-1.5 text-[13px] font-bold text-slate-900 disabled:opacity-50"
-          >
-            Скрыть объявления
-          </button>
-          <button
-            type="button"
-            onClick={() => void bulk('reject')}
-            disabled={bulkBusy}
-            className="rounded-full bg-white/15 px-3 py-1.5 text-[13px] font-semibold disabled:opacity-50"
-          >
-            Отклонить
-          </button>
-        </div>
-      )}
+      {selected.size > 0 &&
+        (() => {
+          const picked = reports.filter((report) => selected.has(report.id))
+          const allDecided = picked.every(
+            (report) => report.status === 'resolved' || report.status === 'rejected',
+          )
+          return (
+            <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-2xl bg-white px-3 py-2 text-slate-900 shadow-lg ring-1 ring-slate-900/10">
+              <span className="text-[13.5px] font-semibold">Выбрано: {selected.size}</span>
+              {!allDecided && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void bulk('hide')}
+                    disabled={bulkBusy}
+                    className="btn-primary ml-auto px-3 py-1.5 text-[13px]"
+                  >
+                    Скрыть объявления
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void bulk('reject')}
+                    disabled={bulkBusy}
+                    className="btn-soft px-3 py-1.5 text-[13px]"
+                  >
+                    Отклонить
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => void removeReports(picked)}
+                disabled={bulkBusy}
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full bg-rose-50 px-3 py-1.5 text-[13px] font-semibold text-rose-600 transition disabled:opacity-50',
+                  allDecided && 'ml-auto',
+                )}
+              >
+                {bulkBusy ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+                Удалить
+              </button>
+            </div>
+          )
+        })()}
 
       {loading ? (
         <StatsSkeleton />
@@ -208,6 +253,17 @@ export function ReportsAdmin() {
             <span className="text-[12.5px] text-slate-400">
               {countBy('new')} новых · {countBy('in_progress')} ждут доказательств
             </span>
+            {filter === 'decided' && reports.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void removeReports(reports)}
+                disabled={bulkBusy}
+                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-rose-600 disabled:opacity-50"
+              >
+                <Trash2 size={12} />
+                Удалить все решённые
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void load()}

@@ -1348,6 +1348,11 @@ export async function submitReport(params: {
   if (error) throw error
 }
 
+export async function deleteReport(id: string): Promise<void> {
+  const { error } = await getSupabase().from('reports').delete().eq('id', id)
+  if (error) throw error
+}
+
 export async function fetchReports(status: ReportStatus | 'all' | 'decided' = 'new'): Promise<Report[]> {
   const sb = getSupabase()
   let query = sb.from('reports').select('*').order('created_at', { ascending: false }).limit(200)
