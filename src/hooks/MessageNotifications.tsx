@@ -10,7 +10,8 @@ import type { Message } from '../lib/messages'
 export const MESSAGE_EVENT = 'citypulse:message'
 
 function threadPath(message: Message): string {
-  return `/profile/messages/${message.listing_kind}/${message.listing_id}/${message.from_user}`
+  const peer = message.from_user ?? `guest-${message.request_id ?? ''}`
+  return `/profile/messages/${message.listing_kind}/${message.listing_id}/${peer}`
 }
 
 export function MessageNotifications() {
@@ -73,7 +74,7 @@ export function MessageNotifications() {
         <Bell size={17} className="mt-0.5 shrink-0 text-brand-600 dark:text-brand-300" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[14.5px] font-bold text-slate-900 dark:text-white">
-            {message.from_name || 'Новое сообщение'}
+            {message.request_id ? 'Новая заявка' : message.from_name || 'Новое сообщение'}
           </span>
           <span className="mt-0.5 block text-[15px] leading-snug text-slate-600 dark:text-slate-300">
             {message.body.slice(0, 120)}

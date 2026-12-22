@@ -7,6 +7,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Copy,
   ExternalLink,
   Heart,
@@ -40,6 +41,8 @@ import { adminGuardStatus } from '../lib/adminGuard'
 import { AdminCodeGate } from './AdminCodeGate'
 import { fetchPublicSeller, type PublicSeller } from '../lib/phoneVerification'
 import { VerifiedBadge } from './VerifiedBadge'
+import { PriceList } from './PriceList'
+import { RequestSheet } from './RequestSheet'
 import { trackEvent } from '../lib/analytics'
 import { sendMessage } from '../lib/messages'
 import type { FeedEntry } from '../lib/types'
@@ -161,6 +164,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
   const [contactsOpen, setContactsOpen] = useState(false)
   const [phoneCopied, setPhoneCopied] = useState(false)
   const [messageOpen, setMessageOpen] = useState(false)
+  const [requestOpen, setRequestOpen] = useState(false)
   const [messageText, setMessageText] = useState('')
   const [messageState, setMessageState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [promoted, setPromoted] = useState(isPromoted(item))
@@ -191,6 +195,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
     }
   }, [isAdmin])
   const canMessage = Boolean(item.owner_id) && !item.source && item.owner_id !== user?.id
+  const canRequest = canMessage && !archived
 
   const phoneTel = telHref(item.contact_phone)
   const telegramLink = telegramHref(item.contact_telegram)
@@ -520,6 +525,15 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
           </section>
         )}
 
+        {entry.kind === 'service' && (entry.item.price_list?.length ?? 0) > 0 && (
+          <section className="mt-5">
+            <h2 className="text-[12.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Прайс-лист</h2>
+            <div className="mt-2 rounded-2xl bg-white px-3.5 py-1 ring-1 ring-slate-200">
+              <PriceList rows={entry.item.price_list ?? []} />
+            </div>
+          </section>
+        )}
+
         {features.length > 0 && (
           <section className="mt-5">
             <h2 className="text-[12.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Что включено</h2>
@@ -620,8 +634,27 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
         {!archived && hasContacts && (
           <div className="mt-4">
             {!contactsOpen ? (
+              <div className="space-y-2">
+                {canRequest && (
+                  <button
+                    type="button"
+                    onClick={() => setRequestOpen(true)}
+                    className="btn-primary w-full py-3"
+                  >
+                    <ClipboardList size={16} />
+                    Оставить заявку
+                  </button>
+                )}
               <div className="flex gap-2">
-                <button type="button" onClick={revealContacts} className="btn-primary flex-1 py-3">
+                <button
+                  type="button"
+                  onClick={revealContacts}
+                  className={
+                    canRequest
+                      ? 'flex flex-1 items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-[15.5px] font-semibold text-slate-700 ring-1 ring-slate-200 transition active:scale-[.98]'
+                      : 'btn-primary flex-1 py-3'
+                  }
+                >
                   <Phone size={16} />
                   Показать телефон
                 </button>
@@ -646,6 +679,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                     <MessageCircle size={18} />
                   </button>
                 )}
+              </div>
               </div>
             ) : (
               <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200">
@@ -739,6 +773,18 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
           <p className="mt-4 rounded-xl bg-slate-50 px-3.5 py-3 text-[15px] text-slate-500">
             Автор не указал контакты. Попробуйте написать позже.
           </p>
+        )}
+
+        {canRequest && (
+          <RequestSheet
+            open={requestOpen}
+            onClose={() => setRequestOpen(false)}
+            kind={type}
+            listingId={item.id}
+            listingTitle={item.title}
+            ownerId={item.owner_id ?? ''}
+            priceList={entry.kind === 'service' ? entry.item.price_list ?? [] : []}
+          />
         )}
 
         {canMessage && messageOpen && (

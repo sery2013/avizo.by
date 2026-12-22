@@ -14,6 +14,7 @@ import type {
   LocalDeal,
   Profile,
   MasterWork,
+  PriceRow,
   Report,
   ReportReason,
   ReportStatus,
@@ -737,6 +738,7 @@ export interface ListingInput {
   rooms?: number | null
   price?: number | null
   priceUnit?: string
+  priceList?: PriceRow[]
   area?: number | null
   floor?: number | null
   totalFloors?: number | null
@@ -780,6 +782,24 @@ function basePayload(input: ListingInput, userId: string) {
   }
 }
 
+export function cleanPriceList(rows?: PriceRow[] | null): PriceRow[] {
+  if (!rows?.length) return []
+  return rows
+    .map((row) => {
+      const title = row.title.trim().slice(0, 80)
+      const price = row.price != null && Number.isFinite(row.price) && row.price > 0 ? Math.round(row.price) : null
+      return {
+        title,
+        price: row.free ? null : price,
+        unit: row.unit,
+        from: row.free ? false : row.from,
+        free: row.free,
+      }
+    })
+    .filter((row) => row.title.length >= 2 && (row.free || row.price !== null))
+    .slice(0, 10)
+}
+
 function payloadFor(input: ListingInput, userId: string) {
   const base = {
     ...basePayload(input, userId),
@@ -821,6 +841,7 @@ function payloadFor(input: ListingInput, userId: string) {
     category: input.category || 'other',
     price_from: input.price ?? null,
     price_unit: serviceUnit,
+    price_list: cleanPriceList(input.priceList),
     experience_years: input.experienceYears ?? null,
   }
 }

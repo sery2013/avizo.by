@@ -11,7 +11,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import { CITIES, DISTRICTS, REGIONS, categoriesForTab } from '../lib/constants'
-import type { Apartment, ContactSet, LocalDeal, Service } from '../lib/types'
+import type { Apartment, ContactSet, LocalDeal, PriceRow, Service } from '../lib/types'
 import {
   createListing,
   errorMessage,
@@ -24,6 +24,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
 import { PhotoUploader } from '../components/PhotoUploader'
 import { Select } from '../components/Select'
+import { PriceListEditor } from '../components/PriceListEditor'
 import { PortfolioUploader } from '../components/PortfolioUploader'
 import { AuthSheet } from '../components/AuthSheet'
 import { cn, safeExternalUrl } from '../lib/utils'
@@ -92,6 +93,7 @@ interface FormState {
   rooms: string
   price: string
   priceUnit: string
+  priceList: PriceRow[]
   area: string
   floor: string
   totalFloors: string
@@ -123,6 +125,7 @@ const EMPTY_FORM: FormState = {
   rooms: '',
   price: '',
   priceUnit: 'month',
+  priceList: [],
   area: '',
   floor: '',
   totalFloors: '',
@@ -226,6 +229,7 @@ function formFromItem(kind: ListingKind, item: Apartment | Service | LocalDeal):
     category: service.category,
     price: service.price_from === null ? '' : String(service.price_from),
     priceUnit: service.price_unit,
+    priceList: Array.isArray(service.price_list) ? service.price_list : [],
     experienceYears: service.experience_years === null ? '' : String(service.experience_years),
   }
 }
@@ -438,6 +442,7 @@ export function ListingEditor() {
       category: form.category || categories[0]?.value,
       rooms: kind === 'apartment' ? num(form.rooms) : null,
       price: num(form.price),
+      priceList: form.priceList,
       priceUnit:
         kind === 'apartment'
           ? variant === 'sale'
@@ -799,6 +804,12 @@ export function ListingEditor() {
                 )}
               </Field>
             </div>
+          )}
+
+          {(kind === 'repair' || kind === 'service') && variant !== 'vacancy' && (
+            <Field label="Прайс-лист">
+              <PriceListEditor value={form.priceList} onChange={(rows) => update('priceList', rows)} />
+            </Field>
           )}
 
           {(kind === 'repair' || kind === 'service') && (

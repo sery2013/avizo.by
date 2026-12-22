@@ -7,10 +7,12 @@ import {
   fetchMessages,
   fetchPeerInfo,
   groupThreads,
+  isGuestPeer,
   presenceLabel,
   type Message,
   type PeerInfo,
 } from '../../lib/messages'
+import { VerifiedBadge } from '../VerifiedBadge'
 import { cn, formatDate, initials } from '../../lib/utils'
 
 const KIND_PATH: Record<string, string> = {
@@ -128,9 +130,10 @@ export function MessageListPane({ embedded = false, active = null }: Props) {
         )}
 
         {visible.map((thread) => {
+          const guest = isGuestPeer(thread.peerId)
           const info = peers[thread.peerId]
           const state = presenceLabel(info?.lastSeen)
-          const peerName = info?.name || thread.peerName
+          const peerName = info?.name || thread.peerName || (guest ? 'Заявка без регистрации' : null)
           const mine = thread.last.from_user === user?.id
           const threadKind = KIND_PATH[thread.kind] ?? 'apartment'
           const isActive =
@@ -162,16 +165,17 @@ export function MessageListPane({ embedded = false, active = null }: Props) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate text-[15.5px] font-semibold text-slate-800">
-                    {peerName || (mine ? 'Получатель' : 'Пользователь')}
+                    <span className="truncate">{peerName || (mine ? 'Получатель' : 'Пользователь')}</span>
+                    {!mine && info?.verified && <VerifiedBadge />}
                     {!mine && (
-                      <span className="flex items-center gap-1 text-[13px] font-medium text-slate-400">
+                      <span className="flex shrink-0 items-center gap-1 text-[13px] font-medium text-slate-400">
                         <span
                           className={cn(
                             'inline-block h-1.5 w-1.5 rounded-full',
-                            state.online ? 'bg-emerald-500' : 'bg-slate-300',
+                            guest ? 'bg-amber-400' : state.online ? 'bg-emerald-500' : 'bg-slate-300',
                           )}
                         />
-                        {state.text}
+                        {guest ? 'с сайта' : state.text}
                       </span>
                     )}
                   </p>

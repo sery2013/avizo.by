@@ -8,12 +8,16 @@ import { MessagesDesktopShell } from '../components/messages/MessagesDesktopShel
 import {
   fetchPeerInfo,
   fetchThread,
+  isGuestPeer,
   markThreadRead,
   presenceLabel,
   sendMessage,
   type Message,
   type MessageKind,
 } from '../lib/messages'
+import { fetchRequests, setRequestStatus, type ListingRequest, type RequestStatus } from '../lib/requests'
+import { RequestCard } from '../components/RequestCard'
+import { VerifiedBadge } from '../components/VerifiedBadge'
 import { cn, initials } from '../lib/utils'
 import { listingPath } from '../lib/slug'
 
@@ -52,11 +56,15 @@ export function MessageThreadPage() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [peer, setPeer] = useState<{ online: boolean; text: string }>({ online: false, text: '' })
-  const [peerInfo, setPeerInfo] = useState<{ name: string | null; avatarUrl: string | null }>({
+  const [peerInfo, setPeerInfo] = useState<{ name: string | null; avatarUrl: string | null; verified: boolean }>({
     name: null,
     avatarUrl: null,
+    verified: false,
   })
+  const [requests, setRequests] = useState<Record<string, ListingRequest>>({})
   const streamRef = useRef<HTMLDivElement | null>(null)
+  const composerRef = useRef<HTMLTextAreaElement | null>(null)
+  const guest = isGuestPeer(peerId)
 
   const load = useCallback(async () => {
     if (!kind || !listingId || !peerId) return
@@ -65,11 +73,21 @@ export function MessageThreadPage() {
       setMessages(list)
       setError(null)
       await markThreadRead(kind, listingId, peerId)
+      const requestIds = list.map((message) => message.request_id).filter((id): id is string => Boolean(id))
+      if (requestIds.length) {
+        const map = await fetchRequests(requestIds)
+        setRequests(map)
+        for (const request of Object.values(map)) {
+          if (request.owner_id === user?.id && request.status === 'new') {
+            void setRequestStatus(request.id, 'read')
+          }
+        }
+      }
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Не удалось загрузить переписку')
       setMessages([])
     }
-  }, [kind, listingId, peerId])
+  }, [kind, listingId, peerId, user?.id])
 
   useEffect(() => {
     void load()
@@ -83,7 +101,7 @@ export function MessageThreadPage() {
         if (!active) return
         const info = map[peerId]
         setPeer(presenceLabel(info?.lastSeen))
-        setPeerInfo({ name: info?.name ?? null, avatarUrl: info?.avatarUrl ?? null })
+        setPeerInfo({ name: info?.name ?? null, avatarUrl: info?.avatarUrl ?? null, verified: info?.verified ?? false })
       })
     void update()
     const timer = window.setInterval(update, 60_000)
@@ -139,6 +157,13 @@ export function MessageThreadPage() {
     }
   }
 
+  const changeStatus = async (id: string, status: RequestStatus) => {
+    setRequests((current) =>
+      current[id] ? { ...current, [id]: { ...current[id], status } } : current,
+    )
+    await setRequestStatus(id, status)
+  }
+
   if (!loading && !user) {
     return (
       <div className="mx-auto w-full max-w-[520px] px-4 py-16 text-center">
@@ -171,10 +196,18 @@ export function MessageThreadPage() {
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[17px] font-extrabold leading-tight text-slate-900">{peerName}</p>
+          <p className="flex items-center gap-1.5 text-[17px] font-extrabold leading-tight text-slate-900">
+            <span className="truncate">{peerName}</span>
+            {peerInfo.verified && <VerifiedBadge />}
+          </p>
           <p className="flex items-center gap-1 text-[13px] text-slate-400">
-            <span className={cn('inline-block h-1.5 w-1.5 rounded-full', peer.online ? 'bg-emerald-500' : 'bg-slate-300')} />
-            {peer.text || 'не в сети'}
+            <span
+              className={cn(
+                'inline-block h-1.5 w-1.5 rounded-full',
+                guest ? 'bg-amber-400' : peer.online ? 'bg-emerald-500' : 'bg-slate-300',
+              )}
+            />
+            {guest ? 'заявка с сайта, без регистрации' : peer.text || 'не в сети'}
           </p>
         </div>
         {kind && (
@@ -220,6 +253,7 @@ export function MessageThreadPage() {
           const mine = message.from_user === user?.id
           const previous = messages[index - 1]
           const showDay = !previous || new Date(previous.created_at).toDateString() !== new Date(message.created_at).toDateString()
+          const request = message.request_id ? requests[message.request_id] : undefined
           return (
             <div key={message.id}>
               {showDay && (
@@ -227,21 +261,32 @@ export function MessageThreadPage() {
                   {dayLabel(message.created_at)}
                 </p>
               )}
-              <div className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
-                <div
-                  className={cn(
-                    'max-w-[85%] rounded-2xl px-3.5 py-2 text-[15.5px] leading-snug shadow-sm',
-                    mine ? 'bg-brand-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-900/5',
-                  )}
-                >
-                  <p className="whitespace-pre-line break-words">{message.body}</p>
-                  <p className={cn('mt-1 text-right text-[12px]', mine ? 'text-white/70' : 'text-slate-400')}>
-                    {message.is_auto ? 'автоответ · ' : ''}
-                    {clock(message.created_at)}
-                    {mine && message.read_at ? ' · прочитано' : ''}
-                  </p>
+              {request ? (
+                <div className="flex justify-start">
+                  <RequestCard
+                    request={request}
+                    isOwner={request.owner_id === user?.id}
+                    onReply={guest ? undefined : () => composerRef.current?.focus()}
+                    onStatus={(status) => void changeStatus(request.id, status)}
+                  />
                 </div>
-              </div>
+              ) : (
+                <div className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
+                  <div
+                    className={cn(
+                      'max-w-[85%] rounded-2xl px-3.5 py-2 text-[15.5px] leading-snug shadow-sm',
+                      mine ? 'bg-brand-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-900/5',
+                    )}
+                  >
+                    <p className="whitespace-pre-line break-words">{message.body}</p>
+                    <p className={cn('mt-1 text-right text-[12px]', mine ? 'text-white/70' : 'text-slate-400')}>
+                      {message.is_auto ? 'автоответ · ' : ''}
+                      {clock(message.created_at)}
+                      {mine && message.read_at ? ' · прочитано' : ''}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           )
         })}
@@ -253,8 +298,20 @@ export function MessageThreadPage() {
         </p>
       )}
 
+      {guest ? (
+        <p
+          className={cn(
+            'mt-3 rounded-xl bg-amber-50 px-3 py-2.5 text-[14px] leading-snug text-amber-800 ring-1 ring-amber-100',
+            isDesktop && 'mx-4 mb-3',
+          )}
+        >
+          Заявка отправлена без регистрации - ответить в чате нельзя. Позвоните по номеру из заявки.
+        </p>
+      ) : (
+      <>
       <div className={cn('flex items-end gap-2', isDesktop ? 'mx-4 mt-3' : 'mt-3')}>
         <textarea
+          ref={composerRef}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
@@ -281,6 +338,8 @@ export function MessageThreadPage() {
       <p className={cn('mt-1 text-[12.5px] text-slate-400', isDesktop && 'mx-4 mb-3')}>
         Enter - отправить, Shift+Enter - новая строка
       </p>
+      </>
+      )}
     </div>
   )
 

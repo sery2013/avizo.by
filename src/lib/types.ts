@@ -71,6 +71,16 @@ export interface Apartment {
   updated_at: string
 }
 
+export type PriceUnit = 'm2' | 'job' | 'hour' | 'visit' | 'day' | 'month' | 'item'
+
+export interface PriceRow {
+  title: string
+  price: number | null
+  unit: PriceUnit
+  from: boolean
+  free: boolean
+}
+
 export interface Service {
   id: string
   owner_id: string
@@ -82,6 +92,7 @@ export interface Service {
   address: string | null
   price_from: number | null
   price_unit: 'hour' | 'm2' | 'job' | 'visit' | 'day' | 'month'
+  price_list?: PriceRow[] | null
   is_job?: boolean
   experience_years: number | null
   photos: string[]

@@ -8,13 +8,14 @@ export interface Message {
   listing_id: string
   listing_title: string | null
   to_user: string
-  from_user: string
+  from_user: string | null
   from_name: string | null
   from_contact: string | null
   body: string
   created_at: string
   read_at: string | null
   is_auto?: boolean | null
+  request_id?: string | null
 }
 
 export async function sendMessage(input: {
@@ -80,17 +81,45 @@ export interface PeerInfo {
   name: string | null
   avatarUrl: string | null
   lastSeen: string | null
+  verified: boolean
+}
+
+/** Заявка без регистрации не имеет автора, поэтому её переписка адресуется так. */
+export const GUEST_PREFIX = 'guest-'
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function isGuestPeer(peerId: string): boolean {
+  return peerId.startsWith(GUEST_PREFIX)
+}
+
+export function peerIdFor(message: Message, me: string): string {
+  if (message.from_user === me) return message.to_user
+  return message.from_user ?? `${GUEST_PREFIX}${message.request_id ?? message.id}`
 }
 
 export async function fetchPeerInfo(ids: string[]): Promise<Record<string, PeerInfo>> {
-  const unique = Array.from(new Set(ids.filter(Boolean)))
+  const unique = Array.from(new Set(ids.filter((id) => id && UUID_RE.test(id))))
   if (!unique.length) return {}
   const client = getSupabase()
-  const { data, error } = await client.rpc('get_peer_info', { ids: unique })
-  if (error || !data) return {}
+  const [info, flags] = await Promise.all([
+    client.rpc('get_peer_info', { ids: unique }),
+    client.rpc('verified_sellers', { p_ids: unique }),
+  ])
+  if (info.error || !info.data) return {}
+  const verified = new Set(
+    ((flags.data ?? []) as Array<{ id: string; phone_verified: boolean }>)
+      .filter((row) => row.phone_verified)
+      .map((row) => row.id),
+  )
   const map: Record<string, PeerInfo> = {}
-  for (const row of data as Array<{ id: string; full_name: string | null; avatar_url: string | null; last_seen_at: string | null }>) {
-    map[row.id] = { name: row.full_name, avatarUrl: row.avatar_url, lastSeen: row.last_seen_at }
+  for (const row of info.data as Array<{ id: string; full_name: string | null; avatar_url: string | null; last_seen_at: string | null }>) {
+    map[row.id] = {
+      name: row.full_name,
+      avatarUrl: row.avatar_url,
+      lastSeen: row.last_seen_at,
+      verified: verified.has(row.id),
+    }
   }
   return map
 }
@@ -122,15 +151,14 @@ export interface MessageThread {
 }
 
 export function threadKey(message: Message, me: string): string {
-  const peer = message.from_user === me ? message.to_user : message.from_user
-  return `${message.listing_kind}:${message.listing_id}:${peer}`
+  return `${message.listing_kind}:${message.listing_id}:${peerIdFor(message, me)}`
 }
 
 export function groupThreads(messages: Message[], me: string): MessageThread[] {
   const map = new Map<string, MessageThread>()
   for (const message of messages) {
     const key = threadKey(message, me)
-    const peerId = message.from_user === me ? message.to_user : message.from_user
+    const peerId = peerIdFor(message, me)
     const existing = map.get(key)
     if (!existing) {
       map.set(key, {
@@ -165,6 +193,13 @@ export async function fetchThread(
   peerId: string,
 ): Promise<Message[]> {
   const client = getSupabase()
+  if (isGuestPeer(peerId)) {
+    const { data, error } = await client.rpc('guest_message_thread', {
+      p_request: peerId.slice(GUEST_PREFIX.length),
+    })
+    if (error) throw error
+    return (data ?? []) as Message[]
+  }
   const { data, error } = await client.rpc('message_thread', {
     p_kind: kind,
     p_listing: listingId,
@@ -175,6 +210,7 @@ export async function fetchThread(
 }
 
 export async function markThreadRead(kind: MessageKind, listingId: string, peerId: string): Promise<void> {
+  if (isGuestPeer(peerId)) return
   const client = getSupabase()
   const { data: userData } = await client.auth.getUser()
   if (!userData.user) return
