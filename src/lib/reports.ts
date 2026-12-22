@@ -1,6 +1,15 @@
 import { getSupabase } from './supabase'
 import { compressImage } from './utils'
-import type { AppNotification, Report, ReportMessage, ReportStatus } from './types'
+import type {
+  AppNotification,
+  Report,
+  ReportAudience,
+  ReportCase,
+  ReportMessage,
+  ReportStatus,
+  ReportSubjectStats,
+  ReportTemplate,
+} from './types'
 
 export const REPORTS_EVENT = 'avizo:reports'
 
@@ -39,13 +48,11 @@ async function itemTitle(report: Report): Promise<string | null> {
   return (data as { title?: string } | null)?.title ?? null
 }
 
-export async function fetchReport(id: string): Promise<{ report: Report; itemTitle: string | null }> {
-  const sb = getSupabase()
-  const { data, error } = await sb.from('reports').select('*').eq('id', id).maybeSingle()
+export async function fetchReportCase(id: string): Promise<ReportCase> {
+  const { data, error } = await getSupabase().rpc('report_case_header', { p_id: id })
   if (error) throw error
   if (!data) throw new Error('Обращение не найдено или нет доступа')
-  const report = data as Report
-  return { report, itemTitle: await itemTitle(report) }
+  return data as ReportCase
 }
 
 export async function fetchReportMessages(reportId: string): Promise<ReportMessage[]> {
@@ -93,6 +100,7 @@ export async function sendReportMessage(input: {
   body: string
   file?: File | null
   isAdmin: boolean
+  audience?: ReportAudience
 }): Promise<void> {
   const sb = getSupabase()
   const { data: auth } = await sb.auth.getUser()
@@ -105,6 +113,7 @@ export async function sendReportMessage(input: {
     report_id: input.reportId,
     author_id: user.id,
     by_admin: input.isAdmin,
+    audience: input.audience ?? 'all',
     body: body.slice(0, 2000),
     image_path: imagePath,
   })
@@ -185,4 +194,38 @@ export async function markAllNotificationsRead(): Promise<void> {
     .eq('user_id', auth.user.id)
     .is('read_at', null)
   emit()
+}
+
+export async function fetchReportTemplates(): Promise<ReportTemplate[]> {
+  const { data, error } = await getSupabase()
+    .from('report_templates')
+    .select('id, title, body, sort')
+    .order('sort', { ascending: true })
+  if (error) return []
+  return (data ?? []) as ReportTemplate[]
+}
+
+export async function saveReportTemplate(input: { id?: string; title: string; body: string }): Promise<void> {
+  const sb = getSupabase()
+  const payload = { title: input.title.trim().slice(0, 80), body: input.body.trim().slice(0, 600) }
+  const { error } = input.id
+    ? await sb.from('report_templates').update(payload).eq('id', input.id)
+    : await sb.from('report_templates').insert({ ...payload, sort: Date.now() % 100000 })
+  if (error) throw error
+}
+
+export async function deleteReportTemplate(id: string): Promise<void> {
+  const { error } = await getSupabase().from('report_templates').delete().eq('id', id)
+  if (error) throw error
+}
+
+export async function fetchReportStats(reportId: string): Promise<ReportSubjectStats | null> {
+  const { data, error } = await getSupabase().rpc('report_subject_stats', { p_report: reportId })
+  if (error) return null
+  return (data as ReportSubjectStats | null) ?? null
+}
+
+export async function unblockUser(userId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('unblock_user', { p_user: userId })
+  if (error) throw error
 }

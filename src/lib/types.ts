@@ -14,6 +14,8 @@ export interface Profile {
   telegram_username?: string | null
   is_admin: boolean
   created_at: string
+  blocked_at?: string | null
+  blocked_reason?: string | null
 }
 
 export interface MergedSource {
@@ -228,15 +230,60 @@ export interface Report {
   last_reply_by_admin?: boolean
 }
 
+export type ReportAudience = 'all' | 'owner'
+
 export interface ReportMessage {
   id: string
   report_id: string
   author_id: string | null
   by_admin: boolean
+  audience: ReportAudience
   body: string
   image_path: string | null
   created_at: string
   author_name?: string | null
+}
+
+export type ReportRole = 'admin' | 'reporter' | 'owner'
+
+export interface ReportCase {
+  id: string
+  reason: ReportReason
+  status: ReportStatus
+  item_type: 'apartment' | 'service' | 'deal'
+  item_id: string
+  item_title: string | null
+  created_at: string
+  role: ReportRole
+  comment: string | null
+  admin_note: string | null
+  owner_id: string | null
+}
+
+export interface ReportTemplate {
+  id: string
+  title: string
+  body: string
+  sort: number
+}
+
+export interface ReportUserCard {
+  id: string
+  name: string | null
+  created_at: string
+  phone_verified: boolean
+  blocked_at?: string | null
+  blocked_reason?: string | null
+}
+
+export interface ReportSubjectStats {
+  owner: ReportUserCard | null
+  against: number
+  confirmed: number
+  rejected: number
+  reporter: ReportUserCard | null
+  reporter_total: number
+  reporter_confirmed: number
 }
 
 export interface AppNotification {

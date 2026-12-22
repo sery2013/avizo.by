@@ -1348,10 +1348,11 @@ export async function submitReport(params: {
   if (error) throw error
 }
 
-export async function fetchReports(status: ReportStatus | 'all' = 'new'): Promise<Report[]> {
+export async function fetchReports(status: ReportStatus | 'all' | 'decided' = 'new'): Promise<Report[]> {
   const sb = getSupabase()
   let query = sb.from('reports').select('*').order('created_at', { ascending: false }).limit(200)
-  if (status !== 'all') query = query.eq('status', status)
+  if (status === 'decided') query = query.in('status', ['resolved', 'rejected'])
+  else if (status !== 'all') query = query.eq('status', status)
   const { data, error } = await query
   if (error) throw error
 

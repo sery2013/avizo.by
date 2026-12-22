@@ -337,6 +337,16 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto w-full max-w-[1170px] px-4 pt-4 pb-8 lg:px-6">
+      {profile?.blocked_at && (
+        <section className="mb-3 rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-200">
+          <p className="text-[15px] font-bold text-rose-700">Аккаунт заблокирован</p>
+          <p className="mt-1 text-[14px] leading-relaxed text-rose-700/90">
+            Причина: {profile.blocked_reason ?? 'нарушение правил'}. Объявления скрыты, новые подать нельзя.
+            Если считаете блокировку ошибкой, напишите на sergeishuleiko@gmail.com.
+          </p>
+        </section>
+      )}
+
       <section className="rounded-2xl bg-white p-4 shadow-card ring-1 ring-slate-900/5 lg:p-5">
         <div className="flex items-center gap-3.5">
           <div className="relative shrink-0">

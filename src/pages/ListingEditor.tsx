@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Loader2,
   Percent,
+  ShieldAlert,
   Wrench,
 } from 'lucide-react'
 import { CITIES, DISTRICTS, REGIONS, categoriesForTab } from '../lib/constants'
@@ -504,6 +505,24 @@ export function ListingEditor() {
           Войти или зарегистрироваться
         </button>
         <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} />
+      </div>
+    )
+  }
+
+  if (profile?.blocked_at) {
+    return (
+      <div className="mx-auto w-full max-w-[520px] px-4 py-12 text-center">
+        <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-rose-50 text-rose-600">
+          <ShieldAlert size={26} />
+        </div>
+        <h1 className="mt-4 text-[20px] font-bold text-slate-900">Аккаунт заблокирован</h1>
+        <p className="mx-auto mt-1.5 max-w-[320px] text-[15px] leading-relaxed text-slate-500">
+          Причина: {profile.blocked_reason ?? 'нарушение правил'}. Подать объявление нельзя. Если это ошибка,
+          напишите на sergeishuleiko@gmail.com.
+        </p>
+        <button type="button" onClick={() => navigate('/profile')} className="btn-soft mx-auto mt-5 px-5">
+          В профиль
+        </button>
       </div>
     )
   }

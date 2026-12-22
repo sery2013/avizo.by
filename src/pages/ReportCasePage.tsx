@@ -1,4 +1,15 @@
-import { ArrowLeft, CheckCircle2, ImagePlus, Loader2, Send, ShieldCheck, XCircle } from 'lucide-react'
+import {
+  ArrowLeft,
+  CheckCircle2,
+  ImagePlus,
+  Loader2,
+  Send,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Unlock,
+  XCircle,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
@@ -6,17 +17,20 @@ import { useToast } from '../hooks/useToast'
 import { setListingActive } from '../lib/queries'
 import {
   evidenceUrl,
-  fetchReport,
+  fetchReportCase,
   fetchReportMessages,
+  fetchReportStats,
+  fetchReportTemplates,
+  REPORT_REASONS,
   REPORT_STATUS_LABEL,
   REPORT_STATUS_TONE,
-  REPORT_REASONS,
   REPORTS_EVENT,
   sendReportMessage,
   setReportStatus,
+  unblockUser,
 } from '../lib/reports'
-import type { Report, ReportMessage } from '../lib/types'
-import { cn } from '../lib/utils'
+import type { ReportAudience, ReportCase, ReportMessage, ReportSubjectStats, ReportTemplate } from '../lib/types'
+import { cn, formatDateShort } from '../lib/utils'
 
 const KIND_LABEL: Record<string, string> = { apartment: 'квартира', service: 'услуга', deal: 'акция' }
 const KIND_PATH: Record<string, string> = { apartment: 'apartment', service: 'service', deal: 'deal' }
@@ -29,7 +43,7 @@ function timeLabel(iso: string): string {
   ).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
-function MessageBubble({ message }: { message: ReportMessage }) {
+function MessageBubble({ message, showAudience }: { message: ReportMessage; showAudience: boolean }) {
   const [src, setSrc] = useState<string | null>(null)
   useEffect(() => {
     let active = true
@@ -48,9 +62,7 @@ function MessageBubble({ message }: { message: ReportMessage }) {
       <div
         className={cn(
           'max-w-[86%] rounded-2xl px-3.5 py-2.5 text-[14.5px] leading-relaxed',
-          message.by_admin
-            ? 'bg-slate-100 text-slate-800'
-            : 'bg-brand-600 text-white',
+          message.by_admin ? 'bg-slate-100 text-slate-800' : 'bg-brand-600 text-white',
         )}
       >
         {message.body && <p className="whitespace-pre-line">{message.body}</p>}
@@ -65,19 +77,67 @@ function MessageBubble({ message }: { message: ReportMessage }) {
       </div>
       <span className="px-1 text-[11.5px] text-slate-400">
         {message.by_admin ? 'Модератор' : message.author_name ?? 'Пользователь'} · {timeLabel(message.created_at)}
+        {showAudience && message.audience === 'owner' && ' · автору объявления'}
       </span>
+    </div>
+  )
+}
+
+function UserCard({
+  title,
+  name,
+  created,
+  verified,
+  total,
+  confirmed,
+  rejected,
+  blocked,
+}: {
+  title: string
+  name: string | null
+  created: string
+  verified: boolean
+  total: number
+  confirmed: number
+  rejected?: number
+  blocked?: string | null
+}) {
+  return (
+    <div className="rounded-xl bg-slate-50 px-3 py-2.5">
+      <p className="text-[12px] font-semibold uppercase tracking-wide text-slate-400">{title}</p>
+      <p className="mt-0.5 truncate text-[14.5px] font-bold text-slate-900">{name ?? 'пользователь'}</p>
+      <p className="mt-0.5 text-[13px] text-slate-500">
+        с {formatDateShort(created)} · телефон {verified ? 'подтверждён' : 'не подтверждён'}
+      </p>
+      <p className="mt-1 text-[13px] text-slate-600">
+        жалоб: <span className="font-semibold text-slate-900">{total}</span> · подтверждено{' '}
+        <span className="font-semibold text-emerald-600">{confirmed}</span>
+        {rejected !== undefined && (
+          <>
+            {' '}
+            · отклонено <span className="font-semibold text-slate-500">{rejected}</span>
+          </>
+        )}
+      </p>
+      {blocked && (
+        <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[12px] font-semibold text-rose-600">
+          <ShieldAlert size={12} /> заблокирован
+        </p>
+      )}
     </div>
   )
 }
 
 export function ReportCasePage() {
   const { id } = useParams<{ id: string }>()
-  const { user, isAdmin, loading: authLoading } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const { show } = useToast()
   const navigate = useNavigate()
-  const [report, setReport] = useState<Report | null>(null)
-  const [itemTitle, setItemTitle] = useState<string | null>(null)
+  const [data, setData] = useState<ReportCase | null>(null)
   const [messages, setMessages] = useState<ReportMessage[]>([])
+  const [stats, setStats] = useState<ReportSubjectStats | null>(null)
+  const [templates, setTemplates] = useState<ReportTemplate[]>([])
+  const [audience, setAudience] = useState<ReportAudience>('all')
   const [loading, setLoading] = useState(true)
   const [text, setText] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -88,13 +148,14 @@ export function ReportCasePage() {
   const load = useCallback(async () => {
     if (!id) return
     try {
-      const [{ report: nextReport, itemTitle: title }, nextMessages] = await Promise.all([
-        fetchReport(id),
-        fetchReportMessages(id),
-      ])
-      setReport(nextReport)
-      setItemTitle(title)
+      const [caseData, nextMessages] = await Promise.all([fetchReportCase(id), fetchReportMessages(id)])
+      setData(caseData)
       setMessages(nextMessages)
+      if (caseData.role === 'admin') {
+        const [nextStats, nextTemplates] = await Promise.all([fetchReportStats(id), fetchReportTemplates()])
+        setStats(nextStats)
+        setTemplates(nextTemplates)
+      }
     } catch (error) {
       show(error instanceof Error ? error.message : 'Не удалось открыть обращение', 'error')
     } finally {
@@ -118,10 +179,16 @@ export function ReportCasePage() {
   }, [load])
 
   const send = async () => {
-    if (!id || (!text.trim() && !file)) return
+    if (!id || !data || (!text.trim() && !file)) return
     setSending(true)
     try {
-      await sendReportMessage({ reportId: id, body: text, file, isAdmin })
+      await sendReportMessage({
+        reportId: id,
+        body: text,
+        file,
+        isAdmin: data.role === 'admin',
+        audience: data.role === 'admin' ? audience : data.role === 'owner' ? 'owner' : 'all',
+      })
       setText('')
       setFile(null)
       if (fileRef.current) fileRef.current.value = ''
@@ -134,17 +201,17 @@ export function ReportCasePage() {
   }
 
   const requestEvidence = async () => {
-    if (!report) return
+    if (!data) return
     setBusy('evidence')
     try {
-      await setReportStatus(report.id, 'in_progress', 'Запрошены доказательства у заявителя')
+      await setReportStatus(data.id, 'in_progress', 'Запрошены доказательства у заявителя')
       await sendReportMessage({
-        reportId: report.id,
-        body:
-          'Здравствуйте! Чтобы разобраться, пришлите, пожалуйста, скриншоты переписки, чеки об оплате или другие доказательства. Ответьте в этом обращении.',
+        reportId: data.id,
+        body: 'Здравствуйте! Чтобы разобраться, пришлите, пожалуйста, скриншоты переписки, чеки об оплате или другие доказательства. Ответьте в этом обращении.',
         isAdmin: true,
+        audience: 'all',
       })
-      show('Запрос отправлен, пользователь получит уведомление', 'success')
+      show('Запрос отправлен, заявитель получил уведомление', 'success')
       await load()
     } catch (error) {
       show(error instanceof Error ? error.message : 'Не удалось отправить запрос', 'error')
@@ -154,30 +221,61 @@ export function ReportCasePage() {
   }
 
   const decide = async (action: 'hide' | 'reject') => {
-    if (!report) return
+    if (!data) return
+    if (data.status === 'resolved' || data.status === 'rejected') return
     setBusy(action)
     try {
       if (action === 'hide') {
-        await setListingActive(report.item_type as 'apartment' | 'service' | 'deal', report.item_id, false)
-        await setReportStatus(report.id, 'resolved', 'Объявление скрыто модератором')
+        await setListingActive(data.item_type, data.item_id, false)
+        await setReportStatus(data.id, 'resolved', 'Объявление скрыто модератором')
         await sendReportMessage({
-          reportId: report.id,
+          reportId: data.id,
           body: 'Жалоба подтверждена, объявление скрыто. Спасибо, что сообщили.',
           isAdmin: true,
+          audience: 'all',
         })
-        show('Объявление скрыто', 'success')
+        if (data.owner_id) {
+          await sendReportMessage({
+            reportId: data.id,
+            body: 'Объявление скрыто по жалобе. Если это ошибка, напишите возражение в этом обращении и приложите доказательства.',
+            isAdmin: true,
+            audience: 'owner',
+          }).catch(() => undefined)
+        }
+        show('Объявление скрыто, автор получил уведомление', 'success')
       } else {
-        await setReportStatus(report.id, 'rejected', 'Нарушение не подтверждено')
+        await setReportStatus(data.id, 'rejected', 'Нарушение не подтверждено')
         await sendReportMessage({
-          reportId: report.id,
+          reportId: data.id,
           body: 'Жалоба отклонена: нарушение не подтверждено. Спасибо за обращение.',
           isAdmin: true,
+          audience: 'all',
         })
         show('Жалоба отклонена', 'success')
       }
       await load()
     } catch (error) {
       show(error instanceof Error ? error.message : 'Не удалось выполнить действие', 'error')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const unblock = async () => {
+    if (!stats?.owner) return
+    setBusy('unblock')
+    try {
+      await unblockUser(stats.owner.id)
+      await sendReportMessage({
+        reportId: data?.id ?? '',
+        body: 'Аккаунт разблокирован. Объявления можно включить заново в профиле.',
+        isAdmin: true,
+        audience: 'owner',
+      }).catch(() => undefined)
+      show('Аккаунт разблокирован', 'success')
+      await load()
+    } catch (error) {
+      show(error instanceof Error ? error.message : 'Не удалось разблокировать', 'error')
     } finally {
       setBusy(null)
     }
@@ -203,7 +301,7 @@ export function ReportCasePage() {
     )
   }
 
-  if (!report) {
+  if (!data) {
     return (
       <div className="mx-auto w-full max-w-[520px] px-4 py-16 text-center">
         <p className="text-[19px] font-extrabold text-slate-900">Обращение не найдено</p>
@@ -214,11 +312,18 @@ export function ReportCasePage() {
     )
   }
 
-  const listingLink = `/listing/${KIND_PATH[report.item_type]}/${report.item_id}`
+  const isOwner = data.role === 'owner'
+  const isAdminView = data.role === 'admin'
+  const final = data.status === 'resolved' || data.status === 'rejected'
+  const listingLink = `/listing/${KIND_PATH[data.item_type]}/${data.item_id}`
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 pb-28 pt-4 lg:px-6">
-      <button type="button" onClick={() => navigate(-1)} className="mb-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-slate-500">
+      <button
+        type="button"
+        onClick={() => navigate(-1)}
+        className="mb-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-slate-500"
+      >
         <ArrowLeft size={16} />
         Назад
       </button>
@@ -227,26 +332,74 @@ export function ReportCasePage() {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[16.5px] font-bold text-slate-900">
-              {REPORT_REASONS[report.reason] ?? report.reason}
+              {isOwner ? 'Жалоба на ваше объявление' : REPORT_REASONS[data.reason] ?? data.reason}
             </p>
             <Link to={listingLink} className="mt-0.5 block truncate text-[14px] text-brand-700 hover:underline">
-              {itemTitle ?? 'Объявление удалено'} · {KIND_LABEL[report.item_type]}
+              {data.item_title ?? 'Объявление удалено'} · {KIND_LABEL[data.item_type]}
             </Link>
           </div>
-          <span className={cn('chip shrink-0', REPORT_STATUS_TONE[report.status])}>
-            {REPORT_STATUS_LABEL[report.status]}
+          <span className={cn('chip shrink-0', REPORT_STATUS_TONE[data.status])}>
+            {REPORT_STATUS_LABEL[data.status]}
           </span>
         </div>
-        {report.comment && (
+
+        {data.comment && (
           <p className="mt-2.5 rounded-xl bg-slate-50 px-3 py-2 text-[14.5px] leading-relaxed text-slate-600">
-            {report.comment}
+            {data.comment}
           </p>
         )}
+
+        {isOwner && (
+          <p className="mt-2.5 rounded-xl bg-amber-50 px-3 py-2.5 text-[14px] leading-relaxed text-amber-800">
+            Объявление скрыто до проверки. Если это ошибка, напишите возражение и приложите доказательства:
+            скриншоты переписки, договор, чек. Модератор увидит ответ здесь же.
+          </p>
+        )}
+
         <p className="mt-2 text-[13px] text-slate-400">
-          Обращение от {timeLabel(report.created_at)} · номер {report.id.slice(0, 8)}
+          Обращение от {timeLabel(data.created_at)} · номер {data.id.slice(0, 8)}
         </p>
 
-        {isAdmin && report.status !== 'resolved' && (
+        {isAdminView && stats && (stats.owner || stats.reporter) && (
+          <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2">
+            {stats.owner && (
+              <UserCard
+                title="Автор объявления"
+                name={stats.owner.name}
+                created={stats.owner.created_at}
+                verified={stats.owner.phone_verified}
+                total={stats.against}
+                confirmed={stats.confirmed}
+                rejected={stats.rejected}
+                blocked={stats.owner.blocked_at ?? null}
+              />
+            )}
+            {stats.reporter && (
+              <UserCard
+                title="Заявитель"
+                name={stats.reporter.name}
+                created={stats.reporter.created_at}
+                verified={stats.reporter.phone_verified}
+                total={stats.reporter_total}
+                confirmed={stats.reporter_confirmed}
+              />
+            )}
+          </div>
+        )}
+
+        {isAdminView && stats?.owner?.blocked_at && (
+          <button
+            type="button"
+            onClick={() => void unblock()}
+            disabled={busy !== null}
+            className="btn-soft mt-2 inline-flex items-center gap-1.5 px-3 py-2 text-[14px]"
+          >
+            {busy === 'unblock' ? <Loader2 size={14} className="animate-spin" /> : <Unlock size={14} />}
+            Разблокировать аккаунт
+          </button>
+        )}
+
+        {isAdminView && !final && (
           <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
             <button
               type="button"
@@ -283,20 +436,63 @@ export function ReportCasePage() {
         <p className="text-[14.5px] font-bold text-slate-900">Переписка по обращению</p>
         {messages.length === 0 ? (
           <p className="rounded-xl bg-slate-50 px-3 py-3 text-[14px] leading-relaxed text-slate-500">
-            {isAdmin
+            {isAdminView
               ? 'Сообщений пока нет. Напишите заявителю или запросите доказательства.'
-              : 'Модератор скоро ответит. Можно сразу приложить скриншоты переписки или оплаты.'}
+              : isOwner
+                ? 'Напишите возражение и приложите доказательства. Это увидит только модератор.'
+                : 'Модератор скоро ответит. Можно сразу приложить скриншоты переписки или оплаты.'}
           </p>
         ) : (
           <div className="flex flex-col gap-3">
             {messages.map((message) => (
-              <MessageBubble key={message.id} message={message} />
+              <MessageBubble key={message.id} message={message} showAudience={isAdminView} />
             ))}
           </div>
         )}
       </section>
 
+      {isAdminView && templates.length > 0 && (
+        <section className="card mt-3 p-4">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-wide text-slate-400">
+            <Sparkles size={13} /> Шаблоны ответов
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {templates.map((template) => (
+              <button
+                key={template.id}
+                type="button"
+                onClick={() => setText(template.body)}
+                className="rounded-full bg-slate-100 px-3 py-1.5 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-200"
+              >
+                {template.title}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-2.5 backdrop-blur lg:static lg:mt-3 lg:rounded-2xl lg:border lg:border-slate-200 lg:px-3.5">
+        {isAdminView && data.owner_id && (
+          <div className="mx-auto mb-2 flex w-full max-w-[760px] gap-1.5">
+            {[
+              { key: 'all' as ReportAudience, label: 'Заявителю' },
+              { key: 'owner' as ReportAudience, label: 'Автору объявления' },
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setAudience(item.key)}
+                className={cn(
+                  'rounded-full px-2.5 py-1 text-[12.5px] font-semibold transition',
+                  audience === item.key ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600',
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+            <span className="self-center text-[12px] text-slate-400">кому ответ</span>
+          </div>
+        )}
         <div className="mx-auto flex w-full max-w-[760px] items-end gap-2">
           <input
             ref={fileRef}

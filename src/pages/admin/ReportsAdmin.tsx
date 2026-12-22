@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, Loader2, MessageSquare, ShieldCheck } from 'lucide-react'
+import { ChevronRight, Loader2, MessageSquare, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useToast } from '../../hooks/useToast'
 import type { Report, ReportStatus } from '../../lib/types'
 import { StatsSkeleton } from '../../components/ui/Skeleton'
+import { ReportTemplatesEditor } from '../../components/admin/ReportTemplatesEditor'
 import { errorMessage, fetchReports, setListingActive } from '../../lib/queries'
 import {
   REPORT_REASONS,
@@ -14,11 +15,12 @@ import {
 } from '../../lib/reports'
 import { cn, formatDateShort } from '../../lib/utils'
 
-type Filter = 'new' | 'in_progress' | 'all'
+type Filter = 'new' | 'in_progress' | 'decided' | 'all'
 
 const FILTERS: { key: Filter; label: string }[] = [
   { key: 'new', label: 'Новые' },
   { key: 'in_progress', label: 'Ждут доказательств' },
+  { key: 'decided', label: 'Решённые' },
   { key: 'all', label: 'Все' },
 ]
 
@@ -87,13 +89,18 @@ export function ReportsAdmin() {
     setBusyId(report.id)
     try {
       if (action === 'hide') {
-        await setListingActive(report.item_type, report.item_id, false)
         await setReportStatus(report.id, 'resolved', 'Объявление скрыто модератором')
+        await setListingActive(report.item_type, report.item_id, false).catch(() => undefined)
       } else {
         await setReportStatus(report.id, 'rejected', 'Нарушение не подтверждено')
       }
       show(action === 'hide' ? 'Объявление скрыто' : 'Жалоба отклонена', 'success')
-      await load()
+      setReports((prev) => prev.filter((item) => item.id !== report.id))
+      setSelected((prev) => {
+        const next = new Set(prev)
+        next.delete(report.id)
+        return next
+      })
     } catch (error) {
       show(errorMessage(error), 'error')
     } finally {
@@ -108,15 +115,16 @@ export function ReportsAdmin() {
     try {
       for (const report of items) {
         if (action === 'hide') {
-          await setListingActive(report.item_type, report.item_id, false).catch(() => undefined)
           await setReportStatus(report.id, 'resolved', 'Объявление скрыто модератором')
+          await setListingActive(report.item_type, report.item_id, false).catch(() => undefined)
         } else {
           await setReportStatus(report.id, 'rejected', 'Нарушение не подтверждено')
         }
       }
       show(action === 'hide' ? `Скрыто объявлений: ${items.length}` : `Отклонено жалоб: ${items.length}`, 'success')
+      const ids = new Set(items.map((item) => item.id))
+      setReports((prev) => prev.filter((item) => !ids.has(item.id)))
       setSelected(new Set())
-      await load()
     } catch (error) {
       show(errorMessage(error), 'error')
     } finally {
@@ -200,6 +208,14 @@ export function ReportsAdmin() {
             <span className="text-[12.5px] text-slate-400">
               {countBy('new')} новых · {countBy('in_progress')} ждут доказательств
             </span>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="ml-auto inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-700"
+            >
+              <RefreshCw size={12} />
+              Обновить
+            </button>
           </div>
 
           <div className="space-y-2.5">
@@ -314,6 +330,8 @@ export function ReportsAdmin() {
           </div>
         </>
       )}
+
+      <ReportTemplatesEditor />
     </div>
   )
 }
