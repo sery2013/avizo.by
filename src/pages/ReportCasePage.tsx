@@ -104,8 +104,12 @@ export function ReportCasePage() {
 
   useEffect(() => {
     if (authLoading) return
+    if (!user) {
+      setLoading(false)
+      return
+    }
     void load()
-  }, [authLoading, load])
+  }, [authLoading, user, load])
 
   useEffect(() => {
     const onEvent = () => void load()
