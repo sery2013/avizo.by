@@ -331,6 +331,7 @@ export function ProfilePage() {
       value: unreadMessages || undefined,
       accent: unreadMessages > 0,
     },
+    { label: 'Мои обращения', icon: ShieldCheck, to: '/profile/reports' },
   ]
   if (isAdmin) navItems.push({ label: 'Админ-панель', icon: ShieldCheck, to: '/admin' })
 

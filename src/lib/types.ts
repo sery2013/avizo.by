@@ -206,7 +206,7 @@ export interface MasterWork {
 }
 
 export type ReportReason = 'scam' | 'wrong_data' | 'spam' | 'no_answer' | 'other'
-export type ReportStatus = 'new' | 'resolved' | 'rejected'
+export type ReportStatus = 'new' | 'in_progress' | 'resolved' | 'rejected'
 
 export interface Report {
   id: string
@@ -223,6 +223,32 @@ export interface Report {
   updated_at: string
   reporter_name?: string | null
   item_title?: string | null
+  replies?: number
+  last_reply_at?: string | null
+  last_reply_by_admin?: boolean
+}
+
+export interface ReportMessage {
+  id: string
+  report_id: string
+  author_id: string | null
+  by_admin: boolean
+  body: string
+  image_path: string | null
+  created_at: string
+  author_name?: string | null
+}
+
+export interface AppNotification {
+  id: string
+  user_id: string
+  kind: string
+  title: string
+  body: string | null
+  link: string | null
+  report_id: string | null
+  read_at: string | null
+  created_at: string
 }
 
 export interface Review {

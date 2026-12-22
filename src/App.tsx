@@ -39,6 +39,8 @@ const ListingEditor = lazy(() =>
 )
 const AdminPage = lazy(() => import('./pages/Admin').then((m) => ({ default: m.AdminPage })))
 const SellerPage = lazy(() => import('./pages/SellerPage').then((m) => ({ default: m.SellerPage })))
+const ReportCasePage = lazy(() => import('./pages/ReportCasePage').then((m) => ({ default: m.ReportCasePage })))
+const MyReportsPage = lazy(() => import('./pages/MyReportsPage').then((m) => ({ default: m.MyReportsPage })))
 
 function PageLoader() {
   return (
@@ -201,6 +203,8 @@ function AppShell() {
             <Route path="/profile/listings" element={<MyListingsPage />} />
             <Route path="/profile/searches" element={<SavedSearchesPage />} />
             <Route path="/profile/messages" element={<MessagesPage />} />
+            <Route path="/profile/reports" element={<MyReportsPage />} />
+            <Route path="/reports/:id" element={<ReportCasePage />} />
             <Route path="/profile/messages/:kind/:listingId/:peerId" element={<MessageThreadPage />} />
             <Route path="/new" element={<ListingEditor />} />
             <Route path="/edit/:kind/:id" element={<ListingEditor />} />

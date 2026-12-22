@@ -9,6 +9,7 @@ import { cityLabel } from '../lib/constants'
 import { splitBrand, useSiteMeta } from '../lib/seo'
 import { cn } from '../lib/utils'
 import { ThemeToggle } from './ui/ThemeToggle'
+import { NotificationsBell } from './NotificationsBell'
 import { SuggestionPanel } from './SuggestionPanel'
 import { addRecentSearch, clearRecentSearches, readRecentSearches } from '../lib/searchHistory'
 import { buildSuggestions } from '../lib/searchSuggest'
@@ -194,6 +195,7 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
             {unread > 9 ? '9+' : unread}
           </span>
         </NavLink>
+        <NotificationsBell />
         </>
       )}
 

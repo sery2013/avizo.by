@@ -244,12 +244,6 @@ export function ModerationAdmin() {
   )
 }
 
-export const REPORT_REASONS: Record<string, string> = {
-  scam: 'Мошенничество',
-  wrong_data: 'Неверные данные',
-  spam: 'Спам или дубль',
-  no_answer: 'Автор не отвечает',
-  other: 'Другое',
-}
+export { REPORT_REASONS } from '../../lib/reports'
 
 export const moderationKey = (item: ModerationItem) => `${item.kind}:${item.id}`

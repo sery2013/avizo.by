@@ -1386,11 +1386,32 @@ export async function fetchReports(status: ReportStatus | 'all' = 'new'): Promis
     }
   }
 
-  return reports.map((report) => ({
-    ...report,
-    item_title: titles.get(`${report.item_type}:${report.item_id}`) ?? null,
-    reporter_name: report.reporter_id ? names.get(report.reporter_id) ?? null : null,
-  }))
+  const activity = new Map<string, { replies: number; lastAt: string; byAdmin: boolean }>()
+  const { data: messageRows } = await sb
+    .from('report_messages')
+    .select('report_id, by_admin, created_at')
+    .in('report_id', reports.map((report) => report.id))
+    .order('created_at', { ascending: true })
+  for (const row of (messageRows ?? []) as { report_id: string; by_admin: boolean; created_at: string }[]) {
+    const current = activity.get(row.report_id)
+    activity.set(row.report_id, {
+      replies: (current?.replies ?? 0) + 1,
+      lastAt: row.created_at,
+      byAdmin: row.by_admin,
+    })
+  }
+
+  return reports.map((report) => {
+    const stats = activity.get(report.id)
+    return {
+      ...report,
+      item_title: titles.get(`${report.item_type}:${report.item_id}`) ?? null,
+      reporter_name: report.reporter_id ? names.get(report.reporter_id) ?? null : null,
+      replies: stats?.replies ?? 0,
+      last_reply_at: stats?.lastAt ?? null,
+      last_reply_by_admin: stats?.byAdmin ?? false,
+    }
+  })
 }
 
 export async function updateReport(id: string, patch: { status?: ReportStatus; admin_note?: string }): Promise<void> {
