@@ -39,6 +39,7 @@ import { bumpListing, deleteListing, fetchSimilarListings, promoteListing } from
 import { adminGuardStatus } from '../lib/adminGuard'
 import { AdminCodeGate } from './AdminCodeGate'
 import { fetchPublicSeller, type PublicSeller } from '../lib/phoneVerification'
+import { VerifiedBadge } from './VerifiedBadge'
 import { trackEvent } from '../lib/analytics'
 import { sendMessage } from '../lib/messages'
 import type { FeedEntry } from '../lib/types'
@@ -342,9 +343,9 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1 text-[15.5px] font-bold text-slate-900">
-          {sellerName}
-          {seller?.phone_verified && <BadgeCheck size={14} className="text-emerald-500" />}
+        <span className="flex items-center gap-1.5 text-[15.5px] font-bold text-slate-900">
+          <span className="truncate">{sellerName}</span>
+          {seller?.phone_verified && <VerifiedBadge />}
         </span>
         <span className="block truncate text-[13.5px] text-slate-500">
           {sellerSince ? `на Avizo с ${sellerSince}` : seller ? 'Проверенный продавец' : 'Частное лицо'}

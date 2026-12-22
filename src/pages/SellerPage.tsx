@@ -7,6 +7,7 @@ import { resolveSeller } from '../lib/sellers'
 import type { FeedEntry, Review } from '../lib/types'
 import { CompactEntryCard } from '../components/CompactEntryCard'
 import { RatingStars } from '../components/ui/RatingStars'
+import { VerifiedBadge } from '../components/VerifiedBadge'
 import { useSeo } from '../lib/seo'
 import { cn, initials, plural } from '../lib/utils'
 
@@ -166,7 +167,7 @@ export function SellerPage() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <h1 className="truncate text-[21px] font-bold text-slate-900">{seller.name}</h1>
-                {seller.phone_verified && <BadgeCheck size={18} className="shrink-0 text-emerald-500" />}
+                {seller.phone_verified && <VerifiedBadge size="md" />}
               </div>
               <div className="mt-0.5 flex items-center gap-1 text-[14px] text-slate-500">
                 {seller.cities?.[0] && (
