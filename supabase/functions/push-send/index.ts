@@ -19,6 +19,22 @@ const HEADERS = {
   'Content-Type': 'application/json',
 }
 
+// Браузер присылает предварительный OPTIONS-запрос: без этих заголовков
+// supabase-js получает «Failed to send a request to the Edge Function».
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-push-secret',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Max-Age': '86400',
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+  })
+}
+
 async function rest<T>(path: string): Promise<T> {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: HEADERS })
   if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`)
@@ -152,13 +168,13 @@ async function send(subscriptions: Subscription[], payload: Payload): Promise<{ 
 
 async function run() {
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) {
-    return new Response(JSON.stringify({ error: 'нет ключей VAPID' }), { status: 500 })
+    return json({ error: 'нет ключей VAPID' }, 500)
   }
 
   const profiles = await rest<Profile[]>(
     'profiles?select=id,push_searches,push_messages,push_price&push_enabled=eq.true&limit=2000',
   )
-  if (!profiles.length) return new Response(JSON.stringify({ sent: 0, reason: 'нет подписчиков' }))
+  if (!profiles.length) return json({ sent: 0, reason: 'нет подписчиков' })
 
   const profileMap = new Map(profiles.map((row) => [row.id, row]))
   const subscriptions = await rest<Subscription[]>('push_subscriptions?select=id,user_id,endpoint,p256dh,auth&limit=5000')
@@ -169,7 +185,7 @@ async function run() {
     list.push(sub)
     subsByUser.set(sub.user_id, list)
   }
-  if (!subsByUser.size) return new Response(JSON.stringify({ sent: 0, reason: 'нет подписок' }))
+  if (!subsByUser.size) return json({ sent: 0, reason: 'нет подписок' })
 
   const stats = { search: 0, price: 0, message: 0, cleaned: 0 }
   const gone: string[] = []
@@ -321,24 +337,24 @@ async function run() {
     stats.cleaned += 1
   }
 
-  return new Response(JSON.stringify({ ok: true, ...stats }), { headers: { 'Content-Type': 'application/json' } })
+  return json({ ok: true, ...stats })
 }
 
 // Проверочное уведомление самому себе: вызывается из кабинета с токеном пользователя.
 async function sendTest(request: Request) {
   const auth = request.headers.get('Authorization') ?? ''
-  if (!auth.startsWith('Bearer ')) return new Response(JSON.stringify({ error: 'нужен вход' }), { status: 401 })
+  if (!auth.startsWith('Bearer ')) return json({ error: 'нужен вход' }, 401)
   const userResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
     headers: { apikey: SERVICE_KEY, Authorization: auth },
   })
-  if (!userResponse.ok) return new Response(JSON.stringify({ error: 'нужен вход' }), { status: 401 })
+  if (!userResponse.ok) return json({ error: 'нужен вход' }, 401)
   const user = (await userResponse.json()) as { id?: string }
-  if (!user.id) return new Response(JSON.stringify({ error: 'нужен вход' }), { status: 401 })
+  if (!user.id) return json({ error: 'нужен вход' }, 401)
 
   const subs = await rest<Subscription[]>(
     `push_subscriptions?select=id,user_id,endpoint,p256dh,auth&user_id=eq.${user.id}&limit=10`,
   )
-  if (!subs.length) return new Response(JSON.stringify({ error: 'нет подписки' }), { status: 400 })
+  if (!subs.length) return json({ error: 'нет подписки' }, 400)
 
   const result = await send(subs, {
     title: 'Уведомления работают',
@@ -349,20 +365,20 @@ async function sendTest(request: Request) {
   for (const endpoint of new Set(result.gone)) {
     await restDelete(`push_subscriptions?endpoint=eq.${encodeURIComponent(endpoint)}`)
   }
-  return new Response(JSON.stringify({ ok: true, sent: result.sent }), {
-    headers: { 'Content-Type': 'application/json' },
-  })
+  return json({ ok: true, sent: result.sent })
 }
 
 Deno.serve(async (request) => {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS })
+
   try {
     const body = await request.clone().json().catch(() => ({})) as { test?: boolean }
     if (body.test) return await sendTest(request)
     if (CRON_SECRET && request.headers.get('x-push-secret') !== CRON_SECRET) {
-      return new Response(JSON.stringify({ error: 'forbidden' }), { status: 403 })
+      return json({ error: 'forbidden' }, 403)
     }
     return await run()
   } catch (error) {
-    return new Response(JSON.stringify({ error: String(error) }), { status: 500 })
+    return json({ error: String(error) }, 500)
   }
 })
