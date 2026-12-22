@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Copy,
+  Forward,
   RotateCcw,
   ImagePlus,
   Loader2,
@@ -32,6 +33,7 @@ import {
   sendReportMessage,
   setReportStatus,
   unblockUser,
+  uploadEvidence,
 } from '../lib/reports'
 import type { ReportAudience, ReportCase, ReportMessage, ReportSubjectStats, ReportTemplate } from '../lib/types'
 import { cn, formatDateShort } from '../lib/utils'
@@ -47,7 +49,15 @@ function timeLabel(iso: string): string {
   ).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
-function MessageBubble({ message, showAudience }: { message: ReportMessage; showAudience: boolean }) {
+function MessageBubble({
+  message,
+  showAudience,
+  onForward,
+}: {
+  message: ReportMessage
+  showAudience: boolean
+  onForward?: (message: ReportMessage) => void
+}) {
   const [src, setSrc] = useState<string | null>(null)
   useEffect(() => {
     let active = true
@@ -79,9 +89,22 @@ function MessageBubble({ message, showAudience }: { message: ReportMessage; show
             <div className="mt-2 h-24 w-40 animate-pulse rounded-xl bg-slate-200/70" />
           ))}
       </div>
-      <span className="px-1 text-[11.5px] text-slate-400">
-        {message.by_admin ? 'Модератор' : message.author_name ?? 'Пользователь'} · {timeLabel(message.created_at)}
-        {showAudience && message.audience === 'owner' && ' · автору объявления'}
+      <span className="flex items-center gap-1.5 px-1 text-[11.5px] text-slate-400">
+        <span>
+          {message.by_admin ? 'Модератор' : message.author_name ?? 'Пользователь'} · {timeLabel(message.created_at)}
+          {showAudience && message.audience === 'owner' && ' · автору объявления'}
+        </span>
+        {onForward && message.body && (
+          <button
+            type="button"
+            onClick={() => onForward(message)}
+            title={message.audience === 'all' ? 'Переслать автору объявления' : 'Переслать заявителю'}
+            className="inline-flex items-center gap-0.5 rounded-full px-1 py-0.5 font-semibold text-slate-400 transition hover:bg-slate-100 hover:text-brand-700"
+          >
+            <Forward size={11} />
+            {message.audience === 'all' ? 'автору' : 'заявителю'}
+          </button>
+        )}
       </span>
     </div>
   )
@@ -141,7 +164,7 @@ export function ReportCasePage() {
   const [messages, setMessages] = useState<ReportMessage[]>([])
   const [stats, setStats] = useState<ReportSubjectStats | null>(null)
   const [templates, setTemplates] = useState<ReportTemplate[]>([])
-  const [audience, setAudience] = useState<ReportAudience>('all')
+  const [audience, setAudience] = useState<ReportAudience | 'both'>('all')
   const [loading, setLoading] = useState(true)
   const [text, setText] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -186,13 +209,22 @@ export function ReportCasePage() {
     if (!id || !data || (!text.trim() && !file)) return
     setSending(true)
     try {
-      await sendReportMessage({
-        reportId: id,
-        body: text,
-        file,
-        isAdmin: data.role === 'admin',
-        audience: data.role === 'admin' ? audience : data.role === 'owner' ? 'owner' : 'all',
-      })
+      const admin = data.role === 'admin'
+      const targets: ReportAudience[] = !admin
+        ? [data.role === 'owner' ? 'owner' : 'all']
+        : audience === 'both'
+          ? ['all', 'owner']
+          : [audience]
+      const imagePath = file && user ? await uploadEvidence(file, user.id) : null
+      for (const target of targets) {
+        await sendReportMessage({
+          reportId: id,
+          body: text,
+          imagePath,
+          isAdmin: admin,
+          audience: target,
+        })
+      }
       setText('')
       setFile(null)
       if (fileRef.current) fileRef.current.value = ''
@@ -201,6 +233,24 @@ export function ReportCasePage() {
       show(error instanceof Error ? error.message : 'Не удалось отправить сообщение', 'error')
     } finally {
       setSending(false)
+    }
+  }
+
+  const forward = async (message: ReportMessage) => {
+    if (!data || data.role !== 'admin' || !message.body) return
+    const target: ReportAudience = message.audience === 'all' ? 'owner' : 'all'
+    const source = message.audience === 'all' ? 'заявителя' : 'автора объявления'
+    try {
+      await sendReportMessage({
+        reportId: data.id,
+        body: `Переслано от ${source}: ${message.body}`,
+        isAdmin: true,
+        audience: target,
+      })
+      show(target === 'owner' ? 'Переслано автору объявления' : 'Переслано заявителю', 'success')
+      await load()
+    } catch (error) {
+      show(error instanceof Error ? error.message : 'Не удалось переслать', 'error')
     }
   }
 
@@ -497,7 +547,43 @@ export function ReportCasePage() {
 
       <section className="card mt-3 flex flex-col gap-3 p-4">
         <p className="text-[14.5px] font-bold text-slate-900">Переписка по обращению</p>
-        {messages.length === 0 ? (
+        {isAdminView && data?.owner_id && data.role === 'admin' ? (
+          <div className="flex flex-col gap-3">
+            {([
+              { key: 'all' as ReportAudience, title: 'Заявитель', list: messages.filter((m) => m.audience === 'all') },
+              { key: 'owner' as ReportAudience, title: 'Автор объявления', list: messages.filter((m) => m.audience === 'owner') },
+            ]).map((thread) => (
+              <div key={thread.key} className="rounded-xl bg-slate-50/80 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[12.5px] font-bold uppercase tracking-wide text-slate-500">
+                    {thread.title} · {thread.list.length}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setAudience(thread.key)}
+                    className="text-[12.5px] font-semibold text-brand-700"
+                  >
+                    Ответить
+                  </button>
+                </div>
+                {thread.list.length === 0 ? (
+                  <p className="mt-2 text-[13.5px] text-slate-400">Пока пусто</p>
+                ) : (
+                  <div className="mt-2 flex flex-col gap-3">
+                    {thread.list.map((message) => (
+                      <MessageBubble
+                        key={message.id}
+                        message={message}
+                        showAudience={false}
+                        onForward={(item) => void forward(item)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : messages.length === 0 ? (
           <p className="rounded-xl bg-slate-50 px-3 py-3 text-[14px] leading-relaxed text-slate-500">
             {isAdminView
               ? 'Сообщений пока нет. Напишите заявителю или запросите доказательства.'
@@ -552,8 +638,9 @@ export function ReportCasePage() {
         {isAdminView && data.owner_id && (
           <div className="mx-auto mb-2 flex w-full max-w-[760px] gap-1.5">
             {[
-              { key: 'all' as ReportAudience, label: 'Заявителю' },
-              { key: 'owner' as ReportAudience, label: 'Автору объявления' },
+              { key: 'all' as const, label: 'Заявителю' },
+              { key: 'owner' as const, label: 'Автору объявления' },
+              { key: 'both' as const, label: 'Обеим' },
             ].map((item) => (
               <button
                 key={item.key}

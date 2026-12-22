@@ -99,6 +99,7 @@ export async function sendReportMessage(input: {
   reportId: string
   body: string
   file?: File | null
+  imagePath?: string | null
   isAdmin: boolean
   audience?: ReportAudience
 }): Promise<void> {
@@ -108,7 +109,7 @@ export async function sendReportMessage(input: {
   if (!user) throw new Error('Нужно войти в аккаунт')
   const body = input.body.trim()
   if (!body && !input.file) return
-  const imagePath = input.file ? await uploadEvidence(input.file, user.id) : null
+  const imagePath = input.imagePath ?? (input.file ? await uploadEvidence(input.file, user.id) : null)
   const { error } = await sb.from('report_messages').insert({
     report_id: input.reportId,
     author_id: user.id,
