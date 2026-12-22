@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   ChevronRight,
+  Copy,
   RotateCcw,
   ImagePlus,
   Loader2,
@@ -16,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
+import { copyText } from '../lib/clipboard'
 import { setListingActive } from '../lib/queries'
 import {
   evidenceUrl,
@@ -200,6 +202,11 @@ export function ReportCasePage() {
     } finally {
       setSending(false)
     }
+  }
+
+  const copyTemplate = async (body: string) => {
+    const ok = await copyText(body)
+    show(ok ? 'Шаблон скопирован' : 'Не удалось скопировать', ok ? 'success' : 'error')
   }
 
   const requestEvidence = async () => {
@@ -514,14 +521,28 @@ export function ReportCasePage() {
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {templates.map((template) => (
-              <button
+              <span
                 key={template.id}
-                type="button"
-                onClick={() => setText(template.body)}
-                className="rounded-full bg-slate-100 px-3 py-1.5 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-200"
+                className="inline-flex items-stretch overflow-hidden rounded-full bg-slate-100 text-[13px] font-semibold text-slate-600"
               >
-                {template.title}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setText(template.body)}
+                  className="px-3 py-1.5 transition hover:bg-slate-200"
+                  title="Подставить текст в поле ответа"
+                >
+                  {template.title}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void copyTemplate(template.body)}
+                  aria-label={`Скопировать шаблон ${template.title}`}
+                  title="Скопировать текст"
+                  className="border-l border-white/60 px-2 py-1.5 text-slate-500 transition hover:bg-slate-200 hover:text-slate-700"
+                >
+                  <Copy size={13} />
+                </button>
+              </span>
             ))}
           </div>
         </section>

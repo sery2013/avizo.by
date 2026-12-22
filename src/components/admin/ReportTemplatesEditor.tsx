@@ -1,6 +1,7 @@
-import { Loader2, Plus, Trash2 } from 'lucide-react'
+import { Copy, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useToast } from '../../hooks/useToast'
+import { copyText } from '../../lib/clipboard'
 import { deleteReportTemplate, fetchReportTemplates, saveReportTemplate } from '../../lib/reports'
 import type { ReportTemplate } from '../../lib/types'
 
@@ -98,6 +99,17 @@ export function ReportTemplatesEditor() {
                 >
                   {busyId === item.id ? <Loader2 size={12} className="animate-spin" /> : null}
                   Сохранить
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ok = await copyText(item.body)
+                    show(ok ? 'Текст скопирован' : 'Не удалось скопировать', ok ? 'success' : 'error')
+                  }}
+                  className="btn-soft inline-flex items-center gap-1 px-2.5 py-1.5 text-[13px]"
+                >
+                  <Copy size={12} />
+                  Копировать
                 </button>
                 <button
                   type="button"
