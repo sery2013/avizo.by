@@ -655,11 +655,16 @@ html.mirror.dark .border-slate-200\/60 {
 }
 
 .ticker-pill {
-  background-image: linear-gradient(100deg, #4f46e5 0%, #7c3aed 55%, #a855f7 100%);
+  background-image: none;
+  background-color: rgba(37, 99, 235, 0.1);
+  color: #1d4ed8;
+  box-shadow: none;
 }
 
 html.mirror.dark .ticker-pill {
+  background-color: transparent;
   background-image: linear-gradient(100deg, var(--dk-accent-1) 0%, var(--dk-accent-2) 55%, var(--dk-accent-3) 100%);
+  color: #fff;
 }
 
 .ticker-fade {

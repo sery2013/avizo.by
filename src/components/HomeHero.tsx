@@ -378,7 +378,7 @@ export function HomeHero() {
 
       {ticker.length > 0 && (
         <div className="ticker mt-6 rounded-[22px] bg-white/90 p-2 shadow-card ring-1 ring-slate-900/5 lg:flex lg:items-center lg:gap-2 lg:rounded-full lg:py-2 lg:pl-2 lg:pr-3">
-          <span className="ticker-pill inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
+          <span className="ticker-pill inline-flex shrink-0 items-center rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.12em]">
             Сейчас в городе
           </span>
           <div className="ticker-fade relative mt-2 min-w-0 overflow-hidden lg:mt-0 lg:flex-1">
