@@ -6,6 +6,7 @@ import {
   Forward,
   RotateCcw,
   ImagePlus,
+  Link2,
   Loader2,
   Send,
   ShieldAlert,
@@ -60,6 +61,7 @@ function MessageBubble({
 }) {
   const [src, setSrc] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
+  const [linkBroken, setLinkBroken] = useState(false)
   useEffect(() => {
     let active = true
     if (message.image_path) {
@@ -83,6 +85,26 @@ function MessageBubble({
         )}
       >
         {message.body && <p className="whitespace-pre-line">{message.body}</p>}
+        {message.image_url &&
+          (linkBroken ? (
+            <p className="mt-2 rounded-lg bg-white/60 px-2 py-1.5 text-[12.5px] text-slate-500">Картинка не открылась</p>
+          ) : (
+            <a
+              href={message.image_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 block"
+            >
+              <img
+                src={message.image_url}
+                alt="Картинка по ссылке"
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                onError={() => setLinkBroken(true)}
+                className="max-h-56 rounded-xl object-cover"
+              />
+            </a>
+          ))}
         {message.image_path &&
           (src ? (
             <a href={src} target="_blank" rel="noreferrer" className="mt-2 block">
@@ -172,6 +194,8 @@ export function ReportCasePage() {
   const [stats, setStats] = useState<ReportSubjectStats | null>(null)
   const [templates, setTemplates] = useState<ReportTemplate[]>([])
   const [audience, setAudience] = useState<ReportAudience | 'both'>('all')
+  const [imageLink, setImageLink] = useState('')
+  const [linkOpen, setLinkOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [text, setText] = useState('')
   const [file, setFile] = useState<File | null>(null)
@@ -213,7 +237,12 @@ export function ReportCasePage() {
   }, [load])
 
   const send = async () => {
-    if (!id || !data || (!text.trim() && !file)) return
+    if (!id || !data || (!text.trim() && !file && !imageLink.trim())) return
+    const link = imageLink.trim()
+    if (link && !/^https?:\/\//i.test(link)) {
+      show('Ссылка должна начинаться с http:// или https://', 'error')
+      return
+    }
     setSending(true)
     try {
       const admin = data.role === 'admin'
@@ -228,12 +257,15 @@ export function ReportCasePage() {
           reportId: id,
           body: text,
           imagePath,
+          imageUrl: link || null,
           isAdmin: admin,
           audience: target,
         })
       }
       setText('')
       setFile(null)
+      setImageLink('')
+      setLinkOpen(false)
       if (fileRef.current) fileRef.current.value = ''
       await load()
     } catch (error) {
@@ -251,6 +283,7 @@ export function ReportCasePage() {
       await sendReportMessage({
         reportId: data.id,
         body: `Переслано от ${source}: ${message.body}`,
+        imageUrl: message.image_url ?? null,
         isAdmin: true,
         audience: target,
       })
@@ -666,6 +699,26 @@ export function ReportCasePage() {
             <span className="self-center text-[12px] text-slate-400">кому ответ</span>
           </div>
         )}
+        {linkOpen && (
+          <div className="mx-auto mb-2 flex w-full max-w-[760px] items-center gap-2">
+            <input
+              value={imageLink}
+              onChange={(event) => setImageLink(event.target.value)}
+              inputMode="url"
+              placeholder="Ссылка на картинку, https://..."
+              className="min-h-9 flex-1 rounded-xl bg-slate-100 px-3 py-2 text-[13.5px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-200"
+            />
+            {imageLink && (
+              <button
+                type="button"
+                onClick={() => setImageLink('')}
+                className="text-[12.5px] font-semibold text-slate-500"
+              >
+                Очистить
+              </button>
+            )}
+          </div>
+        )}
         <div className="mx-auto flex w-full max-w-[760px] items-end gap-2">
           <input
             ref={fileRef}
@@ -674,6 +727,17 @@ export function ReportCasePage() {
             className="hidden"
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
           />
+          <button
+            type="button"
+            onClick={() => setLinkOpen((prev) => !prev)}
+            aria-label="Вставить ссылку на картинку"
+            className={cn(
+              'grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 transition active:scale-95',
+              imageLink && 'bg-emerald-50 text-emerald-600',
+            )}
+          >
+            <Link2 size={17} />
+          </button>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
@@ -689,13 +753,15 @@ export function ReportCasePage() {
             value={text}
             onChange={(event) => setText(event.target.value)}
             rows={1}
-            placeholder={file ? 'Файл прикреплён, добавьте текст' : 'Сообщение по обращению'}
+            placeholder={
+              file ? 'Файл прикреплён, добавьте текст' : imageLink ? 'Ссылка добавлена, добавьте текст' : 'Сообщение по обращению'
+            }
             className="max-h-28 min-h-10 flex-1 resize-none rounded-2xl bg-slate-100 px-3 py-2.5 text-[14.5px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-200"
           />
           <button
             type="button"
             onClick={() => void send()}
-            disabled={sending || (!text.trim() && !file)}
+            disabled={sending || (!text.trim() && !file && !imageLink.trim())}
             className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-600 text-white transition active:scale-95 disabled:opacity-40"
             aria-label="Отправить"
           >

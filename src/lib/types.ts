@@ -240,6 +240,7 @@ export interface ReportMessage {
   audience: ReportAudience
   body: string
   image_path: string | null
+  image_url?: string | null
   created_at: string
   author_name?: string | null
 }
