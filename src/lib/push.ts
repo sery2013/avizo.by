@@ -20,6 +20,13 @@ export function pushSupported(): boolean {
   )
 }
 
+/** Приложение на Android - это WebView, а в нём Push API не работает: нужны нативные уведомления. */
+export function isNativeApp(): boolean {
+  if (typeof window === 'undefined') return false
+  const capacitor = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+  return Boolean(capacitor?.isNativePlatform?.())
+}
+
 /** iOS отдаёт push только установленному приложению (иконка на экране «Домой»). */
 export function isIosWithoutInstall(): boolean {
   if (typeof navigator === 'undefined') return false

@@ -4,6 +4,7 @@ import {
   disablePush,
   enablePush,
   isIosWithoutInstall,
+  isNativeApp,
   pushState,
   pushSupported,
   readPushSettings,
@@ -56,7 +57,8 @@ export function PushSettingsCard({ userId }: Props) {
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null)
-  const supported = pushSupported()
+  const nativeApp = isNativeApp()
+  const supported = pushSupported() && !nativeApp
   const permission = pushState()
   const iosHint = isIosWithoutInstall()
 
@@ -184,7 +186,13 @@ export function PushSettingsCard({ userId }: Props) {
         </div>
       )}
 
-      {!supported && (
+      {nativeApp && (
+        <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
+          В приложении уведомления пока не работают: для них нужна отдельная настройка через сервисы Google. Пока
+          включите их в браузере: откройте avizo.by в Chrome на телефоне, войдите в кабинет и включите там.
+        </p>
+      )}
+      {!supported && !nativeApp && (
         <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
           Этот браузер не поддерживает уведомления. На iPhone установите сайт на экран «Домой» и откройте его оттуда.
         </p>
