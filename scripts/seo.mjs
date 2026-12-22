@@ -317,13 +317,13 @@ export async function prerenderHome(readFile, writeFile) {
   const sectionLinks = `<h2 class="pr-h2">Разделы</h2><ul class="pr-links">${SECTIONS.map(
     (section) =>
       `<li><a href="${SITE_URL}/${section.dir}">${escapeHtml(section.heading.replace(' в Беларуси', ''))}</a></li>`,
-  ).join('')}<li><a href="${SITE_URL}/cities">Все города</a></li></ul>`
+  ).join('')}<li><a href="${SITE_URL}/cities/">Все города</a></li></ul>`
 
   const cityLinks = cities.length
     ? `<h2 class="pr-h2">Города Беларуси</h2><ul class="pr-links">${cities
         .map(
           (row) =>
-            `<li><a href="${SITE_URL}/city/${row.slug}">${escapeHtml(row.city)} <span>${row.total}</span></a></li>`,
+            `<li><a href="${SITE_URL}/city/${row.slug}/">${escapeHtml(row.city)} <span>${row.total}</span></a></li>`,
         )
         .join('')}</ul>`
     : ''
@@ -862,24 +862,27 @@ ${groupsHtml}
 ${faqHtmlBlock}
 ${extra}
 </main>
-<div class="pr-foot">Бесплатные объявления Беларуси. Квартиры, мастера, услуги и вакансии в городах. <a href="${SITE_URL}/cities">Все города</a></div>`
+<div class="pr-foot">Бесплатные объявления Беларуси. Квартиры, мастера, услуги и вакансии в городах. <a href="${SITE_URL}/cities/">Все города</a></div>`
 }
 
 function withStaticCss(html) {
   return html.replace('</head>', `<style>${STATIC_CSS}</style></head>`)
 }
 
+/** Города, для которых реально создана страница: на остальные ссылки не ставим (иначе 404). */
+const cityPageSlugs = new Set()
+
 function cityLinksHtml(cities, slugs, stats) {
   const rows = cities
     .map((city) => ({ city, slug: slugs.get(city), total: stats.get(city) ? cityTotalOf(stats.get(city)) : 0 }))
-    .filter((row) => row.slug && row.total >= CITY_MIN_LISTINGS)
+    .filter((row) => row.slug && row.total >= CITY_MIN_LISTINGS && cityPageSlugs.has(row.slug))
     .sort((a, b) => b.total - a.total)
     .slice(0, 8)
   if (!rows.length) return ''
   return `<h2 class="pr-h2">Города рядом</h2><ul class="pr-links">${rows
     .map(
       (row) =>
-        `<li><a href="${SITE_URL}/city/${row.slug}">${escapeHtml(row.city)} <span>${row.total}</span></a></li>`,
+        `<li><a href="${SITE_URL}/city/${row.slug}/">${escapeHtml(row.city)} <span>${row.total}</span></a></li>`,
     )
     .join('')}</ul>`
 }
@@ -989,6 +992,12 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
     put(item.city, item.section === 'repair' ? 'masters' : 'services', item)
   }
   for (const item of await fetchListings('local_deals', null)) put(item.city, 'deals', item)
+
+  cityPageSlugs.clear()
+  for (const city of buckets.keys()) {
+    const slug = slugs.get(city)
+    if (slug) cityPageSlugs.add(slug)
+  }
 
   let pages = 0
   for (const [city, bucket] of buckets) {
@@ -1229,6 +1238,36 @@ async function prerenderLegal(readFile, writeFile, mkdir, page) {
   await mkdir(`dist${page.path}`, { recursive: true })
   await writeFile(`dist${page.path}/index.html`, setCanonical(html, url))
   return true
+}
+
+/** Внутренние ссылки приводим к виду canonical — со слэшем на конце, иначе GitHub Pages отвечает 301. */
+export async function normalizeInternalLinks({ readdir, readFile, writeFile }) {
+  const fileLike = /\.(xml|txt|json|png|jpe?g|webp|svg|ico|js|css|webmanifest|pdf)$/i
+  let files = 0
+  let changed = 0
+  const walk = async (dir) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const full = `${dir}/${entry.name}`
+      if (entry.isDirectory()) {
+        await walk(full)
+        continue
+      }
+      if (!entry.name.endsWith('.html')) continue
+      files += 1
+      const html = await readFile(full, 'utf8')
+      const next = html.replace(/href="((?:https:\/\/avizo\.by)?\/[^"#?]*?)"/g, (match, url) => {
+        const path = url.replace('https://avizo.by', '')
+        if (path.endsWith('/') || fileLike.test(path)) return match
+        return `href="${url}/"`
+      })
+      if (next !== html) {
+        await writeFile(full, next)
+        changed += 1
+      }
+    }
+  }
+  await walk('dist')
+  return { files, changed }
 }
 
 export async function prerenderPrivacy(readFile, writeFile, mkdir) {
@@ -1564,6 +1603,83 @@ export async function prerenderSections(readFile, writeFile, mkdir) {
 }
 
 /** Страница-каталог: все города Беларуси со ссылками на городские страницы. */
+/**
+ * Экраны приложения без своего текста (/new, кабинет) тоже должны отдавать 200:
+ * GitHub Pages на неизвестный адрес отдаёт 404.html с кодом 404, и Google считает адрес битым.
+ */
+const APP_PAGES = [
+  {
+    path: '/new',
+    heading: 'Подать объявление',
+    title: `Подать объявление бесплатно - квартиры, дома, мастера, услуги | ${SITE_NAME}`,
+    description:
+      'Бесплатная подача объявления на Avizo BY: квартиры и дома от собственников, мастера, бытовые услуги и вакансии. Заполните форму за пару минут - объявление увидят жители вашего города.',
+    intro:
+      'Выберите раздел, укажите город, заголовок, описание, цену и добавьте фото. Публикация бесплатная, объявление появляется в ленте сразу после публикации.',
+  },
+  {
+    path: '/profile',
+    heading: 'Личный кабинет',
+    title: `Личный кабинет | ${SITE_NAME}`,
+    description: 'Вход в личный кабинет Avizo BY: свои объявления, избранное, сохранённые поиски и сообщения.',
+    intro: 'Войдите по email, чтобы управлять объявлениями, избранным и перепиской с покупателями.',
+    noindex: true,
+  },
+  {
+    path: '/profile/bookmarks',
+    heading: 'Избранное',
+    title: `Избранное | ${SITE_NAME}`,
+    description: 'Сохранённые объявления Avizo BY: квартиры, дома, мастера и услуги.',
+    intro: 'Здесь собраны объявления, которые вы сохранили. Войдите, чтобы список был доступен на всех устройствах.',
+    noindex: true,
+  },
+  {
+    path: '/profile/messages',
+    heading: 'Сообщения',
+    title: `Сообщения | ${SITE_NAME}`,
+    description: 'Переписка с продавцами и покупателями на Avizo BY.',
+    intro: 'Здесь ваши диалоги по объявлениям. Войдите, чтобы продолжить переписку.',
+    noindex: true,
+  },
+]
+
+export async function prerenderAppRoutes(readFile, writeFile, mkdir) {
+  const shell = await readFile('dist/index.html', 'utf8')
+  let pages = 0
+  for (const page of APP_PAGES) {
+    const crumbs = [
+      { name: 'Главная', path: '/' },
+      { name: page.heading, path: `${page.path}/` },
+    ]
+    const body = staticBody({ heading: page.heading, intro: page.intro, crumbs })
+    let html = shell
+      .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(page.title)}</title>`)
+      .replace(
+        /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
+        `<meta name="description" content="${escapeHtml(page.description)}" />`,
+      )
+      .replace(
+        /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/,
+        `<meta property="og:title" content="${escapeHtml(page.title)}" />`,
+      )
+      .replace(
+        /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/,
+        `<meta property="og:description" content="${escapeHtml(page.description)}" />`,
+      )
+      .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
+    if (page.noindex) {
+      html = html.replace(
+        /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/,
+        '<meta name="robots" content="noindex, follow" />',
+      )
+    }
+    await mkdir(`dist${page.path}`, { recursive: true })
+    await writeFile(`dist${page.path}/index.html`, setCanonical(html, `${SITE_URL}${page.path}/`))
+    pages += 1
+  }
+  return pages
+}
+
 export async function prerenderCitiesHub(readFile, writeFile, mkdir) {
   const shell = await readFile('dist/index.html', 'utf8')
   const slugs = await loadCitySlugs()
@@ -1578,16 +1694,15 @@ export async function prerenderCitiesHub(readFile, writeFile, mkdir) {
         slug: slugs.get(city),
         total: stats.get(city) ? cityTotalOf(stats.get(city)) : 0,
       }))
-      const live = rows
-        .filter((row) => row.slug && row.total >= CITY_MIN_LISTINGS)
-        .sort((a, b) => b.total - a.total)
-      const empty = rows.filter((row) => !(row.slug && row.total >= CITY_MIN_LISTINGS))
+      const hasPage = (row) => row.slug && row.total >= CITY_MIN_LISTINGS && (!cityPageSlugs.size || cityPageSlugs.has(row.slug))
+      const live = rows.filter(hasPage).sort((a, b) => b.total - a.total)
+      const empty = rows.filter((row) => !hasPage(row))
       if (!live.length) return ''
       liveCount += live.length
       return `<section class="pr-region"><h2 class="pr-h2">${escapeHtml(region.label)}</h2><ul class="pr-links">${live
         .map(
           (row) =>
-            `<li><a href="${SITE_URL}/city/${row.slug}">${escapeHtml(row.city)} <span>${row.total}</span></a></li>`,
+            `<li><a href="${SITE_URL}/city/${row.slug}/">${escapeHtml(row.city)} <span>${row.total}</span></a></li>`,
         )
         .join('')}</ul>${
         empty.length ? `<p class="pr-lead">Пока без объявлений: ${empty.map((row) => escapeHtml(row.city)).join(', ')}.</p>` : ''
@@ -1598,7 +1713,7 @@ export async function prerenderCitiesHub(readFile, writeFile, mkdir) {
 
   const crumbs = [
     { name: 'Главная', path: '/' },
-    { name: 'Города', path: '/cities' },
+    { name: 'Города', path: '/cities/' },
   ]
   const body = staticBody({
     heading: 'Города Беларуси',

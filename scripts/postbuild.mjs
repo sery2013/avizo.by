@@ -1,8 +1,10 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { submitIndexNow } from './indexnow.mjs'
 import {
   applyHomeMeta,
   generateSitemap,
+  normalizeInternalLinks,
+  prerenderAppRoutes,
   prerenderCities,
   prerenderCitiesHub,
   prerenderArchivedListings,
@@ -37,6 +39,7 @@ await prerenderPrivacy(readFile, writeFile, mkdir)
 await prerenderTerms(readFile, writeFile, mkdir)
 const cityPages = await prerenderCities(readFile, writeFile, mkdir)
 const hubCities = await prerenderCitiesHub(readFile, writeFile, mkdir)
+const appPages = await prerenderAppRoutes(readFile, writeFile, mkdir)
 const sections = await prerenderSections(readFile, writeFile, mkdir)
 const filterPages = await prerenderFilterPages(readFile, writeFile, mkdir)
 // Главная пререндерится последней: остальные страницы берут из index.html пустой каркас.
@@ -44,11 +47,12 @@ const homeItems = await prerenderHome(readFile, writeFile)
 
 // Карта сайта собирается раньше пререндера: выкидываем то, что закрыто или не создалось.
 const sitemap = await pruneSitemap(readFile, writeFile)
+const links = await normalizeInternalLinks({ readdir, readFile, writeFile })
 
 // Отправляем карту сайта в IndexNow: Яндекс и Bing быстрее замечают новые объявления.
 if (process.env.CI) await submitIndexNow().catch(() => undefined)
 
 console.log(`postbuild: 404.html, .nojekyll, sw cache avizo-${buildId}, site "${siteName}"`)
 console.log(
-  `postbuild: sitemap ${sitemap.kept} urls (собрано ${urls}), prerendered ${prerendered} listings + ${archived} archived + ${cityPages} city pages + ${filterPages} filter pages + ${sections} sections + home ${homeItems} items + /privacy, /terms, cities hub ${hubCities}`,
+  `postbuild: sitemap ${sitemap.kept} urls (собрано ${urls}), prerendered ${prerendered} listings + ${archived} archived + ${cityPages} city pages + ${filterPages} filter pages + ${sections} sections + home ${homeItems} items + /privacy, /terms, cities hub ${hubCities} + app pages ${appPages} + links normalized ${links.changed}/${links.files}`,
 )

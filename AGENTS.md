@@ -879,6 +879,9 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 - Ссылка на профиль продавца читаемая: `/seller/<slug>` (например `dmitriy-kovalev`). Индекс `public/sellers.json` (`{byId, bySlug}`) собирает `scripts/seller-slugs.mjs` как `prebuild`; продавца, которого ещё нет в индексе, ссылка ведёт по uuid — этот вариант тоже работает.
 - Главная (`src/components/LatestFeed.tsx`) показывает `site_settings.home_limit` карточек (3–24), дальше кнопка «Показать ещё» шагом 9. При смене города счётчик сбрасывается.
+- GitHub Pages отдаёт 404.html с кодом 404 на неизвестный адрес, поэтому у каждого экрана приложения (/new, /profile, /profile/bookmarks, /profile/messages) есть пререндеренная заглушка (`prerenderAppRoutes`) — иначе Google видит битые ссылки. Кабинет закрыт `noindex, follow`, /new индексируется.
+- Внутренние ссылки должны заканчиваться слэшем, как canonical: `normalizeInternalLinks` в postbuild правит все `href` в готовых страницах, иначе GitHub Pages отвечает 301.
+- Ссылки на города строим только для тех, у кого реально создана страница (`cityPageSlugs`), иначе 404 на «города рядом» и в хабе /cities.
 - Места баннеров в `ads.target_tab`: `home` — над лентой, `feed` — между объявлениями (после 3-й строки), `footer` — под лентой, `deals` — левая колонка. Карта в `BANNER_SLOTS`.
 - `AdBanner`: код сети монтируется в блок целиком, все `<script>` пересоздаются на своём месте (иначе виджеты вроде Travelpayouts рисуют баннер в `<head>` и он не виден). Признак показа — любой непустой элемент (iframe или элемент с высотой), не только img.
 - `useSiteSettings`: кэш в localStorage показывается сразу, но настройки перечитываются при каждой загрузке — иначе правки из админки не видны посетителям со старым кэшем.

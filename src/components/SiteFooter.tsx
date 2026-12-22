@@ -119,7 +119,7 @@ function CityLinks() {
           >
             {open ? 'Свернуть' : `Ещё ${rest.length} ${plural(rest.length, 'город', 'города', 'городов')}`}
           </button>
-          <Link to="/cities" className="mt-2 block text-[14px] font-semibold text-brand-600 transition hover:text-brand-700">
+          <Link to="/cities/" className="mt-2 block text-[14px] font-semibold text-brand-600 transition hover:text-brand-700">
             Все города Беларуси
           </Link>
           {open && (
