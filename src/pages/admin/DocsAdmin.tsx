@@ -87,6 +87,7 @@ export function DocsAdmin() {
               <Link
                 to={doc.path}
                 target="_blank"
+                rel="noopener noreferrer"
                 className="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[13.5px] font-semibold text-slate-600 transition hover:bg-slate-200"
               >
                 Открыть
