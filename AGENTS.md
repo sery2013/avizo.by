@@ -879,6 +879,9 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 - Ссылка на профиль продавца читаемая: `/seller/<slug>` (например `dmitriy-kovalev`). Индекс `public/sellers.json` (`{byId, bySlug}`) собирает `scripts/seller-slugs.mjs` как `prebuild`; продавца, которого ещё нет в индексе, ссылка ведёт по uuid — этот вариант тоже работает.
 - Главная (`src/components/LatestFeed.tsx`) показывает `site_settings.home_limit` карточек (3–24), дальше кнопка «Показать ещё» шагом 9. При смене города счётчик сбрасывается.
+- Старые адреса объявлений без слага (`/listing/<kind>/<id>/`) — отдельные страницы-заглушки с canonical, meta refresh и `noindex, follow`: дублей в выдаче не создают, ссылки не ломают.
+- Города, где объявления были, но сейчас не проходят фильтр по контактам, получают страницу-заглушку «пока нет объявлений» + `noindex` (иначе старые адреса из Яндекса отдают 404).
+- `robots.txt` собирается в `generateSitemap`: закрыты /admin, /profile, /edit, /auth (но не /new), добавлен `Clean-param` для utm/yclid/gclid/fbclid.
 - GitHub Pages отдаёт 404.html с кодом 404 на неизвестный адрес, поэтому у каждого экрана приложения (/new, /profile, /profile/bookmarks, /profile/messages) есть пререндеренная заглушка (`prerenderAppRoutes`) — иначе Google видит битые ссылки. Кабинет закрыт `noindex, follow`, /new индексируется.
 - Внутренние ссылки должны заканчиваться слэшем, как canonical: `normalizeInternalLinks` в postbuild правит все `href` в готовых страницах, иначе GitHub Pages отвечает 301.
 - Ссылки на города строим только для тех, у кого реально создана страница (`cityPageSlugs`), иначе 404 на «города рядом» и в хабе /cities.

@@ -528,10 +528,12 @@ Allow: /
 Disallow: /admin
 Disallow: /profile
 Disallow: /edit
-Disallow: /new
 Disallow: /auth
 
 Sitemap: ${SITE_URL}/sitemap.xml
+
+# Метки рекламных систем не создают новых страниц (директива Яндекса).
+Clean-param: utm_source&utm_medium&utm_campaign&utm_term&utm_content&yclid&gclid&fbclid /
 `
   await writeFile('dist/robots.txt', robots)
   return entries.length
@@ -1073,6 +1075,35 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
       pages += 1
     }
   }
+  // В городе объявления были, но сейчас не проходят фильтр (нет контактов и т.п.):
+  // страница остаётся, чтобы старые ссылки из поиска не отдавали 404. Закрыта от индексации.
+  let stubs = 0
+  for (const [city, row] of stats) {
+    const slug = slugs.get(city)
+    if (!slug || buckets.has(city) || cityTotalOf(row) < CITY_MIN_LISTINGS) continue
+    const where = cityIn(city, overrides)
+    const heading = `Объявления в ${where}`
+    const html = renderCityPage(shell, {
+      title: `${heading} - квартиры, мастера и услуги | ${SITE_NAME}`,
+      description: `Объявления в ${where}: квартиры, дома, мастера и услуги. Сейчас новые предложения не опубликованы - смотрите соседние города.`,
+      url: `${SITE_URL}/city/${slug}`,
+      heading,
+      intro: `Сейчас в ${where} нет опубликованных объявлений. Посмотрите соседние города: там есть квартиры от собственников, мастера и бытовые услуги с ценами и контактами.`,
+      items: [],
+      kindPath: 'apartment',
+      noindex: true,
+      extra: nearbyHtml(city),
+      crumbs: [
+        { name: 'Главная', path: '/' },
+        { name: city, path: `/city/${slug}` },
+      ],
+    })
+    await mkdir(`dist/city/${slug}`, { recursive: true })
+    await writeFile(`dist/city/${slug}/index.html`, html)
+    stubs += 1
+  }
+  if (stubs) console.log(`seo: ${stubs} city stubs without listings`)
+
   return pages
 }
 
@@ -1400,6 +1431,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
           `${aliasDir}/index.html`,
           `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${escapeHtml(item.title)}</title>` +
             `<link rel="canonical" href="${url}">` +
+            `<meta name="robots" content="noindex, follow" />` +
             `<meta property="og:type" content="article" />` +
             `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />` +
             `<meta property="og:title" content="${escapeHtml(title)}" />` +

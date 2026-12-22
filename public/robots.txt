@@ -3,7 +3,9 @@ Allow: /
 Disallow: /admin
 Disallow: /profile
 Disallow: /edit
-Disallow: /new
 Disallow: /auth
 
 Sitemap: https://avizo.by/sitemap.xml
+
+# Метки рекламных систем не создают новых страниц (директива Яндекса).
+Clean-param: utm_source&utm_medium&utm_campaign&utm_term&utm_content&yclid&gclid&fbclid /
