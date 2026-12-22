@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { countUnreadNotifications, fetchNotifications, REPORTS_EVENT } from '../lib/reports'
+import { getSupabase } from '../lib/supabase'
 import type { AppNotification } from '../lib/types'
 import { useAuth } from './useAuth'
 
@@ -31,7 +32,7 @@ export function useNotifications() {
 
   useEffect(() => {
     void load()
-    const timer = window.setInterval(() => void load(), 45_000)
+    const timer = window.setInterval(() => void load(), 20_000)
     const onEvent = () => void load()
     const onVisible = () => {
       if (document.visibilityState === 'visible') void load()
@@ -39,11 +40,31 @@ export function useNotifications() {
     window.addEventListener(REPORTS_EVENT, onEvent)
     window.addEventListener('focus', onVisible)
     document.addEventListener('visibilitychange', onVisible)
+
+    let channel: ReturnType<ReturnType<typeof getSupabase>['channel']> | null = null
+    if (user) {
+      const client = getSupabase()
+      channel = client
+        .channel(`notifications-${user.id}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
+          () => void load(),
+        )
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
+          () => void load(),
+        )
+        .subscribe()
+    }
+
     return () => {
       window.clearInterval(timer)
       window.removeEventListener(REPORTS_EVENT, onEvent)
       window.removeEventListener('focus', onVisible)
       document.removeEventListener('visibilitychange', onVisible)
+      if (channel) void getSupabase().removeChannel(channel)
     }
   }, [load, location.pathname])
 

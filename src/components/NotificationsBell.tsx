@@ -1,15 +1,36 @@
-import { Bell, CheckCheck } from 'lucide-react'
+import { Bell, CheckCheck, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useNotifications } from '../hooks/useNotifications'
 import { markAllNotificationsRead, markNotificationRead } from '../lib/reports'
+import type { AppNotification } from '../lib/types'
 import { cn, formatDateShort } from '../lib/utils'
 
 export function NotificationsBell() {
-  const { count, items, reload } = useNotifications()
+  const { count, items, loading, reload } = useNotifications()
   const [open, setOpen] = useState(false)
+  const [popup, setPopup] = useState<AppNotification | null>(null)
+  const seenRef = useRef<Set<string>>(new Set())
+  const readyRef = useRef(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    const fresh = items.filter((item) => !seenRef.current.has(item.id))
+    for (const item of items) seenRef.current.add(item.id)
+    if (!readyRef.current) {
+      if (items.length || !loading) readyRef.current = true
+      return
+    }
+    const newest = fresh.find((item) => !item.read_at)
+    if (newest) setPopup(newest)
+  }, [items, loading])
+
+  useEffect(() => {
+    if (!popup) return
+    const timer = window.setTimeout(() => setPopup(null), 10_000)
+    return () => window.clearTimeout(timer)
+  }, [popup])
 
   useEffect(() => {
     if (!open) return
@@ -34,24 +55,55 @@ export function NotificationsBell() {
 
   return (
     <div ref={wrapRef} className="relative shrink-0">
+      {popup && (
+        <Link
+          to={popup.link ?? '/profile/reports'}
+          onClick={() => {
+            void markNotificationRead(popup.id)
+            void reload()
+            setPopup(null)
+          }}
+          className="fixed inset-x-0 bottom-24 z-[130] mx-auto flex w-full max-w-[420px] items-start gap-2.5 rounded-2xl bg-slate-900 px-3.5 py-3 text-white shadow-xl ring-1 ring-slate-700/30 lg:bottom-6"
+        >
+          <Bell size={17} className="mt-0.5 shrink-0 text-brand-300" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14.5px] font-bold text-white/90">{popup.title}</span>
+            {popup.body && (
+              <span className="mt-0.5 line-clamp-2 block text-[14px] leading-snug text-white/95">{popup.body}</span>
+            )}
+            <span className="mt-1 block text-[13px] font-semibold text-brand-300">Открыть</span>
+          </span>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              setPopup(null)
+            }}
+            aria-label="Закрыть"
+            className="shrink-0 rounded-full p-0.5 text-white/60 hover:text-white"
+          >
+            <X size={15} />
+          </button>
+        </Link>
+      )}
       <button
         type="button"
         onClick={() => {
           setOpen((value) => !value)
           if (!open) void reload()
         }}
+        title="Уведомления"
         aria-label={count > 0 ? `Уведомления: ${count} новых` : 'Уведомления'}
         className={cn(
-          'relative inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95',
-          count > 0 && 'text-brand-700 ring-brand-200',
+          'inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-white px-2 text-[14px] font-semibold text-slate-600 shadow-sm ring-1 ring-slate-900/5 transition active:scale-95',
+          (count > 0 || open) && 'text-brand-700 ring-brand-200',
         )}
       >
-        <Bell size={17} />
-        {count > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-slate-50">
-            {count > 9 ? '9+' : count}
-          </span>
-        )}
+        <Bell size={17} className="shrink-0" />
+        <span className={cn('tabular-nums leading-none', count > 0 ? 'text-rose-600' : 'text-slate-400')}>
+          {count > 9 ? '9+' : count}
+        </span>
       </button>
 
       {open && (
