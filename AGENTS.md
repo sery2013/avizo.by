@@ -906,9 +906,8 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - GitHub Pages отдаёт на любой глубокий адрес корневой `404.html`, поэтому `build-preview.mjs` дописывает в него скрипт: адреса `/preview/...` запоминаются в `sessionStorage` и уводят на `/preview/`, а `src/main.tsx` восстанавливает путь через `history.replaceState`.
 - В `dist/preview/robots.txt` стоит `Disallow: /`: демо не индексируется. Демо и основной сайт делят `localStorage` (один домен), поэтому сессия, тема и история просмотров у них общие.
 
-## Быстрые фильтры, история просмотров, push о сообщениях
+## Быстрые фильтры и push о сообщениях
 
 - Чипы «За сутки», «У метро», «Собственник» - в шапке ленты (`QuickFilter` в `FeedPage.tsx`) и в шторке фильтров (`FiltersSheet.tsx`). Поля `freshOnly`, `ownerOnly`, `nearMetro` в `FeedFilters`, в URL - `fresh=1`, `owner=1`, `metroNear=1`.
-- «Вы смотрели» - локальная история в `localStorage` (`src/lib/recentViews.ts`, блок `RecentViews`), пишется при открытии страницы объявления, хранит 12 последних.
 - Push о новом сообщении уходит сразу: `sendMessage` вызывает `push-send` с `{messageId}`, функция проверяет, что вызывает автор сообщения, и отправляет уведомление получателю (флаг `profiles.push_messages`, журнал `push_log`). Рассылка по крону раз в 10 минут осталась как страховка и не дублирует отправленное.
 - Жалобы: триггер `reports_auto_hide` после вставки в `reports` считает разных авторов по объявлению и при трёх скрывает его (`is_active = false`).

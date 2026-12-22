@@ -13,7 +13,6 @@ import { useCity } from '../hooks/useCity'
 import { useSiteSettings } from '../hooks/useSiteSettings'
 import { CompactEntryCard } from '../components/CompactEntryCard'
 import { HomeHero } from '../components/HomeHero'
-import { RecentViews } from '../components/RecentViews'
 import { LatestFeed } from '../components/LatestFeed'
 import { AuthSheet } from '../components/AuthSheet'
 
@@ -220,7 +219,6 @@ export function HomePage() {
     return (
       <div className="px-4 pb-8 pt-4 lg:px-6">
         <HomeHero />
-        <RecentViews className="mt-6" />
         <LatestFeed />
       </div>
     )
@@ -229,7 +227,6 @@ export function HomePage() {
   return (
     <div className="px-4 pt-4 lg:px-6">
       <HomeHero />
-      <RecentViews className="mt-6" />
       <div className="mt-6">
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
           <h2 className="text-[21px] font-extrabold tracking-tight text-slate-900 lg:text-[24px]">Выберите раздел</h2>

@@ -27,7 +27,6 @@ import {
 import { Stories } from '../components/Stories'
 import { SearchBar } from '../components/SearchBar'
 import { FiltersSheet, countActiveFilters } from '../components/FiltersSheet'
-import { RecentViews } from '../components/RecentViews'
 import { AdFeedCard, EntryCard } from '../components/ListingCards'
 import { EntryRow } from '../components/EntryRow'
 import { FeedSections } from '../components/FeedSections'
@@ -608,8 +607,6 @@ export function FeedPage({
           </div>
         )}
         {nearby.error && <p className="mt-2 text-[14px] text-rose-600">{nearby.error}</p>}
-
-        {page === 1 && !mapView && <RecentViews className="mt-5" />}
 
         <div className="mb-3 mt-4 flex items-center justify-between gap-2">
           <p className="text-[14.5px] text-slate-500">
