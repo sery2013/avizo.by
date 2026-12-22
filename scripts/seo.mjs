@@ -226,7 +226,7 @@ async function fetchArchivedListings(table, limit) {
 }
 
 async function fetchListings(table, priceColumn, options = {}) {
-  const { archived = false, limit = 2000 } = options
+  const { archived = false, limit = 5000 } = options
   if (!SUPABASE_URL || !SUPABASE_KEY) return []
   if (archived) return fetchArchivedListings(table, limit)
   const columns = ['id', 'title', 'description', 'city', 'photos', 'created_at', 'content_changed_at', 'is_active']
@@ -242,16 +242,30 @@ async function fetchListings(table, priceColumn, options = {}) {
       : `&or=${encodeURIComponent(
           '(contact_phone.not.is.null,contact_telegram.not.is.null,contact_viber.not.is.null,contact_instagram.not.is.null,contact_email.not.is.null,contact_whatsapp.not.is.null)',
         )}`
-  const filter = archived ? 'is_active=eq.false&archived_at=not.is.null&order=archived_at.desc' : 'is_active=eq.true&order=created_at.desc'
-  const url = `${SUPABASE_URL}/rest/v1/${table}?select=${columns.join(',')}&${filter}&limit=${limit}${archived ? '' : withContact}`
-  const response = await fetch(url, {
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
-  })
-  if (!response.ok) {
-    console.warn(`seo: ${table} -> ${response.status}`)
-    return []
+  const todayIso = new Date().toISOString().slice(0, 10)
+  const liveDeal = table === 'local_deals' ? `&or=${encodeURIComponent(`(valid_until.is.null,valid_until.gte.${todayIso})`)}` : ''
+  // Вторичная сортировка по id нужна для стабильных страниц при постраничном чтении.
+  const filter = archived
+    ? 'is_active=eq.false&archived_at=not.is.null&order=archived_at.desc,id.asc'
+    : `is_active=eq.true&order=created_at.desc,id.asc${liveDeal}`
+  const base = `${SUPABASE_URL}/rest/v1/${table}?select=${columns.join(',')}&${filter}${archived ? '' : withContact}`
+  // PostgREST отдаёт не больше 1000 строк за запрос, поэтому каталог читаем страницами.
+  const pageSize = 1000
+  const rows = []
+  for (let offset = 0; offset < limit; offset += pageSize) {
+    const take = Math.min(pageSize, limit - offset)
+    const response = await fetch(`${base}&limit=${take}&offset=${offset}`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    })
+    if (!response.ok) {
+      console.warn(`seo: ${table} -> ${response.status}`)
+      break
+    }
+    const chunk = await response.json()
+    rows.push(...chunk)
+    if (chunk.length < take) break
   }
-  return response.json()
+  return rows
 }
 
 const escapeXml = (value) =>
@@ -454,6 +468,13 @@ function cityTexts(city, where, stats) {
   return { intro, prices, faq, total }
 }
 
+export const SITEMAP_FILES = {
+  pages: 'sitemap-pages.xml',
+  apartments: 'sitemap-apartments.xml',
+  services: 'sitemap-services.xml',
+  deals: 'sitemap-deals.xml',
+}
+
 export async function generateSitemap(writeFile) {
   const day = (value) => (typeof value === 'string' && value.length >= 10 ? value.slice(0, 10) : null)
   const later = (left, right) => {
@@ -466,7 +487,7 @@ export async function generateSitemap(writeFile) {
   // created_at обновляется при ежедневном парсинге, поэтому дату изменения берём из content_changed_at.
   const itemDate = (item) => day(item.content_changed_at) ?? day(item.created_at)
 
-  const entries = []
+  const group = { pages: [], apartments: [], services: [], deals: [] }
   const latest = { apartment: null, master: null, service: null, deal: null }
   const cityLatest = new Map()
   const cityTabLatest = new Map()
@@ -474,13 +495,10 @@ export async function generateSitemap(writeFile) {
 
   for (const kind of KINDS) {
     const items = await fetchListings(kind.table, kind.priceColumn)
+    const target = group[kind.table === 'apartments' ? 'apartments' : kind.table === 'services' ? 'services' : 'deals']
     for (const item of items) {
       const stamp = itemDate(item)
-      entries.push({
-        loc: `${SITE_URL}${listingPath(kind.path, item)}`,
-        priority: '0.7',
-        lastmod: stamp,
-      })
+      target.push({ loc: `${SITE_URL}${listingPath(kind.path, item)}`, lastmod: stamp })
       const bucket = byCity.get(item.city) ?? { apartment: 0, master: 0, service: 0, deal: 0 }
       const key = kind.path === 'service' ? (item.section === 'repair' ? 'master' : 'service') : kind.path
       bucket[key] = (bucket[key] ?? 0) + 1
@@ -510,11 +528,11 @@ export async function generateSitemap(writeFile) {
     '/terms': STATIC_LAST_MODIFIED,
   }
   for (const tab of TABS) {
-    entries.push({ loc: `${SITE_URL}${tab.path || '/'}`, priority: tab.priority, lastmod: tabDate[tab.path] ?? latestAll })
+    group.pages.push({ loc: `${SITE_URL}${tab.path || '/'}`, lastmod: tabDate[tab.path] ?? latestAll })
   }
 
   const citiesLatest = [...cityLatest.values()].reduce((acc, value) => later(acc, value), null)
-  entries.push({ loc: `${SITE_URL}/cities`, priority: '0.8', lastmod: citiesLatest })
+  group.pages.push({ loc: `${SITE_URL}/cities`, lastmod: citiesLatest })
 
   const slugs = await loadCitySlugs()
   const stats = await fetchCityStats()
@@ -527,15 +545,11 @@ export async function generateSitemap(writeFile) {
       ? cityTotalOf(row)
       : (bucket.apartment ?? 0) + (bucket.master ?? 0) + (bucket.service ?? 0) + (bucket.deal ?? 0)
     if (cityTotal < CITY_MIN_LISTINGS) continue
-    entries.push({ loc: `${SITE_URL}/city/${slug}`, priority: '0.9', lastmod: cityLatest.get(city) })
+    group.pages.push({ loc: `${SITE_URL}/city/${slug}`, lastmod: cityLatest.get(city) })
     cityPages += 1
     for (const [tab, key] of [['masters', 'master'], ['services', 'service'], ['deals', 'deal']]) {
       if (!bucket[key]) continue
-      entries.push({
-        loc: `${SITE_URL}/city/${slug}/${tab}`,
-        priority: '0.8',
-        lastmod: cityTabLatest.get(`${city}|${key}`),
-      })
+      group.pages.push({ loc: `${SITE_URL}/city/${slug}/${tab}`, lastmod: cityTabLatest.get(`${city}|${key}`) })
       cityPages += 1
     }
   }
@@ -544,23 +558,48 @@ export async function generateSitemap(writeFile) {
   const filterTargets = await collectFilterTargets()
   for (const target of filterTargets) {
     const stamp = target.items.reduce((acc, item) => later(acc, itemDate(item)), null)
-    entries.push({ loc: `${SITE_URL}${target.path}`, priority: target.priority, lastmod: stamp })
+    group.pages.push({ loc: `${SITE_URL}${target.path}`, lastmod: stamp })
   }
   console.log(`seo: ${filterTargets.length} filter pages in sitemap`)
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+  for (const [name, list] of Object.entries(group)) {
+    const unique = new Map(list.map((entry) => [entry.loc, entry]))
+    group[name] = [...unique.values()]
+  }
+
+  const total = Object.values(group).reduce((acc, list) => acc + list.length, 0)
+  const index = []
+  for (const [name, file] of Object.entries(SITEMAP_FILES)) {
+    const entries = group[name]
+    if (!entries.length) continue
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${entries
   .map(
     (entry) => `  <url>
     <loc>${escapeXml(pageUrl(entry.loc))}</loc>${entry.lastmod ? `\n    <lastmod>${entry.lastmod}</lastmod>` : ''}
-    <priority>${entry.priority}</priority>
   </url>`,
   )
   .join('\n')}
 </urlset>
 `
-  await writeFile('dist/sitemap.xml', xml)
+    await writeFile(`dist/${file}`, xml)
+    const newest = entries.reduce((acc, entry) => later(acc, entry.lastmod), null)
+    index.push({ file, newest })
+  }
+
+  const indexXml = `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${index
+  .map(
+    (item) => `  <sitemap>
+    <loc>${SITE_URL}/${item.file}</loc>${item.newest ? `\n    <lastmod>${item.newest}</lastmod>` : ''}
+  </sitemap>`,
+  )
+  .join('\n')}
+</sitemapindex>
+`
+  await writeFile('dist/sitemap.xml', indexXml)
 
   const robots = `User-agent: *
 Allow: /
@@ -575,7 +614,7 @@ Sitemap: ${SITE_URL}/sitemap.xml
 Clean-param: utm_source&utm_medium&utm_campaign&utm_term&utm_content&yclid&gclid&fbclid /
 `
   await writeFile('dist/robots.txt', robots)
-  return entries.length
+  return total
 }
 
 const CITY_SECTIONS = [
@@ -696,6 +735,8 @@ async function collectFilterTargets() {
   const serviceBuckets = new Map()
   for (const item of services) {
     const tab = item.section === 'repair' ? 'masters' : 'services'
+    // «other» собирает вакансии, товары и пристрой животных: отдельная посадочная под неё бессмысленна.
+    if (!item.category || item.category === 'other') continue
     const key = `${item.city}|${tab}|${item.category}`
     const bucket = serviceBuckets.get(key) ?? []
     bucket.push(item)
@@ -977,37 +1018,67 @@ function renderCityPage(
  * неё попадали архивные объявления с noindex и страницы, которые не создались.
  */
 export async function pruneSitemap(readFile, writeFile) {
-  const xml = await readFile('dist/sitemap.xml', 'utf8')
-  const blocks = xml.match(/ {2}<url>[\s\S]*?<\/url>/g) ?? []
-  const kept = []
+  const later = (left, right) => {
+    if (!left) return right
+    if (!right) return left
+    return left >= right ? left : right
+  }
+  const index = []
+  let kept = 0
   let noindex = 0
   let missing = 0
 
-  for (const block of blocks) {
-    const loc = block.match(/<loc>([^<]+)<\/loc>/)?.[1]
-    if (!loc) continue
-    const rel = loc.replace(SITE_URL, '').replace(/^\/|\/$/g, '')
-    let html
+  for (const file of Object.values(SITEMAP_FILES)) {
+    let xml
     try {
-      html = await readFile(rel ? `dist/${rel}/index.html` : 'dist/index.html', 'utf8')
+      xml = await readFile(`dist/${file}`, 'utf8')
     } catch {
-      missing += 1
       continue
     }
-    const robots = html.match(/<meta\s+name="robots"\s+content="([^"]*)"/i)?.[1] ?? ''
-    if (/noindex/i.test(robots)) {
-      noindex += 1
-      continue
+    const blocks = xml.match(/ {2}<url>[\s\S]*?<\/url>/g) ?? []
+    const survivors = []
+    for (const block of blocks) {
+      const loc = block.match(/<loc>([^<]+)<\/loc>/)?.[1]
+      if (!loc) continue
+      const rel = loc.replace(SITE_URL, '').replace(/^\/|\/$/g, '')
+      let html
+      try {
+        html = await readFile(rel ? `dist/${rel}/index.html` : 'dist/index.html', 'utf8')
+      } catch {
+        missing += 1
+        continue
+      }
+      const robots = html.match(/<meta\s+name="robots"\s+content="([^"]*)"/i)?.[1] ?? ''
+      if (/noindex/i.test(robots)) {
+        noindex += 1
+        continue
+      }
+      survivors.push(block)
     }
-    kept.push(block)
+    kept += survivors.length
+    if (!survivors.length) continue
+    await writeFile(
+      `dist/${file}`,
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${survivors.join('\n')}\n</urlset>\n`,
+    )
+    const newest = survivors.reduce((acc, block) => later(acc, block.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1]), null)
+    index.push({ file, newest })
   }
 
-  await writeFile(
-    'dist/sitemap.xml',
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${kept.join('\n')}\n</urlset>\n`,
+  const indexXml = `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${index
+  .map(
+    (item) => `  <sitemap>
+    <loc>${SITE_URL}/${item.file}</loc>${item.newest ? `\n    <lastmod>${item.newest}</lastmod>` : ''}
+  </sitemap>`,
   )
-  console.log(`seo: sitemap pruned, kept ${kept.length}, noindex ${noindex}, missing ${missing}`)
-  return { kept: kept.length, noindex, missing }
+  .join('\n')}
+</sitemapindex>
+`
+  await writeFile('dist/sitemap.xml', indexXml)
+  console.log(`seo: sitemap pruned, kept ${kept}, noindex ${noindex}, missing ${missing}`)
+  return { kept, noindex, missing }
 }
 
 /** Городские страницы: /city/grodno, /city/grodno/masters и т. д. */

@@ -87,9 +87,41 @@ def parse_ru_date(value: str) -> dt.date | None:
         return None
 
 
+MONTHS_RU = {
+    "январ": 1, "феврал": 2, "март": 3, "апрел": 4, "ма": 5, "июн": 6,
+    "июл": 7, "август": 8, "сентябр": 9, "октябр": 10, "ноябр": 11, "декабр": 12,
+}
+MONTH_PATTERN = r"(январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)\w*"
+
+
+def _month_number(raw: str) -> int | None:
+    key = raw.lower()
+    for stem, number in MONTHS_RU.items():
+        if key.startswith(stem):
+            return number
+    return None
+
+
 def until_from(text: str) -> dt.date | None:
+    """Конец акции: «до 20.01.2027», «по 20 декабря», «17-20 декабря»."""
     match = re.search(r"(?:до|по)\s*(\d{2}\.\d{2}\.\d{4})", text, re.I)
-    return parse_ru_date(match.group(1)) if match else None
+    if match:
+        return parse_ru_date(match.group(1))
+    match = re.search(r"(?:до|по)?\s*(?:\d{1,2}\s*[-–—]\s*)?(\d{1,2})\s+" + MONTH_PATTERN + r"(?:\s+(\d{4}))?", text, re.I)
+    if not match:
+        return None
+    day = int(match.group(1))
+    month = _month_number(match.group(2))
+    if not month or not 1 <= day <= 31:
+        return None
+    year = int(match.group(3)) if match.group(3) else dt.date.today().year
+    try:
+        found = dt.date(year, month, day)
+    except ValueError:
+        return None
+    if not match.group(3) and found < dt.date.today() - dt.timedelta(days=60):
+        found = found.replace(year=year + 1)
+    return found
 
 
 def city_from(title: str) -> str:
@@ -202,7 +234,7 @@ def enrich_rss(candidate: Candidate) -> Candidate:
             "",
         )
     candidate.photos = [cover_or_logo(image)]
-    found = until_from(description) or until_from(body[:4000]) or _date_or_none(candidate.valid_until)
+    found = until_from(candidate.title) or until_from(description) or until_from(body[:4000]) or _date_or_none(candidate.valid_until)
     candidate.valid_until = found.isoformat() if found else None
     candidate.title = clean_rss_title(candidate.title)
     candidate.category = guess_category(candidate.title, candidate.category)
@@ -261,7 +293,12 @@ def enrich_skidy(candidate: Candidate) -> Candidate:
     )
     candidate.city = city_from(candidate.title)
     candidate.discount = "скидка" if re.search(r"скидк|промокод|%", candidate.title, re.I) else ""
-    candidate.valid_until = (until_from(candidate.description) or until_from(plain(html)[:4000]) or dt.date.today() + dt.timedelta(days=30)).isoformat()
+    candidate.valid_until = (
+        until_from(candidate.title)
+        or until_from(candidate.description)
+        or until_from(plain(html)[:4000])
+        or dt.date.today() + dt.timedelta(days=30)
+    ).isoformat()
     return candidate
 
 
