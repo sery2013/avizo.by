@@ -49,7 +49,7 @@ const NEARBY_FETCH_SIZE = 600
 const TAB_META: Record<TabKey, { title: string; subtitle: string; placeholder: string; kind: string; empty: string }> = {
   home: {
     title: 'Квартиры',
-    subtitle: 'Аренда квартир: долгосрочно и посуточно',
+    subtitle: 'Продажа и аренда: долгосрочно и посуточно',
     placeholder: 'Город, район или адрес',
     kind: 'apartment',
     empty: 'квартиру',
