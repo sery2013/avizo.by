@@ -1,5 +1,5 @@
 import { ChevronDown, Heart, LogIn, MapPin, MessageCircle, Plus, Search, User } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useBookmarks } from '../hooks/useBookmarks'
@@ -9,6 +9,9 @@ import { cityLabel } from '../lib/constants'
 import { splitBrand, useSiteMeta } from '../lib/seo'
 import { cn } from '../lib/utils'
 import { ThemeToggle } from './ui/ThemeToggle'
+import { SuggestionPanel } from './SuggestionPanel'
+import { addRecentSearch, clearRecentSearches, readRecentSearches } from '../lib/searchHistory'
+import { buildSuggestions } from '../lib/searchSuggest'
 
 export function Header({ onOpenCity }: { onOpenCity: () => void }) {
   const { city } = useCity()
@@ -18,11 +21,41 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
   const brand = splitBrand(useSiteMeta().name)
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
+  const [suggestOpen, setSuggestOpen] = useState(false)
+  const [suggestActive, setSuggestActive] = useState(-1)
+  const [recents, setRecents] = useState<string[]>([])
+  const searchRef = useRef<HTMLDivElement>(null)
+
+  const suggestions = useMemo(() => buildSuggestions(query, recents), [query, recents])
+
+  useEffect(() => {
+    if (!suggestOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!searchRef.current?.contains(event.target as Node)) setSuggestOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [suggestOpen])
+
+  const goSearch = (value: string) => {
+    const q = value.trim()
+    if (q) addRecentSearch(q)
+    navigate(q ? `/apartments?q=${encodeURIComponent(q)}` : '/apartments')
+  }
+
+  const pickSuggestion = (text: string) => {
+    setQuery(text)
+    addRecentSearch(text)
+    setRecents(readRecentSearches())
+    setSuggestOpen(false)
+    setSuggestActive(-1)
+    goSearch(text)
+  }
 
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault()
-    const q = query.trim()
-    navigate(q ? `/apartments?q=${encodeURIComponent(q)}` : '/apartments')
+    setSuggestOpen(false)
+    goSearch(query)
   }
 
   return (
@@ -52,19 +85,66 @@ export function Header({ onOpenCity }: { onOpenCity: () => void }) {
         </div>
       </NavLink>
 
-      <form
-        onSubmit={submitSearch}
-        className="ml-3 hidden min-w-0 flex-1 items-center gap-2 rounded-full bg-white py-2 pl-3.5 pr-2 shadow-sm ring-1 ring-slate-900/5 transition focus-within:ring-2 focus-within:ring-brand-200 lg:flex lg:max-w-[360px]"
-      >
-        <Search size={16} className="shrink-0 text-slate-400" />
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Квартира, мастер, услуга…"
-          aria-label="Поиск по объявлениям"
-          className="min-w-0 flex-1 bg-transparent text-[15px] text-slate-800 placeholder:text-slate-400 focus:outline-none"
-        />
-      </form>
+      <div ref={searchRef} className="relative ml-3 hidden min-w-0 flex-1 lg:block lg:max-w-[360px]">
+        <form
+          onSubmit={submitSearch}
+          className="flex min-w-0 items-center gap-2 rounded-full bg-white py-2 pl-3.5 pr-2 shadow-sm ring-1 ring-slate-900/5 transition focus-within:ring-2 focus-within:ring-brand-200"
+        >
+          <Search size={16} className="shrink-0 text-slate-400" />
+          <input
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setSuggestOpen(true)
+              setSuggestActive(-1)
+            }}
+            onFocus={() => {
+              setRecents(readRecentSearches())
+              setSuggestOpen(true)
+            }}
+            onPointerDown={() => {
+              setRecents(readRecentSearches())
+              setSuggestOpen(true)
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowDown' && suggestions.length) {
+                event.preventDefault()
+                setSuggestOpen(true)
+                setSuggestActive((prev) => (prev + 1) % suggestions.length)
+              } else if (event.key === 'ArrowUp' && suggestions.length) {
+                event.preventDefault()
+                setSuggestActive((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1))
+              } else if (event.key === 'Enter') {
+                if (suggestActive >= 0 && suggestions[suggestActive]) {
+                  event.preventDefault()
+                  pickSuggestion(suggestions[suggestActive].text)
+                }
+              } else if (event.key === 'Escape') {
+                setSuggestOpen(false)
+                setSuggestActive(-1)
+              }
+            }}
+            placeholder="Квартира, мастер, услуга…"
+            aria-label="Поиск по объявлениям"
+            role="combobox"
+            aria-expanded={suggestOpen && suggestions.length > 0}
+            aria-autocomplete="list"
+            className="min-w-0 flex-1 bg-transparent text-[15px] text-slate-800 placeholder:text-slate-400 focus:outline-none"
+          />
+        </form>
+        {suggestOpen && suggestions.length > 0 && (
+          <SuggestionPanel
+            items={suggestions}
+            active={suggestActive}
+            onPick={pickSuggestion}
+            onHover={setSuggestActive}
+            onClearRecents={() => {
+              clearRecentSearches()
+              setRecents([])
+            }}
+          />
+        )}
+      </div>
 
       <NavLink
         to="/profile"

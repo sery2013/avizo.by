@@ -41,6 +41,13 @@ function Switch({ checked, disabled, onChange }: { checked: boolean; disabled?: 
   )
 }
 
+function message(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message
+  if (typeof error === 'string' && error) return error
+  const text = (error as { message?: string } | null)?.message
+  return text || 'Не получилось'
+}
+
 const DEFAULT_SETTINGS: PushSettings = { enabled: false, searches: true, messages: true, price: true }
 
 export function PushSettingsCard({ userId }: Props) {
@@ -80,7 +87,7 @@ export function PushSettingsCard({ userId }: Props) {
       }
       setSettings(await readPushSettings(userId))
     } catch (error) {
-      setNote({ text: error instanceof Error ? error.message : 'Не получилось', tone: 'error' })
+      setNote({ text: message(error), tone: 'error' })
     } finally {
       setBusy(false)
     }
@@ -104,7 +111,7 @@ export function PushSettingsCard({ userId }: Props) {
       await sendTestPush()
       setNote({ text: 'Проверочное уведомление отправлено', tone: 'ok' })
     } catch (error) {
-      setNote({ text: error instanceof Error ? error.message : 'Не получилось', tone: 'error' })
+      setNote({ text: message(error), tone: 'error' })
     } finally {
       setBusy(false)
     }

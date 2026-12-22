@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Check, Home as HomeIcon, MapPin, Percent, Search, ShieldCheck, TrendingUp, Wrench } from 'lucide-react'
 import { emptyFilters, type FeedEntry } from '../lib/types'
 import { POPULAR_CITIES } from '../lib/constants'
 import { formatNumber, formatPrice, realPhotos, unitLabel } from '../lib/utils'
+import { SuggestionPanel } from './SuggestionPanel'
+import { addRecentSearch, clearRecentSearches, readRecentSearches } from '../lib/searchHistory'
+import { buildSuggestions } from '../lib/searchSuggest'
 import {
   fetchApartments,
   fetchLatestEntries,
@@ -45,6 +48,21 @@ export function HomeHero() {
   const navigate = useNavigate()
   const { city, setCity } = useCity()
   const [query, setQuery] = useState('')
+  const [suggestOpen, setSuggestOpen] = useState(false)
+  const [suggestActive, setSuggestActive] = useState(-1)
+  const [recents, setRecents] = useState<string[]>([])
+  const searchRef = useRef<HTMLDivElement>(null)
+
+  const suggestions = useMemo(() => buildSuggestions(query, recents), [query, recents])
+
+  useEffect(() => {
+    if (!suggestOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!searchRef.current?.contains(event.target as Node)) setSuggestOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [suggestOpen])
   const [heroFlat, setHeroFlat] = useState<FlatEntry | null>(null)
   const [heroMaster, setHeroMaster] = useState<ServiceEntry | null>(null)
   const [counts, setCounts] = useState<ListingCounts | null>(null)
@@ -92,10 +110,25 @@ export function HomeHero() {
     }
   }, [city])
 
+  const goSearch = (value: string) => {
+    const q = value.trim()
+    if (q) addRecentSearch(q)
+    navigate(q ? `/apartments?q=${encodeURIComponent(q)}` : '/apartments')
+  }
+
+  const pickSuggestion = (text: string) => {
+    setQuery(text)
+    addRecentSearch(text)
+    setRecents(readRecentSearches())
+    setSuggestOpen(false)
+    setSuggestActive(-1)
+    goSearch(text)
+  }
+
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
-    const q = query.trim()
-    navigate(q ? `/apartments?q=${encodeURIComponent(q)}` : '/apartments')
+    setSuggestOpen(false)
+    goSearch(query)
   }
 
   const totalListings = siteStats?.total ?? 0
@@ -104,8 +137,8 @@ export function HomeHero() {
 
   return (
     <>
-      <section className="relative overflow-hidden rounded-[26px] hero-cover px-4 pb-16 pt-5 text-white shadow-xl shadow-brand-900/30 ring-1 ring-white/10 sm:px-6 lg:px-9 lg:pb-24 lg:pt-8">
-        <div aria-hidden className="pointer-events-none absolute inset-0">
+      <section className="relative rounded-[26px] hero-cover px-4 pb-16 pt-5 text-white shadow-xl shadow-brand-900/30 ring-1 ring-white/10 sm:px-6 lg:px-9 lg:pb-24 lg:pt-8">
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[26px]">
           <div className="absolute inset-0 bg-[radial-gradient(110%_90%_at_6%_-12%,rgba(255,255,255,0.26),transparent_58%)]" />
           <div className="absolute -right-24 top-1/4 h-72 w-72 rounded-full bg-violet-400/25 blur-3xl" />
           <div className="absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-sky-300/20 blur-3xl" />
@@ -132,13 +165,48 @@ export function HomeHero() {
               что происходит рядом с вами.
             </p>
 
-            <form onSubmit={submit} className="mt-5">
+            <div className="relative mt-5" ref={searchRef}>
+            <form onSubmit={submit}>
               <div className="hero-search flex items-center gap-2 rounded-2xl bg-white p-1.5 pl-3.5 shadow-lg shadow-brand-950/25 ring-1 ring-white/60 transition focus-within:ring-2 focus-within:ring-white">
                 <Search size={18} className="shrink-0 text-slate-400" />
                 <input
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={(event) => {
+                    setQuery(event.target.value)
+                    setSuggestOpen(true)
+                    setSuggestActive(-1)
+                  }}
+                  onFocus={() => {
+                    setRecents(readRecentSearches())
+                    setSuggestOpen(true)
+                  }}
+                  onPointerDown={() => {
+                    setRecents(readRecentSearches())
+                    setSuggestOpen(true)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'ArrowDown' && suggestions.length) {
+                      event.preventDefault()
+                      setSuggestOpen(true)
+                      setSuggestActive((prev) => (prev + 1) % suggestions.length)
+                    } else if (event.key === 'ArrowUp' && suggestions.length) {
+                      event.preventDefault()
+                      setSuggestActive((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1))
+                    } else if (event.key === 'Enter') {
+                      if (suggestActive >= 0 && suggestions[suggestActive]) {
+                        event.preventDefault()
+                        pickSuggestion(suggestions[suggestActive].text)
+                      }
+                    } else if (event.key === 'Escape') {
+                      setSuggestOpen(false)
+                      setSuggestActive(-1)
+                    }
+                  }}
                   placeholder="Квартира, мастер, услуга…"
+                  aria-label="Поиск по объявлениям"
+                  role="combobox"
+                  aria-expanded={suggestOpen && suggestions.length > 0}
+                  aria-autocomplete="list"
                   className="w-0 min-w-0 flex-1 bg-transparent py-2.5 text-[16px] text-slate-900 placeholder:text-slate-400 focus:outline-none"
                 />
                 <button
@@ -150,6 +218,19 @@ export function HomeHero() {
                 </button>
               </div>
             </form>
+            {suggestOpen && suggestions.length > 0 && (
+              <SuggestionPanel
+                items={suggestions}
+                active={suggestActive}
+                onPick={pickSuggestion}
+                onHover={setSuggestActive}
+                onClearRecents={() => {
+                  clearRecentSearches()
+                  setRecents([])
+                }}
+              />
+            )}
+            </div>
 
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               <span className="mr-0.5 text-[13.5px] font-medium text-white/60">Популярное:</span>

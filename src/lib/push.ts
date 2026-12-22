@@ -50,7 +50,7 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
 async function vapidKey(): Promise<string> {
   const supabase = getSupabase()
   const { data, error } = await supabase.from('site_settings').select('vapid_public_key').eq('id', 'main').maybeSingle()
-  if (error) throw error
+  if (error) throw new Error(error.message)
   const key = (data as { vapid_public_key?: string | null } | null)?.vapid_public_key
   if (!key) throw new Error('Уведомления пока не настроены')
   return key
@@ -75,7 +75,7 @@ async function registration(): Promise<ServiceWorkerRegistration> {
 export async function readPushSettings(userId: string): Promise<PushSettings> {
   const supabase = getSupabase()
   const { data, error } = await supabase.from('profiles').select(SETTINGS_SELECT).eq('id', userId).maybeSingle()
-  if (error) throw error
+  if (error) throw new Error(error.message)
   const row = (data ?? {}) as Record<string, boolean | null>
   return {
     enabled: Boolean(row.push_enabled),
@@ -94,7 +94,7 @@ export async function savePushSettings(userId: string, patch: Partial<PushSettin
   if (patch.price !== undefined) payload.push_price = patch.price
   if (!Object.keys(payload).length) return
   const { error } = await supabase.from('profiles').update(payload).eq('id', userId)
-  if (error) throw error
+  if (error) throw new Error(error.message)
 }
 
 async function saveSubscription(userId: string, subscription: PushSubscription): Promise<void> {
@@ -111,13 +111,18 @@ async function saveSubscription(userId: string, subscription: PushSubscription):
       user_agent: navigator.userAgent.slice(0, 300),
       last_seen_at: new Date().toISOString(),
     },
-    { onConflict: 'endpoint' },
+    { onConflict: 'user_id,endpoint' },
   )
-  if (error) throw error
+  if (error) throw new Error(error.message)
 }
 
 function friendlyError(error: unknown): Error {
-  const text = error instanceof Error ? error.message : String(error)
+  const text =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'string'
+        ? error
+        : ((error as { message?: string } | null)?.message ?? String(error))
   if (/permission|denied/i.test(text)) return new Error('Браузер не дал разрешение на уведомления')
   if (/push service|registration failed|network/i.test(text)) {
     return new Error('Сервис уведомлений недоступен, попробуйте позже')
@@ -170,5 +175,20 @@ export async function disablePush(userId: string): Promise<void> {
 export async function sendTestPush(): Promise<void> {
   const supabase = getSupabase()
   const { error } = await supabase.functions.invoke('push-send', { body: { test: true } })
-  if (error) throw error
+  if (!error) return
+
+  let text = error.message
+  const context = (error as { context?: { json?: () => Promise<unknown> } }).context
+  if (context?.json) {
+    try {
+      const body = (await context.json()) as { error?: string }
+      if (body?.error) text = body.error
+    } catch {
+      // тело ответа не JSON, оставляем текст ошибки как есть
+    }
+  }
+  if (/нет подписчиков|нет подписк/i.test(text)) {
+    throw new Error('Сначала включите уведомления на этом устройстве')
+  }
+  throw new Error(text)
 }
