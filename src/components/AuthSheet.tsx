@@ -442,7 +442,7 @@ export function AuthSheet({ open, onClose }: { open: boolean; onClose: () => voi
 
         <p className="mt-5 text-center text-[13px] leading-relaxed text-slate-400">
           Продолжая, вы соглашаетесь с обработкой персональных данных по{' '}
-          <Link to="/privacy" className="font-semibold text-brand-600 hover:underline">
+          <Link to="/privacy/" className="font-semibold text-brand-600 hover:underline">
             политике конфиденциальности
           </Link>
           .

@@ -26,7 +26,7 @@ function feedPath(search: SavedSearch): string {
     : false
   const tab =
     search.kind === 'apartment' ? 'apartments' : search.kind === 'deal' ? 'deals' : isRepair ? 'masters' : 'services'
-  const base = search.city ? `/city/${citySlug(search.city)}/${tab}` : `/${tab}`
+  const base = search.city ? `/city/${citySlug(search.city)}/${tab}/` : `/${tab}/`
   const params = new URLSearchParams()
   if (search.rooms) params.set('rooms', String(search.rooms))
   if (search.price_min) params.set('priceMin', String(search.price_min))

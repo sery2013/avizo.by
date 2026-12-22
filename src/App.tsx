@@ -84,13 +84,13 @@ function CityPage() {
     // пока город из адреса не применился, не уводим со страницы
     if (!synced.current) return
     if (city === ALL_CITIES) {
-      navigate({ pathname: '/apartments', search: location.search }, { replace: true })
+      navigate({ pathname: '/apartments/', search: location.search }, { replace: true })
       return
     }
     const next = citySlug(city)
     if (next) {
       navigate(
-        { pathname: `/city/${next}${tab ? `/${tab}` : ''}${sub ? `/${sub}` : ''}`, search: location.search },
+        { pathname: `/city/${next}${tab ? `/${tab}` : ''}${sub ? `/${sub}` : ''}/`, search: location.search },
         { replace: true },
       )
     }

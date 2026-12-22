@@ -23,9 +23,9 @@ type FlatEntry = Extract<FeedEntry, { kind: 'apartment' }>
 type ServiceEntry = Extract<FeedEntry, { kind: 'service' }>
 
 function entryHref(entry: FeedEntry): string {
-  if (entry.kind === 'apartment') return `/listing/apartment/${entry.item.id}`
-  if (entry.kind === 'service') return `/listing/service/${entry.item.id}`
-  return '/deals'
+  if (entry.kind === 'apartment') return `/listing/apartment/${entry.item.id}/`
+  if (entry.kind === 'service') return `/listing/service/${entry.item.id}/`
+  return '/deals/'
 }
 
 function tickerText(entry: FeedEntry): string {
@@ -276,7 +276,7 @@ export function HomeHero({ heading = 'h1' }: { heading?: 'h1' | 'div' } = {}) {
                 </div>
 
                 {heroFlat ? (
-                  <Link to={`/listing/apartment/${heroFlat.item.id}`} className="hero-preview block overflow-hidden rounded-[20px] bg-white shadow-xl">
+                  <Link to={`/listing/apartment/${heroFlat.item.id}/`} className="hero-preview block overflow-hidden rounded-[20px] bg-white shadow-xl">
                     <div className="relative aspect-[4/3] bg-slate-100">
                       <SafeImage
                         src={realPhotos(heroFlat.item.photos)[0] ?? null}

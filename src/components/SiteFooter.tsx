@@ -53,7 +53,7 @@ function CityPill({ city, total }: { city: string; total?: number }) {
   if (!slug) return null
   return (
     <Link
-      to={`/city/${slug}`}
+      to={`/city/${slug}/`}
       className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-2.5 py-1 text-[14px] text-slate-600 transition hover:border-brand-400 hover:text-brand-600"
     >
       {city}
@@ -335,10 +335,10 @@ export function SiteFooter() {
           }`}
         >
           <p>© {new Date().getFullYear()} Avizo BY</p>
-          <Link to="/privacy" className="transition hover:text-brand-600">
+          <Link to="/privacy/" className="transition hover:text-brand-600">
             Политика конфиденциальности
           </Link>
-          <Link to="/terms" className="transition hover:text-brand-600">
+          <Link to="/terms/" className="transition hover:text-brand-600">
             Пользовательское соглашение
           </Link>
         </div>

@@ -175,7 +175,7 @@ export function CitySummary({ city }: Props) {
             {nearby.map((row) => (
               <li key={row.name}>
                 <Link
-                  to={`/city/${citySlug(row.name)}`}
+                  to={`/city/${citySlug(row.name)}/`}
                   className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[14.5px] font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700"
                 >
                   {row.name}

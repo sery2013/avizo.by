@@ -136,7 +136,7 @@ export function ListingPage() {
         <p className="mt-1.5 text-[15px] text-slate-500">
           Возможно, его сняли с публикации или ссылка устарела.
         </p>
-        <Link to="/apartments" className="btn-primary mx-auto mt-5 inline-flex px-5">
+        <Link to="/apartments/" className="btn-primary mx-auto mt-5 inline-flex px-5">
           Смотреть квартиры
         </Link>
       </div>

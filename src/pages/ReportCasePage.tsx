@@ -434,7 +434,7 @@ export function ReportCasePage() {
   const isOwner = data.role === 'owner'
   const isAdminView = data.role === 'admin'
   const final = data.status === 'resolved' || data.status === 'rejected'
-  const listingLink = `/listing/${KIND_PATH[data.item_type]}/${data.item_id}`
+  const listingLink = `/listing/${KIND_PATH[data.item_type]}/${data.item_id}/`
 
   return (
     <div className="mx-auto w-full max-w-[760px] px-4 pb-28 pt-4 lg:px-6">

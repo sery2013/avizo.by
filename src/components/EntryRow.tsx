@@ -184,7 +184,7 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
             {author.trim().charAt(0).toUpperCase()}
           </span>
           <Link
-            to={`/seller/${sellerSlug || item.owner_id}`}
+            to={`/seller/${sellerSlug || item.owner_id}/`}
             onClick={(event) => event.stopPropagation()}
             title="Профиль автора"
             className="truncate rounded transition hover:text-brand-600 hover:underline"

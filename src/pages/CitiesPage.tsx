@@ -51,7 +51,7 @@ export function CitiesPage() {
                 {cities.map(({ city, stats, slug }) => (
                   <li key={city}>
                     <Link
-                      to={`/city/${slug}`}
+                      to={`/city/${slug}/`}
                       className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[14.5px] font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-700"
                     >
                       <MapPin size={12} className="text-slate-400" />

@@ -626,7 +626,18 @@ Clean-param: utm_source&utm_medium&utm_campaign&utm_term&utm_content&yclid&gclid
 }
 
 const CITY_SECTIONS = [
-  { key: 'apartments', tab: '', title: 'Квартиры', heading: (where) => `Квартиры в ${where}`, path: 'apartment' },
+  {
+    key: 'apartments',
+    tab: '',
+    title: 'Квартиры',
+    heading: (where) => `Снять квартиру в ${where}`,
+    pageTitle: (where) => `Снять квартиру в ${where} - аренда и продажа, фото и цены`,
+    intro: (where, count) =>
+      `${count} ${plural(count, 'объявление', 'объявления', 'объявлений')} в ${where}: аренда на длительный срок, посуточно и продажа квартир. Цены в белорусских рублях (BYN), контакты владельцев без посредников.`,
+    description: (where, count) =>
+      `Снять квартиру в ${where}: ${count} ${plural(count, 'объявление', 'объявления', 'объявлений')} об аренде и продаже с фото, ценами в BYN и контактами владельцев. Без комиссии и посредников.`,
+    path: 'apartment',
+  },
   { key: 'masters', tab: 'masters', title: 'Мастера', heading: (where) => `Мастера и ремонт в ${where}`, path: 'service' },
   { key: 'services', tab: 'services', title: 'Услуги', heading: (where) => `Бытовые услуги в ${where}`, path: 'service' },
   { key: 'deals', tab: 'deals', title: 'Акции', heading: (where) => `Скидки и акции в ${where}`, path: 'deal' },
@@ -1169,16 +1180,19 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
       const suffix = section.tab ? `/${section.tab}` : ''
       const url = `${SITE_URL}/city/${slug}${suffix}`
       const heading = section.heading(where)
-      const title = `${heading} - объявления с фото и ценами | ${SITE_NAME}`
-      const description = `${section.title} в ${where}: ${items.length} актуальных объявлений с фото, ценами и контактами. Обновляется автоматически.`
+      const title = `${section.pageTitle ? section.pageTitle(where) : `${heading} - объявления с фото и ценами`} | ${SITE_NAME}`
+      const description = section.description
+        ? section.description(where, items.length)
+        : `${section.title} в ${where}: ${items.length} актуальных объявлений с фото, ценами и контактами. Обновляется автоматически.`
+      const sectionIntro = section.intro
+        ? section.intro(where, items.length)
+        : `${items.length} объявлений в ${where}. Цены в белорусских рублях, контакты продавцов без посредников.`
       const html = renderCityPage(shell, {
         title,
         description,
         url,
         heading,
-        intro: suffix
-          ? `${items.length} объявлений в ${where}. Цены в белорусских рублях, контакты продавцов без посредников.`
-          : cityIntro,
+        intro: suffix ? sectionIntro : cityIntro,
         items,
         kindPath: section.path,
         faq: suffix || !texts ? [] : texts.faq,

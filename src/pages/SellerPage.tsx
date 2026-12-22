@@ -38,7 +38,7 @@ export function SellerPage() {
     description: seller
       ? `${seller.name}: ${seller.listings} ${plural(seller.listings, 'объявление', 'объявления', 'объявлений')} на Avizo BY.`
       : 'Публичный профиль продавца на Avizo BY.',
-    path: `/seller/${canonical || id}`,
+    path: `/seller/${canonical || id}/`,
     noindex: !seller,
   })
 
@@ -59,7 +59,7 @@ export function SellerPage() {
         setSellerId(resolved.id)
         if (resolved.slug) setCanonical(resolved.slug)
         if (resolved.slug && resolved.slug !== id) {
-          navigate(`/seller/${resolved.slug}`, { replace: true })
+          navigate(`/seller/${resolved.slug}/`, { replace: true })
         }
       })
       .catch(() => {

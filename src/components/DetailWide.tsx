@@ -603,7 +603,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
           {seller ? (
             <button
               type="button"
-              onClick={() => navigate(`/seller/${seller.id}`)}
+              onClick={() => navigate(`/seller/${seller.id}/`)}
               className="flex min-w-0 flex-1 items-center gap-3 text-left"
             >
               {sellerInner}

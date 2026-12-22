@@ -120,18 +120,24 @@ export function FeedPage({
 
   const topNewSearch = savedSearchRows.filter((row) => row.count > 0).sort((a, b) => b.count - a.count)[0]
   const baseMeta = TAB_META[tab]
+  // Город в заголовке берём из адреса: на /apartments/ страница общенациональная,
+  // даже если в localStorage остался выбранный город.
+  const seoCity = citySlug && city !== ALL_CITIES ? cityIn(city) : 'Беларуси'
+  // Городская страница квартир: запросы идут вида «снять квартиру в <городе>».
+  const cityRentTitle = citySlug && tab === 'home' && !preset && !title ? `Снять квартиру в ${seoCity}` : ''
   const meta = title
     ? { ...baseMeta, title, subtitle: subtitle ?? baseMeta.subtitle }
     : jobs
       ? { ...baseMeta, title: 'Вакансии', subtitle: 'Работа в городах Беларуси' }
-      : baseMeta
+      : cityRentTitle
+        ? { ...baseMeta, title: cityRentTitle }
+        : baseMeta
   const site = useSiteMeta()
   const { pathname } = useLocation()
   const [seoParams] = useSearchParams()
   const seoPage = Math.max(1, Number(seoParams.get('page') ?? '1') || 1)
   // Главная страница: название и описание берём из админки целиком.
   const isRoot = pathname.replace(/\/+$/, '') === '' || pathname.replace(/\/+$/, '') === '/index.html'
-  const seoCity = city && city !== ALL_CITIES ? cityIn(city) : 'Беларусь'
   const presetTitle = preset ? presetLabel(preset, tab) : ''
   const tabPath = tab === 'home' ? 'apartments' : tab
   const seoPath = citySlug ? `/city/${citySlug}${tab === 'home' ? '' : `/${tabPath}`}` : `/${tabPath}`
@@ -140,12 +146,16 @@ export function FeedPage({
       ? site.title
       : presetTitle
         ? `${presetTitle} в ${seoCity} - ${site.name}`
-        : `${meta.title} в ${seoCity} - ${site.name}`,
+        : cityRentTitle
+          ? `${cityRentTitle} - аренда и продажа, фото и цены | ${site.name}`
+          : `${meta.title} в ${seoCity} - ${site.name}`,
     description: isRoot
       ? site.description
       : presetTitle
         ? `${presetTitle} в ${seoCity}: актуальные объявления с фото, ценами и контактами на ${site.name}.`
-        : `${meta.subtitle} в ${seoCity}. Актуальные объявления с фото, ценами и контактами на ${site.name}.`,
+        : cityRentTitle
+          ? `${cityRentTitle}: объявления об аренде и продаже с фото, ценами в BYN и контактами владельцев. Без посредников на ${site.name}.`
+          : `${meta.subtitle} в ${seoCity}. Актуальные объявления с фото, ценами и контактами на ${site.name}.`,
     path: preset ? `${seoPath}/${preset.slug}` : seoPath,
     query: seoPage > 1 ? `page=${seoPage}` : '',
   })
@@ -439,13 +449,13 @@ export function FeedPage({
         {tab === 'services' && (
           <div className="mt-2.5 flex gap-1.5">
             <Link
-              to="/services"
+              to="/services/"
               className={jobs ? 'chip bg-slate-100 text-slate-600' : 'chip bg-brand-600 text-white'}
             >
               Услуги
             </Link>
             <Link
-              to="/services/vacancies"
+              to="/services/vacancies/"
               className={jobs ? 'chip bg-brand-600 text-white' : 'chip bg-slate-100 text-slate-600'}
             >
               Вакансии

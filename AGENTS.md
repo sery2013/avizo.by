@@ -923,6 +923,9 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - `robots.txt` собирается в `generateSitemap`: закрыты /admin, /profile, /edit, /auth (но не /new), добавлен `Clean-param` для utm/yclid/gclid/fbclid.
 - GitHub Pages отдаёт 404.html с кодом 404 на неизвестный адрес, поэтому у каждого экрана приложения (/new, /profile, /profile/bookmarks, /profile/messages) есть пререндеренная заглушка (`prerenderAppRoutes`) - иначе Google видит битые ссылки. Кабинет закрыт `noindex, follow`, /new индексируется.
 - Внутренние ссылки должны заканчиваться слэшем, как canonical: `normalizeInternalLinks` в postbuild правит все `href` в готовых страницах, иначе GitHub Pages отвечает 301.
+- Тот же слэш нужен и в SPA: `Link to`/`navigate()` строим со слэшем на конце (`/city/lida/`, `/services/vacancies/`), иначе Google находит адреса без слэша и получает 301 на каждом переходе.
+- Заголовок и `<title>` городской страницы квартир держим под запрос «снять квартиру в <городе>» (`CITY_SECTIONS` в `scripts/seo.mjs` и `cityRentTitle` в `FeedPage.tsx`). Город в `<title>` берём из адреса, а не из localStorage: на `/apartments/` и других общенациональных разделах город не подставляется.
+- `/terms/` - страница для подтверждения региональности в Яндексе: в п. 1.3 прямо указано, что площадка работает в Минске и всех областях Беларуси, а цены указаны в BYN. Не удалять этот пункт.
 - Ссылки на города строим только для тех, у кого реально создана страница (`cityPageSlugs`), иначе 404 на «города рядом» и в хабе /cities.
 - Места баннеров в `ads.target_tab`: `home` - над лентой, `feed` - между объявлениями (после 3-й строки), `footer` - под лентой, `deals` - левая колонка. Карта в `BANNER_SLOTS`.
 - `AdBanner`: код сети монтируется в блок целиком, все `<script>` пересоздаются на своём месте (иначе виджеты вроде Travelpayouts рисуют баннер в `<head>` и он не виден). Признак показа - любой непустой элемент (iframe или элемент с высотой), не только img.
