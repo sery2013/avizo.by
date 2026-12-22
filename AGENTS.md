@@ -713,6 +713,18 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 - Кнопка «Написать» на `/seller/:id` открывает внутреннюю переписку: `/profile/messages/{kind}/{listingId}/{sellerId}` (берётся первое активное объявление продавца, заголовок передаётся через `location.state.listingTitle`). Гостю показывается «Войдите, чтобы продолжить переписку».
 
+## Прайс-лист и заявки с сайта
+
+- Прайс-лист: колонка `services.price_list` (`jsonb`-массив `PriceRow` из `src/lib/types.ts`, до 10 строк, единицы `m2|job|hour|visit|day|month|item`). Просмотр - `src/components/PriceList.tsx` в `DetailWide`, редактор - `src/components/PriceListEditor.tsx` в `ListingEditor` (для услуг и мастеров, кроме вакансий).
+- Заявки: гость (или пользователь) заполняет `RequestSheet`, отправка идёт через RPC `submit_listing_request(p_listing_id, p_kind, p_name, p_phone, p_need, p_address, p_when, p_comment)`. RPC сам пишет запись в `listing_requests` и сообщение в `messages` с `from_user = null` и `request_id`; лимит - одна заявка в час на номер телефона (`P0001`).
+- В переписке заявка отображается карточкой `RequestCard`: поля из `listing_requests` (`fetchRequests` из `src/lib/requests.ts`), кнопка «В работу»/«Закрыть» меняет `status` (`setRequestStatus`).
+- Гостевые переписки: `messages.from_user` может быть `null`, идентификатор собеседника в адресе - `guest-<request_id>` (`GUEST_PREFIX` в `src/lib/messages.ts`). На такой ветке имя берётся из заявки/`from_name`, вход в чат помечен «заявка с сайта», ответ (composer) недоступен - показывается подсказка позвонить по номеру.
+
+## Проверка UI под авторизацией (Playwright + моки Supabase)
+
+- Supabase Auth включает капчу, поэтому логин из скрипта невозможен. Для скриншотов закрытых страниц (чат, редактор) поднимается `npx vite --port 5199`, в контекст Playwright кладётся поддельная сессия в `localStorage` (`sb-<ref>-auth-token` с незашифрованным JWT и `expires_at` в будущем), а все запросы к `https://<ref>.supabase.co/**` перехватываются через `context.route()` и отдаются нужными JSON-ответами (включая `rpc/*`). Так проверяются вёрстка и состояния без входа в аккаунт.
+- Тестовые объявления для проверки заявок создаются только под `set local request.jwt.claims`, иначе триггер `protect_promotion` обнуляет `owner_id`. После проверки объявление, заявки и сообщения удаляются, затем workflow `Deploy to GitHub Pages` перезапускается через `workflow_dispatch`, чтобы sitemap и пререндер не содержали удалённую запись.
+
 ## Города и SEO
 
 - Счётчики по городам отдают RPC `city_counts()` (город, всего объявлений) и `city_stats()` (разбивка: аренда/продажа/мастера/услуги/вакансии/акции + минимальные цены). Обе функции `security definer`, доступны `anon`. При добавлении новых функций PostgREST нужно перезагрузить: `notify pgrst, 'reload schema';`.
