@@ -1,4 +1,9 @@
+const SOUND_SRC = `${import.meta.env.BASE_URL}sounds/notification.mp3`
+const MIN_GAP_MS = 1200
+
 let context: AudioContext | null = null
+let audio: HTMLAudioElement | null = null
+let lastPlayed = 0
 
 function getContext(): AudioContext | null {
   if (typeof window === 'undefined') return null
@@ -8,17 +13,66 @@ function getContext(): AudioContext | null {
   return context
 }
 
+function getAudio(): HTMLAudioElement | null {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') return null
+  if (!audio) {
+    audio = new Audio(SOUND_SRC)
+    audio.preload = 'auto'
+    audio.volume = 0.9
+  }
+  return audio
+}
+
 /** Браузеры разрешают звук только после действия пользователя. */
 export function unlockAudio(): void {
   const ctx = getContext()
   if (ctx && ctx.state === 'suspended') void ctx.resume()
+
+  const element = getAudio()
+  if (!element) return
+  const muted = element.muted
+  element.muted = true
+  const started = element.play()
+  if (!started) {
+    element.muted = muted
+    return
+  }
+  void started
+    .then(() => {
+      element.pause()
+      element.currentTime = 0
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      element.muted = muted
+    })
 }
 
 /**
- * Громкий двукратный сигнал входящего сообщения: пары нот, мастер-гейн
- * и компрессор - звучит плотно и не режет слух на телефоне.
+ * Сигнал входящего события: файл `public/sounds/notification.mp3`.
+ * Если браузер ещё не разрешил звук (не было клика по странице),
+ * играем короткий резервный тон, чтобы сигнал не потерялся.
  */
 export function playChime(): void {
+  const now = Date.now()
+  if (now - lastPlayed < MIN_GAP_MS) return
+  lastPlayed = now
+
+  const element = getAudio()
+  if (!element) {
+    playTone()
+    return
+  }
+  try {
+    element.currentTime = 0
+    const started = element.play()
+    if (started) started.catch(() => playTone())
+  } catch {
+    playTone()
+  }
+}
+
+function playTone(): void {
   const ctx = getContext()
   if (!ctx) return
   if (ctx.state === 'suspended') void ctx.resume()
@@ -38,35 +92,27 @@ export function playChime(): void {
   const notes = [
     { freq: 987.77, at: 0, duration: 0.2 },
     { freq: 1318.51, at: 0.17, duration: 0.26 },
-    { freq: 987.77, at: 0.44, duration: 0.18 },
-    { freq: 1318.51, at: 0.59, duration: 0.42 },
-  ]
-  const layers: Array<{ type: OscillatorType; gain: number }> = [
-    { type: 'triangle', gain: 0.42 },
-    { type: 'sine', gain: 0.3 },
   ]
 
   for (const note of notes) {
-    for (const layer of layers) {
-      const oscillator = ctx.createOscillator()
-      const gain = ctx.createGain()
-      oscillator.type = layer.type
-      oscillator.frequency.value = note.freq
-      const from = start + note.at
-      gain.gain.setValueAtTime(0.0001, from)
-      gain.gain.exponentialRampToValueAtTime(layer.gain, from + 0.015)
-      gain.gain.exponentialRampToValueAtTime(0.0001, from + note.duration)
-      oscillator.connect(gain)
-      gain.connect(master)
-      oscillator.start(from)
-      oscillator.stop(from + note.duration + 0.05)
-    }
+    const oscillator = ctx.createOscillator()
+    const gain = ctx.createGain()
+    oscillator.type = 'triangle'
+    oscillator.frequency.value = note.freq
+    const from = start + note.at
+    gain.gain.setValueAtTime(0.0001, from)
+    gain.gain.exponentialRampToValueAtTime(0.4, from + 0.015)
+    gain.gain.exponentialRampToValueAtTime(0.0001, from + note.duration)
+    oscillator.connect(gain)
+    gain.connect(master)
+    oscillator.start(from)
+    oscillator.stop(from + note.duration + 0.05)
   }
 
   window.setTimeout(() => {
     master.disconnect()
     compressor.disconnect()
-  }, 1400)
+  }, 900)
 }
 
 /** Короткая вибрация на телефоне вместе со звуком. */
