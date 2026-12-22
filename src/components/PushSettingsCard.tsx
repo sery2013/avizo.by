@@ -50,7 +50,7 @@ function message(error: unknown): string {
   return text || 'Не получилось'
 }
 
-const DEFAULT_SETTINGS: PushSettings = { enabled: false, searches: true, messages: true, price: true }
+const DEFAULT_SETTINGS: PushSettings = { enabled: false, searches: true, messages: true, price: true, deviceOn: false }
 
 export function PushSettingsCard({ userId }: Props) {
   const [settings, setSettings] = useState<PushSettings>(DEFAULT_SETTINGS)
@@ -148,15 +148,17 @@ export function PushSettingsCard({ userId }: Props) {
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-bold text-slate-900">Уведомления на телефон</p>
           <p className="mt-0.5 text-[13.5px] leading-relaxed text-slate-500">
-            {settings.enabled
+            {settings.deviceOn
               ? 'Приходят, даже когда сайт закрыт'
-              : 'Новые объявления по вашим поискам, ответы и снижение цены'}
+              : settings.enabled
+                ? 'На этом устройстве выключены, на других устройствах работают'
+                : 'Новые объявления по вашим поискам, ответы и снижение цены'}
           </p>
         </div>
-        <Switch checked={settings.enabled} disabled={busy || !supported} onChange={toggleMain} />
+        <Switch checked={settings.deviceOn} disabled={busy || !supported} onChange={toggleMain} />
       </div>
 
-      {settings.enabled && (
+      {settings.deviceOn && (
         <div className="mt-3 divide-y divide-slate-100 border-t border-slate-100 pt-1">
           {rows.map((row) => (
             <div key={row.key} className="flex items-center gap-3 py-2.5">

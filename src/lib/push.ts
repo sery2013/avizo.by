@@ -5,6 +5,8 @@ export interface PushSettings {
   searches: boolean
   messages: boolean
   price: boolean
+  /** Подписка именно этого браузера: общий флаг включён и на других устройствах тоже. */
+  deviceOn: boolean
 }
 
 export type PushState = 'unsupported' | 'denied' | 'default' | 'granted'
@@ -79,9 +81,23 @@ async function registration(): Promise<ServiceWorkerRegistration> {
   return reg
 }
 
+export async function hasDeviceSubscription(): Promise<boolean> {
+  if (!pushSupported()) return false
+  try {
+    const reg = await navigator.serviceWorker.getRegistration()
+    const subscription = await reg?.pushManager.getSubscription()
+    return Boolean(subscription)
+  } catch {
+    return false
+  }
+}
+
 export async function readPushSettings(userId: string): Promise<PushSettings> {
   const supabase = getSupabase()
-  const { data, error } = await supabase.from('profiles').select(SETTINGS_SELECT).eq('id', userId).maybeSingle()
+  const [{ data, error }, deviceOn] = await Promise.all([
+    supabase.from('profiles').select(SETTINGS_SELECT).eq('id', userId).maybeSingle(),
+    hasDeviceSubscription(),
+  ])
   if (error) throw new Error(error.message)
   const row = (data ?? {}) as Record<string, boolean | null>
   return {
@@ -89,6 +105,7 @@ export async function readPushSettings(userId: string): Promise<PushSettings> {
     searches: row.push_searches !== false,
     messages: row.push_messages !== false,
     price: row.push_price !== false,
+    deviceOn,
   }
 }
 
@@ -171,12 +188,17 @@ export async function enablePush(userId: string): Promise<void> {
 export async function disablePush(userId: string): Promise<void> {
   const reg = await navigator.serviceWorker.getRegistration()
   const subscription = await reg?.pushManager.getSubscription()
+  const supabase = getSupabase()
   if (subscription) {
-    const supabase = getSupabase()
     await supabase.from('push_subscriptions').delete().eq('endpoint', subscription.endpoint)
     await subscription.unsubscribe()
   }
-  await savePushSettings(userId, { enabled: false })
+  // Общий флаг снимаем, только если не осталось других устройств.
+  const { count } = await supabase
+    .from('push_subscriptions')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+  if (!count) await savePushSettings(userId, { enabled: false })
 }
 
 /** Показывает уведомление без сервера: проверка, что браузер и система их не глушат. */
@@ -192,6 +214,9 @@ export async function showLocalNotification(): Promise<void> {
 }
 
 export async function sendTestPush(): Promise<void> {
+  if (!(await hasDeviceSubscription())) {
+    throw new Error('На этом устройстве уведомления не включены. Включите переключатель выше.')
+  }
   const supabase = getSupabase()
   const { error } = await supabase.functions.invoke('push-send', { body: { test: true } })
   if (!error) return
