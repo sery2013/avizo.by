@@ -27,11 +27,13 @@ export function splitBrand(name: string) {
   return { lead: parts.slice(0, -1).join(' '), accent: parts[parts.length - 1] }
 }
 
-/** Канонический адрес всегда со слэшем на конце: GitHub Pages иначе отвечает 301. */
-export function canonicalUrl(path: string): string {
+/** Канонический адрес всегда со слэшем на конце: GitHub Pages иначе отвечает 301.
+ *  У страниц пагинации каноническим остаётся сам номер страницы, иначе дальние
+ *  страницы ленты выпадают из обхода. */
+export function canonicalUrl(path: string, query = ''): string {
   const clean = path.split(/[?#]/)[0]
   const tail = !clean || clean === '/' ? '/' : `${clean.replace(/\/+$/, '')}/`
-  return `${SITE_URL}${tail}`
+  return `${SITE_URL}${tail}${query ? `?${query}` : ''}`
 }
 
 /** Путь страницы без префикса площадки: «/avizo.by/city/minsk» → «/city/minsk». */
@@ -45,6 +47,7 @@ interface SeoOptions {
   title: string
   description?: string
   path?: string
+  query?: string
   image?: string | null
   noindex?: boolean
   jsonLd?: Record<string, unknown> | null
@@ -60,7 +63,7 @@ function upsertMeta(attribute: 'name' | 'property', key: string, content: string
   tag.setAttribute('content', content)
 }
 
-export function useSeo({ title, description, path, image, noindex, jsonLd }: SeoOptions) {
+export function useSeo({ title, description, path, query, image, noindex, jsonLd }: SeoOptions) {
   useEffect(() => {
     document.title = title
     if (description) {
@@ -70,7 +73,7 @@ export function useSeo({ title, description, path, image, noindex, jsonLd }: Seo
     upsertMeta('property', 'og:title', title)
     upsertMeta('name', 'robots', noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large')
 
-    const url = canonicalUrl(path || pagePath())
+    const url = canonicalUrl(path || pagePath(), query)
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
     if (!canonical) {
       canonical = document.createElement('link')
@@ -99,5 +102,5 @@ export function useSeo({ title, description, path, image, noindex, jsonLd }: Seo
     return () => {
       script?.remove()
     }
-  }, [title, description, path, image, noindex, jsonLd])
+  }, [title, description, path, query, image, noindex, jsonLd])
 }

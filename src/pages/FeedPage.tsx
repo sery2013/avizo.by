@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, Bell, BellRing, ChevronDown, List, Locate, MapIcon, SearchX, SlidersHorizontal, X } from 'lucide-react'
 import type { Ad, FeedEntry, FeedFilters, TabKey } from '../lib/types'
@@ -127,6 +127,8 @@ export function FeedPage({
       : baseMeta
   const site = useSiteMeta()
   const { pathname } = useLocation()
+  const [seoParams] = useSearchParams()
+  const seoPage = Math.max(1, Number(seoParams.get('page') ?? '1') || 1)
   // Главная страница: название и описание берём из админки целиком.
   const isRoot = pathname.replace(/\/+$/, '') === '' || pathname.replace(/\/+$/, '') === '/index.html'
   const seoCity = city && city !== ALL_CITIES ? cityIn(city) : 'Беларусь'
@@ -145,6 +147,7 @@ export function FeedPage({
         ? `${presetTitle} в ${seoCity}: актуальные объявления с фото, ценами и контактами на ${site.name}.`
         : `${meta.subtitle} в ${seoCity}. Актуальные объявления с фото, ценами и контактами на ${site.name}.`,
     path: preset ? `${seoPath}/${preset.slug}` : seoPath,
+    query: seoPage > 1 ? `page=${seoPage}` : '',
   })
 
   const [searchParams, setSearchParams] = useSearchParams()
@@ -203,11 +206,21 @@ export function FeedPage({
     [searchParams, setSearchParams],
   )
 
+  const filterSignature = [
+    debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort,
+    rent, deal, property, city, tab, filters.metro, filters.metroWalk, freshOnly, ownerOnly, nearMetro,
+  ].join('|')
+  const lastSignature = useRef('')
   useEffect(() => {
-    if (page !== 1) goToPage(1)
+    if (!lastSignature.current) {
+      lastSignature.current = filterSignature
+      return
+    }
+    if (filterSignature === lastSignature.current) return
+    lastSignature.current = filterSignature
     // фильтры и город всегда возвращают на первую страницу
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, sort, rent, deal, property, city, tab, filters.metro, filters.metroWalk, freshOnly, ownerOnly, nearMetro])
+    if (page !== 1) goToPage(1)
+  }, [filterSignature, page, goToPage])
 
   useEffect(() => {
     const params = new URLSearchParams(searchParams)
@@ -297,12 +310,20 @@ export function FeedPage({
     load()
       .then((result) => {
         if (!active) return
+        if (page > 1 && result.items.length === 0) {
+          goToPage(1)
+          return
+        }
         setEntries(result.items)
         setTotal(result.total)
         setAds(result.ads)
       })
       .catch((loadError) => {
         if (!active) return
+        if (page > 1) {
+          goToPage(1)
+          return
+        }
         setEntries([])
         setTotal(0)
         setAds([])

@@ -19,6 +19,9 @@ const KIND_MAP: Record<string, FeedEntry['kind']> = {
 function listingJsonLd(entry: FeedEntry, brand: string) {
   const url = `${SITE_URL}${listingPath(entry.kind, entry.item.id, entry.item.title)}`
   const price = entry.kind === 'apartment' ? entry.item.price : entry.kind === 'service' ? entry.item.price_from : null
+  const today = new Date().toISOString().slice(0, 10)
+  const validUntil = entry.kind === 'deal' ? (entry.item.valid_until ?? null) : null
+  const available = entry.item.is_active !== false && !(validUntil && validUntil.slice(0, 10) < today)
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -33,7 +36,7 @@ function listingJsonLd(entry: FeedEntry, brand: string) {
             '@type': 'Offer',
             price: Math.round(Number(price)),
             priceCurrency: 'BYN',
-            availability: 'https://schema.org/InStock',
+            availability: available ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
             url,
           },
         }

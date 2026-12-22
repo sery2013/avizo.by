@@ -7,17 +7,18 @@ const KINDS = [
 ]
 
 const TABS = [
-  { path: '', priority: '1.0' },
-  { path: '/apartments', priority: '0.9' },
-  { path: '/sale', priority: '0.9' },
-  { path: '/daily', priority: '0.9' },
-  { path: '/long-term', priority: '0.9' },
-  { path: '/houses', priority: '0.8' },
-  { path: '/masters', priority: '0.8' },
-  { path: '/services', priority: '0.8' },
-  { path: '/deals', priority: '0.7' },
-  { path: '/privacy', priority: '0.3' },
-  { path: '/terms', priority: '0.3' },
+  { path: '' },
+  { path: '/apartments' },
+  { path: '/sale' },
+  { path: '/daily' },
+  { path: '/long-term' },
+  { path: '/houses' },
+  { path: '/masters' },
+  { path: '/services' },
+  { path: '/services/vacancies' },
+  { path: '/deals' },
+  { path: '/privacy' },
+  { path: '/terms' },
 ]
 
 const TRANSLIT = {
@@ -231,7 +232,7 @@ async function fetchListings(table, priceColumn, options = {}) {
   if (archived) return fetchArchivedListings(table, limit)
   const columns = ['id', 'title', 'description', 'city', 'photos', 'created_at', 'content_changed_at', 'is_active']
   if (priceColumn) columns.push(priceColumn)
-  if (table === 'services') columns.push('section', 'category')
+  if (table === 'services') columns.push('section', 'category', 'is_job')
   if (table === 'apartments') columns.push('rooms', 'deal_type', 'property_type', 'price_unit', 'area', 'floor', 'total_floors', 'district')
   if (table === 'services') columns.push('experience_years', 'price_unit')
   if (table === 'local_deals') columns.push('discount', 'place_name', 'valid_until')
@@ -401,7 +402,7 @@ async function fetchCityStats() {
 
 const num = (value) => Number(value ?? 0)
 const cityTotalOf = (stats) =>
-  num(stats.flats) + num(stats.masters) + num(stats.services) + num(stats.jobs) + num(stats.deals)
+  num(stats.flats) + num(stats.houses) + num(stats.masters) + num(stats.services) + num(stats.jobs) + num(stats.deals)
 
 /** Живой абзац и вопросы-ответы для страницы города: только из данных, без выдумок. */
 function cityTexts(city, where, stats) {
@@ -488,7 +489,7 @@ export async function generateSitemap(writeFile) {
   const itemDate = (item) => day(item.content_changed_at) ?? day(item.created_at)
 
   const group = { pages: [], apartments: [], services: [], deals: [] }
-  const latest = { apartment: null, master: null, service: null, deal: null }
+  const latest = { apartment: null, master: null, service: null, job: null, deal: null }
   const cityLatest = new Map()
   const cityTabLatest = new Map()
   const byCity = new Map()
@@ -500,7 +501,8 @@ export async function generateSitemap(writeFile) {
       const stamp = itemDate(item)
       target.push({ loc: `${SITE_URL}${listingPath(kind.path, item)}`, lastmod: stamp })
       const bucket = byCity.get(item.city) ?? { apartment: 0, master: 0, service: 0, deal: 0 }
-      const key = kind.path === 'service' ? (item.section === 'repair' ? 'master' : 'service') : kind.path
+      const key =
+        kind.path === 'service' ? (item.is_job ? 'job' : item.section === 'repair' ? 'master' : 'service') : kind.path
       bucket[key] = (bucket[key] ?? 0) + 1
       byCity.set(item.city, bucket)
       latest[key] = later(latest[key], stamp)
@@ -513,7 +515,10 @@ export async function generateSitemap(writeFile) {
     console.log(`seo: ${items.length} ${kind.table} in sitemap`)
   }
 
-  const latestAll = later(later(latest.apartment, latest.master), later(latest.service, latest.deal))
+  const latestAll = later(
+    later(latest.apartment, latest.master),
+    later(later(latest.service, latest.job), latest.deal),
+  )
   const tabDate = {
     '': latestAll,
     '/apartments': latest.apartment,
@@ -523,6 +528,7 @@ export async function generateSitemap(writeFile) {
     '/houses': latest.apartment,
     '/masters': latest.master,
     '/services': latest.service,
+    '/services/vacancies': latest.job,
     '/deals': latest.deal,
     '/privacy': STATIC_LAST_MODIFIED,
     '/terms': STATIC_LAST_MODIFIED,
@@ -606,6 +612,8 @@ Allow: /
 Disallow: /admin
 Disallow: /profile
 Disallow: /edit
+Disallow: /new
+Disallow: /reports
 Disallow: /auth
 
 Sitemap: ${SITE_URL}/sitemap.xml
@@ -743,7 +751,7 @@ async function collectFilterTargets() {
     serviceBuckets.set(key, bucket)
   }
   for (const [key, items] of serviceBuckets) {
-    if (items.length < 2) continue
+    if (items.length < 3) continue
     const [city, tab, category] = key.split('|')
     const slug = slugs.get(city)
     if (!slug) continue
@@ -1101,6 +1109,8 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
 
   for (const item of await fetchListings('apartments', 'price')) put(item.city, 'apartments', item)
   for (const item of await fetchListings('services', 'price_from')) {
+    // вакансии живут в отдельном разделе и в услуги города не подмешиваются
+    if (item.is_job) continue
     put(item.city, item.section === 'repair' ? 'masters' : 'services', item)
   }
   for (const item of await fetchListings('local_deals', null)) put(item.city, 'deals', item)
@@ -1663,6 +1673,20 @@ const SECTIONS = [
       ['Какие услуги можно найти?', 'Уборка, грузоперевозки, репетиторы, красота, автосервис, праздники и другие бытовые задачи.'],
       ['Как договориться о цене?', 'Цена «от» указана в объявлении, итоговую стоимость исполнитель называет после уточнения объёма работ.'],
       ['Как связаться с исполнителем?', 'Позвоните или напишите сообщение прямо на сайте - ответ придёт в раздел «Сообщения».'],
+    ],
+  },
+  {
+    dir: 'services/vacancies',
+    kind: 1,
+    match: (item) => item.is_job === true,
+    title: `Вакансии в Беларуси | ${SITE_NAME}`,
+    description: 'Свежие вакансии в городах Беларуси: работа с зарплатой в BYN, график, требования и контакты работодателя.',
+    heading: 'Вакансии в Беларуси',
+    intro: 'Работа в городах Беларуси: вакансии магазинов, сервисов, производств и офисов с прямыми контактами.',
+    faq: [
+      ['Кто публикует вакансии?', 'Работодатели и кадровые службы: контакты есть в карточке, отклик напрямую без посредников.'],
+      ['Как узнать зарплату?', 'Сумма указана в объявлении в BYN, уточняйте условия на собеседовании.'],
+      ['Можно ли публиковать вакансии бесплатно?', 'Да, публикация вакансии бесплатная.'],
     ],
   },
   {
