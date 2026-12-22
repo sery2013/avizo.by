@@ -56,7 +56,9 @@ export function ReportsAdmin() {
         <div>
           <p className="text-[16px] font-bold text-slate-900">Жалобы пользователей</p>
           <p className="mt-1 text-[14px] leading-relaxed text-slate-500">
-            Жалобы не видны другим пользователям. Скрытие объявления убирает его из ленты, автор его не удаляет.
+            Жалобы не видны другим пользователям. Объявление скрывается само, когда сумма весов жалоб доходит до 3:
+            аккаунт старше недели или с подтверждённым телефоном весит 1, от суток до недели - 0,5, свежий - 0.
+            Через сутки без решения модератора объявление возвращается.
           </p>
         </div>
         <button type="button" onClick={() => setOnlyNew((value) => !value)} className="btn-soft shrink-0 px-3 py-2 text-[14px]">
@@ -87,7 +89,15 @@ export function ReportsAdmin() {
                     {report.item_title ?? 'Объявление удалено'} · {report.item_type === 'apartment' ? 'квартира' : report.item_type === 'service' ? 'услуга' : 'акция'}
                   </p>
                 </div>
-                <span className="chip shrink-0 bg-slate-100 text-slate-500">{formatDateShort(report.created_at)}</span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span
+                    className="chip bg-slate-100 text-slate-500"
+                    title="Вес жалобы: свежие аккаунты почти не влияют"
+                  >
+                    вес {report.weight ?? 1}
+                  </span>
+                  <span className="chip bg-slate-100 text-slate-500">{formatDateShort(report.created_at)}</span>
+                </div>
               </div>
 
               {report.comment && (

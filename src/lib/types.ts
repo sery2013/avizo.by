@@ -217,6 +217,8 @@ export interface Report {
   comment: string
   status: ReportStatus
   admin_note: string
+  weight?: number
+  reviewed_at?: string | null
   created_at: string
   updated_at: string
   reporter_name?: string | null
