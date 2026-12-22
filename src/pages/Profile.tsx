@@ -52,6 +52,7 @@ import {
 import type { FeedEntry, ItemType } from '../lib/types'
 import { cn, formatNumber, initials, plural } from '../lib/utils'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
+import { PushSettingsCard } from '../components/PushSettingsCard'
 import { usePriceDrops, type PriceKind } from '../lib/priceHistory'
 
 const DROPS_SEEN_KEY = 'avizo-drops-seen'
@@ -756,6 +757,8 @@ export function ProfilePage() {
               </button>
             </div>
           </section>
+
+          <PushSettingsCard userId={user.id} />
 
           <section className="mt-3 rounded-2xl bg-white p-3.5 shadow-card ring-1 ring-slate-900/5">
             <p className="text-[15px] font-bold text-slate-900">Оформление</p>

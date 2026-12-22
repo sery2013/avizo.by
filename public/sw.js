@@ -82,3 +82,42 @@ self.addEventListener('fetch', (event) => {
     )
   }
 })
+
+// Push-уведомления: показываем карточку и открываем нужную страницу по нажатию.
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    data = { title: 'Avizo BY', body: event.data ? event.data.text() : '' }
+  }
+  const title = data.title || 'Avizo BY'
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || '',
+      icon: `${BASE}icons/icon-192.png`,
+      badge: `${BASE}icons/icon-192.png`,
+      tag: data.tag || undefined,
+      renotify: Boolean(data.tag),
+      data: { url: data.url || BASE },
+      vibrate: [80, 40, 80],
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = (event.notification.data && event.notification.data.url) || BASE
+  event.waitUntil(
+    (async () => {
+      const opened = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      for (const client of opened) {
+        if ('focus' in client) {
+          if ('navigate' in client) await client.navigate(target).catch(() => undefined)
+          return client.focus()
+        }
+      }
+      return self.clients.openWindow(target)
+    })(),
+  )
+})
