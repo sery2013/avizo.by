@@ -172,6 +172,18 @@ export async function disablePush(userId: string): Promise<void> {
   await savePushSettings(userId, { enabled: false })
 }
 
+/** Показывает уведомление без сервера: проверка, что браузер и система их не глушат. */
+export async function showLocalNotification(): Promise<void> {
+  const reg = await withTimeout(registration(), 10000)
+  await reg.showNotification('Avizo BY', {
+    body: 'Проверка показа на этом устройстве',
+    icon: `${import.meta.env.BASE_URL}icons/icon-192.png`,
+    badge: `${import.meta.env.BASE_URL}icons/icon-192.png`,
+    tag: 'local-test',
+    data: { url: import.meta.env.BASE_URL },
+  })
+}
+
 export async function sendTestPush(): Promise<void> {
   const supabase = getSupabase()
   const { error } = await supabase.functions.invoke('push-send', { body: { test: true } })

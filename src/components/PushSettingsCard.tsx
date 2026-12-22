@@ -9,6 +9,7 @@ import {
   readPushSettings,
   savePushSettings,
   sendTestPush,
+  showLocalNotification,
   type PushSettings,
 } from '../lib/push'
 import { cn } from '../lib/utils'
@@ -104,6 +105,19 @@ export function PushSettingsCard({ userId }: Props) {
     }
   }
 
+  async function localTest() {
+    setBusy(true)
+    setNote(null)
+    try {
+      await showLocalNotification()
+      setNote({ text: 'Уведомление показано. Если его не видно, проверьте настройки уведомлений Windows и режим «Не беспокоить»', tone: 'ok' })
+    } catch (error) {
+      setNote({ text: message(error), tone: 'error' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function test() {
     setBusy(true)
     setNote(null)
@@ -158,6 +172,14 @@ export function PushSettingsCard({ userId }: Props) {
             className="mt-1 w-full rounded-xl bg-slate-50 py-2.5 text-[14px] font-semibold text-brand-700 transition active:scale-[.99] disabled:opacity-50"
           >
             Прислать проверочное
+          </button>
+          <button
+            type="button"
+            onClick={() => void localTest()}
+            disabled={busy}
+            className="mt-1 w-full rounded-xl py-2.5 text-[13.5px] font-semibold text-slate-500 transition active:scale-[.99] disabled:opacity-50"
+          >
+            Не видно уведомлений? Показать без сервера
           </button>
         </div>
       )}
