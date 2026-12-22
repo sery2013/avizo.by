@@ -65,15 +65,17 @@ export function NotificationsBell() {
             void reload()
             setPopup(null)
           }}
-          className="fixed inset-x-0 bottom-24 z-[130] mx-auto flex w-full max-w-[420px] items-start gap-2.5 rounded-2xl bg-slate-900 px-3.5 py-3 text-white shadow-xl ring-1 ring-slate-700/30 lg:bottom-6"
+          className="fixed inset-x-0 bottom-24 z-[130] mx-auto flex w-full max-w-[420px] items-start gap-2.5 rounded-2xl bg-white px-3.5 py-3 text-slate-900 shadow-xl ring-1 ring-slate-900/10 dark:bg-slate-800 dark:text-white dark:ring-white/10 lg:bottom-6"
         >
-          <Bell size={17} className="mt-0.5 shrink-0 text-brand-300" />
+          <Bell size={17} className="mt-0.5 shrink-0 text-brand-600 dark:text-brand-300" />
           <span className="min-w-0 flex-1">
-            <span className="block text-[14.5px] font-bold text-white/90">{popup.title}</span>
+            <span className="block text-[14.5px] font-bold text-slate-900 dark:text-white">{popup.title}</span>
             {popup.body && (
-              <span className="mt-0.5 line-clamp-2 block text-[14px] leading-snug text-white/95">{popup.body}</span>
+              <span className="mt-0.5 line-clamp-2 block text-[14px] leading-snug text-slate-600 dark:text-slate-300">
+                {popup.body}
+              </span>
             )}
-            <span className="mt-1 block text-[13px] font-semibold text-brand-300">Открыть</span>
+            <span className="mt-1 block text-[13px] font-semibold text-brand-700 dark:text-brand-300">Открыть</span>
           </span>
           <button
             type="button"
@@ -83,7 +85,7 @@ export function NotificationsBell() {
               setPopup(null)
             }}
             aria-label="Закрыть"
-            className="shrink-0 rounded-full p-0.5 text-white/60 hover:text-white"
+            className="shrink-0 rounded-full p-0.5 text-slate-400 hover:text-slate-700 dark:text-slate-500 dark:hover:text-white"
           >
             <X size={15} />
           </button>
