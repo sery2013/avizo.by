@@ -27,6 +27,9 @@ const TRANSLIT = {
   э: 'e', ю: 'yu', я: 'ya',
 }
 
+// Страницы /privacy и /terms меняются только вместе с текстом правил.
+const STATIC_LAST_MODIFIED = '2026-12-01'
+
 const WATERMARK_HOSTS = ['posutki.by', 'anika.by', 'domovita.by']
 
 /** Превью ссылки: jpg 1200px, а для сайтов с логотипом в кадре - без нижней полосы. */
@@ -226,7 +229,7 @@ async function fetchListings(table, priceColumn, options = {}) {
   const { archived = false, limit = 2000 } = options
   if (!SUPABASE_URL || !SUPABASE_KEY) return []
   if (archived) return fetchArchivedListings(table, limit)
-  const columns = ['id', 'title', 'description', 'city', 'photos', 'created_at', 'is_active']
+  const columns = ['id', 'title', 'description', 'city', 'photos', 'created_at', 'content_changed_at', 'is_active']
   if (priceColumn) columns.push(priceColumn)
   if (table === 'services') columns.push('section', 'category')
   if (table === 'apartments') columns.push('rooms', 'deal_type', 'property_type', 'price_unit', 'area', 'floor', 'total_floors', 'district')
@@ -452,30 +455,66 @@ function cityTexts(city, where, stats) {
 }
 
 export async function generateSitemap(writeFile) {
-  const entries = TABS.map((tab) => ({
-    loc: `${SITE_URL}${tab.path || '/'}`,
-    priority: tab.priority,
-    lastmod: new Date().toISOString().slice(0, 10),
-  }))
+  const day = (value) => (typeof value === 'string' && value.length >= 10 ? value.slice(0, 10) : null)
+  const later = (left, right) => {
+    const first = day(left)
+    const second = day(right)
+    if (!first) return second
+    if (!second) return first
+    return first >= second ? first : second
+  }
+  // created_at обновляется при ежедневном парсинге, поэтому дату изменения берём из content_changed_at.
+  const itemDate = (item) => day(item.content_changed_at) ?? day(item.created_at)
 
-  entries.push({ loc: `${SITE_URL}/cities`, priority: '0.8', lastmod: new Date().toISOString().slice(0, 10) })
-
+  const entries = []
+  const latest = { apartment: null, master: null, service: null, deal: null }
+  const cityLatest = new Map()
+  const cityTabLatest = new Map()
   const byCity = new Map()
+
   for (const kind of KINDS) {
     const items = await fetchListings(kind.table, kind.priceColumn)
     for (const item of items) {
+      const stamp = itemDate(item)
       entries.push({
         loc: `${SITE_URL}${listingPath(kind.path, item)}`,
         priority: '0.7',
-        lastmod: (item.created_at || new Date().toISOString()).slice(0, 10),
+        lastmod: stamp,
       })
       const bucket = byCity.get(item.city) ?? { apartment: 0, master: 0, service: 0, deal: 0 }
       const key = kind.path === 'service' ? (item.section === 'repair' ? 'master' : 'service') : kind.path
       bucket[key] = (bucket[key] ?? 0) + 1
       byCity.set(item.city, bucket)
+      latest[key] = later(latest[key], stamp)
+      if (item.city) {
+        cityLatest.set(item.city, later(cityLatest.get(item.city), stamp))
+        const tabKey = `${item.city}|${key}`
+        cityTabLatest.set(tabKey, later(cityTabLatest.get(tabKey), stamp))
+      }
     }
     console.log(`seo: ${items.length} ${kind.table} in sitemap`)
   }
+
+  const latestAll = later(later(latest.apartment, latest.master), later(latest.service, latest.deal))
+  const tabDate = {
+    '': latestAll,
+    '/apartments': latest.apartment,
+    '/sale': latest.apartment,
+    '/daily': latest.apartment,
+    '/long-term': latest.apartment,
+    '/houses': latest.apartment,
+    '/masters': latest.master,
+    '/services': latest.service,
+    '/deals': latest.deal,
+    '/privacy': STATIC_LAST_MODIFIED,
+    '/terms': STATIC_LAST_MODIFIED,
+  }
+  for (const tab of TABS) {
+    entries.push({ loc: `${SITE_URL}${tab.path || '/'}`, priority: tab.priority, lastmod: tabDate[tab.path] ?? latestAll })
+  }
+
+  const citiesLatest = [...cityLatest.values()].reduce((acc, value) => later(acc, value), null)
+  entries.push({ loc: `${SITE_URL}/cities`, priority: '0.8', lastmod: citiesLatest })
 
   const slugs = await loadCitySlugs()
   const stats = await fetchCityStats()
@@ -488,14 +527,14 @@ export async function generateSitemap(writeFile) {
       ? cityTotalOf(row)
       : (bucket.apartment ?? 0) + (bucket.master ?? 0) + (bucket.service ?? 0) + (bucket.deal ?? 0)
     if (cityTotal < CITY_MIN_LISTINGS) continue
-    entries.push({ loc: `${SITE_URL}/city/${slug}`, priority: '0.9', lastmod: new Date().toISOString().slice(0, 10) })
+    entries.push({ loc: `${SITE_URL}/city/${slug}`, priority: '0.9', lastmod: cityLatest.get(city) })
     cityPages += 1
     for (const [tab, key] of [['masters', 'master'], ['services', 'service'], ['deals', 'deal']]) {
       if (!bucket[key]) continue
       entries.push({
         loc: `${SITE_URL}/city/${slug}/${tab}`,
         priority: '0.8',
-        lastmod: new Date().toISOString().slice(0, 10),
+        lastmod: cityTabLatest.get(`${city}|${key}`),
       })
       cityPages += 1
     }
@@ -504,7 +543,8 @@ export async function generateSitemap(writeFile) {
 
   const filterTargets = await collectFilterTargets()
   for (const target of filterTargets) {
-    entries.push({ loc: `${SITE_URL}${target.path}`, priority: target.priority, lastmod: new Date().toISOString().slice(0, 10) })
+    const stamp = target.items.reduce((acc, item) => later(acc, itemDate(item)), null)
+    entries.push({ loc: `${SITE_URL}${target.path}`, priority: target.priority, lastmod: stamp })
   }
   console.log(`seo: ${filterTargets.length} filter pages in sitemap`)
 
@@ -513,8 +553,7 @@ export async function generateSitemap(writeFile) {
 ${entries
   .map(
     (entry) => `  <url>
-    <loc>${escapeXml(pageUrl(entry.loc))}</loc>
-    <lastmod>${entry.lastmod}</lastmod>
+    <loc>${escapeXml(pageUrl(entry.loc))}</loc>${entry.lastmod ? `\n    <lastmod>${entry.lastmod}</lastmod>` : ''}
     <priority>${entry.priority}</priority>
   </url>`,
   )

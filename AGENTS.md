@@ -300,6 +300,12 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   активные объявления. Sitemap получает эти адреса автоматически.
 - Страница объявления: блок «Поделиться» (`src/components/ShareRow.tsx`: Telegram, Viber,
   WhatsApp, копирование) и «Похожие объявления» (`fetchSimilarListings()` - та же категория и город).
+- `lastmod` в sitemap - настоящая дата изменения содержимого: колонка `content_changed_at`
+  (`apartments`, `services`, `local_deals`), её обновляет триггер `track_content_change`, который
+  сравнивает строку без служебных полей (`updated_at`, `created_at`, `views`, `checked_at` и т.п.).
+  `created_at` для этого не годится: парсер переписывает его каждый день при поднятии объявления.
+- `scripts/indexnow.mjs` отправляет в Яндекс и Bing только адреса, у которых `lastmod` отличается
+  от опубликованного sitemap, а не весь список из 1500 страниц при каждом деплое.
 
 ## Бренд и переезд на домен avizo.by
 
