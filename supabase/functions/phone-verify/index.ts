@@ -151,7 +151,7 @@ Deno.serve(async (req) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: profile.telegram_chat_id,
-        text: `Avizo BY: код подтверждения номера ${maskPhone(phone)} — <b>${code}</b>.\nКод действует 10 минут. Никому его не сообщайте.`,
+        text: `Avizo BY: код подтверждения номера ${maskPhone(phone)} - <b>${code}</b>.\nКод действует 10 минут. Никому его не сообщайте.`,
         parse_mode: 'HTML',
       }),
     })

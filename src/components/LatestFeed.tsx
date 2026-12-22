@@ -68,7 +68,7 @@ export function LatestFeed() {
           </p>
           {entries && city !== ALL_CITIES && ownCount < step && ownCount < (entries.length ?? 0) && (
             <p className="mt-1.5 text-[13px] text-slate-400">
-              В городе {city} пока {ownCount} {ownCount === 1 ? 'объявление' : 'объявлений'} — ниже добавили из других
+              В городе {city} пока {ownCount} {ownCount === 1 ? 'объявление' : 'объявлений'} - ниже добавили из других
               городов Беларуси
             </p>
           )}

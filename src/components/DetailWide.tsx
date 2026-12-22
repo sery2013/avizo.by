@@ -108,25 +108,25 @@ function statTiles(entry: FeedEntry): StatTile[] {
   if (entry.kind === 'apartment') {
     const item = entry.item
     return [
-      { value: item.rooms === 0 ? 'Студия' : item.rooms ? String(item.rooms) : '—', label: 'Комнаты' },
-      { value: item.area ? `${item.area} м²` : '—', label: 'Площадь' },
-      { value: item.floor ? `${item.floor}${item.total_floors ? ` / ${item.total_floors}` : ''}` : '—', label: 'Этаж' },
+      { value: item.rooms === 0 ? 'Студия' : item.rooms ? String(item.rooms) : '-', label: 'Комнаты' },
+      { value: item.area ? `${item.area} м²` : '-', label: 'Площадь' },
+      { value: item.floor ? `${item.floor}${item.total_floors ? ` / ${item.total_floors}` : ''}` : '-', label: 'Этаж' },
       { value: item.property_type === 'house' ? 'Дом' : 'Квартира', label: 'Тип' },
     ]
   }
   if (entry.kind === 'service') {
     const item = entry.item
     return [
-      { value: item.experience_years ? `${item.experience_years} лет` : '—', label: 'Опыт' },
-      { value: Number(item.rating) > 0 ? Number(item.rating).toFixed(1) : '—', label: 'Оценка' },
+      { value: item.experience_years ? `${item.experience_years} лет` : '-', label: 'Опыт' },
+      { value: Number(item.rating) > 0 ? Number(item.rating).toFixed(1) : '-', label: 'Оценка' },
       { value: String(item.reviews_count ?? 0), label: 'Отзывы' },
       { value: item.city, label: 'Город' },
     ]
   }
   const item = entry.item
   return [
-    { value: item.discount || '—', label: 'Скидка' },
-    { value: Number(item.rating) > 0 ? Number(item.rating).toFixed(1) : '—', label: 'Оценка' },
+    { value: item.discount || '-', label: 'Скидка' },
+    { value: Number(item.rating) > 0 ? Number(item.rating).toFixed(1) : '-', label: 'Оценка' },
     { value: String(item.reviews_count ?? 0), label: 'Отзывы' },
     { value: item.city, label: 'Город' },
   ]
@@ -840,7 +840,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
               <AdminCodeGate
                 onVerified={() => {
                   setGuardVerified(true)
-                  setPromoteNote('Вход подтверждён — нажмите «Снять закреп» или «Поднять в топ» ещё раз')
+                  setPromoteNote('Вход подтверждён - нажмите «Снять закреп» или «Поднять в топ» ещё раз')
                 }}
               />
             )}

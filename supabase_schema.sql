@@ -1,5 +1,5 @@
 -- ============================================================================
---  Avizo BY — Supabase schema
+--  Avizo BY - Supabase schema
 --  Run this file in Supabase → SQL Editor (once, on a fresh project).
 --  Tables: profiles, apartments, services, local_deals, ads, bookmarks, reviews
 --  Storage bucket: listings (public read, per-user write)
@@ -115,7 +115,7 @@ create trigger profiles_updated_at
   for each row execute function public.set_updated_at();
 
 -- ---------------------------------------------------------------------------
--- apartments — долгосрочная аренда от собственников
+-- apartments - долгосрочная аренда от собственников
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.apartments (
@@ -158,7 +158,7 @@ create index if not exists apartments_promoted_idx  on public.apartments (is_pro
 create index if not exists apartments_price_idx     on public.apartments (price);
 
 -- ---------------------------------------------------------------------------
--- services — мастера (section = 'repair') и прочие услуги (section = 'other')
+-- services - мастера (section = 'repair') и прочие услуги (section = 'other')
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.services (
@@ -199,7 +199,7 @@ create index if not exists services_created_idx  on public.services (created_at 
 create index if not exists services_rating_idx   on public.services (rating desc);
 
 -- ---------------------------------------------------------------------------
--- local_deals — акции заведений и магазинов
+-- local_deals - акции заведений и магазинов
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.local_deals (
@@ -238,7 +238,7 @@ create index if not exists deals_city_idx     on public.local_deals (city);
 create index if not exists deals_created_idx  on public.local_deals (created_at desc);
 
 -- ---------------------------------------------------------------------------
--- ads — сторис и нативная реклама в ленте (управляется только админом)
+-- ads - сторис и нативная реклама в ленте (управляется только админом)
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.ads (
@@ -277,7 +277,7 @@ revoke all on function public.increment_ad_clicks(uuid) from public;
 grant execute on function public.increment_ad_clicks(uuid) to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
--- bookmarks — избранное
+-- bookmarks - избранное
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.bookmarks (
@@ -292,7 +292,7 @@ create table if not exists public.bookmarks (
 create index if not exists bookmarks_user_idx on public.bookmarks (user_id, created_at desc);
 
 -- ---------------------------------------------------------------------------
--- reviews — оценки и отзывы
+-- reviews - оценки и отзывы
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.reviews (
@@ -740,7 +740,7 @@ create policy "avatars delete own folder" on storage.objects
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- ---------------------------------------------------------------------------
--- master_works — примеры работ мастеров (портфолио)
+-- master_works - примеры работ мастеров (портфолио)
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.master_works (
@@ -767,7 +767,7 @@ create policy "master_works owner write" on public.master_works for all
   with check (owner_id = auth.uid() or public.is_admin());
 
 -- ---------------------------------------------------------------------------
--- reports — жалобы на объявления (мошенничество, спам, неверные данные)
+-- reports - жалобы на объявления (мошенничество, спам, неверные данные)
 -- ---------------------------------------------------------------------------
 
 create table if not exists public.reports (

@@ -6,7 +6,7 @@
 // Без внешних зависимостей: функция ходит в Auth Admin API обычным fetch,
 // поэтому её можно заливать одним файлом.
 // Токен бота берётся из админки (integration_settings.telegram_bot_token),
-// фолбэк — секрет функции TELEGRAM_BOT_TOKEN. SUPABASE_URL и
+// фолбэк - секрет функции TELEGRAM_BOT_TOKEN. SUPABASE_URL и
 // SUPABASE_SERVICE_ROLE_KEY Supabase подставляет сам.
 
 const CORS = {
@@ -104,7 +104,7 @@ Deno.serve(async (request) => {
         },
       }),
     })
-    // 422 — пользователь уже есть, это нормально: продолжаем выдавать ссылку
+    // 422 - пользователь уже есть, это нормально: продолжаем выдавать ссылку
     if (!created.ok && created.status !== 422) {
       return json({ error: `create user: ${created.status}` }, 400)
     }

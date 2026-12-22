@@ -458,8 +458,8 @@ export async function fetchFeedAds(tab: TabKey, city: string): Promise<Ad[]> {
 }
 
 /**
- * Баннеры живут в тех же ads: место хранится в target_tab (home — над лентой, deals — левая колонка,
- * feed — между объявлениями, footer — под лентой). Так обходимся без новой колонки в базе.
+ * Баннеры живут в тех же ads: место хранится в target_tab (home - над лентой, deals - левая колонка,
+ * feed - между объявлениями, footer - под лентой). Так обходимся без новой колонки в базе.
  */
 export const BANNER_SLOTS: Record<BannerSlot, string> = {
   top: 'home',

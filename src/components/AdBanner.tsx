@@ -24,7 +24,7 @@ function scopedBannerHtml(html: string, key: string) {
   return html.replace(/yandex_rtb_[A-Za-z0-9_-]+/g, (match) => `${match}_${key}`)
 }
 
-/** Сеть может рисовать баннер в iframe, картинкой или своим тегом — считаем любой непустой элемент. */
+/** Сеть может рисовать баннер в iframe, картинкой или своим тегом - считаем любой непустой элемент. */
 function hasAdContent(host: HTMLElement): boolean {
   return Array.from(host.querySelectorAll('*')).some(
     (element) =>
@@ -35,7 +35,7 @@ function hasAdContent(host: HTMLElement): boolean {
 
 function mountAdHtml(host: HTMLElement, html: string): boolean {
   const parsed = new DOMParser().parseFromString(html, 'text/html')
-  // Код, который начинается со <script>, парсер кладёт в head — такие узлы тоже нужны.
+  // Код, который начинается со <script>, парсер кладёт в head - такие узлы тоже нужны.
   const headNodes = Array.from(parsed.head.childNodes).filter(
     (node) => !['META', 'TITLE', 'BASE'].includes(node.nodeName),
   )
@@ -58,7 +58,7 @@ function mountAdHtml(host: HTMLElement, html: string): boolean {
   )
 }
 
-/** Рекламный баннер: «top» — над лентой, «side» — в левой колонке, «feed» — между объявлениями, «bottom» — под лентой. */
+/** Рекламный баннер: «top» - над лентой, «side» - в левой колонке, «feed» - между объявлениями, «bottom» - под лентой. */
 export function AdBanner({ slot }: { slot: BannerSlot }) {
   const { city } = useCity()
   const [ad, setAd] = useState<Ad | null>(null)

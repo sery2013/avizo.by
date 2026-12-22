@@ -180,7 +180,7 @@ create policy "reviews owner reply" on public.reviews
   using (public.is_item_owner(item_type, item_id) or public.is_admin())
   with check (public.is_item_owner(item_type, item_id) or public.is_admin());
 
--- Владелец может менять только ответ, оценку и текст отзыва — нет.
+-- Владелец может менять только ответ, оценку и текст отзыва - нет.
 create or replace function public.guard_review_reply()
 returns trigger
 language plpgsql
@@ -321,7 +321,7 @@ begin
   end loop;
 end $$;
 
--- Поднятие продлевает публикацию на 30 дней (владелец — не чаще раза в 12 часов).
+-- Поднятие продлевает публикацию на 30 дней (владелец - не чаще раза в 12 часов).
 create or replace function public.guard_listing_bump()
 returns trigger
 language plpgsql

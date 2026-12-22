@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
   await sendMessage(
     token,
     chatId,
-    'Готово! Telegram подключён. Вернитесь на Avizo BY и нажмите «Получить код» ещё раз — код придёт сюда.',
+    'Готово! Telegram подключён. Вернитесь на Avizo BY и нажмите «Получить код» ещё раз - код придёт сюда.',
   )
   return json({ ok: true })
 })

@@ -48,7 +48,7 @@ begin
   end loop;
 end $$;
 
--- Поднимать объявление может админ в любое время, владелец — не чаще раза в 12 часов.
+-- Поднимать объявление может админ в любое время, владелец - не чаще раза в 12 часов.
 create or replace function public.guard_listing_bump()
 returns trigger
 language plpgsql

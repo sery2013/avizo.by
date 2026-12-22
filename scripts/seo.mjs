@@ -1271,7 +1271,7 @@ async function prerenderLegal(readFile, writeFile, mkdir, page) {
   return true
 }
 
-/** Внутренние ссылки приводим к виду canonical — со слэшем на конце, иначе GitHub Pages отвечает 301. */
+/** Внутренние ссылки приводим к виду canonical - со слэшем на конце, иначе GitHub Pages отвечает 301. */
 export async function normalizeInternalLinks({ readdir, readFile, writeFile }) {
   const fileLike = /\.(xml|txt|json|png|jpe?g|webp|svg|ico|js|css|webmanifest|pdf)$/i
   let files = 0
