@@ -80,7 +80,7 @@ export function MessageThreadPage() {
         setRequests(map)
         for (const request of Object.values(map)) {
           if (request.owner_id === user?.id && request.status === 'new') {
-            void setRequestStatus(request.id, 'read')
+            void setRequestStatus(request.id, 'read').catch(() => {})
           }
         }
       }
@@ -166,7 +166,11 @@ export function MessageThreadPage() {
     setRequests((current) =>
       current[id] ? { ...current, [id]: { ...current[id], status } } : current,
     )
-    await setRequestStatus(id, status)
+    try {
+      await setRequestStatus(id, status)
+    } catch {
+      void load()
+    }
   }
 
   if (!loading && !user) {

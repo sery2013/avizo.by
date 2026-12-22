@@ -68,10 +68,11 @@ export async function fetchRequests(ids: string[]): Promise<Record<string, Listi
 
 export async function setRequestStatus(id: string, status: RequestStatus): Promise<void> {
   const sb = getSupabase()
-  await sb
+  const { error } = await sb
     .from('listing_requests')
     .update(status === 'read' ? { status, read_at: new Date().toISOString() } : { status })
     .eq('id', id)
+  if (error) throw error
 }
 
 export const REQUEST_STATUS_LABEL: Record<RequestStatus, string> = {

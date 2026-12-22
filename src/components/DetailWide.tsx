@@ -631,7 +631,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
           </a>
         )}
 
-        {!archived && hasContacts && (
+        {!archived && (hasContacts || canRequest) && (
           <div className="mt-4">
             {!contactsOpen ? (
               <div className="space-y-2">
@@ -645,6 +645,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                     Оставить заявку
                   </button>
                 )}
+              {hasContacts && (
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -680,6 +681,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
                   </button>
                 )}
               </div>
+              )}
               </div>
             ) : (
               <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200">
@@ -769,7 +771,7 @@ export function DetailWide({ entry, onClose, onAuthRequired, onDeleted, isSaved,
           </div>
         )}
 
-        {!archived && !hasContacts && (
+        {!archived && !hasContacts && !canRequest && (
           <p className="mt-4 rounded-xl bg-slate-50 px-3.5 py-3 text-[15px] text-slate-500">
             Автор не указал контакты. Попробуйте написать позже.
           </p>

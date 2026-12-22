@@ -210,18 +210,20 @@ export async function fetchThread(
 }
 
 export async function markThreadRead(kind: MessageKind, listingId: string, peerId: string): Promise<void> {
-  if (isGuestPeer(peerId)) return
   const client = getSupabase()
   const { data: userData } = await client.auth.getUser()
   if (!userData.user) return
-  await client
+  let query = client
     .from('messages')
     .update({ read_at: new Date().toISOString() })
     .eq('listing_kind', kind)
     .eq('listing_id', listingId)
-    .eq('from_user', peerId)
     .eq('to_user', userData.user.id)
     .is('read_at', null)
+  query = isGuestPeer(peerId)
+    ? query.eq('request_id', peerId.slice(GUEST_PREFIX.length))
+    : query.eq('from_user', peerId)
+  await query
 }
 
 export async function unreadCount(): Promise<number> {
