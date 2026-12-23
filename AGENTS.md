@@ -969,3 +969,8 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Скриншоты жалоб в бакете `reports` читают стороны спора: policy вызывает `can_read_report_evidence(name)` (SECURITY DEFINER), иначе подзапрос к `reports` режется RLS и владелец объявления не видит вложение.
 - Автор объявления видит текст жалобы и её причину в шапке обращения (`report_case_header` отдаёт `comment` всем участникам, `admin_note` только админу).
 - Картинку в обращении можно прикрепить файлом (`image_path`, бакет `reports`) или ссылкой (`image_url`, только http/https, до 500 символов, проверка в CHECK и в клиенте); рендер ссылки с `referrerPolicy=no-referrer`, битая ссылка показывает «Картинка не открылась».
+
+## Backlog
+
+Product ideas agreed with the owner live in `docs/BACKLOG.md`. Check it before starting new
+promotion/feed work; add entries there instead of keeping them in chat.
