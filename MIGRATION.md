@@ -61,7 +61,7 @@
 
 База (рабочая, ref `mmwkrcmhedslwaefdkmc`):
 
-- 35 функций, 32 триггера. Все описаны в `supabase_schema.sql` и `db/migrations`,
+- 64 функции, 47 триггеров. Установщик `server/supabase_schema.sql` сверен с живой базой и создаёт 63 функции (кроме `backup_config`), 47 триггеров и 59 политик; снимок схемы — `server/supabase_schema_live.sql` в приватном бэкап-репозитории,
   кроме `get_presence`: она не используется и доступ к ней закрыт.
 - Функции `backup_config`, `admin_stats` закрыты от анонимных вызовов.
 - Хранилища: бакеты `listings` (фото объявлений) и `avatars`.
