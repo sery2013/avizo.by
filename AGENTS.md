@@ -974,3 +974,11 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 
 Product ideas agreed with the owner live in `docs/BACKLOG.md`. Check it before starting new
 promotion/feed work; add entries there instead of keeping them in chat.
+
+## Dependencies
+
+- `overrides` pin `tar` 8.x and `rimraf` 6.x, which keeps the Capacitor CLI tree free of
+  known tar/minimatch advisories (`npm audit` must stay at 0). `tar` 8 needs Node >= 22
+  locally for android work; the Pages build itself does not touch it and runs on Node 20.
+- Do not bump `@capacitor/cli` to 9.x casually: Capacitor 9 requires AGP 8.7+/SDK 35 and the
+  android project here is on AGP 8.2.1/SDK 34.
