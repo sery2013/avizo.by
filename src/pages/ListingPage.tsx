@@ -105,8 +105,9 @@ export function ListingPage() {
   // приносит переходы, а потом уходит в noindex и выпадает из выдачи.
   const archivedDays = entry?.item.archived_at
     ? (Date.now() - new Date(entry.item.archived_at).getTime()) / 86400000
-    : 0
-  const archivedIndexable = archived && archivedDays <= ARCHIVED_INDEX_DAYS
+    : null
+  const archivedIndexable =
+    archived && archivedDays !== null && Number.isFinite(archivedDays) && archivedDays <= ARCHIVED_INDEX_DAYS
   const seo = entry
     ? {
         title: `${archived ? 'Снято с публикации: ' : ''}${entry.item.title} - ${entry.item.city} | ${site.name}`,

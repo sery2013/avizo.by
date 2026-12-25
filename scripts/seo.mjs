@@ -1336,8 +1336,11 @@ export async function prerenderArchivedListings(readFile, writeFile, mkdir) {
 
       const archivedDays = item.archived_at
         ? (Date.now() - new Date(item.archived_at).getTime()) / 86400000
-        : 0
-      const robots = archivedDays <= ARCHIVED_INDEX_DAYS ? 'index,follow,max-image-preview:large' : 'noindex, follow'
+        : null
+      const robots =
+        archivedDays !== null && Number.isFinite(archivedDays) && archivedDays <= ARCHIVED_INDEX_DAYS
+          ? 'index,follow,max-image-preview:large'
+          : 'noindex, follow'
       const htmlWithRobots = html.replace(
         /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/,
         `<meta name="robots" content="${robots}" />`,

@@ -4426,6 +4426,7 @@ def cleanup(sb: Supabase, dry_run: bool) -> dict[str, int]:
             "local_deals",
             {
                 "select": "id",
+                "source": "not.is.null",
                 "is_active": "eq.true",
                 "valid_until": f"lt.{now.date().isoformat()}",
             },
