@@ -62,7 +62,9 @@ export function listingSeoTitle(item: AnyListing, siteName: string, archived = f
 /** Описание тоже должно отличаться, иначе поиск склеивает страницы одного города. */
 export function listingSeoDescription(item: AnyListing, siteName: string): string {
   const base = item.description.replace(/\s+/g, ' ').trim() || `${item.city}: ${item.title}. Фото и контакты на ${siteName}.`
-  const facts = listingFacts(item).join(', ')
+  const facts = listingFacts(item)
+    .filter((fact) => (/byn/i.test(fact) ? !/byn/i.test(base) : !base.toLowerCase().includes(fact.toLowerCase())))
+    .join(', ')
   const text = facts ? `${base.replace(/[.\s]+$/, '')}. ${facts}.` : base
   return text.slice(0, 300)
 }

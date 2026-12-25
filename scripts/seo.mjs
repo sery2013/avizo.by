@@ -126,7 +126,9 @@ function listingSeoTitle(item, siteName, archived = false) {
 /** Описание тоже должно отличаться, иначе поиск склеивает страницы одного города. */
 function listingSeoDescription(item, siteName, label) {
   const base = (item.description || '').replace(/\s+/g, ' ').trim() || `${label} в ${item.city}: ${item.title}. Контакты и фото на ${siteName}.`
-  const facts = listingFacts(item).join(', ')
+  const facts = listingFacts(item)
+    .filter((fact) => (/byn/i.test(fact) ? !/byn/i.test(base) : !base.toLowerCase().includes(fact.toLowerCase())))
+    .join(', ')
   return (facts ? `${base.replace(/[.\s]+$/, '')}. ${facts}.` : base).slice(0, 300)
 }
 
@@ -471,8 +473,9 @@ function cityTexts(city, where, stats) {
   const lead = `В ${where} ${total} ${pluralRu(total, 'активное объявление', 'активных объявления', 'активных объявлений')}`
   const intro = parts.length ? `${lead}: ${parts.join(', ')}.` : `${lead}.`
 
-  const minLong = stats.min_long_price ? Math.round(Number(stats.min_long_price)) : null
-  const minDaily = stats.min_daily_price ? Math.round(Number(stats.min_daily_price)) : null
+  // Порог отсекает битые цены парсера: «от 5 BYN в месяц» в сниппете убивает переходы.
+  const minLong = Number(stats.min_long_price) >= 50 ? Math.round(Number(stats.min_long_price)) : null
+  const minDaily = Number(stats.min_daily_price) >= 10 ? Math.round(Number(stats.min_daily_price)) : null
 
   const priceParts = []
   if (minLong) priceParts.push(`на длительный срок - от ${minLong} BYN в месяц`)
@@ -1537,6 +1540,12 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
   let total = 0
   for (const kind of KINDS) {
     const items = await fetchListings(kind.table, kind.priceColumn)
+    const byCity = new Map()
+    for (const item of items) {
+      const bucket = byCity.get(item.city) || []
+      bucket.push(item)
+      byCity.set(item.city, bucket)
+    }
     for (const item of items) {
       const title = listingSeoTitle(item, SITE_NAME)
       const description = listingSeoDescription(item, SITE_NAME, kind.label)
@@ -1614,6 +1623,14 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
             intro: description,
             crumbs,
             city: item.city,
+            groups: [
+              {
+                title: `Другие объявления в ${item.city}`,
+                items: (byCity.get(item.city) || []).filter((other) => other.id !== item.id),
+                kindPath: kind.path,
+                limit: 8,
+              },
+            ],
           })}</div>`,
         )
 
