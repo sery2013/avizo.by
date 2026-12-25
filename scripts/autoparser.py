@@ -4134,6 +4134,10 @@ def verify_links(sb: Supabase, session: requests.Session, dry_run: bool) -> dict
             except requests.RequestException:
                 result["checked"] += 1
                 result["unknown"] += 1
+                # Без отметки строка снова окажется первой в очереди и будет
+                # занимать слот проверки каждый прогон.
+                if not dry_run:
+                    sb.patch(table, {"id": f"eq.{row['id']}"}, {"checked_at": stamp})
                 continue
             result["checked"] += 1
             body = response.text.lower()[:20000]
