@@ -3132,6 +3132,8 @@ def domovita_rent_item(block: str, city_name: str, property_type: str = "apartme
     )
 
 
+DOMOVITA_HOUSE_PAGES = 4
+
 # Города, где у Domovita есть дома: их разделы обходим каждый прогон по кругу,
 # остальные города идут в резерве, чтобы не занимать бюджет квартирами.
 DOMOVITA_HOUSE_CITIES = (
@@ -3235,7 +3237,12 @@ def collect_domovita(
             break
         entries: list[RawItem] = []
         answered = False
-        for page_no in range(1, max(1, pages) + 1):
+        # Продажа домов разложена на страницы, а первые карточки всегда одни и те же:
+        # сдвигаем стартовую страницу, чтобы за сутки обойти весь список города.
+        page_offset = 0
+        if property_type == "house" and deal_type == "sale" and pages == 1:
+            page_offset = int(time.time() // 7200) % DOMOVITA_HOUSE_PAGES
+        for page_no in range(1 + page_offset, max(1, pages) + 1 + page_offset):
             url = base if page_no == 1 else f"{base}?page={page_no}"
             response = http_get(session, url)
             if response is None:
