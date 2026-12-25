@@ -15,6 +15,12 @@ on:
         description: 'Пробный прогон без записи в базу'
         type: boolean
         default: false
+      describe_limit:
+        description: 'Сколько описаний догенерировать за прогон (0 - не запускать)'
+        default: '10'
+      describe_hours:
+        description: 'За сколько часов брать объявления без описания'
+        default: '24'
 
 permissions:
   contents: read
@@ -41,13 +47,14 @@ jobs:
         run: pip install -r scripts/requirements.txt
 
       - name: Describe new listings
+        if: ${{ github.event.inputs.describe_limit != '0' }}
         continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          DESCRIBE_HOURS: '24'
-        run: python scripts/describer.py --limit 10
+          DESCRIBE_HOURS: ${{ github.event.inputs.describe_hours || '24' }}
+        run: python scripts/describer.py --limit ${{ github.event.inputs.describe_limit || '10' }}
 
       - name: Run autoparser
         id: parse
@@ -57,6 +64,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           LIMIT: ${{ github.event.inputs.limit || '60' }}
           LLM_MAX_CALLS: '18'
+          DOMOVITA_DETAIL_BUDGET: '120'
           SOURCES: ${{ github.event.inputs.sources || 'onliner,realt,gohome,telegram,vk,kufar' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: |
