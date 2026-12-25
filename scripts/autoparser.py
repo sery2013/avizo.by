@@ -950,14 +950,18 @@ def load_settings(sb: Supabase) -> Settings:
     return settings
 
 
-def http_get(session: requests.Session, url: str, **kwargs: Any) -> requests.Response | None:
+def http_get(
+    session: requests.Session, url: str, quiet: bool = False, **kwargs: Any
+) -> requests.Response | None:
     try:
         response = session.get(url, timeout=kwargs.pop("timeout", 25), **kwargs)
     except requests.RequestException as error:
-        log(f"  ! request failed {url}: {error}")
+        if not quiet:
+            log(f"  ! request failed {url}: {error}")
         return None
     if response.status_code >= 400:
-        log(f"  ! {response.status_code} {url}")
+        if not quiet:
+            log(f"  ! {response.status_code} {url}")
         return None
     return response
 
@@ -1125,85 +1129,98 @@ def enrich_onliner(session: requests.Session, flat: dict[str, Any]) -> dict[str,
 # ----------------------------------------------------------------------------- Realt
 
 
-def collect_realt(session: requests.Session, pages: int = 3) -> list[RawItem]:
+def collect_realt(
+    session: requests.Session, pages: int = 3, towns: Iterable[tuple[str, str]] = ()
+) -> list[RawItem]:
     items: list[RawItem] = []
-    for page in range(1, pages + 1):
-        url = f"https://realt.by/rent-flat-for-long/?searchType=owner&page={page}"
-        response = http_get(session, url)
-        if response is None:
-            break
-        payload = extract_next_data(response.text)
-        if not payload:
-            log("  ! realt: no NEXT_DATA")
-            break
-        objects = (payload.get("props", {}).get("pageProps", {}) or {}).get("objects") or []
-        if not objects:
-            break
-        for obj in objects:
-            city = resolve_city(obj.get("townName"))
-            if city is None:
-                continue
-            stamp = obj.get("updatedAt") or obj.get("createdAt")
-            if not is_fresh(stamp):
-                continue
-            if obj.get("agencyName") or obj.get("companyName"):
-                continue
-            phones = [norm_phone(p) for p in (obj.get("contactPhones") or [])]
-            phone = next((p for p in phones if p), None)
-            price = None
-            rates = obj.get("priceRates") or {}
-            if isinstance(rates, dict) and rates.get("933"):
-                price = to_float(rates["933"])
-            if price is None:
-                price = to_float(obj.get("price"))
-            description = clean_text(obj.get("description") or obj.get("headline") or "")
-            address = " ".join(
-                str(part)
-                for part in [obj.get("streetName"), obj.get("houseNumber")]
-                if part
-            )
-            text = "\n".join(
-                part
-                for part in [
-                    f"Аренда квартиры, {city}",
-                    f"Заголовок: {obj.get('title')}" if obj.get("title") else "",
-                    f"Адрес: {address}" if address else "",
-                    f"Комнат: {obj.get('rooms')}" if obj.get("rooms") is not None else "",
-                    f"Площадь: {obj.get('areaTotal')} м²" if obj.get("areaTotal") else "",
-                    f"Этаж: {obj.get('storey')}/{obj.get('storeys')}" if obj.get("storey") else "",
-                    f"Цена: {price:.0f} BYN/мес" if price else "",
-                    description,
-                ]
-                if part
-            )
-            code = obj.get("code") or obj.get("uuid")
-            items.append(
-                RawItem(
-                    source="realt",
-                    source_id=f"realt-{code}",
-                    source_url=f"https://realt.by/rent-flat-for-long/object/{obj.get('code')}/"
-                    if obj.get("code")
-                    else url,
-                    city_hint=city,
-                    text=text,
-                    photos=[img for img in (obj.get("images") or [])][:MAX_PHOTOS],
-                    phone=phone,
-                    posted_at=stamp,
-                    contact_name=obj.get("contactName"),
-                    extra={
-                        "type": "apartment",
-                        "rooms": obj.get("rooms"),
-                        "area": to_float(obj.get("areaTotal")),
-                        "floor": obj.get("storey"),
-                        "total_floors": obj.get("storeys"),
-                        "price": price,
-                        "price_unit": "month",
-                        "address": address,
-                    },
+    targets: list[tuple[str, str]] = [("minsk", "https://realt.by/rent-flat-for-long/")]
+    targets += list(towns)
+    for slug, base in targets:
+        # По городам ходим по одной странице: их много, а очередь свежих объявлений
+        # в небольшом городе укладывается в первую.
+        town_pages = pages if slug == "minsk" else 1
+        town_items = 0
+        for page in range(1, town_pages + 1):
+            url = f"{base}?searchType=owner&page={page}"
+            response = http_get(session, url, quiet=slug != "minsk")
+            if response is None:
+                break
+            payload = extract_next_data(response.text)
+            if not payload:
+                log("  ! realt: no NEXT_DATA")
+                break
+            objects = (payload.get("props", {}).get("pageProps", {}) or {}).get("objects") or []
+            if not objects:
+                break
+            for obj in objects:
+                city = resolve_city(obj.get("townName"))
+                if city is None:
+                    continue
+                stamp = obj.get("updatedAt") or obj.get("createdAt")
+                if not is_fresh(stamp):
+                    continue
+                if obj.get("agencyName") or obj.get("companyName"):
+                    continue
+                phones = [norm_phone(p) for p in (obj.get("contactPhones") or [])]
+                phone = next((p for p in phones if p), None)
+                price = None
+                rates = obj.get("priceRates") or {}
+                if isinstance(rates, dict) and rates.get("933"):
+                    price = to_float(rates["933"])
+                if price is None:
+                    price = to_float(obj.get("price"))
+                description = clean_text(obj.get("description") or obj.get("headline") or "")
+                address = " ".join(
+                    str(part)
+                    for part in [obj.get("streetName"), obj.get("houseNumber")]
+                    if part
                 )
-            )
-        time.sleep(0.5)
-    log(f"  realt: {len(items)} fresh")
+                text = "\n".join(
+                    part
+                    for part in [
+                        f"Аренда квартиры, {city}",
+                        f"Заголовок: {obj.get('title')}" if obj.get("title") else "",
+                        f"Адрес: {address}" if address else "",
+                        f"Комнат: {obj.get('rooms')}" if obj.get("rooms") is not None else "",
+                        f"Площадь: {obj.get('areaTotal')} м²" if obj.get("areaTotal") else "",
+                        f"Этаж: {obj.get('storey')}/{obj.get('storeys')}" if obj.get("storey") else "",
+                        f"Цена: {price:.0f} BYN/мес" if price else "",
+                        description,
+                    ]
+                    if part
+                )
+                code = obj.get("code") or obj.get("uuid")
+                items.append(
+                    RawItem(
+                        source="realt",
+                        source_id=f"realt-{code}",
+                        source_url=f"https://realt.by/rent-flat-for-long/object/{obj.get('code')}/"
+                        if obj.get("code")
+                        else url,
+                        city_hint=city,
+                        text=text,
+                        photos=[img for img in (obj.get("images") or [])][:MAX_PHOTOS],
+                        phone=phone,
+                        posted_at=stamp,
+                        contact_name=obj.get("contactName"),
+                        extra={
+                            "type": "apartment",
+                            "rooms": obj.get("rooms"),
+                            "area": to_float(obj.get("areaTotal")),
+                            "floor": obj.get("storey"),
+                            "total_floors": obj.get("storeys"),
+                            "price": price,
+                            "price_unit": "month",
+                            "address": address,
+                        },
+                    )
+                )
+                town_items += 1
+            time.sleep(0.5)
+        if slug != "minsk":
+            log(f"  realt {slug}: {town_items}")
+        time.sleep(0.4)
+    log(f"  realt: {len(items)} fresh из {len(targets)} городов")
     return items
 
 
@@ -2485,7 +2502,16 @@ def weekend_prebuilt(item: RawItem) -> dict[str, Any]:
     }
 
 
-def collect_weekend(session: requests.Session, per_section: int = 6) -> list[RawItem]:
+def weekend_city_window(size: int) -> list[str]:
+    """Города weekend.by для текущего прогона помимо Минска: по кругу каждые два часа."""
+    slugs = [slug for slug in WEEKEND_SLUGS.values() if slug != "minsk"]
+    if not slugs or size <= 0:
+        return []
+    start = (int(time.time() // 7200) * size) % len(slugs)
+    return (slugs[start:] + slugs[:start])[:size]
+
+
+def collect_weekend(session: requests.Session, per_section: int = 6, towns: int = 2) -> list[RawItem]:
     items: list[RawItem] = []
     sections = list(WEEKEND_SECTIONS)
     shift = int(time.time() // 3600) % len(sections)
@@ -2493,35 +2519,36 @@ def collect_weekend(session: requests.Session, per_section: int = 6) -> list[Raw
     # кусок первой страницы: за сутки обходим всю страницу, а не одни и те же 6 карточек
     manual = os.environ.get("WEEKEND_OFFSET", "").strip()
     offset = int(manual) if manual.isdigit() else (int(time.time() // 3600) // len(sections)) % 7 * per_section
-    for section in sections[shift:] + sections[:shift]:
-        response = http_get(session, f"https://weekend.by/minsk/{section}")
-        if response is None:
-            continue
-        cards = weekend_cards(response.text)
-        if len(cards) > offset:
-            cards = cards[offset:] + cards[:offset]
-        added = 0
-        for block in cards:
-            if added >= per_section:
-                break
-            path = weekend_card_url(block)
-            if not path or not path.startswith(f"/minsk/{section}/"):
+    for city in ["minsk", *weekend_city_window(towns)]:
+        for section in sections[shift:] + sections[:shift]:
+            response = http_get(session, f"https://weekend.by/{city}/{section}")
+            if response is None:
                 continue
-            url = "https://weekend.by" + path
-            item = parse_weekend_card(block, url, section)
-            if item is None:
-                continue
-            headline = str(item.extra.get("title") or "").strip()
-            if headline and DEAD_LISTING_RE.search(headline):
-                continue
-            if not enrich_weekend_detail(session, item, url):
-                continue
-            item.extra["prebuilt"] = weekend_prebuilt(item)
-            items.append(item)
-            added += 1
+            cards = weekend_cards(response.text)
+            if len(cards) > offset:
+                cards = cards[offset:] + cards[:offset]
+            added = 0
+            for block in cards:
+                if added >= per_section:
+                    break
+                path = weekend_card_url(block)
+                if not path or not path.startswith(f"/{city}/{section}/"):
+                    continue
+                url = "https://weekend.by" + path
+                item = parse_weekend_card(block, url, section)
+                if item is None:
+                    continue
+                headline = str(item.extra.get("title") or "").strip()
+                if headline and DEAD_LISTING_RE.search(headline):
+                    continue
+                if not enrich_weekend_detail(session, item, url):
+                    continue
+                item.extra["prebuilt"] = weekend_prebuilt(item)
+                items.append(item)
+                added += 1
+                time.sleep(0.4)
+            log(f"  weekend {city}/{section}: {added} из {len(cards)} карточек")
             time.sleep(0.4)
-        log(f"  weekend {section}: {added} из {len(cards)} карточек")
-        time.sleep(0.4)
     return items
 
 
@@ -2805,6 +2832,103 @@ def register_domovita_towns() -> int:
         CITY_ALIASES.setdefault(name.lower(), name)
         CITY_ALIASES.setdefault(slug, name)
     return added
+
+
+TOWN_KIND_ORDER = {"г.": 0, "гп.": 1, "пгт.": 1, "рп.": 2, "п.": 2, "аг.": 3, "д.": 4, "": 5}
+
+REALT_REGION_SLUGS = {
+    "Брестская область": "brest-region",
+    "Витебская область": "vitebsk-region",
+    "Гомельская область": "gomel-region",
+    "Гродненская область": "grodno-region",
+    "Могилевская область": "mogilev-region",
+    "Могилёвская область": "mogilev-region",
+}
+
+
+def town_entries() -> list[dict[str, str]]:
+    """Населённые пункты из towns.json: сначала города, потом посёлки и деревни."""
+    try:
+        rows = json.loads(TOWNS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    entries = [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+    entries = [row for row in entries if str(row.get("slug") or "").strip()]
+    entries.sort(key=lambda row: (TOWN_KIND_ORDER.get(str(row.get("kind") or ""), 9), str(row.get("name") or "")))
+    return entries
+
+
+def town_rotation(size: int, kinds: Iterable[str] | None = None) -> list[dict[str, str]]:
+    """Окно по населённым пунктам: сдвигается каждые два часа, за сутки обходим список."""
+    entries = town_entries()
+    if kinds is not None:
+        allowed = set(kinds)
+        entries = [entry for entry in entries if str(entry.get("kind") or "") in allowed]
+    if not entries or size <= 0:
+        return []
+    start = (int(time.time() // 7200) * size) % len(entries)
+    return (entries[start:] + entries[:start])[:size]
+
+
+def town_window(size: int, skip: Iterable[str] = ()) -> list[str]:
+    """Slug-и населённых пунктов на прогон (для площадок с единым адресом города)."""
+    skipped = set(skip)
+    return [
+        str(entry["slug"]).strip()
+        for entry in town_rotation(size + len(skipped))
+        if str(entry["slug"]).strip() not in skipped
+    ][:size]
+
+
+REALT_TOWN_KINDS = ("г.", "гп.", "пгт.", "рп.", "п.")
+REALT_REGION_CENTERS = {
+    "Брест": "brest-region",
+    "Витебск": "vitebsk-region",
+    "Гомель": "gomel-region",
+    "Гродно": "grodno-region",
+    "Могилев": "mogilev-region",
+    "Могилёв": "mogilev-region",
+}
+# Слаги в towns.json — домовитовские: у площадок часть названий пишется иначе.
+SITE_SLUG_ALIASES = {
+    "bobruyisk": "bobruisk",
+    "volkovysk-1": "volkovysk",
+    "vileyika": "vileyka",
+    "vysokoe-1": "vysokoe",
+    "dobrush-1": "dobrush",
+    "dyatlovo-1": "dyatlovo",
+    "berezovka-1": "berezovka",
+    "g-baran": "baran",
+}
+SITE_SLUG_PREFIXES = "d|ag|rp|np|p|g|h|gp|pgt|gor|pos"
+
+
+def plain_town_slug(slug: str) -> str:
+    """Слаг Domovita -> слаг площадки: снимаем пометки «аг./д.» и хвост -2."""
+    value = re.sub(rf"^(?:{SITE_SLUG_PREFIXES})-", "", slug)
+    value = re.sub(r"-\d+$", "", value)
+    return SITE_SLUG_ALIASES.get(value, value)
+
+
+def realt_targets(size: int) -> list[tuple[str, str]]:
+    """Адреса городов Realt: у областей свой префикс, Минская область живёт на базовом пути."""
+    targets: list[tuple[str, str]] = []
+    for entry in town_rotation(size, REALT_TOWN_KINDS):
+        name = str(entry.get("name") or "")
+        slug = plain_town_slug(str(entry["slug"]).strip())
+        center = REALT_REGION_CENTERS.get(name)
+        if center:
+            # Областной центр открывается по адресу области, без слага города.
+            targets.append((slug, f"https://realt.by/{center}/rent/flat-for-long/"))
+            continue
+        region = REALT_REGION_SLUGS.get(str(entry.get("region") or ""))
+        base = (
+            f"https://realt.by/{region}/rent/flat-for-long/{slug}/"
+            if region
+            else f"https://realt.by/rent/flat-for-long/{slug}/"
+        )
+        targets.append((slug, base))
+    return targets
 
 
 def domovita_next_data(page: str) -> dict[str, Any] | None:
@@ -4724,11 +4848,15 @@ def main() -> int:
     parser.add_argument("--no-deals", action="store_true", help="skip flyer refresh (salepost.by)")
     parser.add_argument("--describe", type=int, default=15, help="сколько описаний догенерировать за прогон")
     parser.add_argument("--domovita-pages", type=int, default=1, help="страниц на раздел Domovita")
-    parser.add_argument("--domovita-per-section", type=int, default=8, help="объявлений с раздела Domovita за прогон")
-    parser.add_argument("--domovita-limit", type=int, default=400, help="максимум объявлений Domovita за прогон")
+    parser.add_argument("--domovita-per-section", type=int, default=6, help="объявлений с раздела Domovita за прогон")
+    parser.add_argument("--domovita-limit", type=int, default=900, help="максимум объявлений Domovita за прогон")
     parser.add_argument("--onliner-country-pages", type=int, default=6, help="страниц общероссийской выдачи Onliner")
     parser.add_argument("--onliner-country-limit", type=int, default=60, help="объявлений Onliner по всей Беларуси")
     parser.add_argument("--realt-pages", type=int, default=5, help="страниц Realt за прогон")
+    parser.add_argument("--realt-towns", type=int, default=6, help="городов Realt за прогон кроме Минска")
+    parser.add_argument("--gohome-towns", type=int, default=8, help="городов GoHome за прогон")
+    parser.add_argument("--gohome-per-city", type=int, default=5, help="объявлений GoHome с города")
+    parser.add_argument("--weekend-towns", type=int, default=2, help="городов weekend.by за прогон кроме Минска")
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika,domovita")
     parser.add_argument(
         "--extra-sources",
@@ -4786,13 +4914,23 @@ def main() -> int:
             time.sleep(0.25)  # городских запросов теперь много: держим темп, чтобы не ловить 429
         add("onliner:страна", lambda: collect_onliner_country(session, args.onliner_country_pages, args.onliner_country_limit))
     if "realt" in selected:
-        add("realt", lambda: collect_realt(session, args.realt_pages))
+        add(
+            "realt",
+            lambda: collect_realt(session, args.realt_pages, towns=realt_targets(args.realt_towns)),
+        )
     if "telegram" in selected:
         add("telegram", lambda: collect_telegram(session, settings.telegram_channels))
     if "vk" in selected:
         add("vk", lambda: collect_vk(session, settings.vk_service_token))
     if "gohome" in selected:
-        add("gohome", lambda: collect_gohome(session))
+        add(
+            "gohome",
+            lambda: collect_gohome(
+                session,
+                slugs=town_window(args.gohome_towns),
+                per_city=args.gohome_per_city,
+            ),
+        )
     if "praca" in selected:
         add("praca", lambda: collect_praca(session, args.praca_limit))
     if "doska" in selected:
@@ -4804,7 +4942,7 @@ def main() -> int:
     if "vne" in selected:
         add("vne", lambda: collect_vne(session))
     if "weekend" in selected:
-        add("weekend", lambda: collect_weekend(session))
+        add("weekend", lambda: collect_weekend(session, towns=args.weekend_towns))
     if "posutki" in selected:
         add("posutki", lambda: collect_posutki(session))
     if "domovita" in selected:
