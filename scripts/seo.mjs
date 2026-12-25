@@ -1,7 +1,9 @@
 const SITE_URL = 'https://avizo.by'.replace(/\/+$/, '')
 
 // Сколько дней снятое объявление остаётся в поиске. Дальше страница живёт, но с noindex.
-const ARCHIVED_INDEX_DAYS = 90
+// Страница снятого объявления полезна только как заглушка с ссылками на живые
+// подборки: тонкий текст без цены и контактов в индексе работать не может.
+const ARCHIVED_INDEX_DAYS = 0
 
 const KINDS = [
   { table: 'apartments', path: 'apartment', label: 'Квартира', priceColumn: 'price' },
@@ -1393,15 +1395,19 @@ async function writeShortAlias({ kind, item, url, title, description, image, mkd
 export async function prerenderArchivedListings(readFile, writeFile, mkdir) {
   const shell = await readFile('dist/index.html', 'utf8')
   let total = 0
+  const slugs = await loadCitySlugs()
   for (const kind of KINDS) {
     const items = await fetchListings(kind.table, kind.priceColumn, { archived: true })
     for (const item of items) {
       const title = listingSeoTitle(item, SITE_NAME, true)
+      const slug = slugs.get(item.city)
+      const cityHref = slug ? `${SITE_URL}/city/${slug}/` : `${SITE_URL}/cities/`
+      const sectionHref = `${SITE_URL}${kind.path === 'apartment' ? '/apartments/' : kind.path === 'service' ? '/services/' : '/deals/'}`
       const address = (item.address || '').replace(/\s+/g, ' ').trim()
       const description = `Объявление «${item.title}»${address ? ` (${address})` : ''} в ${item.city} снято с публикации: контакты скрыты, страница остаётся доступной по прямой ссылке.`
       const cover = firstPhoto(item)
       const image = cover ? socialImageUrl(cover) : `${SITE_URL}/icons/og-image.png`
-      const body = `<div style="max-width:880px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><p style="display:inline-block;background:#fef3c7;color:#78350f;padding:8px 12px;border-radius:10px;font-size:13px">Объявление снято с публикации</p><h1 style="font-size:22px;margin:12px 0 4px">${escapeHtml(item.title)}</h1><p style="color:#475569;margin:0 0 12px">${escapeHtml(item.city)} · ${escapeHtml(kind.label)}</p><p style="line-height:1.6;color:#334155">Контакты этого объявления больше не показываются. Посмотрите похожие предложения в разделе «${escapeHtml(kind.label)}».</p></div>`
+      const body = `<div style="max-width:880px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><p style="display:inline-block;background:#fef3c7;color:#78350f;padding:8px 12px;border-radius:10px;font-size:13px">Объявление снято с публикации</p><h1 style="font-size:22px;margin:12px 0 4px">${escapeHtml(item.title)}</h1><p style="color:#475569;margin:0 0 12px">${escapeHtml(item.city)} · ${escapeHtml(kind.label)}</p><p style="line-height:1.6;color:#334155">Контакты этого объявления больше не показываются. Посмотрите похожие предложения в разделе «${escapeHtml(kind.label)}».</p><p style="line-height:1.6"><a href="${cityHref}">Все объявления в ${escapeHtml(item.city)}</a> · <a href="${sectionHref}">${escapeHtml(kind.label)} по всей Беларуси</a></p></div>`
       const html = shell
         .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
         .replace(
