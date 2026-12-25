@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, BadgeCheck, Heart, Image as ImageIcon, Star, TrainFront } from 'lucide-react'
+import { ArrowRight, Clock3, Heart, Image as ImageIcon, Star, TrainFront } from 'lucide-react'
 import type { FeedEntry } from '../lib/types'
 import { useSellerName, useSellerSlug } from '../lib/sellers'
 import { categoryLabel } from '../lib/constants'
 import { useBookmarks } from '../hooks/useBookmarks'
 import {
   checkedRecently,
+  freshnessHint,
   cn,
   formatNumber,
   formatPrice,
@@ -160,8 +161,11 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
             </span>
           )}
           {checked && (
-            <span className="rounded-full bg-brand-50 px-1.5 py-0.5 text-[12.5px] font-semibold normal-case tracking-normal text-brand-700">
-              Проверен
+            <span
+              title={freshnessHint(item.checked_at)}
+              className="rounded-full bg-brand-50 px-1.5 py-0.5 text-[12.5px] font-semibold normal-case tracking-normal text-brand-700"
+            >
+              Актуально
             </span>
           )}
         </div>
@@ -191,7 +195,7 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
           >
             {author}
           </Link>
-          {checked && <BadgeCheck size={13} className="shrink-0 text-emerald-500" />}
+          {checked && <Clock3 size={13} className="shrink-0 text-slate-400" aria-label={freshnessHint(item.checked_at)} />}
           {svc && svc.reviews_count > 0 && (
             <span className="ml-1 flex shrink-0 items-center gap-0.5 text-amber-600">
               <Star size={11} fill="currentColor" strokeWidth={0} />

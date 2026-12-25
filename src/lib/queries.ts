@@ -1447,43 +1447,43 @@ export async function saveAiSettings(patch: Partial<AiSettings>): Promise<void> 
 
 // --- Срок объявлений в админке -------------------------------------------
 
-export interface ExpiringListing {
+export interface StaleListing {
   id: string
   title: string
   city: string
   price: number
   priceUnit: string | null
   source: string | null
-  expiresAt: string
-  daysLeft: number
+  checkedAt: string | null
+  daysAgo: number | null
 }
 
-interface ExpiringRow {
+interface StaleRow {
   id: string
   title: string
   city: string
   price: number | string
   price_unit: string | null
   source: string | null
-  expires_at: string
+  checked_at: string | null
+  days_ago: number | null
   total: number | string
 }
 
-/** Активные объявления, у которых срок истекает в ближайшие `days` дней. */
-export async function fetchExpiringListings(
+/** Объявления с площадок, которые парсер не открывал дольше `days` дней. */
+export async function fetchStaleListings(
   page: number,
   perPage = 15,
-  days = 30,
-): Promise<{ items: ExpiringListing[]; total: number }> {
+  days = 7,
+): Promise<{ items: StaleListing[]; total: number }> {
   const sb = getSupabase()
-  const { data, error } = await sb.rpc('admin_expiring_listings', {
+  const { data, error } = await sb.rpc('admin_stale_listings', {
     p_days: days,
     p_limit: perPage,
     p_offset: Math.max(0, (page - 1) * perPage),
   })
   if (error) throw error
-  const rows = (data ?? []) as ExpiringRow[]
-  const now = Date.now()
+  const rows = (data ?? []) as StaleRow[]
   return {
     items: rows.map((row) => ({
       id: row.id,
@@ -1492,18 +1492,11 @@ export async function fetchExpiringListings(
       price: Number(row.price),
       priceUnit: row.price_unit,
       source: row.source,
-      expiresAt: row.expires_at,
-      daysLeft: Math.max(0, Math.ceil((new Date(row.expires_at).getTime() - now) / 86400000)),
+      checkedAt: row.checked_at,
+      daysAgo: row.days_ago == null ? null : Number(row.days_ago),
     })),
     total: rows.length ? Number(rows[0].total) : 0,
   }
-}
-
-export async function renewListings(ids: string[]): Promise<number> {
-  const sb = getSupabase()
-  const { data, error } = await sb.rpc('admin_renew_listings', { p_ids: ids })
-  if (error) throw error
-  return Number(data ?? 0)
 }
 
 export async function archiveListings(ids: string[]): Promise<number> {

@@ -15,7 +15,7 @@ import {
 import type { Ad, FeedEntry, ItemType } from '../lib/types'
 import { categoryLabel } from '../lib/constants'
 import { useBookmarks } from '../hooks/useBookmarks'
-import { checkedRecently, cn, formatNumber, formatPrice, isPromoted, realPhotos, safeExternalUrl, timeAgo, formatDateShort, unitLabel } from '../lib/utils'
+import { checkedRecently, cn, formatNumber, formatPrice, freshnessHint, isPromoted, realPhotos, safeExternalUrl, timeAgo, formatDateShort, unitLabel } from '../lib/utils'
 import { usePriceDrop } from '../lib/priceHistory'
 import { registerAdClick } from '../lib/queries'
 import { SafeImage } from './SafeImage'
@@ -169,7 +169,9 @@ export function ApartmentCard({ entry, onOpen, near }: CardProps) {
           <span className="shrink-0 text-slate-400">· {timeAgo(item.created_at)}</span>
           {dist && <span className="shrink-0 font-medium text-brand-600">· {dist}</span>}
           {checkedRecently(item.checked_at) && (
-            <span className="shrink-0 font-semibold text-emerald-600">· проверено</span>
+            <span title={freshnessHint(item.checked_at)} className="shrink-0 font-semibold text-emerald-600">
+              · актуально
+            </span>
           )}
         </div>
       </div>
