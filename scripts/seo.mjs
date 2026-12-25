@@ -1282,6 +1282,30 @@ export async function prerenderFilterPages(readFile, writeFile, mkdir) {
   return pages
 }
 
+/** Старые ссылки без слов из заголовка ведут на канонический адрес, чтобы ничего не ломалось. */
+async function writeShortAlias({ kind, item, url, title, description, image, mkdir, writeFile }) {
+  const aliasDir = `dist/listing/${kind.path}/${item.id}`
+  if (aliasDir === `dist${listingPath(kind.path, item)}`.replace(/\/$/, '')) return
+  await mkdir(aliasDir, { recursive: true })
+  await writeFile(
+    `${aliasDir}/index.html`,
+    `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${escapeHtml(item.title)}</title>` +
+      `<link rel="canonical" href="${url}">` +
+      `<meta name="robots" content="noindex, follow" />` +
+      `<meta property="og:type" content="article" />` +
+      `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />` +
+      `<meta property="og:title" content="${escapeHtml(title)}" />` +
+      `<meta property="og:description" content="${escapeHtml(description)}" />` +
+      `<meta property="og:image" content="${escapeHtml(image)}" />` +
+      `<meta property="og:url" content="${SITE_URL}/listing/${kind.path}/${item.id}/" />` +
+      `<meta name="twitter:card" content="summary_large_image" />` +
+      `<meta http-equiv="refresh" content="0; url=${listingPath(kind.path, item)}">` +
+      `<meta name="viewport" content="width=device-width, initial-scale=1"></head>` +
+      `<body><p><a href="${listingPath(kind.path, item)}">${escapeHtml(item.title)}</a></p>` +
+      `<script>location.replace(${jsonLdString(listingPath(kind.path, item))})</script></body></html>`,
+  )
+}
+
 export async function prerenderArchivedListings(readFile, writeFile, mkdir) {
   const shell = await readFile('dist/index.html', 'utf8')
   let total = 0
@@ -1322,7 +1346,9 @@ export async function prerenderArchivedListings(readFile, writeFile, mkdir) {
       const dir = `dist${listingPath(kind.path, item)}`
       await mkdir(dir, { recursive: true })
       // Канонический адрес - сама страница, а не главная из общей оболочки.
-      await writeFile(`${dir}index.html`, setCanonical(htmlWithRobots, `${SITE_URL}${listingPath(kind.path, item)}`))
+      const url = `${SITE_URL}${listingPath(kind.path, item)}`
+      await writeFile(`${dir}index.html`, setCanonical(htmlWithRobots, url))
+      await writeShortAlias({ kind, item, url, title, description, image, mkdir, writeFile })
       total += 1
     }
   }
@@ -1567,28 +1593,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
           ),
         ),
       )
-      // Старые ссылки без слов из заголовка ведут сюда же, чтобы ничего не ломалось.
-      const aliasDir = `dist/listing/${kind.path}/${item.id}`
-      if (aliasDir !== dir.slice(0, -1)) {
-        await mkdir(aliasDir, { recursive: true })
-        await writeFile(
-          `${aliasDir}/index.html`,
-          `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${escapeHtml(item.title)}</title>` +
-            `<link rel="canonical" href="${url}">` +
-            `<meta name="robots" content="noindex, follow" />` +
-            `<meta property="og:type" content="article" />` +
-            `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />` +
-            `<meta property="og:title" content="${escapeHtml(title)}" />` +
-            `<meta property="og:description" content="${escapeHtml(description)}" />` +
-            `<meta property="og:image" content="${escapeHtml(image)}" />` +
-            `<meta property="og:url" content="${SITE_URL}/listing/${kind.path}/${item.id}/" />` +
-            `<meta name="twitter:card" content="summary_large_image" />` +
-            `<meta http-equiv="refresh" content="0; url=${listingPath(kind.path, item)}">` +
-            `<meta name="viewport" content="width=device-width, initial-scale=1"></head>` +
-            `<body><p><a href="${listingPath(kind.path, item)}">${escapeHtml(item.title)}</a></p>` +
-            `<script>location.replace(${jsonLdString(listingPath(kind.path, item))})</script></body></html>`,
-        )
-      }
+      await writeShortAlias({ kind, item, url, title, description, image, mkdir, writeFile })
       total += 1
     }
   }
