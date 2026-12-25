@@ -4852,9 +4852,9 @@ def main() -> int:
     parser.add_argument("--onliner-country-pages", type=int, default=6, help="страниц общероссийской выдачи Onliner")
     parser.add_argument("--onliner-country-limit", type=int, default=60, help="объявлений Onliner по всей Беларуси")
     parser.add_argument("--realt-pages", type=int, default=5, help="страниц Realt за прогон")
-    parser.add_argument("--realt-towns", type=int, default=6, help="городов Realt за прогон кроме Минска")
-    parser.add_argument("--gohome-towns", type=int, default=8, help="городов GoHome за прогон")
-    parser.add_argument("--gohome-per-city", type=int, default=5, help="объявлений GoHome с города")
+    parser.add_argument("--realt-towns", type=int, default=8, help="городов Realt за прогон кроме Минска")
+    parser.add_argument("--gohome-towns", type=int, default=12, help="городов GoHome за прогон")
+    parser.add_argument("--gohome-per-city", type=int, default=3, help="объявлений GoHome с города")
     parser.add_argument("--weekend-towns", type=int, default=4, help="городов weekend.by за прогон кроме Минска")
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika,domovita")
     parser.add_argument(
