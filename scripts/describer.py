@@ -50,13 +50,56 @@ CITY_IN = {
 ALL_CITIES = "Вся Беларусь"
 
 
+CITY_FIXED = {
+    "Молодечно": "Молодечно",
+    "Жодино": "Жодино",
+    "Дубровно": "Дубровно",
+    "Иваново": "Иваново",
+    "Круглое": "Круглом",
+    "Белоозёрск": "Белоозёрске",
+}
+
+
+def city_prepositional(name: str) -> str:
+    """Предложный падеж для названий населённых пунктов Беларуси.
+
+    Названий больше трёх тысяч, словаря нет, поэтому работаем по окончаниям:
+    «Слуцк» → «Слуцке», «Лида» → «Лиде», «Барановичи» → «Барановичах».
+    """
+    if name in CITY_FIXED:
+        return CITY_FIXED[name]
+    for ending, replacement in (
+        ("ичи", "ичах"),
+        ("ицы", "ицах"),
+        ("ица", "ице"),
+        ("аны", "анах"),
+        ("яны", "янах"),
+        ("ены", "енах"),
+        ("цы", "цах"),
+        ("ец", "це"),
+        ("ский", "ском"),
+        ("цкий", "цком"),
+    ):
+        if name.endswith(ending):
+            return name[: -len(ending)] + replacement
+    if name.endswith(("а", "я")):
+        return name[:-1] + "е"
+    if name.endswith("ь"):
+        return name[:-1] + "е"
+    if name.endswith(("й",)):
+        return name[:-1] + "е"
+    if name.endswith(("о", "е", "э", "у", "ю", "и", "ы")):
+        return name
+    return name + "е"
+
+
 def city_in(city: str | None) -> str:
     """'в Минске', 'по всей Беларуси' - для фраз внутри описания."""
     if not city:
         return ""
     if city == ALL_CITIES:
         return "по всей Беларуси"
-    return f"в {CITY_IN.get(city, city)}"
+    return f"в {CITY_IN.get(city) or city_prepositional(city)}"
 
 
 def experience_text(years: int) -> str:
