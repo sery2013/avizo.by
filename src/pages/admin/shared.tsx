@@ -65,7 +65,7 @@ export const ADMIN_TAB_GROUPS: {
     items: [
       { key: 'content', label: 'Контент', icon: Building2 },
       { key: 'moderation', label: 'Проверка', icon: ShieldAlert },
-      { key: 'expiry', label: 'Срок', icon: CalendarClock },
+      { key: 'expiry', label: 'Проверка', icon: CalendarClock },
       { key: 'reports', label: 'Жалобы', icon: Flag },
       { key: 'ads', label: 'Реклама', icon: Megaphone },
     ],

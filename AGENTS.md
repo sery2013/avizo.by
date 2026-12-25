@@ -420,13 +420,18 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Снижение цены: `price_history.price_unit` хранится рядом с ценой, парсер пишет её в
   `record_price()`. Бейдж показывает процент и появляется только при одинаковой единице
   цены и падении от 3% до 45% (`src/lib/priceHistory.ts`).
-- Срок объявлений: админка → «Объявления» → «Срок» (`admin/ExpiryAdmin.tsx`), по 15 штук.
-  RPC `admin_expiring_listings(p_days,p_limit,p_offset)`, `admin_renew_listings(uuid[])`
-  (+30 дней) и `admin_archive_listings(uuid[])` (в архив) проверяют `is_admin()`.
-- Напоминание об истечении: секция 4 в `push-send` - за 5 дней до `expires_at` пишет
-  строку в `notifications` (kind `expiry`, колонка `ref` = id:дата) и пуш, если включён
-  `profiles.push_expiry`. Дедуп - уникальный индекс `notifications_user_kind_ref_key`.
-  Писем нет: email только когда появится свой SMTP.
+- Срока у объявлений с площадок нет: `expires_at` для строк с `source is not null`
+  всегда `null` (триггер `listing_expiry_guard`), живёт объявление, пока живо на источнике.
+  Мёртвые убирает `verify_links` в `scripts/autoparser.py`: открывает `source_url`, при
+  404/410/маркере снятия ставит `is_active = false`, `archived_at`, `checked_at`.
+  Календарное снятие рабочих объявлений было ошибкой: 30-дневный срок ставился при импорте.
+- Админка → «Объявления» → «Проверка» (`admin/SourceCheckAdmin.tsx`): RPC
+  `admin_stale_listings(p_days,p_limit,p_offset)` отдаёт объявления с площадок, которые
+  парсер не открывал дольше 7 дней (`checked_at`), и `admin_archive_listings(uuid[])`
+  снимает выбранные вручную. Обе проверяют `is_admin()`.
+- Напоминание об истечении (секция 4 в `push-send`) осталось для объявлений, у которых
+  срок выставлен вручную; у парсенных `expires_at` пустой, поэтому писем нет.
+  Дедуп - уникальный индекс `notifications_user_kind_ref_key`.
 - Telegram: `telegram-link` выдаёт одноразовый токен привязки для бота, бот пишет
   `telegram_chat_id`. Рассылка живёт в `push-send` рядом с web push: `profiles.telegram_searches`
   и `telegram_messages`, дедуп общий через `push_log`, потому что ключ `(user_id, kind, ref)`.

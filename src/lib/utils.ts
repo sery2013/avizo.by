@@ -108,6 +108,11 @@ export function timeAgo(iso: string): string {
   return `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}`
 }
 
+/** Подсказка к бейджу актуальности: когда парсер последний раз открывал источник. */
+export function freshnessHint(iso: string | null | undefined): string {
+  return iso ? `Источник открывался ${timeAgo(iso)}` : ''
+}
+
 /** Объявление проверено на площадке-источнике в последние двое суток. */
 export function checkedRecently(iso: string | null | undefined): boolean {
   if (!iso) return false
