@@ -2828,18 +2828,31 @@ def domovita_phone(value: str | None) -> str | None:
     return None
 
 
-def domovita_title(rooms: int | None, deal_type: str, city: str, address: str | None) -> str:
-    if rooms == 0:
-        genitive, nominative = "квартиры-студии", "квартира-студия"
-    elif rooms:
-        genitive, nominative = f"{rooms}-комнатной квартиры", f"{rooms}-комнатная квартира"
+def domovita_title(
+    rooms: int | None,
+    deal_type: str,
+    city: str,
+    address: str | None,
+    property_type: str = "apartment",
+) -> str:
+    if property_type == "house":
+        head = {
+            "sale": "Продажа дома",
+            "rent_long": "Аренда дома",
+            "rent_daily": "Дом на сутки",
+        }[deal_type]
     else:
-        genitive, nominative = "квартиры", "квартира"
-    head = {
-        "sale": f"Продажа {genitive}",
-        "rent_long": f"Аренда {genitive}",
-        "rent_daily": f"{nominative} на сутки",
-    }[deal_type]
+        if rooms == 0:
+            genitive, nominative = "квартиры-студии", "квартира-студия"
+        elif rooms:
+            genitive, nominative = f"{rooms}-комнатной квартиры", f"{rooms}-комнатная квартира"
+        else:
+            genitive, nominative = "квартиры", "квартира"
+        head = {
+            "sale": f"Продажа {genitive}",
+            "rent_long": f"Аренда {genitive}",
+            "rent_daily": f"{nominative} на сутки",
+        }[deal_type]
     tail = ", ".join(part for part in (city, address) if part)
     return f"{head}, {tail}" if tail else head
 
@@ -2927,7 +2940,7 @@ def domovita_prebuilt(item: RawItem) -> dict[str, Any]:
         "price": extra.get("price"),
         "price_unit": extra.get("price_unit"),
         "deal_type": extra.get("deal_type"),
-        "property_type": "apartment",
+        "property_type": extra.get("property_type") or "apartment",
         "address": extra.get("address"),
         "district": extra.get("district"),
         "lat": extra.get("lat"),
@@ -2942,10 +2955,13 @@ def domovita_detail_text(session: requests.Session, url: str, limit_chars: int =
 
 
 def domovita_item_from_json(
-    entry: dict[str, Any], city_name: str, deal_type: str
+    entry: dict[str, Any], city_name: str, deal_type: str, property_type: str = "apartment"
 ) -> RawItem | None:
     url = str(entry.get("url") or "").strip()
     if not url:
+        return None
+    # Раздел «Дома» на domovita включает участки - их не берём.
+    if property_type == "house" and "участ" in str(entry.get("object_type") or "").lower():
         return None
     if deal_type == "rent_daily":
         price = to_float(entry.get("price"))
@@ -3001,7 +3017,7 @@ def domovita_item_from_json(
         return None
 
     price_unit = "day" if deal_type == "rent_daily" else ("total" if deal_type == "sale" else "month")
-    title = domovita_title(rooms, deal_type, city, address)
+    title = domovita_title(rooms, deal_type, city, address, property_type)
     text_parts = [
         title,
         f"Адрес: {address}" if address else "",
@@ -3031,13 +3047,14 @@ def domovita_item_from_json(
             "price": price,
             "price_unit": price_unit,
             "deal_type": deal_type,
+            "property_type": property_type,
             "address": address,
             "district": district,
         },
     )
 
 
-def domovita_rent_item(block: str, city_name: str) -> RawItem | None:
+def domovita_rent_item(block: str, city_name: str, property_type: str = "apartment") -> RawItem | None:
     found = re.search(r'<script type="application/ld\+json">\s*(\{.*?\})\s*</script>', block, re.S)
     if not found:
         return None
@@ -3085,7 +3102,7 @@ def domovita_rent_item(block: str, city_name: str) -> RawItem | None:
         image = (data.get("image") or {}).get("url")
         if image:
             photos.append(str(image))
-    title = domovita_title(rooms, "rent_long", city, address)
+    title = domovita_title(rooms, "rent_long", city, address, property_type)
     text_parts = [title, f"Адрес: {address}" if address else "", f"Город: {city}", description]
     return RawItem(
         source="domovita",
@@ -3108,10 +3125,41 @@ def domovita_rent_item(block: str, city_name: str) -> RawItem | None:
             "price": price,
             "price_unit": "month",
             "deal_type": "rent_long",
+            "property_type": property_type,
             "address": address,
             "district": district,
         },
     )
+
+
+# Города, где у Domovita есть дома: их разделы обходим каждый прогон по кругу,
+# остальные города идут в резерве, чтобы не занимать бюджет квартирами.
+DOMOVITA_HOUSE_CITIES = (
+    "Минск",
+    "Гомель",
+    "Могилёв",
+    "Витебск",
+    "Брест",
+    "Гродно",
+    "Бобруйск",
+    "Барановичи",
+    "Борисов",
+    "Пинск",
+    "Орша",
+    "Мозырь",
+    "Солигорск",
+    "Новополоцк",
+    "Лида",
+    "Молодечно",
+    "Жодино",
+    "Светлогорск",
+    "Речица",
+    "Жлобин",
+)
+
+
+# Карточка выдачи: у квартир это <div>, у домов - <a>, поэтому тег не фиксируем.
+DOMOVITA_FOUND_ITEM_RE = re.compile(r'<[a-z]+\b[^>]*class="found_item[^"]*"[^>]*>')
 
 
 def collect_domovita(
@@ -3124,30 +3172,37 @@ def collect_domovita(
     deadline_seconds: float = 600,
 ) -> list[RawItem]:
     warm = set(warm_cities)
-    per_city: list[list[tuple[str, City, str]]] = []
+    per_city: list[list[tuple[str, str, City, str]]] = []
     for city in cities:
-        sections: list[tuple[str, City, str]] = []
+        sections: list[tuple[str, str, City, str]] = []
         for slug in DOMOVITA_CITY_SLUGS.get(city.name) or ():
             sections += [
-                ("rent_long", city, f"https://domovita.by/{slug}/flats/rent"),
-                ("rent_daily", city, f"https://domovita.by/travel/{slug}/flats"),
-                ("sale", city, f"https://domovita.by/{slug}/flats/sale"),
+                ("rent_long", "apartment", city, f"https://domovita.by/{slug}/flats/rent"),
+                ("rent_daily", "apartment", city, f"https://domovita.by/travel/{slug}/flats"),
+                ("sale", "apartment", city, f"https://domovita.by/{slug}/flats/sale"),
+                # Дома: у площадки отдельные разделы, объявлений там мало, но они
+                # наполняют наши разделы «Продажа домов» и «Аренда домов».
+                ("rent_long", "house", city, f"https://domovita.by/{slug}/houses/rent"),
+                ("sale", "house", city, f"https://domovita.by/{slug}/houses/sale"),
             ]
             if city.name in ONLINER_CITIES and (not warm or city.name in warm):
                 sections += [
-                    ("sale", city, f"https://domovita.by/{slug}/{name}/sale") for name in DOMOVITA_SALE_SECTIONS[1:]
+                    ("sale", "apartment", city, f"https://domovita.by/{slug}/{name}/sale")
+                    for name in DOMOVITA_SALE_SECTIONS[1:]
                 ]
                 sections += [
-                    ("rent_long", city, f"https://domovita.by/{slug}/{name}/rent")
+                    ("rent_long", "apartment", city, f"https://domovita.by/{slug}/{name}/rent")
                     for name in DOMOVITA_RENT_SECTIONS[1:]
                 ]
         if sections:
             per_city.append(sections)
     # Города идут подряд, внутри города - аренда, посуточно, продажа: за прогон
     # успеваем взять все три типа по нескольким городам.
-    cold_tasks = [t for sections in per_city for t in sections if t[1].name not in warm]
-    warm_tasks = [t for sections in per_city for t in sections if t[1].name in warm]
-    if not cold_tasks and not warm_tasks:
+    flat_tasks = [t for sections in per_city for t in sections if t[1] == "apartment"]
+    house_tasks = [t for sections in per_city for t in sections if t[1] == "house"]
+    cold_tasks = [t for t in flat_tasks if t[2].name not in warm]
+    warm_tasks = [t for t in flat_tasks if t[2].name in warm]
+    if not cold_tasks and not warm_tasks and not house_tasks:
         return []
     # Шаг сдвига равен числу разделов за прогон: каждый следующий прогон
     # продолжает с того места, где остановился предыдущий. Города без объявлений
@@ -3157,13 +3212,22 @@ def collect_domovita(
         shift = (int(time.time() // 7200) * step) % len(warm_tasks)
         warm_tasks = warm_tasks[shift:] + warm_tasks[:shift]
     tasks = cold_tasks + warm_tasks
+    # Дома ставим в начало прогона и не больше четверти бюджета: разделов домов
+    # много, но объявлений в них мало, а квартирные разделы ждать не должны.
+    house_quota = max(2, step // 4)
+    house_main = [t for t in house_tasks if t[2].name in DOMOVITA_HOUSE_CITIES]
+    house_rest = [t for t in house_tasks if t[2].name not in DOMOVITA_HOUSE_CITIES]
+    if house_main:
+        house_shift = (int(time.time() // 7200) * house_quota) % len(house_main)
+        house_main = house_main[house_shift:] + house_main[:house_shift]
+    tasks = (house_main + house_rest)[:house_quota] + tasks
 
     items: list[RawItem] = []
     seen: set[str] = set()
     detail_fetches = 0
     started = time.monotonic()
     dead_sections = 0
-    for deal_type, city, base in tasks:
+    for deal_type, property_type, city, base in tasks:
         if len(items) >= budget:
             break
         if time.monotonic() - started > deadline_seconds:
@@ -3178,8 +3242,10 @@ def collect_domovita(
                 break
             answered = True
             if deal_type == "rent_long":
-                for block in re.split(r'<div class="found_item', response.text)[1:]:
-                    parsed = domovita_rent_item(block, city.name)
+                # У карточек домов перед классом стоят другие атрибуты,
+                # поэтому режем по самому классу, а не по началу тега.
+                for block in DOMOVITA_FOUND_ITEM_RE.split(response.text)[1:]:
+                    parsed = domovita_rent_item(block, city.name, property_type)
                     if parsed:
                         entries.append(parsed)
             else:
@@ -3189,7 +3255,7 @@ def collect_domovita(
                 page_props = (data.get("props") or {}).get("pageProps") or {}
                 ssr = page_props.get("listingCardsFromSSR") or page_props.get("listingItemsFromSSR") or {}
                 for entry in ssr.get("items") or []:
-                    parsed = domovita_item_from_json(entry, city.name, deal_type)
+                    parsed = domovita_item_from_json(entry, city.name, deal_type, property_type)
                     if parsed:
                         entries.append(parsed)
             if len(entries) >= per_section:
@@ -3244,7 +3310,10 @@ def collect_domovita(
             entry.extra["prebuilt"] = domovita_prebuilt(entry)
             items.append(entry)
             added += 1
-        dead_sections = 0 if answered else dead_sections + 1
+        # Считаем только квартирные разделы: у домов в части городов разделов нет,
+        # и 404 на них не должен останавливать прогон.
+        if property_type == "apartment":
+            dead_sections = 0 if answered else dead_sections + 1
         if dead_sections >= 6:
             log("  domovita: площадка не отвечает, останавливаюсь")
             break
@@ -3713,6 +3782,9 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
     }
 
     if kind == "apartment":
+        property_type = str(item.extra.get("property_type") or parsed.get("property_type") or "").strip()
+        if property_type not in ("apartment", "house"):
+            property_type = "apartment"
         price = to_float(parsed.get("price"))
         if not price or price <= 0:
             return None
@@ -3725,6 +3797,9 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
             low_text = (item.text or "").lower()
             unit = "day" if any(marker in low_text for marker in DAILY_RENT_MARKERS) else "month"
         low, high = {"day": (10, 3000), "month": (100, 20000), "total": (5000, 3_000_000)}[unit]
+        if property_type == "house" and unit == "total":
+            # Дома дороже квартир: коттедж за МКАД легко переваливает за 3 млн.
+            high = 15_000_000
         if not low <= price <= high:
             return None
         deal_type = str(item.extra.get("deal_type") or parsed.get("deal_type") or "").strip()
@@ -3734,9 +3809,6 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
             deal_type = "rent_daily" if unit == "day" else "rent_long"
         if unit == "day" and deal_type == "rent_long":
             deal_type = "rent_daily"
-        property_type = str(item.extra.get("property_type") or parsed.get("property_type") or "").strip()
-        if property_type not in ("apartment", "house"):
-            property_type = "apartment"
         row = {
             **common,
             "price": price,
@@ -3744,7 +3816,7 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
             "deal_type": deal_type,
             "property_type": property_type,
             "rooms": rooms,
-            "area": area if area and 5 <= area <= 500 else None,
+            "area": area if area and 5 <= area <= (1500 if property_type == "house" else 500) else None,
             "floor": to_int(parsed.get("floor")),
             "total_floors": to_int(parsed.get("total_floors")),
             "district": (str(parsed.get("district") or "").strip() or None),
