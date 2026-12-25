@@ -2403,7 +2403,8 @@ def enrich_weekend_detail(session: requests.Session, item: RawItem, url: str) ->
 CONTACT_NOISE = re.compile(r"(https?://\S+|www\.\S+|t\.me/\S+|@\w{3,}|\+?375[\d\s\-()]{7,})", re.I)
 PLATFORM_NOISE = re.compile(
     r"\b(domovita(?:\.by)?|weekend\.by|realt\.by|onliner(?:\.by)?|kufar(?:\.by)?|gohome\.by"
-    r"|posutki\.by|praca\.by|anika\.by|vne\.by|doska\.by|ibiz\.by)\b",
+    r"|posutki\.by|praca\.by|anika\.by|vne\.by|doska\.by|ibiz\.by"
+    r"|домовит\w*|куфар\w*|онлайнер\w*|реалт\w*|гоум\w*)\b",
     re.I,
 )
 CALL_ONLY = re.compile(r"^(звоните|звонить|пишите|контакты|телефон|тел|whatsapp|viber|telegram)[\s.!:,]*$", re.I)
@@ -2851,6 +2852,66 @@ def domovita_rooms_from_text(text: str) -> int | None:
     return None
 
 
+def domovita_address_from_title(title: str | None, city: str) -> str | None:
+    """У посуточных и части объявлений на продажу адрес есть только в заголовке:
+    «2-комнатная квартира на сутки, Слуцк, ул. Виленская, д. 63». Отрезаем город и
+    нормализуем «д.» в пробел, чтобы адрес совпадал по формату с остальными."""
+    parts = [clean_text(part) for part in str(title or "").split(",")]
+    if len(parts) < 3:
+        return None
+    rest = parts[1:]
+    for index, part in enumerate(rest):
+        if resolve_city(part):
+            rest = rest[index + 1 :]
+            break
+    else:
+        rest = rest[1:]
+    address = ", ".join(part for part in rest if part)
+    address = re.sub(r"\s*,?\s*\bд\.\s*", " ", address)
+    address = re.sub(r"\s*,?\s*\bдом\s+", " ", address, flags=re.IGNORECASE)
+    address = re.sub(r"\s{2,}", " ", address).strip(" ,")
+    if not address or not re.search(r"\d|ул|пер|просп|пр-т|наб|б-р|ш\.|пл|тракт|мкр", address, re.IGNORECASE):
+        return None
+    return address
+
+
+def domovita_detail(session: requests.Session, url: str, limit_chars: int = 1500) -> dict[str, Any]:
+    """Карточка объявления: в выдаче нет адреса, этажа и часто нет текста.
+
+    Данные берём строго из objectData самого объявления: на странице есть ещё
+    блок похожих, и регэкспом по всему HTML легко поймать чужое описание.
+    """
+    page = http_get(session, url)
+    if page is None:
+        return {}
+    match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', page.text, re.S)
+    if not match:
+        return {}
+    try:
+        data = json.loads(match.group(1))
+    except ValueError:
+        return {}
+    entry = ((data.get("props") or {}).get("pageProps") or {}).get("objectData")
+    if not isinstance(entry, dict):
+        return {}
+    raw_text = str(entry.get("ads_text") or entry.get("description") or "")
+    address_data = entry.get("address") or {}
+    street = clean_text(str(address_data.get("street_name") or ""))
+    house = str(address_data.get("house_number") or "").strip()
+    address = " ".join(part for part in (street, house) if part) or None
+    district = clean_text(str((address_data.get("district") or {}).get("name") or ""))
+    coords = address_data.get("coords") or {}
+    return {
+        "text": clean_text(re.sub(r"<[^>]+>", " ", raw_text))[:limit_chars],
+        "address": address,
+        "district": district.split("/")[0].strip() or None,
+        "floor": to_int(entry.get("storey")),
+        "total_floors": to_int(entry.get("storeys")),
+        "lat": to_float(coords.get("position_x")),
+        "lng": to_float(coords.get("position_y")),
+    }
+
+
 def domovita_prebuilt(item: RawItem) -> dict[str, Any]:
     extra = item.extra
     return {
@@ -2869,26 +2930,15 @@ def domovita_prebuilt(item: RawItem) -> dict[str, Any]:
         "property_type": "apartment",
         "address": extra.get("address"),
         "district": extra.get("district"),
+        "lat": extra.get("lat"),
+        "lng": extra.get("lng"),
         "contact_phone": item.phone,
     }
 
 
 def domovita_detail_text(session: requests.Session, url: str, limit_chars: int = 1500) -> str:
     """Описание есть только на странице объявления, в выдаче его нет."""
-    page = http_get(session, url)
-    if page is None:
-        return ""
-    best = ""
-    for key in ("ads_text", "description"):
-        for match in re.finditer(r'"%s"\s*:\s*"((?:[^"\\]|\\.)*)"' % key, page.text):
-            try:
-                value = json.loads('"%s"' % match.group(1))
-            except ValueError:
-                continue
-            value = clean_text(re.sub(r"<[^>]+>", " ", str(value)))
-            if len(value) > len(best):
-                best = value
-    return best[:limit_chars]
+    return str(domovita_detail(session, url, limit_chars).get("text") or "")
 
 
 def domovita_item_from_json(
@@ -2910,7 +2960,7 @@ def domovita_item_from_json(
         floor = None
         total_floors = None
         district = None
-        address = None
+        address = domovita_address_from_title(str(entry.get("title") or ""), city_name)
         phone = domovita_phone(entry.get("phone"))
         description = clean_text(re.sub(r"<[^>]+>", " ", str(entry.get("ads_text") or "")))
         source_id = f"domovita-{entry.get('id')}"
@@ -2931,6 +2981,8 @@ def domovita_item_from_json(
         street = clean_text(str(address_data.get("street_name") or ""))
         house = str(address_data.get("house_number") or "").strip()
         address = " ".join(part for part in (street, house) if part) or None
+        if not address:
+            address = domovita_address_from_title(str(entry.get("title") or ""), city_name)
         district = clean_text(str((address_data.get("district") or {}).get("name") or ""))
         district = district.split("/")[0].strip() or None
         town = clean_text(str((address_data.get("town") or {}).get("name") or ""))
@@ -3108,6 +3160,7 @@ def collect_domovita(
 
     items: list[RawItem] = []
     seen: set[str] = set()
+    detail_fetches = 0
     started = time.monotonic()
     dead_sections = 0
     for deal_type, city, base in tasks:
@@ -3149,6 +3202,42 @@ def collect_domovita(
             if entry.source_id in seen:
                 continue
             seen.add(entry.source_id)
+            # В выдаче нет адреса, этажа и часто текста: добираем их со страницы
+            # объявления, пока не кончился бюджет запросов на прогон.
+            needs_detail = not entry.extra.get("address") or len(str(entry.extra.get("description") or "")) < 80
+            if needs_detail and detail_fetches < DOMOVITA_DETAIL_BUDGET:
+                detail_fetches += 1
+                detail = domovita_detail(session, entry.source_url)
+                time.sleep(0.5)
+                if detail:
+                    address = entry.extra.get("address") or detail.get("address")
+                    if address:
+                        entry.extra["address"] = address
+                        entry.extra["title"] = domovita_title(
+                            to_int(entry.extra.get("rooms")),
+                            str(entry.extra.get("deal_type") or ""),
+                            str(entry.extra.get("city") or ""),
+                            address,
+                        )
+                    entry.extra["district"] = entry.extra.get("district") or detail.get("district")
+                    entry.extra["lat"] = entry.extra.get("lat") or detail.get("lat")
+                    entry.extra["lng"] = entry.extra.get("lng") or detail.get("lng")
+                    entry.extra["floor"] = entry.extra.get("floor") or detail.get("floor")
+                    entry.extra["total_floors"] = entry.extra.get("total_floors") or detail.get("total_floors")
+                    if len(str(entry.extra.get("description") or "")) < 80 and len(detail.get("text") or "") >= 80:
+                        entry.extra["description"] = detail["text"]
+                        entry.extra["description_origin"] = "source"
+                    entry.text = "\n".join(
+                        part
+                        for part in (
+                            str(entry.extra.get("title") or ""),
+                            f"Адрес: {entry.extra['address']}" if entry.extra.get("address") else "",
+                            f"Район: {entry.extra['district']}" if entry.extra.get("district") else "",
+                            f"Город: {entry.extra.get('city') or ''}",
+                            str(entry.extra.get("description") or ""),
+                        )
+                        if part
+                    )
             if not (entry.text or "").strip():
                 entry.text = domovita_detail_text(session, entry.source_url)
                 time.sleep(0.5)
@@ -3162,6 +3251,9 @@ def collect_domovita(
     log(f"  domovita: {len(items)} из {min(len(tasks), budget // max(per_section, 1))} разделов")
     return items
 
+
+# Сколько карточек объявлений за прогон догружать, чтобы достать адрес, этаж и текст.
+DOMOVITA_DETAIL_BUDGET = int(os.environ.get("DOMOVITA_DETAIL_BUDGET", "120"))
 
 KNOWN_REFRESH_SLOTS = 8
 
@@ -3598,6 +3690,10 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
     if len(title) < 5:
         return None
     description = clamp(clean_text(str(parsed.get("description") or "")), 0, 4000)
+    if description and item.source in ("domovita", "weekend") and item.extra.get("description_origin") == "source":
+        # Текст площадки-донора переставляем и вычищаем бренды: иначе десятки
+        # объявлений одного агентства дают одинаковые описания на сайте.
+        description = clamp(uniquify_text(strip_source_mentions(description), item.source_id), 0, 4000)
     photos = [url for url in item.photos if url.startswith("http") and not is_junk_photo(url)][:MAX_PHOTOS]
 
     common = {
@@ -3653,6 +3749,8 @@ def build_row(item: RawItem, parsed: dict[str, Any]) -> tuple[str, dict[str, Any
             "total_floors": to_int(parsed.get("total_floors")),
             "district": (str(parsed.get("district") or "").strip() or None),
             "address": (str(parsed.get("address") or "").strip() or None),
+            "lat": to_float(parsed.get("lat")) or to_float(item.extra.get("lat")),
+            "lng": to_float(parsed.get("lng")) or to_float(item.extra.get("lng")),
             "photos": photos or [COVERS["apartment"]],
             "is_owner": bool(phone),
         }
@@ -3939,6 +4037,10 @@ def save_item(
 
     price_column = PRICE_COLUMN.get(table)
     columns = "id" if not price_column else f"id,{price_column}"
+    if table == "apartments":
+        # при обновлении известного объявления дозаполняем пустые поля: у старых
+        # записей адреса и координат не было, потому что их не было в выдаче
+        columns += ",address,district,floor,total_floors,area,lat,lng,description"
     existing = sb.get(
         table,
         {
@@ -3963,6 +4065,12 @@ def save_item(
                 if changed:
                     patch[price_column] = fresh
                     record_price(sb, table, found["id"], fresh, stamp)
+        if table == "apartments":
+            for field in ("address", "district", "floor", "total_floors", "area", "lat", "lng", "description"):
+                if row.get(field) not in (None, "") and found.get(field) in (None, ""):
+                    patch[field] = row[field]
+            if "description" in patch:
+                patch["description_origin"] = row.get("description_origin")
         sb.patch(table, {"id": f"eq.{found['id']}"}, patch)
         return "refreshed", None
 
