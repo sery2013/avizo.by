@@ -114,6 +114,29 @@ function listingFacts(item) {
   return facts
 }
 
+/**
+ * Похожие объявления берём не подряд, а с шагом по всему городу: иначе ссылки
+ * замыкаются на первые двадцать карточек, а остальные страницы остаются без входящих.
+ */
+function relatedInBucket(bucket, item, limit = 8) {
+  const n = bucket.length
+  if (n <= 1) return []
+  const index = bucket.findIndex((row) => row.id === item.id)
+  if (index < 0) return []
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a)
+  let step = Math.max(1, Math.floor(n / limit))
+  while (gcd(step, n) !== 1) step += 1
+  const picked = []
+  const seen = new Set([index])
+  for (let k = 1; picked.length < limit && k < n; k += 1) {
+    const at = (index + k * step) % n
+    if (seen.has(at)) continue
+    seen.add(at)
+    picked.push(bucket[at])
+  }
+  return picked
+}
+
 /** Тот же заголовок, что listingSeoTitle() в src/lib/utils.ts: адрес и цена убирают дубли. */
 function listingSeoTitle(item, siteName, archived = false) {
   const details = listingFacts(item)
@@ -952,6 +975,7 @@ function staticBody({
   lead = '',
   intro,
   items = [],
+  itemsLimit = 24,
   kindPath = 'apartment',
   groups = [],
   crumbs = [],
@@ -959,7 +983,7 @@ function staticBody({
   city,
   extra = '',
 }) {
-  const cards = cardsHtml(items, kindPath)
+  const cards = cardsHtml(items, kindPath, itemsLimit)
   const groupsHtml = groups
     .filter((group) => group.items.length)
     .map(
@@ -1013,6 +1037,12 @@ function withStaticCss(html) {
 /** Города, для которых реально создана страница: на остальные ссылки не ставим (иначе 404). */
 const cityPageSlugs = new Set()
 
+/** Подстраницы города (/city/<slug>/apartments/1-komnatnye и т.п.): на них ссылается страница города. */
+const citySubpages = new Map()
+
+/** Города, чьи страницы открыты индексации: только на них ведём ссылки. */
+const indexableCitySlugs = new Set()
+
 function cityLinksHtml(cities, slugs, stats) {
   const rows = cities
     .map((city) => ({ city, slug: slugs.get(city), total: stats.get(city) ? cityTotalOf(stats.get(city)) : 0 }))
@@ -1025,6 +1055,14 @@ function cityLinksHtml(cities, slugs, stats) {
       (row) =>
         `<li><a href="${SITE_URL}/city/${row.slug}/">${escapeHtml(row.city)} <span>${row.total}</span></a></li>`,
     )
+    .join('')}</ul>`
+}
+
+function subpagesHtml(slug) {
+  const rows = citySubpages.get(slug) || []
+  if (!rows.length) return ''
+  return `<h2 class="pr-h2">Разделы города</h2><ul class="pr-links">${rows
+    .map((row) => `<li><a href="${SITE_URL}${row.path}/">${escapeHtml(row.label)}</a></li>`)
     .join('')}</ul>`
 }
 
@@ -1049,7 +1087,8 @@ function renderCityPage(
     )
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
   const htmlIndexed = noindex
-    ? html    : html
+    ? html.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />')
+    : html
   const itemList = items.length
     ? jsonLdString({
         '@context': 'https://schema.org',
@@ -1178,8 +1217,15 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
     const where = cityIn(city, overrides)
 
     const row = stats.get(city)
+    // Разделы города рисуются ниже, но ссылки на них нужны уже на самой странице города.
+    for (const section of CITY_SECTIONS) {
+      if (!bucket[section.key].length) continue
+      const path = `/city/${slug}${section.tab ? `/${section.tab}` : ''}`
+      const list = (citySubpages.get(slug) || []).filter((row) => row.path !== path)
+      list.push({ path, label: section.heading(where) })
+      citySubpages.set(slug, list)
+    }
     const fallbackTotal = bucket.apartments.length + bucket.masters.length + bucket.services.length + bucket.deals.length
-    const thin = (row ? cityTotalOf(row) : fallbackTotal) < CITY_MIN_LISTINGS
     const texts = row ? cityTexts(city, where, row) : null
     const cityIntro = texts
       ? texts.prices
@@ -1201,8 +1247,7 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
         items: baseItems,
         kindPath: bucket.apartments.length ? 'apartment' : bucket.masters.length ? 'service' : 'service',
         faq: texts ? texts.faq : [],
-        noindex: thin,
-        extra: nearbyHtml(city),
+        extra: nearbyHtml(city) + subpagesHtml(slug),
         crumbs: [
           { name: 'Главная', path: '/' },
           { name: city, path: `/city/${slug}` },
@@ -1235,8 +1280,7 @@ export async function prerenderCities(readFile, writeFile, mkdir) {
         items,
         kindPath: section.path,
         faq: suffix || !texts ? [] : texts.faq,
-        noindex: thin,
-        extra: nearbyHtml(city),
+        extra: nearbyHtml(city) + subpagesHtml(slug),
         crumbs: [
           { name: 'Главная', path: '/' },
           { name: city, path: `/city/${slug}` },
@@ -1313,6 +1357,9 @@ export async function prerenderFilterPages(readFile, writeFile, mkdir) {
     const dir = `dist${target.path}`
     await mkdir(dir, { recursive: true })
     await writeFile(`${dir}/index.html`, html)
+    const list = citySubpages.get(target.slug) || []
+    list.push({ path: target.path, label: copy.heading })
+    citySubpages.set(target.slug, list)
     pages += 1
   }
 
@@ -1626,7 +1673,7 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
             groups: [
               {
                 title: `Другие объявления в ${item.city}`,
-                items: (byCity.get(item.city) || []).filter((other) => other.id !== item.id),
+                items: relatedInBucket(byCity.get(item.city) || [], item),
                 kindPath: kind.path,
                 limit: 8,
               },
@@ -1802,7 +1849,7 @@ export async function prerenderSections(readFile, writeFile, mkdir) {
     const items = cache
       .get(kind.table)
       .filter((item) => (!section.only || item.section === section.only) && (!section.match || section.match(item)))
-      .slice(0, 24)
+      .slice(0, 400)
 
     const list = items
       .map(
@@ -1818,6 +1865,9 @@ export async function prerenderSections(readFile, writeFile, mkdir) {
       heading: section.heading,
       intro: section.intro,
       items,
+      // Разделы — точки входа в каталог: отдаём больше карточек, чтобы страницы
+      // не оставались без входящих ссылок (вакансий, например, 217).
+      itemsLimit: 400,
       kindPath: kind.path,
       crumbs,
       faq: section.faq ?? [],
@@ -1936,6 +1986,7 @@ export async function prerenderCitiesHub(readFile, writeFile, mkdir) {
   const regions = await loadRegions()
 
   let liveCount = 0
+  const listed = new Set()
   const sections = regions
     .map((region) => {
       const rows = region.cities.map((city) => ({
@@ -1943,11 +1994,12 @@ export async function prerenderCitiesHub(readFile, writeFile, mkdir) {
         slug: slugs.get(city),
         total: stats.get(city) ? cityTotalOf(stats.get(city)) : 0,
       }))
-      const hasPage = (row) => row.slug && row.total >= CITY_MIN_LISTINGS && (!cityPageSlugs.size || cityPageSlugs.has(row.slug))
+      const hasPage = (row) => row.slug && cityPageSlugs.has(row.slug)
       const live = rows.filter(hasPage).sort((a, b) => b.total - a.total)
       const empty = rows.filter((row) => !hasPage(row))
       if (!live.length) return ''
       liveCount += live.length
+      for (const row of live) listed.add(row.slug)
       return `<section class="pr-region"><h2 class="pr-h2">${escapeHtml(region.label)}</h2><ul class="pr-links">${live
         .map(
           (row) =>
@@ -1960,6 +2012,16 @@ export async function prerenderCitiesHub(readFile, writeFile, mkdir) {
     .filter(Boolean)
     .join('')
 
+  // Города, которых нет в списке областей, иначе их страницы остаются без единой входящей ссылки.
+  const cityBySlug = new Map([...slugs].map(([city, citySlug]) => [citySlug, city]))
+  const rest = [...cityPageSlugs].filter((citySlug) => !listed.has(citySlug)).sort()
+  const restHtml = rest.length
+    ? `<section class="pr-region"><h2 class="pr-h2">Другие города</h2><ul class="pr-links">${rest
+        .map((citySlug) => `<li><a href="${SITE_URL}/city/${citySlug}/">${escapeHtml(cityBySlug.get(citySlug) || citySlug)}</a></li>`)
+        .join('')}</ul></section>`
+    : ''
+  liveCount += rest.length
+
   const crumbs = [
     { name: 'Главная', path: '/' },
     { name: 'Города', path: '/cities/' },
@@ -1967,7 +2029,7 @@ export async function prerenderCitiesHub(readFile, writeFile, mkdir) {
   const body = staticBody({
     heading: 'Города Беларуси',
     intro: `Объявления в ${liveCount} городах Беларуси: квартиры от собственников, мастера, бытовые услуги и вакансии. Выберите город, чтобы увидеть актуальные предложения с ценами и контактами.`,
-    extra: sections,
+    extra: sections + restHtml,
     crumbs,
   })
 

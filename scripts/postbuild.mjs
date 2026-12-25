@@ -37,11 +37,12 @@ const prerendered = await prerenderListings(readFile, writeFile, mkdir)
 const archived = await prerenderArchivedListings(readFile, writeFile, mkdir)
 await prerenderPrivacy(readFile, writeFile, mkdir)
 await prerenderTerms(readFile, writeFile, mkdir)
+// Страницы-фильтры идут раньше городов: страница города ссылается на свои подстраницы.
+const filterPages = await prerenderFilterPages(readFile, writeFile, mkdir)
 const cityPages = await prerenderCities(readFile, writeFile, mkdir)
 const hubCities = await prerenderCitiesHub(readFile, writeFile, mkdir)
 const appPages = await prerenderAppRoutes(readFile, writeFile, mkdir)
 const sections = await prerenderSections(readFile, writeFile, mkdir)
-const filterPages = await prerenderFilterPages(readFile, writeFile, mkdir)
 // Главная пререндерится последней: остальные страницы берут из index.html пустой каркас.
 const homeItems = await prerenderHome(readFile, writeFile)
 
