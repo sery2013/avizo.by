@@ -3284,6 +3284,7 @@ def collect_domovita(
                             str(entry.extra.get("deal_type") or ""),
                             str(entry.extra.get("city") or ""),
                             address,
+                            str(entry.extra.get("property_type") or "apartment"),
                         )
                     entry.extra["district"] = entry.extra.get("district") or detail.get("district")
                     entry.extra["lat"] = entry.extra.get("lat") or detail.get("lat")
