@@ -18,6 +18,7 @@ import { AdBanner } from './AdBanner'
 interface NavChild {
   to: string
   label: string
+  countKey: keyof ListingCounts
 }
 
 interface NavItem {
@@ -36,10 +37,10 @@ const ITEMS: NavItem[] = [
     key: 'apartments',
     to: '/apartments',
     children: [
-      { to: '/apartments', label: 'Все квартиры' },
-      { to: '/sale', label: 'Продажа' },
-      { to: '/long-term', label: 'Длительная аренда' },
-      { to: '/daily', label: 'На сутки' },
+      { to: '/apartments', label: 'Все квартиры', countKey: 'apartments' },
+      { to: '/sale', label: 'Продажа', countKey: 'sale' },
+      { to: '/long-term', label: 'Длительная аренда', countKey: 'long' },
+      { to: '/daily', label: 'На сутки', countKey: 'daily' },
     ],
   },
   {
@@ -48,10 +49,10 @@ const ITEMS: NavItem[] = [
     key: 'houses',
     to: '/houses',
     children: [
-      { to: '/houses', label: 'Все дома' },
-      { to: '/houses/sale', label: 'Продажа' },
-      { to: '/houses/long-term', label: 'Длительная аренда' },
-      { to: '/houses/daily', label: 'На сутки' },
+      { to: '/houses', label: 'Все дома', countKey: 'houses' },
+      { to: '/houses/sale', label: 'Продажа', countKey: 'housesSale' },
+      { to: '/houses/long-term', label: 'Длительная аренда', countKey: 'housesLong' },
+      { to: '/houses/daily', label: 'На сутки', countKey: 'housesDaily' },
     ],
   },
   { to: '/masters', label: 'Мастера', icon: Wrench, key: 'masters' },
@@ -145,13 +146,14 @@ export function FeedSections() {
                 key={child.to}
                 to={child.to}
                 className={cn(
-                  'shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition',
+                  'flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition',
                   isSame(pathname, child.to)
                     ? 'bg-brand-100 text-brand-700'
                     : 'bg-white/80 text-slate-600 ring-1 ring-slate-900/5',
                 )}
               >
                 {child.label}
+                {counts ? <span className="tabular-nums text-slate-400">{formatNumber(counts[child.countKey])}</span> : null}
               </Link>
             ))}
           </div>
@@ -217,13 +219,18 @@ export function FeedSections() {
                           key={child.to}
                           to={child.to}
                           className={cn(
-                            'rounded-lg px-2.5 py-1.5 text-[13.5px] font-medium transition',
+                            'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13.5px] font-medium transition',
                             isSame(pathname, child.to)
                               ? 'text-brand-700'
                               : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
                           )}
                         >
-                          {child.label}
+                          <span className="min-w-0 flex-1 truncate">{child.label}</span>
+                          {counts ? (
+                            <span className="shrink-0 tabular-nums text-[12px] font-semibold text-slate-400">
+                              {formatNumber(counts[child.countKey])}
+                            </span>
+                          ) : null}
                         </Link>
                       ))}
                     </div>

@@ -206,6 +206,9 @@ export interface ListingCounts {
   daily: number
   long: number
   houses: number
+  housesSale: number
+  housesLong: number
+  housesDaily: number
   masters: number
   services: number
   jobs: number
@@ -306,48 +309,25 @@ export async function fetchListingCounts(): Promise<ListingCounts> {
   if (countsCache && Date.now() - countsCache.at < 60 * 1000) return countsCache.value
 
   const sb = getSupabase()
-  const count = (
-    table: string,
-    section?: 'repair' | 'other',
-    narrow?: (query: any) => any,
-  ) => {
-    let query = sb.from(table).select('*', { count: 'exact', head: true }).eq('is_active', true)
-    if (table !== 'local_deals') query = query.or(HAS_CONTACT)
-    if (section) query = query.eq('section', section)
-    if (narrow) query = narrow(query)
-    if (table === 'local_deals') query = query.or(`valid_until.is.null,valid_until.gte.${todayIso()}`)
-    return query
-  }
-
-  const [apartments, sale, daily, long, houses, masters, services, jobs, deals] = await Promise.all([
-    count('apartments'),
-    count('apartments', undefined, (q) => q.eq('deal_type', 'sale')),
-    count('apartments', undefined, (q) => q.eq('deal_type', 'rent_daily').eq('property_type', 'apartment')),
-    count('apartments', undefined, (q) => q.eq('deal_type', 'rent_long')),
-    count('apartments', undefined, (q) => q.eq('property_type', 'house')),
-    count('services', 'repair'),
-    count('services', 'other', (q) => q.eq('is_job', false)),
-    count('services', undefined, (q) => q.eq('is_job', true)),
-    count('local_deals'),
-  ])
-  const pick = (result: { count: number | null; error: unknown }) => {
-    if (result.error) throw result.error
-    return result.count ?? 0
-  }
-
+  const { data, error } = await sb.rpc('listing_counts')
+  if (error) throw error
+  const row = ((data ?? []) as Record<string, unknown>[])[0] ?? {}
+  const num = (key: string) => Number(row[key] ?? 0)
   const value: ListingCounts = {
-    apartments: pick(apartments),
-    sale: pick(sale),
-    daily: pick(daily),
-    long: pick(long),
-    houses: pick(houses),
-    masters: pick(masters),
-    services: pick(services),
-    jobs: pick(jobs),
-    deals: pick(deals),
-    total: 0,
+    total: num('total'),
+    apartments: num('apartments'),
+    sale: num('sale'),
+    daily: num('daily'),
+    long: num('long'),
+    houses: num('houses'),
+    housesSale: num('houses_sale'),
+    housesLong: num('houses_long'),
+    housesDaily: num('houses_daily'),
+    masters: num('masters'),
+    services: num('services'),
+    jobs: num('jobs'),
+    deals: num('deals'),
   }
-  value.total = value.apartments + value.masters + value.services + value.jobs + value.deals
   countsCache = { at: Date.now(), value }
   return value
 }

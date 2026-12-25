@@ -430,6 +430,9 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Telegram: `telegram-link` выдаёт одноразовый токен привязки для бота, бот пишет
   `telegram_chat_id`. Рассылка живёт в `push-send` рядом с web push: `profiles.telegram_searches`
   и `telegram_messages`, дедуп общий через `push_log`, потому что ключ `(user_id, kind, ref)`.
+- Счётчики разделов: RPC `listing_counts()` (одна выборка вместо девяти запросов) отдаёт
+  цифры и для подразделов; значения совпадают с фильтрами страниц, поэтому «Квартиры» -
+  это только `property_type = 'apartment'`, а дома считаются отдельно.
 - Проверка дублей при публикации: `src/lib/duplicates.ts`, предупреждение в `ListingEditor`
   с порогом 60% и кнопкой «Всё равно опубликовать»; публикацию не блокирует.
 - Деплой функции: `SUPABASE_ACCESS_TOKEN=$(cat /workspace/.secrets/supabase_token) npx supabase functions deploy <slug> --project-ref mmwkrcmhedslwaefdkmc --no-verify-jwt --yes`
