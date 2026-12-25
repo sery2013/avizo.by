@@ -48,8 +48,8 @@ NBRB_USD_URL = "https://api.nbrb.by/exrates/rates/USD"
 # verify_links по мёртвой ссылке, а не счётчик просмотров.
 APARTMENT_TTL_DAYS = 180
 APARTMENT_UNVIEWED_TTL_DAYS = 90
-SERVICE_TTL_DAYS = 30
-SERVICE_UNVIEWED_TTL_DAYS = 14
+SERVICE_TTL_DAYS = 180
+SERVICE_UNVIEWED_TTL_DAYS = 90
 DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты - объявления не публикуются"}
 RESERVED_SOURCES = ("anika", "vne", "weekend", "posutki", "praca", "doska", "ibiz")
 CITY_SOFT_SHARE = 0.3
@@ -4419,6 +4419,29 @@ def cleanup(sb: Supabase, dry_run: bool) -> dict[str, int]:
             drop_from_indexing(sb, [listing_url(table, row_id)])
             count += 1
         removed[table] = count
+
+    expired_deals = 0
+    try:
+        stale_deals = sb.get(
+            "local_deals",
+            {
+                "select": "id",
+                "is_active": "eq.true",
+                "valid_until": f"lt.{now.date().isoformat()}",
+            },
+        )
+        for row in stale_deals:
+            if not dry_run:
+                sb.patch(
+                    "local_deals",
+                    {"id": f"eq.{row['id']}"},
+                    {"is_active": False, "archived_at": now.isoformat()},
+                )
+                drop_from_indexing(sb, [listing_url("local_deals", row["id"])])
+            expired_deals += 1
+    except Exception as error:  # noqa: BLE001 - просроченная акция не должна ронять парсер
+        log(f"cleanup local_deals expired: {error}")
+    removed["deals_expired"] = expired_deals
 
     purged: dict[str, int] = {}
     for table in plan:
