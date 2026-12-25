@@ -3533,7 +3533,7 @@ def refresh_known(
         previous = to_float(row.get(column)) if column else None
         if column and price and previous and abs(previous - price) > 0.5:
             patch[column] = price
-            record_price(sb, row["_table"], row["id"], price, stamp)
+            record_price(sb, row["_table"], row["id"], price, stamp, row.get("price_unit"))
         try:
             sb.patch(row["_table"], {"id": f"eq.{row['id']}"}, patch)
             done += 1
@@ -4079,7 +4079,7 @@ def latest_prices(sb: Supabase) -> dict[tuple[str, str], float]:
             batch = sb.get(
                 "price_history",
                 {
-                    "select": "kind,item_id,price",
+                    "select": "kind,item_id,price,price_unit",
                     "recorded_at": f"gte.{since}",
                     "order": "recorded_at.desc",
                     "limit": "1000",
@@ -4093,11 +4093,15 @@ def latest_prices(sb: Supabase) -> dict[tuple[str, str], float]:
         log(f"  ! price_history read: {error}")
         return _LATEST_PRICES
     for row in rows:
-        _LATEST_PRICES.setdefault((row["kind"], row["item_id"]), float(row["price"]))
+        _LATEST_PRICES.setdefault(
+            (row["kind"], row["item_id"]), (float(row["price"]), row.get("price_unit"))
+        )
     return _LATEST_PRICES
 
 
-def record_price(sb: Supabase, table: str, item_id: str, price: Any, stamp: str) -> None:
+def record_price(
+    sb: Supabase, table: str, item_id: str, price: Any, stamp: str, unit: str | None = None
+) -> None:
     column = PRICE_COLUMN.get(table)
     kind = PRICE_KIND.get(table)
     if not column or not kind or price is None:
@@ -4109,14 +4113,21 @@ def record_price(sb: Supabase, table: str, item_id: str, price: Any, stamp: str)
     if value <= 0:
         return
     key = (kind, item_id)
-    if latest_prices(sb).get(key) == value:
+    last = latest_prices(sb).get(key)
+    if last and last[0] == value and last[1] == unit:
         return
     try:
         sb.insert(
             "price_history",
-            {"kind": kind, "item_id": item_id, "price": value, "recorded_at": stamp},
+            {
+                "kind": kind,
+                "item_id": item_id,
+                "price": value,
+                "price_unit": unit,
+                "recorded_at": stamp,
+            },
         )
-        _LATEST_PRICES[key] = value
+        _LATEST_PRICES[key] = (value, unit)
     except Exception as error:  # noqa: BLE001 - история цен не должна ронять парсер
         log(f"  ! price_history {item_id}: {error}")
 
@@ -4270,7 +4281,7 @@ def save_item(
                     changed = False
                 if changed:
                     patch[price_column] = fresh
-                    record_price(sb, table, found["id"], fresh, stamp)
+                    record_price(sb, table, found["id"], fresh, stamp, row.get("price_unit"))
         if table == "apartments":
             for field in ("address", "district", "floor", "total_floors", "area", "lat", "lng", "description"):
                 if row.get(field) not in (None, "") and found.get(field) in (None, ""):
@@ -4312,7 +4323,7 @@ def save_item(
         row = {**row, "content_hash": fingerprint}
     created = sb.insert(table, row)
     if created and price_column:
-        record_price(sb, table, created["id"], created.get(price_column), stamp)
+        record_price(sb, table, created["id"], created.get(price_column), stamp, created.get("price_unit"))
     return ("created", created) if created else ("failed", None)
 
 

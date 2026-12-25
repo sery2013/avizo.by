@@ -7,6 +7,8 @@ export type PriceKind = 'apartment' | 'service'
 export interface PricePoint {
   price: number
   at: string
+  /** Единица цены: месяц, сутки, «за всё». Без неё снижение считать нельзя. */
+  unit: string | null
 }
 
 export interface PriceDrop {
@@ -16,6 +18,8 @@ export interface PriceDrop {
   to: number
   /** Насколько упала, в BYN (положительное число). */
   diff: number
+  /** Насколько упала, в процентах. */
+  percent: number
   /** Когда зафиксировано последнее снижение. */
   changedAt: string
   /** Точки за 30 дней для графика. */
@@ -50,15 +54,22 @@ function snapshot() {
 
 const keyOf = (kind: PriceKind, id: string) => `${kind}:${id}`
 
+const MIN_PERCENT = 3
+const MAX_PERCENT = 45
+
 function buildDrop(points: PricePoint[]): PriceDrop | null {
   if (points.length < 2) return null
   const last = points[points.length - 1]
   const weekAgo = Date.now() - WEEK_MS
   const weekPoints = points.filter((point) => new Date(point.at).getTime() >= weekAgo)
-  const baseline = (weekPoints.length > 1 ? weekPoints[0] : points[0]).price
-  const diff = Math.round(baseline - last.price)
+  const baseline = weekPoints.length > 1 ? weekPoints[0] : points[0]
+  // «За всё» и «в месяц» — разные величины: сравниваем только одинаковые единицы.
+  if (!baseline.unit || baseline.unit !== last.unit || baseline.price <= 0) return null
+  const diff = Math.round(baseline.price - last.price)
   if (diff <= 0) return null
-  return { from: Math.round(baseline), to: Math.round(last.price), diff, changedAt: last.at, points }
+  const percent = Math.round((diff / baseline.price) * 100)
+  if (percent < MIN_PERCENT || percent > MAX_PERCENT) return null
+  return { from: Math.round(baseline.price), to: Math.round(last.price), diff, percent, changedAt: last.at, points }
 }
 
 async function flush(kind: PriceKind) {
@@ -69,16 +80,21 @@ async function flush(kind: PriceKind) {
   try {
     const { data, error } = await getSupabase()
       .from('price_history')
-      .select('item_id,price,recorded_at')
+      .select('item_id,price,price_unit,recorded_at')
       .eq('kind', kind)
       .in('item_id', [...ids])
       .gte('recorded_at', since)
       .order('recorded_at', { ascending: true })
     if (error) throw error
     const grouped = new Map<string, PricePoint[]>()
-    for (const row of (data ?? []) as { item_id: string; price: number | string; recorded_at: string }[]) {
+    for (const row of (data ?? []) as {
+      item_id: string
+      price: number | string
+      price_unit: string | null
+      recorded_at: string
+    }[]) {
       const list = grouped.get(row.item_id) ?? []
-      list.push({ price: Number(row.price), at: row.recorded_at })
+      list.push({ price: Number(row.price), at: row.recorded_at, unit: row.price_unit })
       grouped.set(row.item_id, list)
     }
     for (const id of ids) {
@@ -150,16 +166,15 @@ export async function fetchPriceHistory(kind: PriceKind, id: string): Promise<Pr
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString()
   const { data, error } = await getSupabase()
     .from('price_history')
-    .select('price,recorded_at')
+    .select('price,price_unit,recorded_at')
     .eq('kind', kind)
     .eq('item_id', id)
     .gte('recorded_at', since)
     .order('recorded_at', { ascending: true })
   if (error) throw error
-  const points = ((data ?? []) as { price: number | string; recorded_at: string }[]).map((row) => ({
-    price: Number(row.price),
-    at: row.recorded_at,
-  }))
+  const points = ((data ?? []) as { price: number | string; price_unit: string | null; recorded_at: string }[]).map(
+    (row) => ({ price: Number(row.price), at: row.recorded_at, unit: row.price_unit }),
+  )
   const drop = buildDrop(points)
   cache.set(keyOf(kind, id), drop)
   notify()

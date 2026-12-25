@@ -1464,3 +1464,71 @@ export async function saveAiSettings(patch: Partial<AiSettings>): Promise<void> 
   const { error } = await sb.from('app_settings').update(patch).eq('id', 1)
   if (error) throw error
 }
+
+// --- Срок объявлений в админке -------------------------------------------
+
+export interface ExpiringListing {
+  id: string
+  title: string
+  city: string
+  price: number
+  priceUnit: string | null
+  source: string | null
+  expiresAt: string
+  daysLeft: number
+}
+
+interface ExpiringRow {
+  id: string
+  title: string
+  city: string
+  price: number | string
+  price_unit: string | null
+  source: string | null
+  expires_at: string
+  total: number | string
+}
+
+/** Активные объявления, у которых срок истекает в ближайшие `days` дней. */
+export async function fetchExpiringListings(
+  page: number,
+  perPage = 15,
+  days = 30,
+): Promise<{ items: ExpiringListing[]; total: number }> {
+  const sb = getSupabase()
+  const { data, error } = await sb.rpc('admin_expiring_listings', {
+    p_days: days,
+    p_limit: perPage,
+    p_offset: Math.max(0, (page - 1) * perPage),
+  })
+  if (error) throw error
+  const rows = (data ?? []) as ExpiringRow[]
+  const now = Date.now()
+  return {
+    items: rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      city: row.city,
+      price: Number(row.price),
+      priceUnit: row.price_unit,
+      source: row.source,
+      expiresAt: row.expires_at,
+      daysLeft: Math.max(0, Math.ceil((new Date(row.expires_at).getTime() - now) / 86400000)),
+    })),
+    total: rows.length ? Number(rows[0].total) : 0,
+  }
+}
+
+export async function renewListings(ids: string[]): Promise<number> {
+  const sb = getSupabase()
+  const { data, error } = await sb.rpc('admin_renew_listings', { p_ids: ids })
+  if (error) throw error
+  return Number(data ?? 0)
+}
+
+export async function archiveListings(ids: string[]): Promise<number> {
+  const sb = getSupabase()
+  const { data, error } = await sb.rpc('admin_archive_listings', { p_ids: ids })
+  if (error) throw error
+  return Number(data ?? 0)
+}

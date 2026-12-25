@@ -83,6 +83,10 @@ interface Profile {
   push_searches: boolean
   push_messages: boolean
   push_price: boolean
+  push_expiry: boolean
+  telegram_chat_id: string | null
+  telegram_searches: boolean
+  telegram_messages: boolean
 }
 
 interface SavedSearch {
@@ -145,6 +149,61 @@ interface Payload {
   tag: string
 }
 
+function esc(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+let botToken: string | null = null
+async function telegramToken(): Promise<string> {
+  if (botToken !== null) return botToken
+  try {
+    const rows = await rest<{ telegram_bot_token: string | null }[]>(
+      'integration_settings?select=telegram_bot_token&id=eq.main&limit=1',
+    )
+    botToken = (rows[0]?.telegram_bot_token ?? '').trim()
+  } catch {
+    botToken = ''
+  }
+  return botToken
+}
+
+/** Сообщение в Telegram подключившему аккаунт. true, если Telegram принял. */
+async function sendTelegram(chatId: string, text: string): Promise<boolean> {
+  const token = await telegramToken()
+  if (!token || !chatId) return false
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: Number(chatId) || chatId,
+        text,
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
+      }),
+    })
+    return response.ok
+  } catch {
+    return false
+  }
+}
+
+/** Уведомление в колокольчик сайта. Повтор с тем же ref отбрасывается индексом. */
+async function notifySite(
+  userId: string,
+  kind: string,
+  title: string,
+  body: string,
+  link: string,
+  ref: string,
+): Promise<void> {
+  await fetch(`${SUPABASE_URL}/rest/v1/notifications`, {
+    method: 'POST',
+    headers: { ...HEADERS, Prefer: 'return=minimal,resolution=ignore-duplicates' },
+    body: JSON.stringify([{ user_id: userId, kind, title, body, link, ref }]),
+  })
+}
+
 async function send(subscriptions: Subscription[], payload: Payload): Promise<{ sent: number; gone: string[] }> {
   let sent = 0
   const gone: string[] = []
@@ -172,7 +231,8 @@ async function run() {
   }
 
   const profiles = await rest<Profile[]>(
-    'profiles?select=id,push_searches,push_messages,push_price&push_enabled=eq.true&limit=2000',
+    'profiles?select=id,push_searches,push_messages,push_price,push_expiry,telegram_chat_id,' +
+      'telegram_searches,telegram_messages&or=(push_enabled.eq.true,telegram_chat_id.not.is.null)&limit=2000',
   )
   if (!profiles.length) return json({ sent: 0, reason: 'нет подписчиков' })
 
@@ -185,9 +245,7 @@ async function run() {
     list.push(sub)
     subsByUser.set(sub.user_id, list)
   }
-  if (!subsByUser.size) return json({ sent: 0, reason: 'нет подписок' })
-
-  const stats = { search: 0, price: 0, message: 0, cleaned: 0 }
+  const stats = { search: 0, price: 0, message: 0, expiry: 0, telegram: 0, cleaned: 0 }
   const gone: string[] = []
   const now = Date.now()
 
@@ -202,30 +260,49 @@ async function run() {
 
   for (const search of searches) {
     const profile = profileMap.get(search.user_id)
-    if (!profile?.push_searches) continue
+    if (!profile) continue
+    const tgChat = profile.telegram_chat_id
+    const tgOn = Boolean(tgChat && profile.telegram_searches)
+    if (!profile.push_searches && !tgOn) continue
     if (recentSearchLog.has(`${search.user_id}:${search.id}`)) continue
     const matches = await findMatches(search)
     if (!matches.length) continue
-    const subs = subsByUser.get(search.user_id)
-    if (!subs?.length) continue
+    const subs = subsByUser.get(search.user_id) ?? []
+    if (!subs.length && !tgOn) continue
 
     const first = matches[0]
     const price = money(first.price ?? first.price_from ?? null, first.price_unit)
+    const searchName = search.title || search.city || 'объявления'
     const title =
       matches.length === 1
-        ? `Новое по поиску «${search.title || search.city || 'объявления'}»`
-        : `${matches.length} ${plural(matches.length, 'новое объявление', 'новых объявления', 'новых объявлений')} по поиску`
+        ? `Новое по поиску «${searchName}»`
+        : `${matches.length} ${plural(matches.length, 'новое объявление', 'новых объявления', 'новых объявлений')} по поиску «${searchName}»`
     const body = price ? `${first.title} - ${price}` : first.title
 
-    const result = await send(subs, {
-      title,
-      body,
-      url: `${SITE}/profile/searches`,
-      tag: `search-${search.id}`,
-    })
-    stats.search += result.sent
-    gone.push(...result.gone)
-    if (result.sent > 0) {
+    let delivered = 0
+    if (subs.length && profile.push_searches) {
+      const result = await send(subs, {
+        title,
+        body,
+        url: `${SITE}/profile/searches`,
+        tag: `search-${search.id}`,
+      })
+      stats.search += result.sent
+      delivered += result.sent
+      gone.push(...result.gone)
+    }
+    if (tgOn && tgChat) {
+      const lines = matches.map((match) => {
+        const priceText = money(match.price ?? match.price_from ?? null, match.price_unit)
+        return `• ${esc(match.title)}${priceText ? ` — ${esc(priceText)}` : ''}`
+      })
+      const text = `<b>${esc(title)}</b>\n${lines.join('\n')}\n\n${SITE}/profile/searches`
+      if (await sendTelegram(tgChat, text)) {
+        stats.telegram += 1
+        delivered += 1
+      }
+    }
+    if (delivered > 0) {
       await restInsert('push_log', [{ user_id: search.user_id, kind: 'search', ref: search.id }])
       await fetch(`${SUPABASE_URL}/rest/v1/saved_searches?id=eq.${search.id}`, {
         method: 'PATCH',
@@ -315,21 +392,88 @@ async function run() {
     if (seenThreads.has(key)) continue
     seenThreads.add(key)
     const profile = profileMap.get(message.to_user)
-    if (!profile?.push_messages) continue
+    if (!profile) continue
+    const tgChat = profile.telegram_chat_id
+    const tgOn = Boolean(tgChat && profile.telegram_messages)
+    if (!profile.push_messages && !tgOn) continue
     if (recentMessageSet.has(key)) continue
-    const subs = subsByUser.get(message.to_user)
-    if (!subs?.length) continue
-    const result = await send(subs, {
-      title: `${message.from_name || 'Покупатель'} написал вам`,
-      body: message.listing_title ? `По объявлению «${message.listing_title}»` : 'Откройте переписку, чтобы ответить',
-      url: `${SITE}/profile/messages/${message.listing_kind}/${message.listing_id}/${message.from_user}`,
-      tag: `message-${thread}`,
-    })
-    stats.message += result.sent
-    gone.push(...result.gone)
-    if (result.sent > 0) {
+    const subs = subsByUser.get(message.to_user) ?? []
+    if (!subs.length && !tgOn) continue
+
+    const fromName = message.from_name || 'Покупатель'
+    const title = `${fromName} написал вам`
+    const body = message.listing_title
+      ? `По объявлению «${message.listing_title}»`
+      : 'Откройте переписку, чтобы ответить'
+    const url = `${SITE}/profile/messages/${message.listing_kind}/${message.listing_id}/${message.from_user}`
+
+    let delivered = 0
+    if (subs.length && profile.push_messages) {
+      const result = await send(subs, { title, body, url, tag: `message-${thread}` })
+      stats.message += result.sent
+      delivered += result.sent
+      gone.push(...result.gone)
+    }
+    if (tgOn && tgChat) {
+      const text = `<b>${esc(fromName)} написал вам</b>\n${esc(body)}\n\n${url}`
+      if (await sendTelegram(tgChat, text)) {
+        stats.telegram += 1
+        delivered += 1
+      }
+    }
+    if (delivered > 0) {
       await restInsert('push_log', [{ user_id: message.to_user, kind: 'message', ref: thread }])
     }
+  }
+
+  // 4. Скоро истекает срок объявления: пуш, колокольчик и напоминание в кабинете.
+  const inFiveDays = new Date(now + 5 * 24 * 3600e3).toISOString()
+  const expiring = await rest<
+    { id: string; title: string; owner_id: string; city: string; expires_at: string }[]
+  >(
+    'apartments?select=id,title,owner_id,city,expires_at&is_active=eq.true&archived_at=is.null' +
+      `&expires_at=not.is.null&expires_at=lte.${inFiveDays}&expires_at=gt.${new Date(now).toISOString()}` +
+      '&limit=500',
+  )
+  const expiryLog = await rest<{ user_id: string; ref: string }[]>(
+    `push_log?select=user_id,ref&kind=eq.expiry&sent_at=gte.${new Date(now - 40 * 86400e3).toISOString()}&limit=5000`,
+  )
+  const expiryDone = new Set(expiryLog.map((row) => `${row.user_id}:${row.ref}`))
+
+  for (const item of expiring) {
+    const profile = profileMap.get(item.owner_id)
+    if (!profile) continue
+    const ref = `${item.id}:${item.expires_at.slice(0, 10)}`
+    if (expiryDone.has(`${item.owner_id}:${ref}`)) continue
+
+    const daysLeft = Math.max(
+      1,
+      Math.ceil((new Date(item.expires_at).getTime() - now) / 86400000),
+    )
+    const daysText = `${daysLeft} ${plural(daysLeft, 'день', 'дня', 'дней')}`
+    await notifySite(
+      item.owner_id,
+      'expiry',
+      `Объявление снимается через ${daysText}`,
+      item.title,
+      `${SITE}/profile/listings`,
+      ref,
+    )
+
+    if (profile.push_expiry) {
+      const subs = subsByUser.get(item.owner_id) ?? []
+      if (subs.length) {
+        const result = await send(subs, {
+          title: `Объявление снимается через ${daysText}`,
+          body: `${item.title}: продлите на 30 дней в один тап`,
+          url: `${SITE}/profile/listings`,
+          tag: `expiry-${item.id}`,
+        })
+        stats.expiry += result.sent
+        gone.push(...result.gone)
+      }
+    }
+    await restInsert('push_log', [{ user_id: item.owner_id, kind: 'expiry', ref }])
   }
 
   for (const endpoint of new Set(gone)) {
@@ -400,9 +544,13 @@ async function sendMessageNow(request: Request, messageId: string) {
   if (message.is_auto) return json({ ok: true, skipped: 'auto' })
 
   const profile = (
-    await rest<Profile[]>(`profiles?select=id,push_messages&id=eq.${message.to_user}&limit=1`)
+    await rest<Profile[]>(
+      `profiles?select=id,push_messages,telegram_chat_id,telegram_messages&id=eq.${message.to_user}&limit=1`,
+    )
   )[0]
-  if (!profile?.push_messages) return json({ ok: true, skipped: 'off' })
+  const tgChat = profile?.telegram_chat_id
+  const tgOn = Boolean(tgChat && profile?.telegram_messages)
+  if (!profile?.push_messages && !tgOn) return json({ ok: true, skipped: 'off' })
 
   const thread = `${message.listing_kind}:${message.listing_id}:${message.from_user}`
   const logged = await rest<{ id: number }[]>(
@@ -413,21 +561,35 @@ async function sendMessageNow(request: Request, messageId: string) {
   const subs = await rest<Subscription[]>(
     `push_subscriptions?select=id,user_id,endpoint,p256dh,auth&user_id=eq.${message.to_user}&limit=10`,
   )
-  if (!subs.length) return json({ ok: true, skipped: 'no-subs' })
+  if (!subs.length && !tgOn) return json({ ok: true, skipped: 'no-subs' })
 
-  const result = await send(subs, {
-    title: `${message.from_name || 'Покупатель'} написал вам`,
-    body: message.listing_title ? `По объявлению «${message.listing_title}»` : 'Откройте переписку, чтобы ответить',
-    url: `${SITE}/profile/messages/${message.listing_kind}/${message.listing_id}/${message.from_user}`,
-    tag: `message-${thread}`,
-  })
-  if (result.sent > 0) {
+  const fromName = message.from_name || 'Покупатель'
+  const body = message.listing_title
+    ? `По объявлению «${message.listing_title}»`
+    : 'Откройте переписку, чтобы ответить'
+  const url = `${SITE}/profile/messages/${message.listing_kind}/${message.listing_id}/${message.from_user}`
+
+  let delivered = 0
+  if (subs.length && profile?.push_messages) {
+    const result = await send(subs, {
+      title: `${fromName} написал вам`,
+      body,
+      url,
+      tag: `message-${thread}`,
+    })
+    delivered += result.sent
+    for (const endpoint of new Set(result.gone)) {
+      await restDelete(`push_subscriptions?endpoint=eq.${encodeURIComponent(endpoint)}`)
+    }
+  }
+  if (tgOn && tgChat) {
+    const text = `<b>${esc(fromName)} написал вам</b>\n${esc(body)}\n\n${url}`
+    if (await sendTelegram(tgChat, text)) delivered += 1
+  }
+  if (delivered > 0) {
     await restInsert('push_log', [{ user_id: message.to_user, kind: 'message', ref: thread }])
   }
-  for (const endpoint of new Set(result.gone)) {
-    await restDelete(`push_subscriptions?endpoint=eq.${encodeURIComponent(endpoint)}`)
-  }
-  return json({ ok: true, sent: result.sent })
+  return json({ ok: true, sent: delivered })
 }
 
 Deno.serve(async (request) => {

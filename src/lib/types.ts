@@ -53,6 +53,7 @@ export interface Apartment {
   promoted_until: string | null
   metro_station: string | null
   metro_minutes: number | null
+  expires_at?: string | null
   bumped_at: string | null
   sort_at: string
   is_active: boolean
@@ -165,6 +166,7 @@ export interface LocalDeal {
   geo_accuracy: 'street' | 'city' | null
   created_at: string
   updated_at: string
+  expires_at?: string | null
 }
 
 export type AnyListing = Apartment | Service | LocalDeal

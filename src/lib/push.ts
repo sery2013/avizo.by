@@ -5,13 +5,14 @@ export interface PushSettings {
   searches: boolean
   messages: boolean
   price: boolean
+  expiry: boolean
   /** Подписка именно этого браузера: общий флаг включён и на других устройствах тоже. */
   deviceOn: boolean
 }
 
 export type PushState = 'unsupported' | 'denied' | 'default' | 'granted'
 
-const SETTINGS_SELECT = 'push_enabled, push_searches, push_messages, push_price'
+const SETTINGS_SELECT = 'push_enabled, push_searches, push_messages, push_price, push_expiry'
 
 export function pushSupported(): boolean {
   return (
@@ -105,6 +106,7 @@ export async function readPushSettings(userId: string): Promise<PushSettings> {
     searches: row.push_searches !== false,
     messages: row.push_messages !== false,
     price: row.push_price !== false,
+    expiry: row.push_expiry !== false,
     deviceOn,
   }
 }
@@ -116,6 +118,7 @@ export async function savePushSettings(userId: string, patch: Partial<PushSettin
   if (patch.searches !== undefined) payload.push_searches = patch.searches
   if (patch.messages !== undefined) payload.push_messages = patch.messages
   if (patch.price !== undefined) payload.push_price = patch.price
+  if (patch.expiry !== undefined) payload.push_expiry = patch.expiry
   if (!Object.keys(payload).length) return
   const { error } = await supabase.from('profiles').update(payload).eq('id', userId)
   if (error) throw new Error(error.message)
