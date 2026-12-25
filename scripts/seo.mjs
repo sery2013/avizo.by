@@ -1027,7 +1027,7 @@ ${groupsHtml}
 ${faqHtmlBlock}
 ${extra}
 </main>
-<div class="pr-foot">Бесплатные объявления Беларуси. Квартиры, мастера, услуги и вакансии в городах. <a href="${SITE_URL}/cities/">Все города</a></div>`
+<div class="pr-foot">Бесплатные объявления Беларуси. Квартиры, мастера, услуги и вакансии в городах. <a href="${SITE_URL}/cities/">Все города</a> · <a href="${SITE_URL}/terms/">Условия</a> · <a href="${SITE_URL}/privacy/">Конфиденциальность</a></div>`
 }
 
 function withStaticCss(html) {
