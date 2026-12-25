@@ -9,7 +9,7 @@ import { useCity } from '../hooks/useCity'
 import { RADIUS_OPTIONS, parseNearParam, useNearby } from '../hooks/useNearby'
 import { useAuth } from '../hooks/useAuth'
 import { useSavedSearches } from '../hooks/useSavedSearches'
-import { useSeo, useSiteMeta } from '../lib/seo'
+import { setPageRobots, useSeo, useSiteMeta } from '../lib/seo'
 import { listingPath } from '../lib/slug'
 import {
   errorMessage,
@@ -140,7 +140,10 @@ export function FeedPage({
   const isRoot = pathname.replace(/\/+$/, '') === '' || pathname.replace(/\/+$/, '') === '/index.html'
   const presetTitle = preset ? presetLabel(preset, tab) : ''
   const tabPath = tab === 'home' ? 'apartments' : tab
-  const seoPath = citySlug ? `/city/${citySlug}${tab === 'home' ? '' : `/${tabPath}`}` : `/${tabPath}`
+  // Канонический адрес: городская страница собирается из города и вкладки,
+  // остальные берут реальный путь - иначе /sale и /houses указывали на /apartments.
+  const cleanPath = pathname.replace(/\/+$/, '') || '/'
+  const seoPath = citySlug ? `/city/${citySlug}${tab === 'home' ? '' : `/${tabPath}`}` : cleanPath
   useSeo({
     title: isRoot
       ? site.title
@@ -216,14 +219,33 @@ export function FeedPage({
     [searchParams, setSearchParams],
   )
 
+  // Все фильтры живут и в адресе: так ссылку можно переслать, а «Сбросить»
+  // действительно чистит и состояние, и query string.
   useEffect(() => {
     const params = new URLSearchParams(searchParams)
-    const put = (key: string, on: boolean) => (on ? params.set(key, '1') : params.delete(key))
+    const put = (key: string, value: string | number | boolean) => {
+      if (value === '' || value === false || value === 0) params.delete(key)
+      else params.set(key, typeof value === 'boolean' ? '1' : String(value))
+    }
+    put('q', debouncedQ.trim())
+    put('district', district.trim())
+    put('rooms', roomsKey)
+    put('roomsMin', roomsMin)
+    put('priceMin', priceMin)
+    put('priceMax', priceMax)
+    put('category', category)
+    put('rent', rent)
+    put('metro', filters.metro)
+    put('metroWalk', filters.metroWalk)
     put('fresh', freshOnly)
     put('owner', ownerOnly)
     put('metroNear', nearMetro)
     if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true })
-  }, [freshOnly, ownerOnly, nearMetro, searchParams, setSearchParams])
+  }, [
+    debouncedQ, district, roomsKey, roomsMin, priceMin, priceMax, category, rent,
+    filters.metro, filters.metroWalk, freshOnly, ownerOnly, nearMetro,
+    searchParams, setSearchParams,
+  ])
 
   // город и раздел приходят из адреса: их смена и так сбрасывает страницу навигацией
   const filterSignature = [
@@ -255,13 +277,17 @@ export function FeedPage({
     return () => window.clearTimeout(timer)
   }, [filters.q])
 
+  // preset приходит из адреса; объект пересоздаётся на каждый рендер, поэтому
+  // реагируем только на смену slug и не затираем фильтры из query при монтировании.
+  const presetSlug = useRef(preset?.slug)
   useEffect(() => {
+    if (presetSlug.current === preset?.slug) return
+    presetSlug.current = preset?.slug
     setFilters((prev) => ({
       ...prev,
       rooms: preset?.rooms ? [preset.rooms] : [],
       category: preset?.category ?? '',
     }))
-    // preset приходит из адреса; объект пересоздаётся на каждый рендер
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preset?.slug])
 
@@ -375,7 +401,11 @@ export function FeedPage({
   const activeFilters = countActiveFilters(filters, tab)
   const categories = categoriesForTab(tab)
 
-  const resetFilters = () => setFilters(emptyFilters)
+  const resetFilters = () => setFilters({ ...emptyFilters, deal: deal ?? '', property: property ?? '' })
+
+  // Пустой раздел не индексируем: тонкая страница без объявлений бесполезна.
+  const thinPage = !loading && !error && total === 0 && activeFilters === 0 && seoPage === 1 && !preset
+  useEffect(() => setPageRobots(thinPage), [thinPage])
 
   return (
     <div>
@@ -761,7 +791,7 @@ export function FeedPage({
             description={
               debouncedQ || activeFilters > 0
                 ? 'По вашему запросу ничего не нашлось. Попробуйте изменить фильтры или город.'
-                : `Станьте первым, кто разместит ${meta.empty} в ${cityIn(city)}.`
+                : `Станьте первым, кто разместит ${property === 'house' ? 'дом' : meta.empty} в ${cityIn(city)}.`
             }
             actionLabel="Разместить первым"
             onAction={() => navigate(`/new?kind=${meta.kind}`)}

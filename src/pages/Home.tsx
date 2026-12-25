@@ -105,7 +105,7 @@ const HOME_FEEDS: HomeFeed[] = [
     title: 'Продажа квартир',
     subtitle: 'Вторичка и новостройки от собственников',
     load: (city, limit) =>
-      fetchApartments(city, { ...emptyFilters, deal: 'sale' }, 1, limit).then((data) =>
+      fetchApartments(city, { ...emptyFilters, deal: 'sale', property: 'apartment' }, 1, limit).then((data) =>
         data.items.map((item): FeedEntry => ({ kind: 'apartment', item })),
       ),
   },
@@ -115,7 +115,7 @@ const HOME_FEEDS: HomeFeed[] = [
     title: 'Аренда квартир',
     subtitle: 'Квартиры на длительный срок',
     load: (city, limit) =>
-      fetchApartments(city, { ...emptyFilters, deal: 'rent_long' }, 1, limit).then((data) =>
+      fetchApartments(city, { ...emptyFilters, deal: 'rent_long', property: 'apartment' }, 1, limit).then((data) =>
         data.items.map((item): FeedEntry => ({ kind: 'apartment', item })),
       ),
   },
@@ -132,8 +132,8 @@ const HOME_FEEDS: HomeFeed[] = [
   {
     key: 'houses',
     to: '/houses',
-    title: 'Дома на сутки',
-    subtitle: 'Коттеджи, усадьбы и дачи',
+    title: 'Дома',
+    subtitle: 'Продажа и аренда: коттеджи, усадьбы, дачи',
     load: (city, limit) =>
       fetchApartments(city, { ...emptyFilters, property: 'house' }, 1, limit).then((data) =>
         data.items.map((item): FeedEntry => ({ kind: 'apartment', item })),

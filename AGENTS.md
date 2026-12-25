@@ -707,9 +707,17 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 На десктопе в шапке только логотип, выбор города, тема, сообщения, профиль и кнопка «Подать объявление». Разделы (Квартиры/Мастера/Услуги/Акции) в шапку не возвращаем: навигация идёт через плитки на главной и нижнее меню на телефоне. Так шапка не переполняется на экранах 1280-1440.
 
 ### Разделы жилья и парсер weekend.by
-В `apartments` есть `deal_type` (`sale` / `rent_daily` / `rent_long`) и `property_type` (`apartment` / `house`). Для продажи `price_unit = 'total'` - цена выводится без «/мес» и «/сутки». Страницы: `/sale`, `/daily`, `/long-term`, `/houses` (все на `FeedPage` с props `deal`/`property`).
+В `apartments` есть `deal_type` (`sale` / `rent_daily` / `rent_long`) и `property_type` (`apartment` / `house`). Для продажи `price_unit = 'total'` - цена выводится без «/мес» и «/сутки». Страницы: квартиры - `/apartments` (все), `/sale`, `/long-term`, `/daily`; дома - `/houses` (все), `/houses/sale`, `/houses/long-term`, `/houses/daily` (все на `FeedPage` с props `deal`/`property`, `property` обязателен, иначе в раздел попадают и дома).
+
+Раздел в боковой панели - аккордеон: `FeedSections` держит состояние раскрытия, «Квартиры» и «Дома» по клику раскрываются и сворачиваются, активный подраздел раскрывается автоматически. Пустые разделы (например, «Продажа домов», пока таких объявлений нет) отдаются с `noindex, follow` и не попадают в sitemap: `scripts/seo.mjs` проверяет `items.length`, `FeedPage` - `setPageRobots`.
 
 `scripts/autoparser.py` → `collect_weekend()` парсит четыре раздела weekend.by: `kupit-kvartiru`, `kvartiry-na-sutki`, `arenda-kvartir-na-dlitelniy-srok`, `homestead` (кафе и рестораны не берём). Карточки парсятся из HTML списка, контакты - со страницы объявления. Для этих карточек LLM-классификация не вызывается: `item.extra["prebuilt"]` сразу идёт в `build_row`. Пагинации в HTML у weekend.by нет, поэтому каждый прогон берёт свой кусок первой страницы (`WEEKEND_OFFSET` - ручной сдвиг для разового добора).
+
+### Фильтры ленты
+- Состояние фильтров дублируется в query string (`q`, `rooms`, `priceMin`, `priceMax`, `district`, `category`, `rent`, `metro`, `metroWalk`, `fresh`, `owner`, `metroNear`). Так ссылку можно переслать, а «Сбросить» чистит и состояние, и адрес.
+- «Сбросить» в шторке фильтров применяется сразу (`onApply` внутри `reset`): закрытие шторки без «Показать объявления» больше не оставляет фильтры как были.
+- Эффект preset (`parsePreset`) реагирует только на смену `preset.slug` через ref - иначе он затирал `rooms` из адреса при монтировании.
+- Канонический адрес ленты берётся из `location.pathname`. Раньше он собирался из вкладки, и `/sale`, `/daily`, `/houses` указывали canonical на `/apartments`.
 
 ### Главная страница: разделы и фильтры
 - Порядок блоков на главной: баннер, «Что ищете?» (плитки разделов), затем ленты по разделам. Тёмный блок «Есть что предложить?» убран: кнопка «Подать объявление» есть в шапке.

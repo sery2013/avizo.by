@@ -63,6 +63,11 @@ function upsertMeta(attribute: 'name' | 'property', key: string, content: string
   tag.setAttribute('content', content)
 }
 
+/** Robots для страницы, которая может оказаться пустой: тонкий раздел не индексируем. */
+export function setPageRobots(noindex: boolean) {
+  upsertMeta('name', 'robots', noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large')
+}
+
 export function useSeo({ title, description, path, query, image, noindex, jsonLd }: SeoOptions) {
   useEffect(() => {
     document.title = title

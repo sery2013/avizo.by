@@ -149,13 +149,24 @@ function AppShell() {
         <Suspense fallback={<PageLoader />}>
                   <Routes>
             <Route path="/" element={<HomePage />} />
-            <Route path="/apartments" element={<FeedPage tab="home" />} />
+            <Route
+              path="/apartments"
+              element={
+                <FeedPage
+                  tab="home"
+                  property="apartment"
+                  title="Квартиры"
+                  subtitle="Продажа, аренда на длительный срок и посуточно"
+                />
+              }
+            />
             <Route
               path="/sale"
               element={
                 <FeedPage
                   tab="home"
                   deal="sale"
+                  property="apartment"
                   title="Продажа квартир"
                   subtitle="Вторичка и новостройки от собственников"
                 />
@@ -179,13 +190,49 @@ function AppShell() {
                 <FeedPage
                   tab="home"
                   deal="rent_long"
-                  title="Долгосрочная аренда"
+                  property="apartment"
+                  title="Долгосрочная аренда квартир"
                   subtitle="Квартиры на длительный срок"
                 />
               }
             />
             <Route
               path="/houses"
+              element={
+                <FeedPage
+                  tab="home"
+                  property="house"
+                  title="Дома"
+                  subtitle="Продажа, аренда на длительный срок и посуточно"
+                />
+              }
+            />
+            <Route
+              path="/houses/sale"
+              element={
+                <FeedPage
+                  tab="home"
+                  deal="sale"
+                  property="house"
+                  title="Продажа домов"
+                  subtitle="Коттеджи, дома и дачи от собственников"
+                />
+              }
+            />
+            <Route
+              path="/houses/long-term"
+              element={
+                <FeedPage
+                  tab="home"
+                  deal="rent_long"
+                  property="house"
+                  title="Долгосрочная аренда домов"
+                  subtitle="Дома и коттеджи на длительный срок"
+                />
+              }
+            />
+            <Route
+              path="/houses/daily"
               element={
                 <FeedPage
                   tab="home"

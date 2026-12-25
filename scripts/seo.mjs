@@ -18,6 +18,9 @@ const TABS = [
   { path: '/daily' },
   { path: '/long-term' },
   { path: '/houses' },
+  { path: '/houses/sale' },
+  { path: '/houses/long-term' },
+  { path: '/houses/daily' },
   { path: '/masters' },
   { path: '/services' },
   { path: '/services/vacancies' },
@@ -591,6 +594,9 @@ export async function generateSitemap(writeFile) {
     '/daily': latest.apartment,
     '/long-term': latest.apartment,
     '/houses': latest.apartment,
+    '/houses/sale': latest.apartment,
+    '/houses/long-term': latest.apartment,
+    '/houses/daily': latest.apartment,
     '/masters': latest.master,
     '/services': latest.service,
     '/services/vacancies': latest.job,
@@ -1771,6 +1777,51 @@ const SECTIONS = [
     dir: 'houses',
     kind: 0,
     match: (item) => item.property_type === 'house',
+    title: `Дома в Беларуси: продажа и аренда | ${SITE_NAME}`,
+    description:
+      'Дома, коттеджи и дачи в Беларуси: продажа, долгосрочная аренда и аренда на сутки. Фото, цены в BYN, адрес и телефон владельца.',
+    heading: 'Дома в Беларуси',
+    intro: 'Продажа и аренда домов, коттеджей и дач: фото, цены в BYN и контакты владельцев.',
+    faq: [
+      ['Что есть в разделе «Дома»?', 'Продажа, долгосрочная аренда и аренда на сутки. Отдельные разделы: «Продажа домов», «Долгосрочная аренда домов» и «Дома на сутки».'],
+      ['Сколько стоит дом в Беларуси?', 'Цена зависит от площади, участка и удалённости от Минска: загородные дома дешевле в регионах, дороже - в пригороде столицы.'],
+      ['Можно ли посмотреть дом перед покупкой?', 'Да, договоритесь с владельцем об осмотре - контакты указаны в карточке объявления.'],
+    ],
+  },
+  {
+    dir: 'houses/sale',
+    kind: 0,
+    match: (item) => item.property_type === 'house' && item.deal_type === 'sale',
+    title: `Продажа домов в Беларуси | ${SITE_NAME}`,
+    description:
+      'Дома и коттеджи на продажу в городах Беларуси: фото, цена в BYN, площадь, участок и телефон продавца.',
+    heading: 'Продажа домов',
+    intro: 'Дома, коттеджи и дачи на продажу от собственников: фото, цена и контакты.',
+    faq: [
+      ['Сколько стоит дом под Минском?', 'Цена зависит от площади дома, размера участка и расстояния до МКАД - сравнивайте похожие объявления в своём районе.'],
+      ['Можно ли купить дом без посредников?', 'Да, объявления с пометкой «Собственник» публикуют сами владельцы - с ними можно связаться напрямую.'],
+      ['Какие документы проверить перед покупкой?', 'Запросите документы на дом и участок, проверьте обременения и осмотрите объект лично перед сделкой.'],
+    ],
+  },
+  {
+    dir: 'houses/long-term',
+    kind: 0,
+    match: (item) => item.property_type === 'house' && item.deal_type === 'rent_long',
+    title: `Долгосрочная аренда домов в Беларуси | ${SITE_NAME}`,
+    description:
+      'Аренда домов и коттеджей на длительный срок в Беларуси: фото, цена в месяц в BYN, адрес и телефон собственника.',
+    heading: 'Долгосрочная аренда домов',
+    intro: 'Дома и коттеджи на длительный срок от собственников: фото, цена в месяц и контакты.',
+    faq: [
+      ['Сколько стоит аренда дома в месяц?', 'В пригороде Минска дома сдаются примерно от 1 000 BYN в месяц, в регионах дешевле - зависит от площади и участка.'],
+      ['Что входит в цену?', 'Обычно указана плата за наём, коммунальные услуги оплачиваются отдельно - уточняйте у хозяина.'],
+      ['Можно ли с животными?', 'Часть хозяев разрешает животных - напишите или позвоните и уточните условия.'],
+    ],
+  },
+  {
+    dir: 'houses/daily',
+    kind: 0,
+    match: (item) => item.property_type === 'house' && item.deal_type === 'rent_daily',
     title: `Дома на сутки в Беларуси | ${SITE_NAME}`,
     description:
       'Аренда домов и усадеб на сутки в Беларуси: фото, цена за сутки, адрес и телефон хозяина. Коттеджи, бани, агроусадьбы.',
@@ -1871,6 +1922,8 @@ export async function prerenderSections(readFile, writeFile, mkdir) {
       heading: section.heading,
       intro: section.intro,
       items,
+      // Пустой раздел не должен попадать в индекс: снимаем его из sitemap ниже.
+      noindex: items.length === 0,
       // Разделы — точки входа в каталог: отдаём больше карточек, чтобы страницы
       // не оставались без входящих ссылок (вакансий, например, 217).
       itemsLimit: 400,
@@ -1880,7 +1933,7 @@ export async function prerenderSections(readFile, writeFile, mkdir) {
     })
     const url = `${SITE_URL}/${section.dir}`
 
-    const html = shell
+    let html = shell
       .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(section.title)}</title>`)
       .replace(
         /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/,
@@ -1895,6 +1948,13 @@ export async function prerenderSections(readFile, writeFile, mkdir) {
         `<meta property="og:description" content="${escapeHtml(section.description)}" />`,
       )
       .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
+
+    if (!items.length) {
+      html = html.replace(
+        /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/,
+        '<meta name="robots" content="noindex, follow" />',
+      )
+    }
 
     const extra = [breadcrumbJsonLd(crumbs), section.faq?.length ? faqJsonLd(section.faq) : '']
       .filter(Boolean)

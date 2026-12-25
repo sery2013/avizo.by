@@ -10,6 +10,13 @@ import { splitBrand } from '../lib/seo'
 const NAV = [
   { to: '/', label: 'Главная' },
   { to: '/apartments', label: 'Квартиры' },
+  { to: '/sale', label: 'Продажа квартир' },
+  { to: '/long-term', label: 'Аренда квартир' },
+  { to: '/daily', label: 'Квартиры на сутки' },
+  { to: '/houses', label: 'Дома' },
+  { to: '/houses/sale', label: 'Продажа домов' },
+  { to: '/houses/long-term', label: 'Аренда домов' },
+  { to: '/houses/daily', label: 'Дома на сутки' },
   { to: '/masters', label: 'Мастера' },
   { to: '/services', label: 'Услуги' },
   { to: '/services/vacancies', label: 'Вакансии' },

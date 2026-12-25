@@ -82,11 +82,14 @@ export function FiltersSheet({ open, onClose, tab, city, filters, onApply }: Fil
     }))
   }
 
-  const reset = () =>
-    setDraft({
+  // Сброс применяем сразу: иначе закрытая без «Показать» шторка оставляла фильтры как были.
+  const reset = () => {
+    const cleared: FeedFilters = {
       ...filters,
+      q: filters.q,
       district: '',
       rooms: [],
+      roomsMin: 0,
       priceMin: '',
       priceMax: '',
       category: '',
@@ -96,7 +99,10 @@ export function FiltersSheet({ open, onClose, tab, city, filters, onApply }: Fil
       freshOnly: false,
       ownerOnly: false,
       nearMetro: false,
-    })
+    }
+    setDraft(cleared)
+    onApply(cleared)
+  }
 
   return (
     <Sheet
