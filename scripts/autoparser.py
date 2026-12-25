@@ -2210,22 +2210,18 @@ contact_viber - телефон для Viber или null.
 
 # ----------------------------------------------------------------------- Weekend.by
 
-WEEKEND_SLUGS: dict[str, str] = {
-    "Минск": "minsk",
-    "Гродно": "grodno",
-    "Брест": "brest",
-    "Витебск": "vitebsk",
-    "Гомель": "gomel",
-    "Могилёв": "mogilev",
-    "Барановичи": "baranovichi",
-    "Бобруйск": "bobrujsk",
-    "Пинск": "pinsk",
-    "Лида": "lida",
-    "Солигорск": "soligorsk",
-    "Новополоцк": "novopolock",
-    "Орша": "orsha",
-    "Мозырь": "mozyr",
-}
+# Города из выбора города на weekend.by: у площадки их около шестидесяти,
+# а не семь областных центров. Список снят с самого сайта.
+WEEKEND_CITIES: tuple[str, ...] = (
+    "baranovichi", "beryoza", "bobrujsk", "borisov", "borovliany", "braslav", "brest",
+    "dzerzhinsk", "fanipol", "glubkoe", "gomel", "gorki", "grodno", "ivacevichi",
+    "klimovichi", "kobrin", "kolodishchi", "kostyukovichi", "krupki", "lepel", "lida",
+    "logojsk", "loshnica", "lyuban", "machulishchi", "marjina-gorka", "minsk", "mogilev",
+    "molodechno", "mosty", "mozyr", "myadel", "nesvizh", "novopolock", "orsha",
+    "osipovichi", "petrikov", "pinsk", "polock", "rechica", "rogachyov", "shklov",
+    "slonim", "sluck", "smolevichi", "smorgon", "soligorsk", "stolin", "svetlogorsk",
+    "vilejka", "vitebsk", "volkovysk", "volozhin", "zaslavl", "zhlobin", "zhodino",
+)
 WEEKEND_CATEGORY_SLUGS = {
     "odnokomnatnye",
     "dvuhkomnatnye",
@@ -2504,7 +2500,7 @@ def weekend_prebuilt(item: RawItem) -> dict[str, Any]:
 
 def weekend_city_window(size: int) -> list[str]:
     """Города weekend.by для текущего прогона помимо Минска: по кругу каждые два часа."""
-    slugs = [slug for slug in WEEKEND_SLUGS.values() if slug != "minsk"]
+    slugs = [slug for slug in WEEKEND_CITIES if slug != "minsk"]
     if not slugs or size <= 0:
         return []
     start = (int(time.time() // 7200) * size) % len(slugs)
@@ -2520,6 +2516,9 @@ def collect_weekend(session: requests.Session, per_section: int = 6, towns: int 
     manual = os.environ.get("WEEKEND_OFFSET", "").strip()
     offset = int(manual) if manual.isdigit() else (int(time.time() // 3600) // len(sections)) % 7 * per_section
     for city in ["minsk", *weekend_city_window(towns)]:
+        # В небольших городах карточек мало: половины дневной нормы хватает,
+        # а освободившиеся запросы уходят другим городам.
+        cap = per_section if city == "minsk" else max(2, per_section // 2)
         for section in sections[shift:] + sections[:shift]:
             response = http_get(session, f"https://weekend.by/{city}/{section}")
             if response is None:
@@ -2529,7 +2528,7 @@ def collect_weekend(session: requests.Session, per_section: int = 6, towns: int 
                 cards = cards[offset:] + cards[:offset]
             added = 0
             for block in cards:
-                if added >= per_section:
+                if added >= cap:
                     break
                 path = weekend_card_url(block)
                 if not path or not path.startswith(f"/{city}/{section}/"):
@@ -4856,7 +4855,7 @@ def main() -> int:
     parser.add_argument("--realt-towns", type=int, default=6, help="городов Realt за прогон кроме Минска")
     parser.add_argument("--gohome-towns", type=int, default=8, help="городов GoHome за прогон")
     parser.add_argument("--gohome-per-city", type=int, default=5, help="объявлений GoHome с города")
-    parser.add_argument("--weekend-towns", type=int, default=2, help="городов weekend.by за прогон кроме Минска")
+    parser.add_argument("--weekend-towns", type=int, default=4, help="городов weekend.by за прогон кроме Минска")
     parser.add_argument("--sources", default="onliner,realt,gohome,telegram,vk,anika,domovita")
     parser.add_argument(
         "--extra-sources",
@@ -4934,9 +4933,9 @@ def main() -> int:
     if "praca" in selected:
         add("praca", lambda: collect_praca(session, args.praca_limit))
     if "doska" in selected:
-        add("doska", lambda: collect_doska(session, 8))
+        add("doska", lambda: collect_doska(session, 16))
     if "ibiz" in selected:
-        add("ibiz", lambda: collect_ibiz(session, 8))
+        add("ibiz", lambda: collect_ibiz(session, 16))
     if "anika" in selected:
         add("anika", lambda: collect_anika(session))
     if "vne" in selected:
