@@ -3891,6 +3891,9 @@ def same_listing(table: str, row: dict[str, Any], candidate: dict[str, Any]) -> 
     if (candidate.get("city") or "") != (row.get("city") or ""):
         return False
     if table == "apartments":
+        # Дом и квартира от одного агентства - разные объявления, склеивать нельзя.
+        if (candidate.get("property_type") or "apartment") != (row.get("property_type") or "apartment"):
+            return False
         rooms_left, rooms_right = row.get("rooms"), candidate.get("rooms")
         if rooms_left is not None and rooms_right is not None and rooms_left != rooms_right:
             return False
@@ -4161,7 +4164,7 @@ def save_item(
     if row.get("contact_phone"):
         columns = "id,city,title,source,source_id,source_url,merged_sources"
         if table == "apartments":
-            columns += ",price,rooms,area"
+            columns += ",price,rooms,area,property_type"
         candidates = sb.get(
             table,
             {
