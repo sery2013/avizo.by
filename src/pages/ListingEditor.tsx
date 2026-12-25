@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Briefcase,
   Building2,
   CalendarDays,
   Loader2,
+  SearchCheck,
   Percent,
   ShieldAlert,
   Wrench,
@@ -27,7 +28,9 @@ import { Select } from '../components/Select'
 import { PriceListEditor } from '../components/PriceListEditor'
 import { PortfolioUploader } from '../components/PortfolioUploader'
 import { AuthSheet } from '../components/AuthSheet'
-import { cn, safeExternalUrl } from '../lib/utils'
+import { cn, formatPrice, safeExternalUrl } from '../lib/utils'
+import { findDuplicates, type DuplicateHit } from '../lib/duplicates'
+import { listingPath } from '../lib/slug'
 import { readDraft, writeDraft, type StoredDraft } from '../lib/listingDraft'
 
 const MapPicker = lazy(() => import('../components/MapPicker'))
@@ -250,6 +253,8 @@ export function ListingEditor() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
+  const [dupes, setDupes] = useState<DuplicateHit[] | null>(null)
+  const skipDupeCheck = useRef(false)
   const [loadingItem, setLoadingItem] = useState(Boolean(editId))
   const [authOpen, setAuthOpen] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -421,6 +426,28 @@ export function ListingEditor() {
       show('Проверьте заполнение формы', 'error')
       return
     }
+    if (!editId && kind === 'apartment' && dupes === null && !skipDupeCheck.current) {
+      try {
+        const hits = await findDuplicates({
+          city: form.city,
+          price: num(form.price),
+          rooms: num(form.rooms),
+          area: num(form.area),
+        })
+        const strong = hits.filter((hit) => hit.similarity >= 60).slice(0, 3)
+        if (strong.length) {
+          setDupes(strong)
+          return
+        }
+      } catch {
+        // Похожие объявления — подсказка, а не запрет: сбой сети не мешает публикации.
+      }
+    }
+    await save()
+  }
+
+  const save = async () => {
+    if (!kind || !user) return
     const contacts: ContactSet = {
       contact_name: form.contactName.trim() || null,
       contact_phone: form.phone.trim() || null,
@@ -977,6 +1004,54 @@ export function ListingEditor() {
           Публикуя объявление, вы подтверждаете достоверность данных. VIP-продвижение и модерация - через
           администратора сервиса.
         </div>
+
+        {dupes && dupes.length > 0 && (
+          <div className="rounded-xl bg-amber-50 p-3.5 ring-1 ring-amber-200">
+            <p className="flex items-center gap-1.5 text-[14.5px] font-bold text-amber-900">
+              <SearchCheck size={15} />
+              Похоже, такое объявление уже есть
+            </p>
+            <ul className="mt-2 space-y-1.5">
+              {dupes.map((hit) => (
+                <li key={hit.id} className="flex items-center gap-2">
+                  <Link
+                    to={listingPath('apartment', hit.id, hit.title)}
+                    target="_blank"
+                    className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-amber-900 underline decoration-amber-300"
+                  >
+                    {hit.title} · {formatPrice(hit.price, 'в месяц')}
+                  </Link>
+                  <span className="chip shrink-0 bg-white font-semibold text-amber-700">{hit.similarity}% похоже</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[13px] leading-relaxed text-amber-800">
+              Если это ваше объявление, отредактируйте его вместо новой публикации: в поиске не будет двух
+              одинаковых.
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  skipDupeCheck.current = true
+                  setDupes([])
+                  void save()
+                }}
+                className="rounded-xl bg-white px-3 py-2 text-[13.5px] font-semibold text-amber-900 ring-1 ring-amber-300 disabled:opacity-50"
+              >
+                Всё равно опубликовать
+              </button>
+              <button
+                type="button"
+                onClick={() => setDupes(null)}
+                className="px-1 py-2 text-[13.5px] font-semibold text-amber-700/80"
+              >
+                Проверить заново
+              </button>
+            </div>
+          </div>
+        )}
 
         <button type="button" onClick={() => void handleSubmit()} disabled={saving} className="btn-primary w-full">
           {saving ? <Loader2 size={18} className="animate-spin" /> : null}

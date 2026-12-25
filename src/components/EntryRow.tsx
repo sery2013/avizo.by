@@ -212,7 +212,7 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
                 {formatNumber(drop.from)}
               </span>
               <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[12px] font-bold leading-none text-white">
-                −{formatNumber(drop.diff)}
+                цена −{drop.percent}%
               </span>
             </span>
           )}

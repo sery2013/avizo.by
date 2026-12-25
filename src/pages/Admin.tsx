@@ -14,6 +14,7 @@ import { ContentAdmin } from './admin/ContentAdmin'
 import { IntegrationsAdmin } from './admin/IntegrationsAdmin'
 import { MailAdmin } from './admin/MailAdmin'
 import { ModerationAdmin } from './admin/ModerationAdmin'
+import { ExpiryAdmin } from './admin/ExpiryAdmin'
 import { NotificationsAdmin } from './admin/NotificationsAdmin'
 import { ParserAdmin } from './admin/ParserAdmin'
 import { ReportsAdmin } from './admin/ReportsAdmin'
@@ -371,6 +372,7 @@ export function AdminPage() {
           {tab === 'stats' && <StatsAdmin />}
           {tab === 'reports' && <ReportsAdmin />}
           {tab === 'moderation' && <ModerationAdmin />}
+          {tab === 'expiry' && <ExpiryAdmin />}
           {tab === 'ai' && <AiSettingsAdmin />}
           {tab === 'notify' && <NotificationsAdmin />}
           {tab === 'parser' && <ParserAdmin />}

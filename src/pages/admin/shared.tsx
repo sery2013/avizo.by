@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Bell,
+  CalendarClock,
   Building2,
   Flag,
   Megaphone,
@@ -24,6 +25,7 @@ export type AdminTab =
   | 'stats'
   | 'reports'
   | 'moderation'
+  | 'expiry'
   | 'ai'
   | 'notify'
   | 'parser'
@@ -63,6 +65,7 @@ export const ADMIN_TAB_GROUPS: {
     items: [
       { key: 'content', label: 'Контент', icon: Building2 },
       { key: 'moderation', label: 'Проверка', icon: ShieldAlert },
+      { key: 'expiry', label: 'Срок', icon: CalendarClock },
       { key: 'reports', label: 'Жалобы', icon: Flag },
       { key: 'ads', label: 'Реклама', icon: Megaphone },
     ],

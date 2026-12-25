@@ -130,7 +130,7 @@ export function ApartmentCard({ entry, onOpen, near }: CardProps) {
             <span className="mt-1 flex items-center gap-1.5">
               <span className="text-[14px] font-semibold text-white/60 line-through">{formatNumber(drop.from)}</span>
               <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[12px] font-bold leading-none text-white">
-                −{formatNumber(drop.diff)}
+                цена −{drop.percent}%
               </span>
             </span>
           )}
@@ -228,7 +228,7 @@ export function ServiceCard({ entry, onOpen, near }: CardProps) {
             <span className="mt-1 flex items-center gap-1.5">
               <span className="text-[14px] font-semibold text-white/60 line-through">{formatNumber(drop.from)}</span>
               <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[12px] font-bold leading-none text-white">
-                −{formatNumber(drop.diff)}
+                цена −{drop.percent}%
               </span>
             </span>
           )}

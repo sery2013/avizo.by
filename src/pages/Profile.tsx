@@ -53,6 +53,7 @@ import type { FeedEntry, ItemType } from '../lib/types'
 import { cn, formatNumber, initials, plural } from '../lib/utils'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
 import { PushSettingsCard } from '../components/PushSettingsCard'
+import { TelegramCard } from '../components/TelegramCard'
 import { usePriceDrops, type PriceKind } from '../lib/priceHistory'
 
 const DROPS_SEEN_KEY = 'avizo-drops-seen'
@@ -95,6 +96,13 @@ function readDropsSeen(): number {
 /** Цены, которые изменились после прошлого просмотра избранного. */
 function countFreshDrops(drops: Record<string, { changedAt: string } | null>, seenAt: number): number {
   return Object.values(drops).filter((drop) => drop && new Date(drop.changedAt).getTime() > seenAt).length
+}
+
+function daysLeft(iso?: string | null): number | null {
+  if (!iso) return null
+  const time = new Date(iso).getTime()
+  if (Number.isNaN(time)) return null
+  return Math.max(0, Math.ceil((time - Date.now()) / 86400000))
 }
 
 function bookmarksToRefs(items: { item_type: ItemType; item_id: string }[]) {
@@ -770,6 +778,7 @@ export function ProfilePage() {
           </section>
 
           <PushSettingsCard userId={user.id} />
+          <TelegramCard />
 
           <section className="mt-3 rounded-2xl bg-white p-3.5 shadow-card ring-1 ring-slate-900/5">
             <p className="text-[15px] font-bold text-slate-900">Оформление</p>
@@ -979,9 +988,8 @@ export function BookmarksPage() {
                 badge={
                   drops[`${entry.kind}:${entry.item.id}`] ? (
                     <span className="chip bg-emerald-50 text-emerald-700">
-                      Цена снизилась на {formatNumber(drops[`${entry.kind}:${entry.item.id}`]!.diff)} BYN
-                      {' '}
-                      (-{Math.round((drops[`${entry.kind}:${entry.item.id}`]!.diff / drops[`${entry.kind}:${entry.item.id}`]!.from) * 100)}%)
+                      Цена снизилась на {formatNumber(drops[`${entry.kind}:${entry.item.id}`]!.diff)} BYN (
+                      {drops[`${entry.kind}:${entry.item.id}`]!.percent}%)
                     </span>
                   ) : undefined
                 }
@@ -1090,6 +1098,20 @@ export function MyListingsPage() {
                 key={`${entry.kind}-${entry.item.id}`}
                 entry={entry}
                 onOpen={() => navigate(`/edit/${kind}/${entry.item.id}`)}
+                badge={
+                  entry.kind === 'apartment' && daysLeft(entry.item.expires_at) !== null ? (
+                    <span
+                      className={cn(
+                        'chip',
+                        (daysLeft(entry.item.expires_at) ?? 99) <= 7
+                          ? 'bg-amber-50 text-amber-700'
+                          : 'bg-slate-100 text-slate-600',
+                      )}
+                    >
+                      Снимается через {daysLeft(entry.item.expires_at)} дн.
+                    </span>
+                  ) : undefined
+                }
                 stats={<ListingStatsBlock kind={kind} id={entry.item.id} active={entry.item.is_active} onBumped={load} />}
                 actions={
                   <>

@@ -50,7 +50,14 @@ function message(error: unknown): string {
   return text || 'Не получилось'
 }
 
-const DEFAULT_SETTINGS: PushSettings = { enabled: false, searches: true, messages: true, price: true, deviceOn: false }
+const DEFAULT_SETTINGS: PushSettings = {
+  enabled: false,
+  searches: true,
+  messages: true,
+  price: true,
+  expiry: true,
+  deviceOn: false,
+}
 
 export function PushSettingsCard({ userId }: Props) {
   const [settings, setSettings] = useState<PushSettings>(DEFAULT_SETTINGS)
@@ -96,7 +103,7 @@ export function PushSettingsCard({ userId }: Props) {
     }
   }
 
-  async function togglePart(key: 'searches' | 'messages' | 'price', next: boolean) {
+  async function togglePart(key: 'searches' | 'messages' | 'price' | 'expiry', next: boolean) {
     const previous = settings
     setSettings({ ...previous, [key]: next })
     try {
@@ -133,10 +140,11 @@ export function PushSettingsCard({ userId }: Props) {
     }
   }
 
-  const rows: { key: 'searches' | 'messages' | 'price'; title: string; hint: string }[] = [
+  const rows: { key: 'searches' | 'messages' | 'price' | 'expiry'; title: string; hint: string }[] = [
     { key: 'searches', title: 'Новые объявления по моим поискам', hint: 'не чаще раза в день на каждый поиск' },
     { key: 'messages', title: 'Сообщения от продавцов', hint: 'приходят сразу' },
     { key: 'price', title: 'Снижение цены в избранном', hint: 'раз в день' },
+    { key: 'expiry', title: 'Срок моего объявления', hint: 'за 5 дней до снятия' },
   ]
 
   return (
