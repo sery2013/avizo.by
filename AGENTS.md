@@ -267,6 +267,11 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
 - Снятое объявление остаётся в поиске 90 дней: страница доступна, контакты скрыты, в `<title>`
   приставка «Снято с публикации». Через 90 дней страница отдаёт `noindex, follow`
   (`ARCHIVED_INDEX_DAYS` в `src/pages/ListingPage.tsx` и `scripts/seo.mjs`, значения должны совпадать).
+- `<title>` и `description` объявления собирают `listingSeoTitle()` и `listingSeoDescription()`
+  из `src/lib/utils.ts`, в пререндере - одноимённые функции в `scripts/seo.mjs`. К заголовку
+  добавляются адрес (или площадь, если адреса нет) и цена: без них у парсера получались
+  сотни страниц с одинаковым «Аренда квартиры в Минске», и поиск их склеивал. Меняешь
+  формат - правь оба файла, иначе пререндер и клиент разойдутся.
 
 ### Политика конфиденциальности
 
@@ -286,7 +291,7 @@ shapes) by pointing `VITE_SUPABASE_URL` at it; the schema file documents real co
   `SITE_URL/listing/<kind>/<id>/`.
 - Кнопка «Проверить связь» в админке вызывает `sendTelegramTest()` из `src/lib/queries.ts`
   (прямой запрос к Bot API из браузера - токен и так лежит в БД).
-- `verify_links()` раз в прогон берёт до `VERIFY_PER_TABLE = 10` строк с `source_url`
+- `verify_links()` раз в прогон берёт до `VERIFY_PER_TABLE = 25` строк с `source_url`
   (самые давно проверенные) и снимает с публикации те, что отдают 404/410 или текст из
   `DEAD_MARKERS`. Живым ставит `checked_at` - по нему карточка показывает «проверено».
   Отключается флагом `--no-verify` / `-f verify=false`.

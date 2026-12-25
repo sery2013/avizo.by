@@ -8,6 +8,7 @@ import type { FeedEntry } from '../lib/types'
 import { SITE_URL, useSeo, useSiteMeta } from '../lib/seo'
 import { socialImageUrl } from '../lib/imageProxy'
 import { listingPath } from '../lib/slug'
+import { listingSeoDescription, listingSeoTitle } from '../lib/utils'
 
 // Сколько дней снятое объявление остаётся в поиске. Дальше страница живёт, но с noindex.
 const ARCHIVED_INDEX_DAYS = 90
@@ -110,11 +111,9 @@ export function ListingPage() {
     archived && archivedDays !== null && Number.isFinite(archivedDays) && archivedDays <= ARCHIVED_INDEX_DAYS
   const seo = entry
     ? {
-        title: `${archived ? 'Снято с публикации: ' : ''}${entry.item.title} - ${entry.item.city} | ${site.name}`,
+        title: listingSeoTitle(entry.item, site.name, archived),
         noindex: archived && !archivedIndexable,
-        description: (entry.item.description || `${entry.item.city}: ${entry.item.title}. Фото, цена и контакты на ${site.name}.`)
-          .replace(/\s+/g, ' ')
-          .slice(0, 300),
+        description: listingSeoDescription(entry.item, site.name),
         path: `${listingPath(kind as string, id, entry.item.title)}/`,
         image: entry.item.photos?.[0] ? socialImageUrl(entry.item.photos[0]) : null,
         jsonLd: listingJsonLd(entry, site.name),

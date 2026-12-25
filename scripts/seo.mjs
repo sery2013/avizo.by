@@ -97,6 +97,39 @@ function listingPath(kindPath, item) {
 
 const byn = (value) => `${Math.round(Number(value)).toLocaleString('ru-RU')} BYN`
 
+const UNIT_LABELS = { month: 'мес', day: 'сутки', hour: 'час', m2: 'м²', job: 'работа', visit: 'выезд', total: '' }
+
+/** Приметы объявления, которые разводят соседние страницы: те же, что в src/lib/utils.ts. */
+function listingFacts(item) {
+  const address = (item.address || '').replace(/\s+/g, ' ').trim()
+  const facts = []
+  if (address && !item.title.toLowerCase().includes(address.toLowerCase())) facts.push(address)
+  else if (item.area) facts.push(`${Math.round(item.area)} м²`)
+  const value = item.price ?? item.price_from
+  if (value != null) {
+    const unit = UNIT_LABELS[item.price_unit] ?? item.price_unit
+    const prefix = item.price == null && item.price_from != null ? 'от ' : ''
+    facts.push(`${prefix}${byn(value)}${unit ? `/${unit}` : ''}`)
+  }
+  return facts
+}
+
+/** Тот же заголовок, что listingSeoTitle() в src/lib/utils.ts: адрес и цена убирают дубли. */
+function listingSeoTitle(item, siteName, archived = false) {
+  const details = listingFacts(item)
+  const joined = details.length ? `${item.title}, ${details.join(', ')}` : item.title
+  const name = joined.length > 100 ? `${joined.slice(0, 99).trimEnd()}…` : joined
+  const city = item.city && !name.toLowerCase().includes(item.city.toLowerCase()) ? ` - ${item.city}` : ''
+  return `${archived ? 'Снято с публикации: ' : ''}${name}${city} | ${siteName}`
+}
+
+/** Описание тоже должно отличаться, иначе поиск склеивает страницы одного города. */
+function listingSeoDescription(item, siteName, label) {
+  const base = (item.description || '').replace(/\s+/g, ' ').trim() || `${label} в ${item.city}: ${item.title}. Контакты и фото на ${siteName}.`
+  const facts = listingFacts(item).join(', ')
+  return (facts ? `${base.replace(/[.\s]+$/, '')}. ${facts}.` : base).slice(0, 300)
+}
+
 /** Цена и основные параметры: робот без JavaScript должен видеть их в тексте страницы. */
 function listingLead(kind, item) {
   const specs = []
@@ -239,6 +272,7 @@ async function fetchListings(table, priceColumn, options = {}) {
   if (table === 'apartments') columns.push('rooms', 'deal_type', 'property_type', 'price_unit', 'area', 'floor', 'total_floors', 'district')
   if (table === 'services') columns.push('experience_years', 'price_unit')
   if (table === 'local_deals') columns.push('discount', 'place_name', 'valid_until')
+  if (!columns.includes('address')) columns.push('address')
   if (table !== 'apartments') columns.push('rating', 'reviews_count')
   const withContact =
     table === 'local_deals'
@@ -1312,8 +1346,9 @@ export async function prerenderArchivedListings(readFile, writeFile, mkdir) {
   for (const kind of KINDS) {
     const items = await fetchListings(kind.table, kind.priceColumn, { archived: true })
     for (const item of items) {
-      const title = `Снято с публикации: ${item.title} - ${item.city} | ${SITE_NAME}`
-      const description = `Объявление «${item.title}» в ${item.city} снято с публикации: контакты скрыты, страница остаётся доступной по прямой ссылке.`
+      const title = listingSeoTitle(item, SITE_NAME, true)
+      const address = (item.address || '').replace(/\s+/g, ' ').trim()
+      const description = `Объявление «${item.title}»${address ? ` (${address})` : ''} в ${item.city} снято с публикации: контакты скрыты, страница остаётся доступной по прямой ссылке.`
       const cover = firstPhoto(item)
       const image = cover ? socialImageUrl(cover) : `${SITE_URL}/icons/og-image.png`
       const body = `<div style="max-width:880px;margin:0 auto;padding:24px;font-family:system-ui,sans-serif"><p style="display:inline-block;background:#fef3c7;color:#78350f;padding:8px 12px;border-radius:10px;font-size:13px">Объявление снято с публикации</p><h1 style="font-size:22px;margin:12px 0 4px">${escapeHtml(item.title)}</h1><p style="color:#475569;margin:0 0 12px">${escapeHtml(item.city)} · ${escapeHtml(kind.label)}</p><p style="line-height:1.6;color:#334155">Контакты этого объявления больше не показываются. Посмотрите похожие предложения в разделе «${escapeHtml(kind.label)}».</p></div>`
@@ -1503,10 +1538,8 @@ export async function prerenderListings(readFile, writeFile, mkdir) {
   for (const kind of KINDS) {
     const items = await fetchListings(kind.table, kind.priceColumn)
     for (const item of items) {
-      const title = `${item.title} - ${item.city} | ${SITE_NAME}`
-      const description = (item.description || `${kind.label} в ${item.city}: ${item.title}. Контакты и фото на ${SITE_NAME}.`)
-        .replace(/\s+/g, ' ')
-        .slice(0, 300)
+      const title = listingSeoTitle(item, SITE_NAME)
+      const description = listingSeoDescription(item, SITE_NAME, kind.label)
       const url = `${SITE_URL}${listingPath(kind.path, item)}`
       const cover = firstPhoto(item)
       const image = cover ? socialImageUrl(cover) : `${SITE_URL}/icons/og-image.png`

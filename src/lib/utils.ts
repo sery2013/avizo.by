@@ -29,6 +29,44 @@ export function unitLabel(unit: string | null | undefined): string | undefined {
   return PRICE_UNIT_LABELS[unit] ?? unit
 }
 
+/** Сколько символов оставляем до названия города: дальше поиск всё равно обрезает. */
+const MAX_SEO_NAME = 100
+
+/** Приметы объявления, которые разводят соседние страницы в выдаче. */
+function listingFacts(item: AnyListing): string[] {
+  const address = item.address?.replace(/\s+/g, ' ').trim()
+  const facts: string[] = []
+  // У части объявлений адреса нет, зато есть площадь: она тоже разводит заголовки.
+  if (address && !item.title.toLowerCase().includes(address.toLowerCase())) facts.push(address)
+  else if ('area' in item && item.area) facts.push(`${Math.round(item.area)} м²`)
+  const price =
+    'price' in item && item.price != null
+      ? formatPrice(item.price, unitLabel(item.price_unit))
+      : 'price_from' in item && item.price_from != null
+        ? `от ${formatPrice(item.price_from, unitLabel(item.price_unit))}`
+        : ''
+  if (price && price !== 'Цена по договорённости') facts.push(price)
+  return facts
+}
+
+/** Заголовок страницы объявления: адрес и цена делают его уникальным в выдаче. */
+export function listingSeoTitle(item: AnyListing, siteName: string, archived = false): string {
+  const details = listingFacts(item)
+  const joined = details.length ? `${item.title}, ${details.join(', ')}` : item.title
+  // Длинный хвост обрезаем: в выдаче он всё равно не виден, а дубли убирает начало.
+  const name = joined.length > MAX_SEO_NAME ? `${joined.slice(0, MAX_SEO_NAME - 1).trimEnd()}…` : joined
+  const city = item.city && !name.toLowerCase().includes(item.city.toLowerCase()) ? ` - ${item.city}` : ''
+  return `${archived ? 'Снято с публикации: ' : ''}${name}${city} | ${siteName}`
+}
+
+/** Описание тоже должно отличаться, иначе поиск склеивает страницы одного города. */
+export function listingSeoDescription(item: AnyListing, siteName: string): string {
+  const base = item.description.replace(/\s+/g, ' ').trim() || `${item.city}: ${item.title}. Фото и контакты на ${siteName}.`
+  const facts = listingFacts(item).join(', ')
+  const text = facts ? `${base.replace(/[.\s]+$/, '')}. ${facts}.` : base
+  return text.slice(0, 300)
+}
+
 export function plural(count: number, one: string, few: string, many: string): string {
   const mod10 = count % 10
   const mod100 = count % 100
