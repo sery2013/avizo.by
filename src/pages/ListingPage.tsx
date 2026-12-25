@@ -9,6 +9,9 @@ import { SITE_URL, useSeo, useSiteMeta } from '../lib/seo'
 import { socialImageUrl } from '../lib/imageProxy'
 import { listingPath } from '../lib/slug'
 
+// Сколько дней снятое объявление остаётся в поиске. Дальше страница живёт, но с noindex.
+const ARCHIVED_INDEX_DAYS = 90
+
 const KIND_MAP: Record<string, FeedEntry['kind']> = {
   apartment: 'apartment',
   service: 'service',
@@ -98,10 +101,16 @@ export function ListingPage() {
   }
 
   const archived = Boolean(entry && !entry.item.is_active)
+  // Снятые объявления остаются в поиске 90 дней после архивации: страница с пометкой
+  // приносит переходы, а потом уходит в noindex и выпадает из выдачи.
+  const archivedDays = entry?.item.archived_at
+    ? (Date.now() - new Date(entry.item.archived_at).getTime()) / 86400000
+    : 0
+  const archivedIndexable = archived && archivedDays <= ARCHIVED_INDEX_DAYS
   const seo = entry
     ? {
         title: `${archived ? 'Снято с публикации: ' : ''}${entry.item.title} - ${entry.item.city} | ${site.name}`,
-        noindex: archived,
+        noindex: archived && !archivedIndexable,
         description: (entry.item.description || `${entry.item.city}: ${entry.item.title}. Фото, цена и контакты на ${site.name}.`)
           .replace(/\s+/g, ' ')
           .slice(0, 300),

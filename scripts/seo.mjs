@@ -1,5 +1,8 @@
 const SITE_URL = 'https://avizo.by'.replace(/\/+$/, '')
 
+// Сколько дней снятое объявление остаётся в поиске. Дальше страница живёт, но с noindex.
+const ARCHIVED_INDEX_DAYS = 90
+
 const KINDS = [
   { table: 'apartments', path: 'apartment', label: 'Квартира', priceColumn: 'price' },
   { table: 'services', path: 'service', label: 'Услуга', priceColumn: 'price_from' },
@@ -1009,8 +1012,7 @@ function renderCityPage(
     )
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
   const htmlIndexed = noindex
-    ? html.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />')
-    : html
+    ? html    : html
   const itemList = items.length
     ? jsonLdString({
         '@context': 'https://schema.org',
@@ -1306,13 +1308,21 @@ export async function prerenderArchivedListings(readFile, writeFile, mkdir) {
           `<meta property="og:description" content="${escapeHtml(description)}" />`,
         )
         .replace(/<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/, `<meta property="og:image" content="${escapeHtml(image)}" />`)
-        .replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />')
         .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
+
+      const archivedDays = item.archived_at
+        ? (Date.now() - new Date(item.archived_at).getTime()) / 86400000
+        : 0
+      const robots = archivedDays <= ARCHIVED_INDEX_DAYS ? 'index,follow,max-image-preview:large' : 'noindex, follow'
+      const htmlWithRobots = html.replace(
+        /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/,
+        `<meta name="robots" content="${robots}" />`,
+      )
 
       const dir = `dist${listingPath(kind.path, item)}`
       await mkdir(dir, { recursive: true })
       // Канонический адрес - сама страница, а не главная из общей оболочки.
-      await writeFile(`${dir}index.html`, setCanonical(html, `${SITE_URL}${listingPath(kind.path, item)}`))
+      await writeFile(`${dir}index.html`, setCanonical(htmlWithRobots, `${SITE_URL}${listingPath(kind.path, item)}`))
       total += 1
     }
   }

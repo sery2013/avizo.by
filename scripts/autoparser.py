@@ -43,9 +43,11 @@ CONTACTLESS_SOURCES: set[str] = set()
 USD_BYN_FALLBACK = 3.0
 NBRB_USD_URL = "https://api.nbrb.by/exrates/rates/USD"
 
-# Просмотренные объявления живут дольше: их кто-то открывал, значит они нужны.
-APARTMENT_TTL_DAYS = 21
-APARTMENT_UNVIEWED_TTL_DAYS = 10
+# Объявления держим минимум три месяца независимо от просмотров: трафик ещё
+# небольшой, а каталог нужен и людям, и поиску. Снятые с площадок отсекает
+# verify_links по мёртвой ссылке, а не счётчик просмотров.
+APARTMENT_TTL_DAYS = 180
+APARTMENT_UNVIEWED_TTL_DAYS = 90
 SERVICE_TTL_DAYS = 30
 SERVICE_UNVIEWED_TTL_DAYS = 14
 DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты - объявления не публикуются"}
@@ -80,7 +82,7 @@ VK_POST_PAUSE = (45, 90)
 VK_DAILY_LIMIT = 20
 VK_MIN_GAP_MINUTES = 30
 MIN_RUN_GAP_HOURS = float(os.environ.get("PARSER_MIN_GAP_HOURS", "3.5"))
-VERIFY_PER_TABLE = 10
+VERIFY_PER_TABLE = 25
 ARCHIVE_TTL_DAYS = 365
 PRICE_HISTORY_TTL_DAYS = 180
 ANALYTICS_TTL_DAYS = 180
