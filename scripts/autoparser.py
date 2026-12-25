@@ -82,7 +82,8 @@ VK_POST_PAUSE = (45, 90)
 VK_DAILY_LIMIT = 20
 VK_MIN_GAP_MINUTES = 30
 MIN_RUN_GAP_HOURS = float(os.environ.get("PARSER_MIN_GAP_HOURS", "3.5"))
-VERIFY_PER_TABLE = 25
+VERIFY_PER_TABLE = 500
+VERIFY_BUDGET_SECONDS = 600
 ARCHIVE_TTL_DAYS = 365
 PRICE_HISTORY_TTL_DAYS = 180
 ANALYTICS_TTL_DAYS = 180
@@ -4453,7 +4454,11 @@ def verify_links(sb: Supabase, session: requests.Session, dry_run: bool) -> dict
         except Exception as error:  # noqa: BLE001
             log(f"verify {table}: {error}")
             continue
+        started = time.monotonic()
         for row in rows:
+            if time.monotonic() - started > VERIFY_BUDGET_SECONDS:
+                log(f"verify {table}: бюджет времени исчерпан, остальное - следующий прогон")
+                break
             try:
                 response = session.get(row["source_url"], timeout=VERIFY_TIMEOUT)
             except requests.RequestException:
