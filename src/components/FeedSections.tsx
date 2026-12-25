@@ -213,13 +213,13 @@ export function FeedSections() {
                     />
                   </button>
                   {expanded && (
-                    <div className="mb-1 ml-[22px] mt-0.5 flex flex-col border-l border-slate-200 pl-2">
+                    <div className="mb-1 ml-2 mt-0.5 flex flex-col border-l border-slate-200 pl-2">
                       {children.map((child) => (
                         <Link
                           key={child.to}
                           to={child.to}
                           className={cn(
-                            'flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium transition',
+                            'flex items-center gap-1 rounded-lg px-1.5 py-1.5 text-[13px] font-medium transition',
                             isSame(pathname, child.to)
                               ? 'text-brand-700'
                               : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
