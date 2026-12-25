@@ -219,7 +219,7 @@ export function FeedSections() {
                           key={child.to}
                           to={child.to}
                           className={cn(
-                            'flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13.5px] font-medium transition',
+                            'flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-medium transition',
                             isSame(pathname, child.to)
                               ? 'text-brand-700'
                               : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
@@ -227,7 +227,7 @@ export function FeedSections() {
                         >
                           <span className="min-w-0 flex-1 truncate">{child.label}</span>
                           {counts ? (
-                            <span className="shrink-0 tabular-nums text-[12px] font-semibold text-slate-400">
+                            <span className="shrink-0 tabular-nums text-[11px] font-semibold text-slate-400">
                               {formatNumber(counts[child.countKey])}
                             </span>
                           ) : null}
