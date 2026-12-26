@@ -46,10 +46,6 @@ NBRB_USD_URL = "https://api.nbrb.by/exrates/rates/USD"
 # Объявления держим минимум три месяца независимо от просмотров: трафик ещё
 # небольшой, а каталог нужен и людям, и поиску. Снятые с площадок отсекает
 # verify_links по мёртвой ссылке, а не счётчик просмотров.
-APARTMENT_TTL_DAYS = 180
-APARTMENT_UNVIEWED_TTL_DAYS = 90
-SERVICE_TTL_DAYS = 180
-SERVICE_UNVIEWED_TTL_DAYS = 90
 DISABLED_SOURCES = {"kufar": "площадка не отдаёт контакты - объявления не публикуются"}
 RESERVED_SOURCES = ("anika", "vne", "weekend", "posutki", "praca", "doska", "ibiz")
 CITY_SOFT_SHARE = 0.3
@@ -4724,35 +4720,14 @@ def resolve_owner_id(sb: Supabase) -> str | None:
 
 
 def cleanup(sb: Supabase, dry_run: bool) -> dict[str, int]:
+    """Убирает только то, что умерло по данным источника: срок акции и архив старше года.
+
+    Возраст объявления сроком не считался и не считается: парсенное живёт, пока живо
+    на площадке, его снимает verify_links по 404/маркеру снятия.
+    """
     now = now_utc()
-    plan = {
-        "apartments": (APARTMENT_UNVIEWED_TTL_DAYS, APARTMENT_TTL_DAYS),
-        "services": (SERVICE_UNVIEWED_TTL_DAYS, SERVICE_TTL_DAYS),
-        "local_deals": (SERVICE_UNVIEWED_TTL_DAYS, SERVICE_TTL_DAYS),
-    }
+    plan = ("apartments", "services", "local_deals")
     removed: dict[str, int] = {}
-    for table, (unviewed_days, viewed_days) in plan.items():
-        stale_ids: set[str] = set()
-        for views_filter, days in (("eq.0", unviewed_days), ("gt.0", viewed_days)):
-            params = {
-                "select": "id",
-                "source": "not.is.null",
-                "views": views_filter,
-                "created_at": f"lt.{(now - timedelta(days=days)).isoformat()}",
-            }
-            try:
-                stale_ids.update(row["id"] for row in sb.get(table, params))
-            except Exception as error:  # noqa: BLE001
-                log(f"cleanup {table}: {error}")
-        if dry_run:
-            removed[table] = len(stale_ids)
-            continue
-        count = 0
-        for row_id in stale_ids:
-            sb.patch(table, {"id": f"eq.{row_id}"}, {"is_active": False, "archived_at": now.isoformat()})
-            drop_from_indexing(sb, [listing_url(table, row_id)])
-            count += 1
-        removed[table] = count
 
     expired_deals = 0
     try:
