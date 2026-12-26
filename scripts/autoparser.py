@@ -4111,6 +4111,10 @@ def record_price(
         return
     key = (kind, item_id)
     last = latest_prices(sb).get(key)
+    # Источник иногда не отдаёт единицу цены: без неё сравнение «было/стало» невозможно,
+    # поэтому берём единицу из предыдущей точки того же объявления.
+    if unit is None and last and last[1] is not None:
+        unit = last[1]
     if last and last[0] == value and last[1] == unit:
         return
     try:
