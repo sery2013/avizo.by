@@ -19,6 +19,7 @@ android/app/avizo-release.keystore
 android/keystore.properties
 android/local.properties
 ANDROID_SIGNING_INFO.txt
+ANDROID_SIGNING_INFO*.txt
 *.jks
 *.keystore
 release/*.apk
@@ -31,3 +32,8 @@ release/*.aab
 # Выгрузки Search Console / Вебмастера
 *.zip
 avizo.by_*.csv
+https___*.xlsx
+
+# рабочий мусор агентов и линтеров
+.agent_tmp/
+.ruff_cache/
