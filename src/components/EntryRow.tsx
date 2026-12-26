@@ -80,7 +80,9 @@ export function EntryRow({ entry, onOpen, near, index }: RowProps) {
   const saved = isSaved(type, item.id)
   const drop = usePriceDrop(entry.kind === 'deal' ? null : entry.kind, item.id)
   const vip = isPromoted(item)
-  const checked = checkedRecently(item.checked_at)
+  // Снятое с публикации объявление может остаться в «Избранном», но свежая
+  // проверка источника не делает его актуальным.
+  const checked = item.is_active !== false && checkedRecently(item.checked_at)
   const dist =
     near && hasCoords(item)
       ? formatDistance(distanceKm(near, { lat: item.lat as number, lng: item.lng as number }))

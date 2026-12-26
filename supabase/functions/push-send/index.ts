@@ -599,7 +599,7 @@ Deno.serve(async (request) => {
     const body = await request.clone().json().catch(() => ({})) as { test?: boolean; messageId?: string }
     if (body.messageId) return await sendMessageNow(request, body.messageId)
     if (body.test) return await sendTest(request)
-    if (CRON_SECRET && request.headers.get('x-push-secret') !== CRON_SECRET) {
+    if (!CRON_SECRET || request.headers.get('x-push-secret') !== CRON_SECRET) {
       return json({ error: 'forbidden' }, 403)
     }
     return await run()

@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ ok: true })
 
   const secret = Deno.env.get('TELEGRAM_WEBHOOK_SECRET') ?? ''
-  if (secret && req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== secret) {
+  if (!secret || req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== secret) {
     return json({ error: 'forbidden' }, 403)
   }
 
