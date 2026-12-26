@@ -61,5 +61,22 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      # Новые страницы объявлений появляются только после деплоя. Очередь
+      # indexing_queue наполняет autoparser; скрипт проверяет, что страница
+      # отдаёт 200, и отправляет адреса в Яндекс и Bing. Падение индексации
+      # не должно ломать деплой, поэтому continue-on-error.
+      - name: "IndexNow: сообщить поисковикам о новых объявлениях"
+        continue-on-error: true
+        run: |
+          sleep 20
+          python3 scripts/indexnow.py --limit 180
+        env:
+          SITE_URL: https://avizo.by
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
